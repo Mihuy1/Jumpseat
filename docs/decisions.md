@@ -531,7 +531,7 @@ screen; the last screen stayed in memory after a request. One fix went too far a
 screen emptied the log and the memory. Now only the request, the model's own words and password fields count.
 
 ## 31. The user's second try of the cloud version
-2026-12-22. "Seems to work fine." 27 calls of the model, median about 0.95 s. Fixed:
+2026-12-22. "Seems to work fine." 39 calls of the model, median 0.94 s, max 3.4 s. Fixed:
 
 - **A folder in VS Code could not be clicked**: "the row shows something else now", eight times. Only 150 things on a screen are asked whether they
   can be pressed. Past that the row's text was its name; read again on its own, just before the click, the same text was a button and the
