@@ -311,6 +311,48 @@ class WebAccess:
         self._seen.clear()
 
 
+# Safari's own name for it, in every language.
+SAFARI_ADDRESS = "WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD"
+
+
+def pages(root: Node) -> list[Node]:
+    """The web pages in view, without the frames inside them. Two when a browser shows them side
+    by side."""
+    if root.role == "AXWebArea" and root.visible:
+        return [root]
+    return [page for kid in root.kids for page in pages(kid)]
+
+
+def find_pages(window: Any, deadline: float) -> tuple[list[Node], bool]:
+    """Pages of a window that was read without any: a menu or sheet over it is read alone. Second,
+    whether it is certain that there is none: Safari's start page isn't a page, and its address
+    field is empty then."""
+    if ax.get(window, "AXRole") == "AXSheet":
+        window = ax.get(window, "AXParent")
+    found: list[Node] = []
+    empty = False
+    clip = ax.frame(window) if window is not None else None
+    queue = deque([window] if clip else [])
+    while queue:
+        if time.monotonic() > deadline:
+            return found, False
+        ref = queue.popleft()
+        err, attrs = ax.get_many(
+            ref, ["AXRole", "AXPosition", "AXSize", "AXChildren", "AXIdentifier"])
+        if err:
+            if err == ax.CANNOT_COMPLETE:
+                return found, False
+            continue
+        role, rect = attrs.get("AXRole"), ax.rect_from(attrs)
+        if role == "AXWebArea" and rect and (visible := intersect(rect, clip)):
+            found.append(Node(role, rect, visible, ref=ref))
+            continue
+        if attrs.get("AXIdentifier") == SAFARI_ADDRESS:
+            empty = ax.get(ref, "AXValue") == ""
+        queue.extend(attrs.get("AXChildren") or [])
+    return found, empty and not found
+
+
 def web_area(root: Node) -> Node | None:
     areas = [n for n in root.walk() if n.role == "AXWebArea" and n.visible]
     return max(areas, key=lambda n: n.visible.w * n.visible.h, default=None)

@@ -50,9 +50,10 @@ def pick_region(area: Rect | None, screens: dict[int, Rect], main: int) -> tuple
     return best, part or screens[main]
 
 
-def capture(area: Rect | None) -> Capture:
+def capture(area: Rect | None, only: set[int] | None = None) -> Capture:
     """Screen content under `area` at native resolution, without this process's own windows.
-    What covers the area is included, because a click would hit that too."""
+    What covers the area is included, because a click would hit that too, unless `only` gives the
+    ids of the windows that may be in the picture."""
     screens = displays()
     display_id, region = pick_region(area, screens, Quartz.CGMainDisplayID())
     content = _wait(
@@ -64,11 +65,17 @@ def capture(area: Rect | None) -> Capture:
     display = next((d for d in content.displays() if d.displayID() == display_id), None)
     if display is None:
         raise DesktopError("the display went away")
-    ours = [a for a in content.applications() if a.processID() == os.getpid()]
-    chosen = (
-        SCK.SCContentFilter.alloc()
-        .initWithDisplay_excludingApplications_exceptingWindows_(display, ours, [])
-    )
+    if only is None:
+        ours = [a for a in content.applications() if a.processID() == os.getpid()]
+        chosen = (
+            SCK.SCContentFilter.alloc()
+            .initWithDisplay_excludingApplications_exceptingWindows_(display, ours, [])
+        )
+    else:
+        windows = [w for w in content.windows() if w.windowID() in only]
+        if not windows:
+            raise DesktopError("the window went away")
+        chosen = SCK.SCContentFilter.alloc().initWithDisplay_includingWindows_(display, windows)
     scale = chosen.pointPixelScale()
     bounds = screens[display_id]
     # Whole points, so that pixels map back exactly.

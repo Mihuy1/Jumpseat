@@ -141,7 +141,7 @@ class BrowserDesktop:
     def window_key(self) -> str:
         return self._keys.get(self._front, "")
 
-    def capture(self) -> Capture:
+    def capture(self, alone: bool = False) -> Capture:
         def capture() -> Capture:
             if not self._front:
                 width, height = self.size

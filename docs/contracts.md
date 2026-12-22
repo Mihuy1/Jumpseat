@@ -5,13 +5,22 @@
 ```python
 # settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
 def load() -> Settings: ...             # makes the file if needed; SettingsError names the line
-class Settings: use: str; cloud: Cloud  # "cloud" or "local"
+class Settings: use: str; cloud: Cloud; never: Never    # use: "cloud" or "local"
 class Cloud: address: str; model: str; thinking: str; host: str   # host: what the key is stored for
 
+# never.py                              # frozen; empty when the user blocked nothing
+class Never:
+    apps: tuple[str, ...]; sites: tuple[str, ...]; file: str
+    def app(self, *names: str) -> str: ...      # the entry that matches, or ""
+    def site(self, address: str) -> str: ...    # the same, for a web address
+    def place(self, obs: Observation) -> str: ...       # why the window is blocked, for the user only
+
 # app.py
+def make_agent(..., *, never: Never): ...       # must be given, so that it can't be forgotten
 class ChosenModel:                      # what the controller and `do` start and stop
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
+    never: Never                        # from the same reading; an error before start()
 
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
@@ -38,7 +47,8 @@ class Agent:
                  on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool],        # blocks; False on timeout
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
-                 max_actions: int = 8, max_seconds: float = 120): ...
+                 max_actions: int = 8, max_seconds: float = 120,
+                 never: Never = Never()): ...
     def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
 
 # voice/stt.py
@@ -76,6 +86,15 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 - `Observation.lists[id]`: `ListInfo(selected, unseen, focused)`. `selected` counts all selected rows, also those out of
   view, and `unseen` the rows out of view. `None` means the app doesn't say. A list that was not read completely has no
   entry.
+
+## Which page is open
+
+- `Observation.address` says what is known: `WEBSITE` (`url` has it), `OTHER` (a new tab, settings, a file), `UNREADABLE` (a browser with a
+  page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
+- `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other
+  names, such as the one in the Dock.
+- `desktop.base.observe_page` looks again for up to 2 s while the address is `UNREADABLE`.
+- `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
 
 ## Trace
 

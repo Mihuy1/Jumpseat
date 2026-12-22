@@ -15,6 +15,7 @@ import Quartz
 from AppKit import NSRunningApplication
 
 from ..types import (
+    Address,
     AppRef,
     Capture,
     DesktopError,
@@ -106,8 +107,9 @@ class MacDesktop:
         for element in elements:
             element.handle.window_key = front.key
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
-        page = next((p for r in roots if (p := macos_read.web_area(r))), None)
-        url = ax.get(page.ref, "AXURL") if page else None
+        bundle = running.bundleURL() if running else None
+        bundle = Path(str(bundle.path())) if bundle else None
+        url, address, addresses = self._address(front, roots, bundle)
         self._seen_window = front.key
         return Observation(
             app=str(running.localizedName() or "") if running else "",
@@ -121,14 +123,46 @@ class MacDesktop:
             truncated=cut,
             shortened=shortened,
             lists=list_infos(roots),
-            url=str(url.absoluteString()) if url and url.scheme() in ("http", "https") else "",
+            url=url,
+            address=address,
+            addresses=addresses,
+            app_names=macos_apps.names(bundle) if bundle else (),
             areas=grouping.group(roots, elements, where),
         )
+
+    def _address(self, front: Front, roots: list[Node],
+                 bundle: Path | None) -> tuple[str, Address, tuple[str, ...]]:
+        """The address of the page if it is a website, what is known about it, and the addresses of
+        every page in the window."""
+        browser = bundle is not None and macos_apps.shows_websites(bundle)
+        pages, none = [p for r in roots for p in macos_read.pages(r)], False
+        if browser and not pages and front.window is not None:
+            pages, none = macos_read.find_pages(front.window, time.monotonic() + macos_read.BUDGET)
+        if not pages:
+            # Without any window there is nothing to see. A window that can't be read is another thing.
+            closed = front.window is None and not front.window_id and not self._hangs(front)
+            if not browser or none or closed:
+                return "", Address.OTHER if none else Address.NONE, ()
+            return "", Address.UNREADABLE, ()
+        main = max(pages, key=lambda p: p.visible.w * p.visible.h)
+        known = {id(p): _page_address(p.ref) for p in pages}
+        addresses = tuple(filter(None, known.values()))
+        here = known[id(main)]
+        url = here if here.lower().startswith(("http://", "https://")) else ""
+        # A second page without anything in it, such as a side bar, tells nothing.
+        if browser and any(not known[id(p)] and (p is main or p.kids) for p in pages):
+            return url, Address.UNREADABLE, addresses
+        if url:
+            return url, Address.WEBSITE, addresses
+        return "", Address.OTHER if here else Address.NONE, addresses
+
+    def _hangs(self, front: Front) -> bool:
+        return ax.read(front.app, "AXRole")[0] == ax.CANNOT_COMPLETE
 
     def _read(self, front: Front, deadline: float) -> tuple[list[Node], bool]:
         roots: list[Node] = []
         cut = False
-        if front.window is None and ax.read(front.app, "AXRole")[0] == ax.CANNOT_COMPLETE:
+        if front.window is None and self._hangs(front):
             return roots, True
         found = macos_read.find_roots(front, macos_read.surfaces())
         for ref, clip in found:
@@ -162,16 +196,22 @@ class MacDesktop:
         return front
 
     @_pooled
-    def capture(self) -> Capture:
+    def capture(self, alone: bool = False) -> Capture:
         front = self._front()
         screen = macos_read.surfaces()
+        only = None
+        if alone:
+            mine = [s.id for s in screen if s.pid == front.pid]
+            if front.window_id not in mine:
+                raise DesktopError("there is no window to take a picture of")
+            only = set(mine[:mine.index(front.window_id) + 1])  # with its menus, which are before it
         areas = [
             s.rect for s in screen
             if s.pid == front.pid and (s.id == front.window_id or s.layer == MENU_LAYER)
         ]
         if rect := self._window_rect(front):
             areas.append(rect)
-        return macos_screen.capture(_union(areas))
+        return macos_screen.capture(_union(areas), only)
 
     @_pooled
     def element_at(self, x: float, y: float) -> Element | None:
@@ -514,7 +554,8 @@ class MacDesktop:
         except macos_apps.NoMatch as error:
             raise DesktopError(str(error)) from None
         # The file name, unlike the one Finder shows, is the same in every language.
-        return AppRef(bundle.stem, macos_apps.bundle_id(bundle), macos_apps.is_browser(bundle))
+        return AppRef(bundle.stem, macos_apps.bundle_id(bundle), macos_apps.is_browser(bundle),
+                      macos_apps.names(bundle))
 
     @_pooled
     def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
@@ -605,6 +646,11 @@ class MacDesktop:
             "screen": bool(Quartz.CGPreflightScreenCaptureAccess()),
             "microphone": microphone == AVFoundation.AVAuthorizationStatusAuthorized,
         }
+
+
+def _page_address(ref: Any) -> str:
+    url = ax.get(ref, "AXURL")
+    return url if isinstance(url, str) else str(url.absoluteString() or "") if url else ""
 
 
 def _web_ready(roots: list[Node]) -> bool:

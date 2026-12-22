@@ -7,6 +7,8 @@ from .panel_text import clean
 
 def describe(seen: Observation) -> str:
     lines = [f"\n{clean(seen.app, 80)}: {clean(seen.window, 120) or 'no window title'}"]
+    if seen.address:
+        lines.append(f"  address: {seen.address}")
     if seen.dialog:
         lines.append(f"  dialog: {clean(seen.dialog, 200)}")
     lines += [f"  {line(e)}" for e in seen.elements]

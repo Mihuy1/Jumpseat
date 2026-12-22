@@ -143,7 +143,7 @@ class TestMac(MacDesktop):
             raise DesktopError("there is no page")
         return area.rect
 
-    def capture(self) -> Capture:
+    def capture(self, alone: bool = False) -> Capture:
         if not self._in_browser:
             return Capture(Image.new("RGB", (900, 700), "white"), (0, 0), 1)
         image = Image.open(io.BytesIO(self.page.screenshot())).convert("RGB")
@@ -192,15 +192,15 @@ class TestMac(MacDesktop):
         self.log.append(f"type {text!r} into {element.name!r}")
         area = self._web_origin()
         if not area.contains(*handle.point):  # the browser's address field
-            self._address = text
+            self._typed = text
             return
-        self._address = None
+        self._typed = None
         self._sending()
         ax.put(handle.ref, "AXFocused", True)  # a window in the background doesn't do that on a click
         self.page.mouse.click(handle.point[0] - area.x, handle.point[1] - area.y, click_count=3)
         self.page.keyboard.insert_text(text)
 
-    _address: str | None = None
+    _typed: str | None = None
 
     def type_text(self, text: str) -> None:
         self.log.append(f"type {text!r}")
@@ -227,8 +227,8 @@ class TestMac(MacDesktop):
                 self.page.close()
         elif combo == "cmd+t" and self._in_browser:
             self._ctx.new_page().goto("https://start.test/")
-        elif combo == "return" and self._address is not None:
-            text, self._address = self._address, None
+        elif combo == "return" and self._typed is not None:
+            text, self._typed = self._typed, None
             self._go(text if "://" in text else "https://" + text)
         elif self._in_browser:
             names = {"return": "Enter", "escape": "Escape", "esc": "Escape", "tab": "Tab", "space": "Space", "down":

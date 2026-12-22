@@ -78,6 +78,13 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 - **Blocked in both modes, by every route:** password fields and password managers, permission and login prompts, security
   settings, terminals, our own window, addresses other than http(s). The model doesn't see what is in a blocked window. It
   can still open something else from there.
+- **The user's own list** (`[never]` in the settings, `never.py`) is blocked the same way, on top of that. Apps match by whole name
+  or id, sites by host and everything under it. The model isn't told which app or site it is, only that the window is blocked. The user is told
+  which entry of the list it was.
+  - With `look`, the window is checked before the picture, again before it is sent, and again before the name of what was found is
+    used. The picture has only this window and its menus in it, not what lies over or beside it.
+  - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 2 s first. New tabs,
+    settings pages and files are not websites and go on working. `openskydive see` prints what is known about the address.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, closing with unsaved work, shutting
   down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
   a message field. Opening an item never asks, whatever its title.
@@ -96,6 +103,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 ## Known limits
 
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
+- Of a blocked site, the names of background tabs are still sent, and so are links to it and parts of it embedded in another page.
 - Serious buttons are recognised by English words. "Delete" also asks where it only moves something to the trash.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.

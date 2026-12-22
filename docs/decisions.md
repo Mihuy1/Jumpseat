@@ -353,6 +353,30 @@ and thinking setting were also tried with Google; a wrong key gave 400 with word
 
 The panel shows nothing special while it waits, at most 20 s.
 
+## 23. The user's own blocked apps and sites
+2026-12-22. `[never]` with `apps` and `sites`, slice 3 of [spec-cloud.md](spec-cloud.md). The rules were tested with a pretend desktop and model.
+
+- **The model isn't told what was blocked**, only that something was. The name of a site or app on the list already says which bank the user has.
+  The user is told the entry and the file.
+- **Pasted addresses are accepted** and cut down to the host, and `www.` is dropped. Otherwise listing `www.mybank.example` would leave
+  `login.mybank.example` open. A word without a dot is refused, because it would never match.
+- **An app is compared by all its names.** Visual Studio Code calls itself "Code" and is called something else in the Dock. A name that no app
+  has can't be reported: the app may not be installed yet.
+- **A page whose address can't be read is blocked, if sites are listed** (agreed with the user, unless it gives constant false
+  alarms). It gets 5 s first, as it is usually only loading. Pages known not to be websites are never blocked for this. Measured in a
+  test Chromium with the real reader: 30 visits to 12 sites, Chrome's own pages, an error page, a PDF and an image, 0 refused, slowest
+  1.1 s. Only `about:blank` stayed unreadable. Not measured: Safari, signed-in pages, slow connections.
+- **A menu over a page hid its address**, so a blocked site would have been open to `look` then. Now the page behind it is searched for.
+- **A picture has only the window and its menus in it when there is a list.** It used to include whatever lay over or beside the window.
+  Without a list that is unchanged, because the new way was not tried on a real screen yet.
+- **An address typed into the address field is refused before Return**, when the field is recognised by its English name. Elsewhere the
+  page opens, and is blocked before anything of it is read.
+- **When a request ends in a blocked window, it says so** and is not called done. This now also goes for the built-in list.
+- **`tab_words` is still refused as unknown**, as tabs are not hidden yet.
+
+Not covered: names of background tabs (next slice), links to a blocked site, a blocked site embedded in another page, a site shown by a
+translation or archive service under that service's address, and a tab that is named after a site while its page is still blank.
+
 ## 24. `doctor` tries the cloud model with one call
 2026-12-22. Fourth slice of [spec-cloud.md](spec-cloud.md). Tested with a fake service and a fake `security` only.
 

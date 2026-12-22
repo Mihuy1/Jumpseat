@@ -58,6 +58,10 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    keyboard. A list that was not read completely is left out, and a number the app doesn't give is `None`. Lists are
    told apart by an opaque id, because sidebars and content lists often have no name.
 
+The page's address is `AXURL` of its web area. An open menu or sheet is read alone, so for browsers the window behind it is then searched for
+its page only. A browser window without a page counts as unreadable, except Safari's start page, which is known by its empty address field
+(by the field's identifier; not tried in the real Safari yet). Websites installed as apps count as browsers here.
+
 Chromium browsers and Electron apps have no tree until asked. The first `observe` of such an app switches it on
 and waits up to 1 s; if the page is still empty then, `truncated` is set. For browsers the switch is `AXEnhancedUserInterface`, which can confuse window managers,
 so `MacDesktop.close()` (also run at exit) turns it off again.

@@ -1,9 +1,12 @@
 """What the agent needs from an operating system. One implementation per platform."""
 from __future__ import annotations
 
+import time
 from typing import Protocol
 
-from ..types import AppRef, Capture, Element, Observation, StopToken
+from ..types import Address, AppRef, Capture, Element, Observation, StopToken
+
+PAGE_PATIENCE = 5.0  # seconds a page gets to tell its address; GitHub took 1.5
 
 
 class Desktop(Protocol):
@@ -31,8 +34,10 @@ class Desktop(Protocol):
     def window_key(self) -> str:
         """Identity of the front window right now. Cheap: called before every action."""
 
-    def capture(self) -> Capture:
-        """The front window (whole display if there is none), native pixels, without our overlay."""
+    def capture(self, alone: bool = False) -> Capture:
+        """The front window (whole display if there is none), native pixels, without our overlay.
+        `alone`: also without windows of other apps that cover it or show beside it. DesktopError
+        when that can't be done."""
 
     def element_at(self, x: float, y: float) -> Element | None:
         """What a click at this point would hit. Used to vet clicks chosen by sight."""
@@ -73,3 +78,13 @@ class Desktop(Protocol):
 
     def close(self) -> None:
         """Undo anything changed in other apps or started for this session. Safe to call twice."""
+
+
+def observe_page(desktop: Desktop) -> Observation:
+    """`observe`, but a page that doesn't tell its address may still be loading, so it gets a moment."""
+    seen = desktop.observe()
+    end = time.monotonic() + PAGE_PATIENCE
+    while seen.address is Address.UNREADABLE and time.monotonic() < end:
+        desktop.stop.wait(0.2)
+        seen = desktop.observe()
+    return seen

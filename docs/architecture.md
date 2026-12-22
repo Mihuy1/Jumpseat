@@ -27,7 +27,8 @@ model decides each step; a local one can be chosen instead. Speech becomes text 
 |---|---|---|
 | `types.py` | Shared vocabulary: Element, Observation, Action, StopToken | nothing |
 | `desktop/` | Reads and controls one platform behind the `Desktop` interface | the OS |
-| `settings.py` | Reads the user's settings file and reports mistakes in it | nothing |
+| `settings.py` | Reads the user's settings file and reports mistakes in it | `never.py` |
+| `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
