@@ -425,3 +425,17 @@ they stand alone; `ü` written as `ue`. Safari was not tried.
 - **Each call still gets 20 s**, as in the app. The old script gave 60.
 - **The `[never]` list is left out**, so that results don't depend on the user's own.
 
+## 27. What the review of the cloud slices found
+2026-12-22. One review of entries 21–26 together, by a fresh agent. No way out for a blocked site or the key was found. Fixed:
+
+- **The browser's own password page is blocked** (`chrome://password-manager` and the like), like password managers. It never was, but
+  the screen used to stay on this Mac.
+- **After a failed request the next one reads the settings and the key again.** Before, a corrected key only worked after a restart.
+- **What lies under a window of another app isn't named any more** when something is found by sight. Its text could get into the log.
+- **Text deep in a page was taken for a tab** and refused when it named a blocked site.
+- **A refusal or error in the middle says what was done before it**, as model failures did already.
+- **A name look-up that hangs no longer keeps the program open** after Esc or quitting.
+- `evals/real/apps.py` could count a request the service never answered as right.
+
+Left as it is: a browser window without any page, such as Safari's Settings, counts as unreadable when sites are blocked. It can't be told
+from a page that is not readable yet, and a picture of that could show the bank.

@@ -226,16 +226,19 @@ class MacDesktop:
         # The window tells whose it is: web content may live in a helper process.
         window = ax.get(ref, "AXWindow")
         pid = ax.pid_of(window if window is not None else ref)
-        window_key = front.key if pid == front.pid else f"{pid}:{ax.window_id(ref)}"
+        if pid != front.pid:  # a click there is refused anyway, and its name is nobody's business
+            raise DesktopError("a window of another app is in the way there")
         chain = [ref]
-        while len(chain) < 12 and (parent := ax.get(chain[-1], "AXParent")) is not None:
+        while len(chain) < macos_read.MAX_DEPTH and (
+                parent := ax.get(chain[-1], "AXParent")) is not None:
             chain.append(parent)
+        page = next((i for i, c in enumerate(chain) if ax.get(c, "AXRole") == "AXWebArea"), -1)
         deadline = time.monotonic() + 0.4
         fallback: Element | None = None
         for i, candidate in enumerate(chain[:6]):
             node, _ = macos_read.walk(
                 candidate, None, deadline=deadline, max_nodes=60,
-                web=any(ax.get(c, "AXRole") == "AXWebArea" for c in chain[i:]),
+                web=i <= page,
             )
             if node is None or node.role in ("AXWindow", "AXWebArea", "AXSheet"):
                 break
@@ -248,8 +251,8 @@ class MacDesktop:
                 found[0].handle = Handle(candidate, found[0].rect, (x, y), "")
             if found:
                 found[0].id = 0
-                found[0].context = found[0].context or self._context(chain[i + 1:])
-                found[0].handle.window_key = window_key
+                found[0].context = found[0].context or self._context(chain[i + 1:12])
+                found[0].handle.window_key = front.key
                 if found[0].role != "text":
                     return found[0]
                 fallback = fallback or found[0]

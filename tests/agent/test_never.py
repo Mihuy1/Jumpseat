@@ -268,3 +268,25 @@ def test_the_built_in_list_still_holds(never):
         assert why and "own list" not in why
         assert approval.blocked(Action(Kind.CLICK, id=1), screen(**place), HIDDEN[0], never=never)
     assert approval.blocked(Action(Kind.OPEN), screen(), None, AppRef("iTerm", "x"), never)
+
+
+@pytest.mark.parametrize("address", [
+    "chrome://password-manager/passwords", "chrome://settings/passwords", "edge://wallet/passwords", "about:logins"])
+def test_the_browsers_own_passwords_are_blocked_without_a_list(ask, address):
+    page = screen(*HIDDEN, window="HIDDEN", address=Address.OTHER, addresses=(address,))
+    desktop = FakeDesktop(page)
+    r = ask(desktop, call("look", target="balance"), never=Never())
+    assert r.outcome.message == "I don’t touch password managers." and desktop.captures == 0
+
+
+@pytest.mark.parametrize("address", ["chrome://newtab/", "chrome://settings/", "https://a.example/settings/passwords"])
+def test_other_pages_are_not(address):
+    page = screen(address=Address.OTHER, addresses=(address,))
+    assert approval.blocked_place(page) == ""
+
+
+def test_a_refusal_later_on_says_what_was_done(ask):
+    desktop = FakeDesktop(PAGE, apps=[AppRef("Notes", "x.notes"), AppRef("Discord", "x.discord")])
+    r = ask(desktop, go_to("Notes"), go_to("Discord"))
+    assert r.outcome.status == "refused"
+    assert r.outcome.message.startswith("Opened Notes. “Discord” is on your own list")

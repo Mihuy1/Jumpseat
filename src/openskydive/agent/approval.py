@@ -34,6 +34,11 @@ TERMINALS = re.compile(
     r"|^run$|registry editor|regedit",
     re.IGNORECASE,
 )
+# A browser's own pages with saved passwords, by address.
+PASSWORD_PAGES = re.compile(
+    r"(?!https?:)[a-z-]+:(//)?(password-manager|logins|(settings|wallet|preferences)/passwords)\b",
+    re.IGNORECASE,
+)
 OURSELVES = re.compile(r"openskydive", re.IGNORECASE)
 SYSTEM_PROMPT_TEXT = re.compile(
     r"would like to (access|control|record|use|receive|find|send you)|wants to (make changes|use your"
@@ -67,6 +72,8 @@ def blocked_place(obs: Observation, never: Never = NO_LIST) -> str:
     for who in (obs.app_id, obs.app, *obs.app_names, *map(host, (obs.url, *obs.addresses))):
         if who and (why := off_limits(who)):
             return why
+    if any(map(PASSWORD_PAGES.match, obs.addresses)):
+        return "I don’t touch password managers."
     if SYSTEM_PROMPT_TEXT.search(obs.dialog):
         return "This looks like a permission or password prompt. That is yours to answer."
     settings = SETTINGS_APP.search(obs.app_id) or SETTINGS_APP.search(obs.app)
