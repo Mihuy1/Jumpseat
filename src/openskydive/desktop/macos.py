@@ -48,6 +48,7 @@ from .macos_tree import (
     name_of,
     read_tree,
     role_of,
+    row_text,
     tab_places,
 )
 
@@ -296,18 +297,19 @@ class MacDesktop:
         if abs(x - old_x) > MOVED or abs(y - old_y) > MOVED:
             raise StaleTarget(f"{element.name or element.role!r} moved")
         # Lists reuse one row object for different content while scrolling or reloading.
-        if element.role == "row" and self._row_name(handle.ref, handle.web) != handle.name:
+        if element.role == "row" and not self._same_row(handle.ref, handle, handle.name):
             raise StaleTarget(f"the row {handle.name!r} shows something else now")
         row = handle.row_ref
-        if row is not None and self._row_name(row, handle.web) != handle.row_name:
+        if row is not None and not self._same_row(row, handle, handle.row_name):
             raise StaleTarget(f"the row {handle.row_name!r} shows something else now")
         return handle
 
-    def _row_name(self, ref: Any, web: bool) -> str:
+    def _same_row(self, ref: Any, handle: Handle, name: str) -> bool:
         node, _ = macos_read.walk(
-            ref, None, deadline=time.monotonic() + 0.3, max_nodes=200, web=web
+            ref, None, deadline=time.monotonic() + 0.3, max_nodes=200, web=handle.web
         )
-        return name_of(node, "row") if node else ""
+        return (name_of(node, "row") if node else "") == name or bool(
+            node and handle.row_text and row_text(node) == handle.row_text)
 
     def _check_point(self, x: float, y: float, pid: int) -> None:
         """StaleTarget unless a click here lands in app `pid`."""

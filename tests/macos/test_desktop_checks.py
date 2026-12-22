@@ -339,3 +339,25 @@ def test_quitting_does_not_depend_on_holding_the_keys(world, monkeypatch, app_id
         runningApplicationWithProcessIdentifier_=lambda pid: app))
     world.desktop.key("Command+Q")
     assert world.sent == sent
+
+
+@pytest.mark.parametrize("now, clicked", [("OpenSkydive", True), ("semma", False)])
+def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkeypatch, now, clicked):
+    """VS Code's folders: when the screen was read, there was no time left to ask what can be pressed."""
+    ref = Ref(AXRole="AXRow")
+
+    def row(name, pressable):
+        text = Node("AXStaticText", SPOT, SPOT, value=name)
+        return Node("AXRow", SPOT, SPOT, ref=ref, kids=[
+            Node("AXGroup", SPOT, SPOT, desc=f"~/{name}", pressable=pressable, kids=[text])])
+
+    [seen] = [e for e in macos.build([row("OpenSkydive", False)])[0] if e.role == "row"]
+    assert seen.name == "OpenSkydive"
+    seen.handle.window_key = f"{APP}:1"
+    monkeypatch.setattr(macos_read, "walk", lambda *a, **k: (row(now, True), False))
+    if clicked:
+        world.desktop.click(seen)
+    else:
+        with pytest.raises(StaleTarget):
+            world.desktop.click(seen)
+    assert bool(world.sent) is clicked

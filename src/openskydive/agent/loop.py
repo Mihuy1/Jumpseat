@@ -68,6 +68,7 @@ class Agent:
         self._did: list[str] = []  # what was done, for the user
         self._sure = True  # the last action visibly did something
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
+        self._refused: tuple[Action, tuple] | None = None  # could not be done on this screen
         self._screen: Observation | None = None  # still fresh, from after the last action
         self._silent = ""  # a window whose page stayed unreadable: waited for once
         self._asked = self._denied = ""  # the question or the action it ended with
@@ -175,6 +176,10 @@ class Agent:
         except DesktopError as error:
             self._note(f"Tried to {phrase(action, obs, _target(action, obs)).ask}. "
                        f"Not possible, nothing was done: {error}")
+            tried = action, _signature(obs)
+            if self._refused == tried:  # once more may help, a third time doesn't
+                self._last = tried
+            self._refused = tried
             return None
 
     def _decide(self, obs: Observation, why: str) -> Action:

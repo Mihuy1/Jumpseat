@@ -529,3 +529,18 @@ Google's Live audio models: not now, see [research/live-audio.md](research/live-
 up in a reply left earlier words in the log; invisible characters counted as an answer; long results with an answer didn't fit on a small
 screen; the last screen stayed in memory after a request. One fix went too far and was narrowed: any "Pin" button or "Forgot password?" on the
 screen emptied the log and the memory. Now only the request, the model's own words and password fields count.
+
+## 31. The user's second try of the cloud version
+2026-12-22. "Seems to work fine." 27 calls of the model, median about 0.95 s. Fixed:
+
+- **A folder in VS Code could not be clicked**: "the row shows something else now", eight times. Only 150 things on a screen are asked whether they
+  can be pressed. Past that the row's text was its name; read again on its own, just before the click, the same text was a button and the
+  name was empty. A row now also counts as the same when its text is, whatever can be pressed in it. Tested with fakes, not yet in VS Code.
+- **An action that can't be done is tried twice**, not until the request runs out of tries.
+
+Seen, not changed:
+
+- **Wordle.** "Can you try to solve" got "I cannot", and "Why not?" a reason the model made up: nothing in the prompt is about games. But it would
+  not have got far: 8 actions a request, a click or key per letter, and earlier screens are left out.
+- **A volume in percent**: there is no action for a slider, so it clicked the slider and pressed the right arrow once.
+- "No wordle" (a correction of "Wardle") closed the tab.

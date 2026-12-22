@@ -390,3 +390,15 @@ def test_a_page_that_never_comes_is_waited_for_once(monkeypatch):
     desktop = FakeDesktop(screen(el(1, "button", "A"), el(2, "button", "B"), window_key="1", address=Address.UNREADABLE))
     run(desktop, click(1), click(2), finish())
     assert len(waited) == 1
+
+
+def test_what_cannot_be_done_is_tried_twice_and_not_eight_times(monkeypatch):
+    desktop, tries = FakeDesktop(LIST), []
+
+    def refuse(element, count=1):
+        tries.append(1)
+        raise DesktopError("the row shows something else now")
+
+    monkeypatch.setattr(desktop, "click", refuse)
+    r = run(desktop, *[click(1)] * 8)
+    assert len(tries) == 2 and len(r.model.prompts) == 4 and r.outcome.status == "unverified"

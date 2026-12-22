@@ -114,6 +114,7 @@ class Handle:
     press: bool = True
     row_ref: Any = None
     row_name: str = ""
+    row_text: str = ""  # of the row it is or is in, see `row_text`
     window_key: str = ""
 
 
@@ -156,13 +157,15 @@ def own_text(node: Node) -> str:
     return clean(node.title or node.desc, 300)
 
 
-def inner_text(node: Node, separator: str = " ", skip_controls: bool = False) -> str:
+def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
+               pressable: bool = True) -> str:
     """Text shown inside a node, without repeats. `skip_controls` leaves out the buttons in a row,
-    whose captions are not part of what the row is about."""
+    whose captions are not part of what the row is about. `pressable`: groups and texts with a press
+    action are buttons too."""
     parts: list[str] = []
 
     def visit(n: Node) -> None:
-        role = role_of(n)
+        role = role_of(n) if pressable or n.role in ROLES else ""
         if n.secure or n.role in IGNORED_ROLES:
             return
         if skip_controls and role in ("button", "checkbox", "radio", "slider", "combobox"):
@@ -195,6 +198,12 @@ def name_of(node: Node, role: str) -> str:
         name = own_text(node) if node.role in TEXT_ROLES else ""
         name = clean(name or inner_text(node))
     return name or SUBROLE_NAMES.get(node.subrole, "") or clean(node.help) or _from_id(node, role)
+
+
+def row_text(row: Node) -> str:
+    """To know a row again. Its name can't do that alone: only so many things on a screen are asked
+    whether they can be pressed, so the same text may count as a button now and as the name later."""
+    return clean(inner_text(row, ", ", skip_controls=True, pressable=False))
 
 
 def _from_id(node: Node, role: str) -> str:
@@ -367,6 +376,7 @@ class _Builder:
             ref=node.ref, rect=node.rect or seen, point=click_point(node, role), name=element.name,
             web=node.web, press=role not in ("row", "textfield", "textarea", "text"),
             row_ref=row.ref if row else None, row_name=name_of(row, "row") if row else "",
+            row_text=row_text(node if role == "row" else row) if role == "row" or row else "",
         )
         self.elements.append(element)
         self.paths[id(element)] = path
