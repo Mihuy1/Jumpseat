@@ -38,20 +38,24 @@ for OpenSkydive.
 
 - **Talk:** hold the right Option key, speak, let go.
 - **Type:** tap right Option twice, or click the keyboard icon.
-- **Stop:** press Esc, move the mouse, type anything, or click Stop.
+- **Stop:** press Esc or click Stop.
+- **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
+- **Approve some / Approve nothing:** the switch in the panel. It is back on “some” at every start.
 
 From a terminal:
 
 ```sh
 uv run openskydive do "open Safari"
 uv run openskydive do "click Save" --wait 3    # three seconds to switch to the right app
-uv run openskydive --dry-run do "open Safari"  # shows what it would do
+uv run openskydive do "send it" --approve nothing  # never asks
+uv run openskydive --dry-run do "open Safari"  # shows the first thing it would do
 uv run openskydive listen recording.wav        # only turns speech into text
 ```
 
 ## Safety
 
-- Risky actions, such as sending, buying or deleting, ask first. No answer means no.
+- With “Approve some”, sending, buying, deleting, closing unsaved work and shutting down ask first. No answer means no.
+- Password managers, permission prompts, security settings and terminals are never touched, also with “Approve nothing”.
 - Those rules are ordinary code. The model reads text from the screen, which may try to mislead it, so it
   has no say in them.
 - Password fields are never read or typed into.
@@ -73,7 +77,7 @@ Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, 
 
 | Folder | What it does |
 |---|---|
-| `src/openskydive/agent` | Turns a request into steps, decides, checks safety and results |
+| `src/openskydive/agent` | Lets the model pick one action at a time, checks it and does it |
 | `src/openskydive/desktop` | Reads and controls the computer |
 | `src/openskydive/model` | Runs the model |
 | `src/openskydive/voice` | Turns speech into text |

@@ -1,0 +1,146 @@
+[
+ {
+  "request": "click on the first video",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": true,
+  "want": "Jhg45kqunuE",
+  "where": "https://www.youtube.com/watch?v=Jhg45kqunuE",
+  "status": "done",
+  "message": "Clicked “Microsoft Broke PC Backup So They Could Sell you the Solution”.",
+  "asked": [],
+  "seconds": 12.7,
+  "did": [
+   "click link 'Microsoft Broke PC Backup So They Could Sell you the Solution 13 minutes, 14 seconds'"
+  ]
+ },
+ {
+  "request": "open the second video",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": false,
+  "want": "EfQBoVmV-Xw",
+  "where": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "status": "done",
+  "message": "Clicked “More” in “Every Other Laptop is WEAK”.",
+  "asked": [],
+  "seconds": 10.7,
+  "did": [
+   "click button 'More'"
+  ]
+ },
+ {
+  "request": "go to the Linus Tech Tips channel",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": true,
+  "want": "/@LinusTechTips",
+  "where": "https://www.youtube.com/@LinusTechTips",
+  "status": "done",
+  "message": "Clicked “Go to channel Linus Tech Tips” in “Microsoft Broke PC Backup So They Could Sell you the Solution”, then clicked “Accept all” in “main”.",
+  "asked": [],
+  "seconds": 13.7,
+  "did": [
+   "click link 'Go to channel Linus Tech Tips'",
+   "click button 'Accept all'"
+  ]
+ },
+ {
+  "request": "search for lofi music on YouTube",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": false,
+  "want": "search_query=lofi",
+  "where": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "status": "unverified",
+  "message": "Clicked “Search” in “search”, then clicked “Search” in “search”. Nothing changed after that.",
+  "asked": [],
+  "seconds": 20.2,
+  "did": [
+   "click combobox 'Search'",
+   "click combobox 'Search'",
+   "mouse 716,226"
+  ]
+ },
+ {
+  "request": "open the first story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "https://aurorasilicon.org/",
+  "where": "https://aurorasilicon.org/",
+  "status": "done",
+  "message": "Clicked “Linux on Apple Silicon M1-M6”.",
+  "asked": [],
+  "seconds": 11.5,
+  "did": [
+   "click link 'Linux on Apple Silicon M1-M6'"
+  ]
+ },
+ {
+  "request": "show me the comments of the second story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "item?id=51006911",
+  "where": "https://news.ycombinator.com/item?id=51006911",
+  "status": "done",
+  "message": "Clicked “21 comments” in “Endometriosis: A Cancer-Like Phenomenon”.",
+  "asked": [],
+  "seconds": 13.8,
+  "did": [
+   "click link '21 comments'"
+  ]
+ },
+ {
+  "request": "open the third story",
+  "start": "https://news.ycombinator.com/",
+  "ok": false,
+  "want": "https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27",
+  "where": "https://news.ycombinator.com/from?site=comentr.com",
+  "status": "done",
+  "message": "Clicked “comentr.com” in “Claude won't finish an XSS audit on my own website without “Defense Access””.",
+  "asked": [],
+  "seconds": 12.8,
+  "did": [
+   "click link 'comentr.com'"
+  ]
+ },
+ {
+  "request": "open the first repository",
+  "start": "https://github.com/trending",
+  "ok": true,
+  "want": "/NVIDIA/NOCA",
+  "where": "https://github.com/NVIDIA/NOCA",
+  "status": "done",
+  "message": "Clicked “NVIDIA / NOCA”.",
+  "asked": [],
+  "seconds": 10.6,
+  "did": [
+   "click link 'NVIDIA / NOCA'"
+  ]
+ },
+ {
+  "request": "click on the second repo",
+  "start": "https://github.com/trending",
+  "ok": true,
+  "want": "/google/GNM",
+  "where": "https://github.com/google/GNM",
+  "status": "done",
+  "message": "Clicked “google / GNM”.",
+  "asked": [],
+  "seconds": 11.0,
+  "did": [
+   "click link 'google / GNM'"
+  ]
+ },
+ {
+  "request": "go to sport",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "/sport",
+  "where": "https://www.bbc.com/sport",
+  "status": "done",
+  "message": "Clicked “I agree” in “SP Consent Message”, then clicked “Sport” in “navigation”.",
+  "asked": [],
+  "seconds": 14.7,
+  "did": [
+   "click button 'I agree'",
+   "click link 'Sport'"
+  ]
+ }
+]

@@ -1,0 +1,206 @@
+"""What is never touched, and what is asked about first. Plain code: the model has no say in it, because
+text on the screen could mislead it. Every action from every route passes `blocked`, and in the mode
+"some" also `question`."""
+from __future__ import annotations
+
+import re
+
+from ..types import Action, AppRef, Element, Kind, Observation
+from .addresses import host
+from .words import item_of, name_of, phrase
+
+SOME, NOTHING = "some", "nothing"
+
+# --- blocked in both modes ----------------------------------------------------------------------
+
+# Matched against the app's id and its name.
+SYSTEM_PROMPTS = re.compile(
+    r"securityagent|usernotificationcenter|coreservices\.uiagent|universalaccessauthwarn"
+    r"|localauthentication|coreauth|tccd|screensharingagent|^consent(\.exe)?$|credentialuibroker"
+    r"|logonui|loginwindow",
+    re.IGNORECASE,
+)
+PASSWORD_APPS = re.compile(
+    r"1password|agilebits|bitwarden|lastpass|dashlane|keepass|enpass|nordpass|proton ?pass"
+    r"|com\.apple\.passwords|^passwords(\.app)?$|keychain|credential manager|^passwords\.google\.",
+    re.IGNORECASE,
+)
+TERMINALS = re.compile(
+    r"com\.apple\.terminal|^terminal(\.app)?$|iterm|kitty|ghostty|alacritty|wezterm|dev\.warp"
+    r"|^warp$|^hyper$|co\.zeit\.hyper|windowsterminal|windows terminal|command prompt"
+    r"|^cmd(\.exe)?$|powershell|^pwsh|conhost|mintty|git bash|scripteditor|script editor"
+    r"|^run$|registry editor|regedit",
+    re.IGNORECASE,
+)
+OURSELVES = re.compile(r"openskydive", re.IGNORECASE)
+SYSTEM_PROMPT_TEXT = re.compile(
+    r"would like to (access|control|record|use|receive|find|send you)|wants to (make changes|use your"
+    r"|access|control)|enter your password|touch id|administrator|user account control"
+    r"|allow this app to make changes",
+    re.IGNORECASE,
+)
+SETTINGS_APP = re.compile(r"systempreferences|systemsettings|^(system )?settings$", re.IGNORECASE)
+SECURITY_SETTINGS = re.compile(
+    r"privacy|security|password|touch id|users & groups|login items", re.IGNORECASE
+)
+ADDRESS_FIELD = re.compile(r"\b(web ?site|address|url|location)\b|smart search", re.IGNORECASE)
+OTHER_ADDRESS = re.compile(r"\s*(?!https?:)(?:[a-z][a-z0-9+.-]*:(?!\d)|[/~])", re.IGNORECASE)
+
+
+def off_limits(who: str) -> str:
+    """Why nothing is done in the app or site with this name or id, or ""."""
+    if SYSTEM_PROMPTS.search(who):
+        return "The system is asking for permission or a password. That is yours to answer."
+    if PASSWORD_APPS.search(who):
+        return "I don’t touch password managers."
+    if TERMINALS.search(who):
+        return "I don’t control terminals."
+    if OURSELVES.search(who):
+        return "I don’t operate my own window."
+    return ""
+
+
+def blocked_place(obs: Observation) -> str:
+    """Why this whole window is off limits, or "". Opening something else is still fine."""
+    for who in (obs.app_id, obs.app, host(obs.url) if obs.url else ""):
+        if who and (why := off_limits(who)):
+            return why
+    if SYSTEM_PROMPT_TEXT.search(obs.dialog):
+        return "This looks like a permission or password prompt. That is yours to answer."
+    settings = SETTINGS_APP.search(obs.app_id) or SETTINGS_APP.search(obs.app)
+    if settings and SECURITY_SETTINGS.search(obs.window):
+        return "I don’t change security and privacy settings."
+    return ""
+
+
+def blocked(action: Action, obs: Observation, element: Element | None = None,
+            target: AppRef | str = "") -> str:
+    """Why this may not be done, or "". `element` is what a click or typing lands on, `target` where
+    an open action goes."""
+    if action.kind == Kind.OPEN and element is None:
+        names = [target.name, target.app_id] if isinstance(target, AppRef) else [host(target)]
+        if isinstance(target, str) and not re.match(r"https?://", target, re.IGNORECASE):
+            return "I only open apps and web addresses."
+        return next((why for n in names if n and (why := off_limits(n))), "")
+    if why := blocked_place(obs):
+        return why
+    keyboard = action.kind in (Kind.KEY, Kind.TYPE)
+    if any(e is not None and e.secure for e in (element, obs.focused if keyboard else None)):
+        return "That is a password field. Please fill it in yourself."
+    if keyboard and obs.secure_input:
+        return "A password is being entered, so I’m keeping my hands off."
+    if (action.kind == Kind.TYPE and element is not None and OTHER_ADDRESS.match(action.text)
+            and (ADDRESS_FIELD.search(element.name) and "mail" not in element.name.casefold())):
+        return "I only open web addresses that start with http or https."
+    focus = obs.focused
+    if (action.kind == Kind.KEY and combo(action.text).endswith("return") and focus and focus.editable
+            and ADDRESS_FIELD.search(focus.name) and "mail" not in focus.name.casefold()
+            and OTHER_ADDRESS.match(focus.value or "")):
+        return "I only open web addresses that start with http or https."
+    return ""
+
+
+# --- asked about first ----------------------------------------------------------------------------
+
+SERIOUS = re.compile(
+    r"\b(send|post|publish|tweet|buy|purchase|pay|donate|transfer|check ?out|order now"
+    r"|place (?:(?:your|the|an?|my) )?order|delete|erase|empty (?:the )?(?:trash|bin)|permanently"
+    r"|discard|don[’']?t save|shut ?down|restart|reboot)\b",
+    re.IGNORECASE,
+)
+# These only send something when there is something written to send.
+ANSWERS = re.compile(r"^(reply|comment|submit|answer)\b", re.IGNORECASE)
+# These say nothing themselves; what they agree to is in the text around them.
+AGREES = re.compile(r"^(yes|ok|okay|confirm|continue|proceed|agree|accept|done|)$", re.IGNORECASE)
+MESSAGE_FIELD = re.compile(
+    r"\b(i?message|comment|reply|respond|tweet|post|chat|happening|write (?:a|to|something))\b",
+    re.IGNORECASE,
+)
+UNSAVED = re.compile(r"[-–—] edited$|\bunsaved\b|^[*•●]|[*•●]$", re.IGNORECASE)
+CONTENT = {"row", "tab", "text", "textfield", "textarea", "radio", "checkbox"}
+CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
+KEY_NAMES = {"command": "cmd", "control": "ctrl", "option": "alt", "opt": "alt", "enter": "return",
+             "backspace": "delete", "esc": "escape", "meta": "cmd", "super": "cmd", "⌘": "cmd", "⇧": "shift", "⌥": "alt", "⌃": "ctrl"}
+SERIOUS_KEYS = {
+    "cmd+shift+delete": "This may empty the Trash.",
+    "cmd+alt+shift+delete": "This may empty the Trash.",
+    "cmd+alt+delete": "This may delete it for good.",
+    "cmd+shift+q": "This logs you out.",
+    "cmd+alt+shift+q": "This logs you out.",
+}
+
+
+def combo(keys: str) -> str:
+    """ "Shift + Command + Q" as "cmd+shift+q"."""
+    parts = [p.strip().casefold() for p in keys.split("+")]
+    *held, key = [KEY_NAMES.get(p, p) for p in parts]
+    return "+".join([m for m in ("cmd", "ctrl", "alt", "shift") if m in held] + [key])
+
+
+def question(action: Action, obs: Observation, element: Element | None = None) -> str:
+    """What to ask before a serious action, or "" when it isn't one."""
+    why = ""
+    match action.kind:
+        case Kind.CLICK | Kind.LOOK:
+            why = _by_click(element, obs, action.text)
+        case Kind.TYPE if action.submit:
+            why = _by_return(element, obs)
+        case Kind.KEY:
+            keys = combo(action.text)
+            why = SERIOUS_KEYS.get(keys, "")
+            if keys in CLOSING and UNSAVED.search(obs.window):
+                why = "There may be unsaved changes."
+            elif keys.rpartition("+")[2] in ("return", "space"):
+                focus = obs.focused
+                if keys.endswith("return") or not (focus and focus.editable):
+                    why = _by_return(focus, obs)
+    if not why:
+        return ""
+    said = phrase(action, obs, element).ask
+    if action.kind == Kind.KEY and obs.focused:
+        said += f" in {name_of(obs.focused, obs)}"
+    return f"{said} ({obs.dialog or obs.window or obs.app})? {why}"
+
+
+def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
+    label = (e.name if e else "").strip() or looked_for.strip()
+    item = item_of(e, obs) if e else None
+    words = label.split()
+    # A button that isn't called what the item is called may do something to it: "Buy now".
+    opens = item and item.open == e.id and (e.role != "button" or item.title in e.name)
+    if e and (e.role in CONTENT and not obs.dialog or opens):
+        return ""  # opening a thing, whatever its title says
+    # A long link is a headline. A long button says first what it does: "Send message to Anna".
+    named = bool(e and e.name.strip())
+    said = label if len(words) <= 4 or not named else "" if e and e.role == "link" else " ".join(words[:2])
+    if found := SERIOUS.search(said):
+        return f"This may {_verb(found[0])}."
+    if ANSWERS.match(said) and any(
+        x.role == "textarea" and x.editable and (x.value or "").strip() for x in obs.elements
+    ):
+        return "This may send what is written there."
+    if AGREES.match(label):
+        around = " ".join([item.title if item else "", e.context if e else "", obs.dialog])
+        if found := SERIOUS.search(around):
+            return f"This may {_verb(found[0])}."
+    if label.casefold() == "close" and UNSAVED.search(obs.window):
+        return "There may be unsaved changes."
+    return ""
+
+
+def _by_return(e: Element | None, obs: Observation) -> str:
+    """Return in a message field sends it, on a button it presses that."""
+    if e is None:
+        return _by_click(None, obs) if obs.dialog else ""
+    if not e.editable:
+        return _by_click(e, obs)
+    unnamed = e.role == "textarea" and not e.name.strip()
+    return "This may send it." if unnamed or MESSAGE_FIELD.search(e.name) else ""
+
+
+def _verb(found: str) -> str:
+    found = found.casefold().replace("’", "'")
+    return {"permanently": "delete it for good", "don't save": "lose unsaved changes",
+            "discard": "lose unsaved changes", "checkout": "place an order",
+            "check out": "place an order", "order now": "place an order",
+            "restart": "restart it"}.get(found, found if " " in found else f"{found} something")

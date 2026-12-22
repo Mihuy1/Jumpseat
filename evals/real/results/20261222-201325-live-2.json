@@ -1,0 +1,109 @@
+[
+ {
+  "request": "go to Twitter",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "x.com",
+  "where": "https://x.com/",
+  "status": "done",
+  "message": "Opened x.com.",
+  "asked": [],
+  "seconds": 14.8,
+  "did": [
+   "click textfield 'Address and search bar'",
+   "open https://x.com"
+  ]
+ },
+ {
+  "request": "open the latest post",
+  "start": "https://x.com/BBCWorld",
+  "ok": false,
+  "want": "/status/",
+  "where": "https://x.com/BBCWorld",
+  "status": "done",
+  "message": "Clicked “Alleged Serbian war criminal to be extradited”, then clicked “Close” in “Don't miss what's happening People on X are the first to kn…”.",
+  "asked": [],
+  "seconds": 27.4,
+  "did": [
+   "click button 'BBC News (World) Verified account BBC News (UK) @BBCWorld 19m Alleged Serbian war criminal to be extradited Boro Marusi…'",
+   "click button 'Close'"
+  ]
+ },
+ {
+  "request": "go to Hacker News",
+  "start": "https://x.com/BBCWorld",
+  "ok": true,
+  "want": "news.ycombinator.com",
+  "where": "https://news.ycombinator.com/",
+  "status": "done",
+  "message": "Opened news.ycombinator.com.",
+  "asked": [],
+  "seconds": 3.2,
+  "did": [
+   "open https://news.ycombinator.com"
+  ]
+ },
+ {
+  "request": "open the second story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "https://claude.com/changelog/claude-opus-5-6-data-retention",
+  "where": "https://claude.com/changelog/claude-opus-5-6-data-retention",
+  "status": "done",
+  "message": "Clicked “Claude Opus 5.6 requires data retention by default”.",
+  "asked": [],
+  "seconds": 13.0,
+  "did": [
+   "click link 'Claude Opus 5.6 requires data retention by default'"
+  ]
+ },
+ {
+  "request": "open Hacker News and show the comments of the first story",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "item?id=",
+  "where": "https://news.ycombinator.com/item?id=51008586",
+  "status": "done",
+  "message": "Opened news.ycombinator.com, then clicked “107 comments” in “Mistral Discovery: Frontier AI in the hands of scientists”.",
+  "asked": [],
+  "seconds": 9.1,
+  "did": [
+   "open https://news.ycombinator.com",
+   "click link '107 comments'"
+  ]
+ },
+ {
+  "request": "go to YouTube and search for sourdough bread",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "search_query=sourdough",
+  "where": "https://www.youtube.com/results?search_query=sourdough+bread",
+  "status": "done",
+  "message": "Opened YouTube (youtube.com), then clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”, then typed “sourdough bread” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 10.7,
+  "did": [
+   "open https://youtube.com",
+   "click button 'Accept the use of cookies and other data for the purposes described'",
+   "type 'sourdough bread' into 'Search'",
+   "key return"
+  ]
+ },
+ {
+  "request": "open the BBC and go to sport",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "/sport",
+  "where": "https://www.bbc.com/sport",
+  "status": "done",
+  "message": "Opened BBC (bbc.com), then clicked “I agree” in “SP Consent Message”, then clicked “Yes, I agree”, then clicked “Sport” in “navigation”.",
+  "asked": [],
+  "seconds": 37.7,
+  "did": [
+   "open https://www.bbc.com",
+   "click button 'I agree'",
+   "click button 'Yes, I agree'",
+   "click link 'Sport'"
+  ]
+ }
+]

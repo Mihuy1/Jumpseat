@@ -1,9 +1,11 @@
-"""App names and web addresses: what people say, and what may be opened."""
+"""Where "open X" goes: names of tabs and sites, and which web addresses may be opened."""
 
 from __future__ import annotations
 
 import re
 from urllib.parse import urlsplit
+
+from ..types import Element, Observation
 
 # What people call a site, when that is not its domain name.
 SITES = {
@@ -26,6 +28,7 @@ SITES = {
     "google calendar": "calendar.google.com",
     "duckduckgo": "duckduckgo.com",
 }
+BROWSER = re.compile(r"(?:(?:the|my|default|web|internet)\s+)*browser")
 FILE_ENDINGS = re.compile(
     r"\.(txt|pdf|docx?|xlsx?|pptx?|pages|numbers|key|csv|md|jpe?g|png|gif|zip|dmg|pkg|exe|msi|bat"
     r"|sh|py|js|command|scpt|html?)$",
@@ -69,3 +72,38 @@ def host(url: str) -> str:
     except ValueError:
         return ""
     return name.removeprefix("www.")
+
+
+def plain(name: str) -> str:
+    return " ".join(re.findall(r"\w+", name.casefold()))
+
+
+def app_name(spoken: str) -> str:
+    """ "my browser" is the user's default one."""
+    return "default browser" if BROWSER.fullmatch(plain(spoken)) else spoken
+
+
+def website(name: str, guess: str) -> str:
+    """The address of a site: a known name, a name that is an address, or else the model's guess.
+    ValueError when there is none that may be opened."""
+    if site := SITES.get(plain(name)):
+        return "https://" + site
+    for text in (name, guess):
+        try:
+            target = open_target(text)
+        except ValueError:
+            continue
+        if "://" in target:
+            return target
+    raise ValueError(f"there is no app, tab or website called {name!r}")
+
+
+def open_tab(name: str, obs: Observation) -> Element | None:
+    """A tab in the current window with that name: "(3) Inbox - Gmail" is Gmail."""
+    wanted = plain(name)
+    for e in obs.elements:
+        if e.role == "tab" and e.enabled and wanted:
+            title = re.sub(r"^\(\d+\)\s*", "", e.name)
+            if wanted in (plain(title), *map(plain, re.split(r"\s[-–—|·:/]\s", title))):
+                return e
+    return None

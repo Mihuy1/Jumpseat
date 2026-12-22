@@ -265,21 +265,27 @@ def apps(world, monkeypatch, tmp_path):
     """Folders that look like apps; `world.launched` lists which of them would have started."""
     for name, app_id in {
         "Terminal": "com.apple.Terminal", "Passwords": "com.apple.Passwords",
-        "Big Notes": "x.big", "Small Notes": "x.small",
+        "Big Notes": "x.big", "Small Notes": "x.small", "Web": "x.web",
     }.items():
         contents = tmp_path / f"{name}.app/Contents"
         contents.mkdir(parents=True)
-        (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": app_id}))
+        info = {"CFBundleIdentifier": app_id}
+        if name == "Web":
+            info["NSUserActivityTypes"] = ["NSUserActivityTypeBrowsingWeb"]
+        (contents / "Info.plist").write_bytes(plistlib.dumps(info))
     world.launched = []
+    monkeypatch.setattr(macos.macos_apps, "running", list)
+    monkeypatch.setattr(macos.macos_apps, "default_browser", lambda: None)
     monkeypatch.setattr(
-        macos.macos_apps, "launch", lambda bundle: world.launched.append(bundle.stem) or APP
+        macos.macos_apps, "launch",
+        lambda bundle, url="": world.launched.append(f"{bundle.stem} {url}".strip()) or APP
     )
     world.desktop._app_folders = (tmp_path,)
     return world
 
 
 @pytest.mark.parametrize(("said", "app"), [
-    ("Termina", AppRef("Terminal", "com.apple.Terminal")),
+    ("terminal", AppRef("Terminal", "com.apple.Terminal")),
     ("Passwords app", AppRef("Passwords", "com.apple.Passwords")),
 ])
 def test_an_app_name_resolves_to_the_app_that_would_open(apps, said, app):
@@ -288,6 +294,16 @@ def test_an_app_name_resolves_to_the_app_that_would_open(apps, said, app):
     apps.desktop.open(app)
     apps.desktop.open(said)
     assert apps.launched == [app.name, app.name]
+
+
+def test_a_website_opens_in_the_browser_that_was_given(apps, monkeypatch):
+    default = []
+    monkeypatch.setattr(macos.macos_apps, "open_url", lambda url: default.append(url) or True)
+    web = apps.desktop.resolve_app("web")
+    assert web.browser and not apps.desktop.resolve_app("terminal").browser
+    apps.desktop.open("https://a.example", web)
+    apps.desktop.open("https://b.example")
+    assert (apps.launched, default) == (["Web https://a.example"], ["https://b.example"])
 
 
 @pytest.mark.parametrize("name", ["notes", "photoshop", "", "/bin/sh", "https://example.com"])

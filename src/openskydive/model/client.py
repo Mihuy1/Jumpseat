@@ -1,17 +1,20 @@
-"""Talks to llama-server: one constrained line of text, or one point in a screenshot."""
+"""Talks to llama-server: one JSON answer under a schema, or one point in a screenshot."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import io
 import json
 import math
+from collections.abc import Coroutine
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import httpx
 from PIL import Image
 
-from ..types import Capture
+from ..types import Capture, Stopped, StopToken
 
 # A second look at a full-resolution crop was measured and dropped: 16 of 20 hits instead of 19,
 # in twice the time, because the crop hides which row a repeated icon belongs to.
@@ -37,26 +40,40 @@ class ModelError(Exception):
 KEYS: dict[str, str] = {}
 
 
-def local_client(api_key: str = "", **options: Any) -> httpx.Client:
+def _options(api_key: str) -> dict[str, Any]:
     """Never through a proxy from the environment: requests carry screenshots and the key."""
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-    return httpx.Client(headers=headers, trust_env=False, **options)
+    return {"headers": headers, "trust_env": False}
+
+
+def local_client(api_key: str = "", **options: Any) -> httpx.Client:
+    return httpx.Client(**_options(api_key), **options)
+
+
+def json_format(name: str, schema: dict) -> dict:
+    return {"type": "json_schema", "json_schema": {"name": name, "schema": schema}}
+
+
+def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
+    """In a thread of its own, because the caller's may have an event loop already (Playwright's in the tests)."""
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(asyncio.run, work).result()
 
 
 class Model:
     def __init__(self, base_url: str, api_key: str | None = None) -> None:
         if api_key is None:
             api_key = KEYS.get(base_url.rstrip("/"), "")
-        self._http = local_client(api_key, base_url=base_url, timeout=httpx.Timeout(90, connect=5))
+        self._url = base_url.rstrip("/")
+        self._options = _options(api_key)
 
-    def complete(self, system: str, user: str, grammar: str, max_tokens: int = 90) -> str:
-        return self._chat(
-            [{"role": "system", "content": system}, {"role": "user", "content": user}],
-            max_tokens,
-            grammar=grammar,
-        )
+    def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
+                 stop: StopToken | None = None) -> str:
+        """One JSON object that fits the schema, as text. Raises Stopped as soon as `stop` is set."""
+        return self._chat(messages, max_tokens, stop, response_format=json_format("action", schema))
 
-    def point(self, capture: Capture, target: str) -> tuple[float, float]:
+    def point(self, capture: Capture, target: str, *,
+              stop: StopToken | None = None) -> tuple[float, float]:
         """Screen point of the described thing. The model always answers, even when the thing is
         not there, so the caller must check what is at that point."""
         image = capture.image
@@ -64,9 +81,10 @@ class Model:
         if image.width > OVERVIEW_WIDTH:
             height = round(OVERVIEW_WIDTH * image.height / image.width)
             small = image.resize((OVERVIEW_WIDTH, height), Image.Resampling.LANCZOS)
-        return capture.from_model(*self._locate(small, target))
+        return capture.from_model(*self._locate(small, target, stop))
 
-    def _locate(self, image: Image.Image, target: str) -> tuple[int, int]:
+    def _locate(self, image: Image.Image, target: str,
+                stop: StopToken | None) -> tuple[int, int]:
         buffer = io.BytesIO()
         image.save(buffer, "PNG", compress_level=1)
         url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
@@ -82,10 +100,8 @@ class Model:
                 }
             ],
             60,
-            response_format={
-                "type": "json_schema",
-                "json_schema": {"name": "point", "schema": POINT_SCHEMA},
-            },
+            stop,
+            response_format=json_format("point", POINT_SCHEMA),
         )
         try:
             point = json.loads(answer)
@@ -97,18 +113,31 @@ class Model:
             raise ModelError(f"The model gave no usable position for {target!r}.") from e
         return x, y
 
-    def _chat(self, messages: list[dict], max_tokens: int, **constraint: Any) -> str:
+    async def _post(self, body: dict, stop: StopToken | None) -> httpx.Response:
+        """Hanging up makes the server stop too, so that it is free for the next request."""
+        async with httpx.AsyncClient(**self._options, timeout=httpx.Timeout(90, connect=5)) as http:
+            answer = asyncio.ensure_future(http.post(f"{self._url}/v1/chat/completions", json=body))
+            try:
+                while not (await asyncio.wait({answer}, timeout=0.03))[0]:
+                    if stop is not None and stop.stopped:
+                        raise Stopped(stop.reason)
+                return answer.result()
+            finally:
+                answer.cancel()
+
+    def _chat(self, messages: list[dict], max_tokens: int, stop: StopToken | None,
+              **constraint: Any) -> str:
         try:
-            r = self._http.post(
-                "/v1/chat/completions",
-                json={
+            r = _run(self._post(
+                {
                     "messages": messages,
                     "max_tokens": max_tokens,
                     "temperature": 0,
                     "chat_template_kwargs": {"enable_thinking": False},
                     **constraint,
                 },
-            )
+                stop,
+            ))
         except httpx.TimeoutException as e:
             raise ModelError("The model took too long to answer.") from e
         except httpx.HTTPError as e:
@@ -124,7 +153,6 @@ class Model:
                 raise TypeError("not text")
         except (ValueError, KeyError, IndexError, TypeError) as e:
             raise ModelError("The model server sent an answer that could not be read.") from e
-        # A cut-off answer may have lost its last part, which can be the "never ..." line.
         if finish == "length":
             raise ModelError("The model's answer was cut off because it was too long.")
         return text.strip()

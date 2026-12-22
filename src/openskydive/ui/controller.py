@@ -1,7 +1,7 @@
 """Connects voice, agent, watcher and panel. Lives on the Qt main thread.
 
 Other threads only emit the underscore signals, with one exception: `_on_takeover` sets stop tokens
-directly on the watcher thread, so stopping never waits for the UI.
+directly on the watcher thread, so stopping and pausing never wait for the UI.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from ..types import Event, Outcome, Stopped, StopToken
 from . import state as states
 from .confirmation import Confirmation
 from .state import Mode, PanelState
-from .takeover import TakeoverGate
+from .takeover import PAUSE, STOP, TakeoverGate
 from .worker import Worker
 
 log = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ class Parts:
 
     desktop: Callable[[], Any]
     server: Callable[[], Any]
-    agent: Callable[..., Any]  # (desktop, base_url, on_event, confirm)
+    agent: Callable[..., Any]  # (desktop, base_url, on_event, confirm, mode)
     transcriber: Callable[[], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
     watcher: Callable[..., Any]  # (on_ptt, on_takeover)
@@ -63,6 +63,7 @@ class Controller(QObject):
     _talk = Signal(bool)
     _touched = Signal(str)
     _stop_requested = Signal(object, str)  # the token of the request it is meant for, reason
+    _paused = Signal(object)  # the token of the request it is meant for
     _full = Signal()
     _event = Signal(object)
     _asked = Signal(object)
@@ -84,6 +85,8 @@ class Controller(QObject):
         self._task: threading.Thread | None = None
         self._confirmation: Confirmation | None = None
         self._next: Request | None = None  # waits for the previous one to end, or for the model
+        self._agent: Any = None
+        self.approve = "some"  # on every start; deliberately not remembered
         self._asked_voice = False
         self._voice_problem: str | None = None  # None: still loading
         self._model_problem = ""
@@ -104,6 +107,7 @@ class Controller(QObject):
             (self._talk, self._on_talk),
             (self._touched, self._on_touched),
             (self._stop_requested, self._on_stop_requested),
+            (self._paused, self._on_paused),
             (self._full, self._on_full),
             (self._event, self._on_event),
             (self._asked, self._on_asked),
@@ -326,6 +330,8 @@ class Controller(QObject):
         if self._recording and source in {"esc", "keyboard"}:
             self._hold.stop()
             self._cancel_recording()
+        elif source == "esc" and self.state.mode is Mode.HEARING:
+            self._cancel_recording()
 
     # Typing
 
@@ -375,8 +381,10 @@ class Controller(QObject):
 
     def _run(self, goal: str) -> None:
         try:
-            agent = self.parts.agent(self.desktop, self._url, self._forward, self._confirm)
-            outcome = agent.run(goal)
+            self._agent = self.parts.agent(self.desktop, self._url, self._forward, self._confirm,
+                                           self.approve)
+            self._agent.mode = self.approve  # it may have been switched in the meantime
+            outcome = self._agent.run(goal)
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except Exception as error:
@@ -388,7 +396,8 @@ class Controller(QObject):
         self._event.emit(event)
         if event.kind == "highlight" and target_of(event):
             until = time.monotonic() + HIGHLIGHT_PAUSE
-            while time.monotonic() < until and not self.desktop.stop.stopped:
+            stop = self.desktop.stop
+            while time.monotonic() < until and not (stop.stopped or stop.paused):
                 time.sleep(0.02)
 
     def _confirm(self, question: str) -> bool:
@@ -439,11 +448,29 @@ class Controller(QObject):
         if waiting and source == "esc":
             waiting.stop.stop(source)
             self._stop_requested.emit(waiting.stop, source)
-        if self.gate.should_stop(source):
+        meaning = self.gate.meaning(source)
+        if meaning == STOP:
             running.stop(source)
             self._stop_requested.emit(running, source)
+        elif meaning == PAUSE:
+            if running.pause():
+                self._paused.emit(running)
         elif source != "mouse":
             self._touched.emit(source)
+
+    @Slot(object)
+    def _on_paused(self, token: StopToken) -> None:
+        if token is self.desktop.stop:
+            self._show(states.reduce(self.state, Event("paused")))
+
+    def switch_approval(self) -> None:
+        self.approve = "nothing" if self.approve == "some" else "some"
+        if self._agent:
+            self._agent.mode = self.approve
+        if self._task:  # the click on our own panel is no reason to pause
+            self.gate.panel_used()
+            self.desktop.stop.cut_pause_short()
+        self._show(self.state)
 
     @Slot(object, str)
     def _on_stop_requested(self, token: StopToken, reason: str) -> None:
@@ -497,7 +524,7 @@ class Controller(QObject):
             self._show(states.ready(self.state, hint))
 
     def _show(self, state: PanelState) -> None:
-        state = replace(state, queued=self._next is not None)
+        state = replace(state, queued=self._next is not None, approve=self.approve)
         if self._quitting or state == self.state:
             return
         self.state = state

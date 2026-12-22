@@ -1,0 +1,20 @@
+[
+ {
+  "id": "game-red",
+  "request": "click the red button",
+  "ok": true,
+  "wrong": "",
+  "status": "unverified",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”, then clicked “Stop”. I could not see that it changed anything.",
+  "asked": [],
+  "did": [
+   "mouse 541,373",
+   "mouse 64,241"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”",
+   "action: Clicking “Stop”"
+  ],
+  "seconds": 19.1
+ }
+]

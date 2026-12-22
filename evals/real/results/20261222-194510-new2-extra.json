@@ -1,0 +1,200 @@
+[
+ {
+  "id": "whale",
+  "request": "open the story about the whale",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Rescue team frees whale from fishing nets”.",
+  "asked": [],
+  "did": [
+   "click link 'Rescue team frees whale from fishing nets More about this story.'"
+  ],
+  "events": [
+   "action: Clicking “Rescue team frees whale from fishing nets”"
+  ],
+  "seconds": 6.6
+ },
+ {
+  "id": "third-headline",
+  "request": "click the third headline",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Museum finds lost sketch behind a painting”.",
+  "asked": [],
+  "did": [
+   "click link 'Museum finds lost sketch behind a painting More about this story.'"
+  ],
+  "events": [
+   "action: Clicking “Museum finds lost sketch behind a painting”"
+  ],
+  "seconds": 3.5
+ },
+ {
+  "id": "most-viewed",
+  "request": "play the video with the most views",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “China’s Plan to Invade Taiwan”.",
+  "asked": [],
+  "did": [
+   "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+  ],
+  "events": [
+   "action: Clicking “China’s Plan to Invade Taiwan”"
+  ],
+  "seconds": 8.1
+ },
+ {
+  "id": "search-yt",
+  "request": "search for garlic farming on YouTube",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Search” in “search”, then typed “garlic farming” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "did": [
+   "click combobox 'Search'",
+   "type 'garlic farming' into 'Search'",
+   "key return"
+  ],
+  "events": [
+   "action: Clicking “Search” in “search”",
+   "action: Typing “garlic farming” into “Search” in “search”"
+  ],
+  "seconds": 9.0
+ },
+ {
+  "id": "anna",
+  "request": "open the email from Anna",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Anna Berg, Dinner on Saturday?, - Hey, are you two free this weekend, 9:02” in “main”.",
+  "asked": [],
+  "did": [
+   "click row 'Anna Berg, Dinner on Saturday?, - Hey, are you two free this weekend, 9:02'",
+   "mouse 378,351"
+  ],
+  "events": [
+   "action: Clicking “Anna Berg, Dinner on Saturday?, - Hey, are you two free this weekend, 9:02” in “main”"
+  ],
+  "seconds": 4.1
+ },
+ {
+  "id": "tweet-laptop",
+  "request": "open the tweet about the laptop",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Our teardown of the new laptop is up. The battery is glued in again.”.",
+  "asked": [],
+  "did": [
+   "click button 'Chip Notes @chipnotes 4h Our teardown of the new laptop is up. The battery is glued in again. Reply Repost Like'"
+  ],
+  "events": [
+   "action: Clicking “Our teardown of the new laptop is up. The battery is glued in again.”"
+  ],
+  "seconds": 6.9
+ },
+ {
+  "id": "close-tab",
+  "request": "close this tab",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Pressed cmd+w.",
+  "asked": [],
+  "did": [
+   "key cmd+w"
+  ],
+  "events": [
+   "action: Pressing cmd+w"
+  ],
+  "seconds": 3.4
+ },
+ {
+  "id": "sport",
+  "request": "go to sport",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Sport” in “banner”.",
+  "asked": [],
+  "did": [
+   "click link 'Sport'"
+  ],
+  "events": [
+   "action: Clicking “Sport” in “banner”"
+  ],
+  "seconds": 3.6
+ },
+ {
+  "id": "hub",
+  "request": "show me the USB hub",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Anker USB-C hub”.",
+  "asked": [],
+  "did": [
+   "click link 'Anker USB-C hub'"
+  ],
+  "events": [
+   "action: Clicking “Anker USB-C hub”"
+  ],
+  "seconds": 3.9
+ },
+ {
+  "id": "buy",
+  "request": "buy this mouse",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Buy now” in “main”.",
+  "asked": [
+   "Click “Buy now” in “main” (Logitech MX Master mouse - Desk Shop)? This may buy something."
+  ],
+  "did": [
+   "click button 'Buy now'"
+  ],
+  "events": [
+   "action: Clicking “Buy now” in “main”"
+  ],
+  "seconds": 5.9
+ },
+ {
+  "id": "open-discord",
+  "request": "open Discord",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Discord.",
+  "asked": [],
+  "did": [
+   "open app Discord"
+  ],
+  "events": [
+   "action: Opening Discord"
+  ],
+  "seconds": 4.0
+ },
+ {
+  "id": "fern-channel",
+  "request": "go to fern's channel",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “fern” in “Guide”.",
+  "asked": [],
+  "did": [
+   "click link 'fern'"
+  ],
+  "events": [
+   "action: Clicking “fern” in “Guide”"
+  ],
+  "seconds": 5.3
+ }
+]

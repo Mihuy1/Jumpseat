@@ -1,0 +1,259 @@
+"""The screen list: an observation written out for the model.
+
+    ## main content
+    48 item "China's Plan to Invade Taiwan" [fern, 910K views]
+      of 48: 49 button "More actions"
+    text "Latest from fern"
+    ## sidebar
+    12 link "History"
+
+A number in front means it can be clicked or typed into. Screen text is always inside quotes or
+brackets on a single line, so a page can't write lines or areas of its own.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+
+from .types import Element, Item, Observation
+
+LIMIT = 6000  # characters
+MAX_TEXT = 160
+MAX_VALUE = 100
+MAX_PART = 60  # names of controls inside items
+FIRST = ("dialog", "menu", "main content")  # shortened last
+KEEP = 5  # entries an outer area keeps as long as others have more
+
+
+@dataclass(frozen=True, slots=True)
+class Listing:
+    text: str
+    ids: frozenset[int]  # the elements the model may name, because it can see them
+    trimmed: bool = False  # something was left out to stay within the limit
+
+
+@dataclass(slots=True)
+class _Entry:
+    """One line, or an item's line with the line of its controls."""
+
+    line: str
+    ids: tuple[int, ...]
+    keep: bool = False  # focused, selected or a field: not left out
+    text: bool = False  # nothing to act on
+    parts: str = ""
+    part_ids: tuple[int, ...] = ()
+
+
+def describe(obs: Observation, limit: int = LIMIT) -> Listing:
+    elements = {e.id: e for e in obs.elements}
+    areas = obs.areas or ()
+    if areas:
+        sections = [(a.name, list(a.entries)) for a in areas]
+    else:
+        sections = [("", [e.id for e in obs.elements])]
+    named = Counter(
+        (e.role, e.name) for _, entries in sections for i in entries
+        if isinstance(i, int) and (e := elements.get(i))
+    )
+    built: list[tuple[str, list[_Entry]]] = []
+    for name, entries in sections:
+        out = []
+        for entry in entries:
+            if isinstance(entry, Item):
+                if entry.open in elements:
+                    out.append(_item(entry, elements))
+            elif e := elements.get(entry):
+                out.append(_element(e, twin=named[e.role, e.name] > 1))
+        built.append((name, out))
+    return _fit(built, limit)
+
+
+# --- lines -----------------------------------------------------------------------------------------
+
+
+def _plain(text: str, limit: int = MAX_TEXT) -> str:
+    """One line, and nothing in it that closes a quote or a bracket."""
+    text = "".join(c if c.isprintable() else " " for c in str(text))
+    text = " ".join(text.split()).replace('"', "'").replace("[", "(").replace("]", ")")
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def _usable(e: Element) -> bool:
+    return e.role != "text" and e.enabled and not e.secure
+
+
+def _protected(e: Element) -> bool:
+    return e.focused or e.selected or e.editable or e.secure or e.role in ("textfield", "textarea")
+
+
+def _state(e: Element) -> str:
+    words = []
+    if e.secure:
+        words.append("password, not to be touched")
+    elif e.value and _plain(e.value) and _plain(e.value) != _plain(e.name):
+        words.append(f'value "{_plain(e.value, MAX_VALUE)}"')
+    if e.checked is not None:
+        words.append("on" if e.checked else "off")
+    elif e.role in ("checkbox", "radio"):
+        words.append("state unknown")
+    if e.selected:
+        words.append("selected")
+    if e.focused:
+        words.append("focused")
+    if not e.enabled:
+        words.append("disabled")
+    return "".join(f", {w}" for w in words)
+
+
+def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT) -> str:
+    head = f"{e.id} " if _usable(e) else ""
+    name = e.name if name is None else name
+    name = f' "{_plain(name, limit)}"' if name else ""
+    return f"{head}{e.role}{name}{_state(e)}"
+
+
+def _element(e: Element, twin: bool) -> _Entry:
+    if e.role == "text":
+        line = f'text "{_plain(e.name)}"'
+        return _Entry(line, (), keep=_protected(e), text=True)
+    line = _control(e)
+    if twin and e.context:
+        line += f' in "{_plain(e.context, 60)}"'
+    return _Entry(line, (e.id,) if _usable(e) else (), keep=_protected(e))
+
+
+def _item(item: Item, elements: dict[int, Element]) -> _Entry:
+    main = elements[item.open]
+    head = f"{main.id} " if _usable(main) else ""
+    line = f'{head}item "{_plain(item.title)}"'
+    if item.details:
+        line += f" [{', '.join(_plain(d) for d in item.details)}]"
+    ids = (main.id,) if _usable(main) else ()
+    parts, part_ids, keep = [], [], _protected(main)
+    found = [e for i in item.parts if (e := elements.get(i))]
+    state = _state(main)
+    for e in found:
+        if e.role == "row":  # the item is the row: only its state is news
+            state += "".join(
+                f", {word}" for word in ("selected", "focused")
+                if getattr(e, word) and word not in state
+            )
+            keep |= _protected(e)
+            continue
+        name = _part_name(e, item.title, found)
+        if name is None:
+            continue
+        parts.append(_control(e, name, MAX_PART))
+        if _usable(e):
+            part_ids.append(e.id)
+        keep |= _protected(e)
+    return _Entry(
+        line + state, ids, keep=keep, parts=f"  of {main.id}: {'; '.join(parts)}" if parts else "",
+        part_ids=tuple(part_ids),
+    )
+
+
+def _part_name(e: Element, title: str, parts: list[Element]) -> str | None:
+    """A control inside an item, without saying the item's title again. None: not worth listing."""
+    # A second link with the same words leads to the same place: one is enough.
+    spare = e.role == "link" and not _protected(e)
+    if spare and _same(e.name, title):
+        return None
+    name, said = e.name, title.rstrip("…")
+    if len(said) < 12:
+        return name
+    low = name.casefold()
+    if e.role in ("checkbox", "radio") and all(p in low for p in said.casefold().split(", ")):
+        return ""  # named by the whole item
+    at = low.find(said.casefold())
+    if at < 0 or len(low) != len(name):
+        return name
+    end = at + len(said)
+    if title.endswith("…"):  # the rest of a cut title
+        end = len(name)
+    rest = (name[:at] + name[end:]).strip(" -–—:|·,")
+    # "Community - Title" next to a link "Community".
+    if spare and any(p is not e and p.name == rest for p in parts):
+        return None
+    return f"{name[:at]}…{name[end:]}"
+
+
+def _same(a: str, b: str) -> bool:
+    a, b = a.casefold().rstrip("…"), b.casefold().rstrip("…")
+    return bool(a) and (a.startswith(b) or b.startswith(a))
+
+
+# --- fitting ---------------------------------------------------------------------------------------
+
+
+def _render(sections: list[tuple[str, list[_Entry]]], left_out: Counter[str]) -> str:
+    lines = []
+    for name, entries in sections:
+        if not entries and not left_out[name]:
+            continue
+        if name:
+            lines.append(f"## {name}")
+        for entry in entries:
+            lines.append(entry.line)
+            if entry.parts:
+                lines.append(entry.parts)
+        if left_out[name]:
+            lines.append(f"({left_out[name]} more left out)")
+    return "\n".join(lines)
+
+
+def _fit(sections: list[tuple[str, list[_Entry]]], limit: int) -> Listing:
+    """Leaves out, in this order: controls inside items, the ends of sidebars, menus bars and
+    toolbars, then texts and entries from the end of the main content."""
+    left_out: Counter[str] = Counter()
+    size = len(_render(sections, left_out))
+    trimmed = False
+
+    def over() -> int:
+        return size - limit
+
+    def drop(name: str, entries: list[_Entry], index: int) -> None:
+        nonlocal size, trimmed
+        entry = entries.pop(index)
+        size -= len(entry.line) + 1 + (len(entry.parts) + 1 if entry.parts else 0)
+        if not left_out[name]:
+            size += len("(000 more left out)") + 1
+        left_out[name] += 1
+        trimmed = True
+
+    def last(entries: list[_Entry], text: bool | None = None) -> int | None:
+        return next((
+            i for i in range(len(entries) - 1, -1, -1)
+            if not entries[i].keep and (text is None or entries[i].text == text)
+        ), None)
+
+    for _, entries in reversed(sections):
+        for entry in reversed(entries):
+            if over() <= 0:
+                break
+            if entry.parts and not entry.keep:
+                size -= len(entry.parts) + 1
+                entry.parts, entry.part_ids = "", ()
+                trimmed = True
+
+    outer = [s for s in sections if s[0] and s[0] not in FIRST]
+    for floor in (KEEP, 0):
+        while over() > 0:
+            open_ = [s for s in outer if len(s[1]) > floor and last(s[1]) is not None]
+            if not open_:
+                break
+            name, entries = max(open_, key=lambda s: len(s[1]))
+            drop(name, entries, last(entries))
+
+    for wanted in (("main content", ""), ("menu",), ("dialog",)):
+        for text in (True, False):
+            for name, entries in sections:
+                if name not in wanted:
+                    continue
+                while over() > 0 and (index := last(entries, text)) is not None:
+                    drop(name, entries, index)
+
+    ids = frozenset(
+        i for _, entries in sections for e in entries for i in (*e.ids, *e.part_ids)
+    )
+    return Listing(_render(sections, left_out), ids, trimmed)

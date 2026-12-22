@@ -1,0 +1,23 @@
+[
+ {
+  "id": "game-settings",
+  "request": "go to the settings of this game",
+  "ok": false,
+  "wrong": "about:blank",
+  "status": "done",
+  "message": "Clicked “Back” in “Click to go back, hold to see history”, then pressed cmd+w, then opened Safari.",
+  "asked": [],
+  "did": [
+   "click button 'Back'",
+   "key cmd+w",
+   "CLOSED the last window",
+   "open app Safari"
+  ],
+  "events": [
+   "action: Clicking “Back” in “Click to go back, hold to see history”",
+   "action: Pressing cmd+w",
+   "action: Opening Safari"
+  ],
+  "seconds": 15.0
+ }
+]

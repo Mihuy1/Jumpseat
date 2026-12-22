@@ -14,7 +14,7 @@ from PIL import Image
 from openskydive.model import server
 from openskydive.model.client import Model, ModelError
 from openskydive.model.server import ModelServer, model_files
-from openskydive.types import Capture
+from openskydive.types import Capture, Stopped, StopToken
 
 PROPS = {
     "model_path": "/x/Holo-3.1-4B.Q4_K_M.gguf",
@@ -42,6 +42,10 @@ def fake():
             state["keys"].append(self.headers.get("Authorization"))
             size = int(self.headers["Content-Length"])
             state["requests"].append(json.loads(self.rfile.read(size)))
+            if state.get("slow"):  # like the real server: watch whether the caller is still there
+                self.connection.settimeout(10)
+                state["hung_up"] = self.connection.recv(1) == b""
+                return
             self.reply(
                 {
                     "choices": [
@@ -83,7 +87,7 @@ def test_the_environment_can_ask_for_an_external_server_with_its_key(fake, monke
     monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", fake["url"] + "/")
     monkeypatch.setenv("OPENSKYDIVE_API_KEY", "theirs")
     url = ModelServer("4b").start()
-    assert Model(url).complete("s", "u", "g") == "ok"
+    assert Model(url).complete([], {}) == "ok"
     assert fake["keys"][-1] == "Bearer theirs"
 
 
@@ -147,19 +151,19 @@ def test_point_maps_to_the_screen(fake):
 def test_cut_off_answer_is_an_error(fake):
     fake["finish"] = "length"
     with pytest.raises(ModelError, match="cut off"):
-        Model(fake["url"]).complete("s", "u", "root ::= [a-z]*")
+        Model(fake["url"]).complete([], {})
 
 
 def test_no_server():
     with pytest.raises(ModelError, match="not answering"):
-        Model("http://127.0.0.1:9").complete("s", "u", "g")
+        Model("http://127.0.0.1:9").complete([], {})
 
 
 @pytest.mark.parametrize("answer, finish", [(None, "stop"), (5, "stop"), (["a"], "stop"), ("a", 1)])
 def test_an_answer_of_the_wrong_type_is_an_error(fake, answer, finish):
     fake["answer"], fake["finish"] = answer, finish
     with pytest.raises(ModelError, match="could not be read"):
-        Model(fake["url"]).complete("s", "u", "g")
+        Model(fake["url"]).complete([], {})
 
 
 @pytest.mark.parametrize(
@@ -177,7 +181,7 @@ def test_proxy_settings_are_ignored(fake, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     for name in ("HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"):
         monkeypatch.setenv(name, "http://127.0.0.1:9")
-    assert Model(fake["url"]).complete("s", "u", "g") == "ok"
+    assert Model(fake["url"]).complete([], {}) == "ok"
     assert ModelServer("4b")._serves_model(fake["url"])
     with pytest.raises(ModelError, match="checksum"):
         server._download(fake["url"] + "/health", Path(os.devnull), "0" * 64)
@@ -289,10 +293,10 @@ def test_its_own_server_has_a_private_key_that_is_not_an_argument(own):
     url = s.start()
     seen = json.loads(own.seen.read_text())
     assert len(seen["key"]) >= 32 and seen["key"] not in " ".join(seen["argv"])
-    assert url.startswith("http://127.0.0.1:") and Model(url).complete("s", "u", "g") == "mine"
-    assert Model(url, seen["key"]).complete("s", "u", "g") == "mine"
+    assert url.startswith("http://127.0.0.1:") and Model(url).complete([], {}) == "mine"
+    assert Model(url, seen["key"]).complete([], {}) == "mine"
     with pytest.raises(ModelError, match="401"):
-        Model(url, "guess").complete("s", "u", "g")
+        Model(url, "guess").complete([], {})
     s.stop()
     assert not running(seen["pid"])
 
@@ -346,3 +350,16 @@ def test_an_interrupted_start_leaves_no_server(own, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         s.start()
     assert not running(json.loads(own.seen.read_text())["pid"])
+
+
+def test_stop_does_not_wait_for_the_answer(fake):
+    fake["slow"], stop = True, StopToken()
+    threading.Timer(0.2, stop.stop, ("esc",)).start()
+    began = time.monotonic()
+    with pytest.raises(Stopped, match="esc"):
+        Model(fake["url"]).complete([], {}, stop=stop)
+    assert time.monotonic() - began < 1
+    while "hung_up" not in fake:
+        assert time.monotonic() - began < 3
+        time.sleep(0.01)
+    assert fake["hung_up"]

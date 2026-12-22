@@ -1,0 +1,65 @@
+# OpenSkydive
+
+An assistant that does what its user says or types on their own computer. These are the words used when talking about it.
+
+## Language
+
+### What is asked
+
+**Request**:
+What the user said or typed, in their own words, including misheard names.
+_Avoid_: Command, prompt, query, goal
+
+**Open**:
+To bring up what the user means, wherever it is: a thing in the current window, an open tab or app, an installed app, or
+a website, in that order.
+_Avoid_: Launch (only for starting an app)
+
+### What is on screen
+
+**Current window**:
+The window the user is working in when the request is made. A request is about this window unless it says otherwise.
+_Avoid_: Front app, active app
+
+**Item**:
+Something a person sees as one thing, such as a video with its title, channel and views, or an email in a list.
+_Avoid_: Element, card, row
+
+**Screen list**:
+The written description of the current window: its areas, its items and its controls.
+_Avoid_: Accessibility tree, element list
+
+### Doing it
+
+**Action**:
+One thing done to the computer, such as a click, typed text or an opened address.
+_Avoid_: Step, command
+
+**Pause**:
+A break in a request because the user touched the mouse or keyboard. The request goes on when they stop.
+_Avoid_: Takeover, interrupt
+
+**Stop**:
+The end of a request because the user wanted it to end.
+_Avoid_: Pause, cancel
+
+### Asking first
+
+**Approval mode**:
+The user's choice of how much is asked before it is done.
+_Avoid_: Safety level, permissions
+
+**Approve some**:
+The approval mode in which only serious actions are asked about.
+
+**Approve nothing**:
+The approval mode in which nothing is asked. Blocked things stay blocked.
+_Avoid_: Full auto, unsafe mode
+
+**Blocked**:
+Never touched in any approval mode: passwords, permission pop-ups, security settings and Terminal.
+_Avoid_: Refused, forbidden
+
+**Serious action**:
+An action that reaches other people, costs money, loses something for good, or shuts down the computer.
+_Avoid_: Risky, dangerous, destructive

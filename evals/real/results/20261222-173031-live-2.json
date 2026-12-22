@@ -1,0 +1,158 @@
+[
+ {
+  "request": "open the top story",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "/news/articles/ckq66r34m9z0o",
+  "where": "https://www.bbc.com/news/articles/ckq66r34m9z0o",
+  "status": "done",
+  "message": "Clicked “I agree” in “SP Consent Message”, then clicked “China and EU criticise US move to restrict AI chip exports”.",
+  "asked": [],
+  "seconds": 19.3,
+  "did": [
+   "click button 'I agree'",
+   "click link \"China and EU criticise US move to restrict AI chip exports Beijing's Commerce Ministry has warned it will take counterm…\""
+  ]
+ },
+ {
+  "request": "go to the technology news",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "technology",
+  "where": "https://www.bbc.com/technology",
+  "status": "unverified",
+  "message": "Clicked “Technology” in “navigation”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”, then clicked “Close the modal” in “Payment and account management Register for a free BBC acco…”. I stopped after 8 actions.",
+  "asked": [],
+  "seconds": 35.2,
+  "did": [
+   "click link 'Technology'",
+   "click button 'Close the modal'",
+   "click button 'Close the modal'",
+   "mouse 1133,399",
+   "click button 'Close the modal'",
+   "click button 'Close the modal'",
+   "mouse 1133,399",
+   "click button 'Close the modal'",
+   "click button 'Close the modal'",
+   "mouse 1133,399",
+   "click button 'Close the modal'"
+  ]
+ },
+ {
+  "request": "open the history section",
+  "start": "https://en.wikipedia.org/wiki/Finland",
+  "ok": true,
+  "want": "#History",
+  "where": "https://en.wikipedia.org/w/index.php?title=Finland&action=history",
+  "status": "done",
+  "message": "Clicked “View history” in “Views”.",
+  "asked": [],
+  "seconds": 23.7,
+  "did": [
+   "click link 'View history'"
+  ]
+ },
+ {
+  "request": "search for Saimaa ringed seal",
+  "start": "https://en.wikipedia.org/wiki/Finland",
+  "ok": true,
+  "want": "Saimaa",
+  "where": "https://en.wikipedia.org/wiki/Saimaa_ringed_seal",
+  "status": "done",
+  "message": "Clicked “Search Wikipedia” in “search”, then typed “Saimaa ringed seal” into “Search Wikipedia” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 24.9,
+  "did": [
+   "click textfield 'Search Wikipedia'",
+   "mouse 490,231",
+   "type 'Saimaa ringed seal' into 'Search Wikipedia'",
+   "key return"
+  ]
+ },
+ {
+  "request": "click the first result",
+  "start": "https://duckduckgo.com/?q=helsinki+weather",
+  "ok": false,
+  "want": "https://en.ilmatieteenlaitos.fi/local-weather",
+  "where": "https://duckduckgo.com/?q=helsinki+weather&ia=web",
+  "status": "done",
+  "message": "Clicked “Thu Drizzle 30 % 3 ° 1”.",
+  "asked": [],
+  "seconds": 11.9,
+  "did": [
+   "click button 'Thu Drizzle 30 % 3 ° 1'"
+  ]
+ },
+ {
+  "request": "show me images instead",
+  "start": "https://duckduckgo.com/?q=helsinki+weather",
+  "ok": true,
+  "want": "images",
+  "where": "https://duckduckgo.com/?q=helsinki+weather&ia=images&iax=images",
+  "status": "done",
+  "message": "Clicked “Images” in “navigation”.",
+  "asked": [],
+  "seconds": 9.6,
+  "did": [
+   "click link 'Images'"
+  ]
+ },
+ {
+  "request": "open the latest post",
+  "start": "https://x.com/BBCWorld",
+  "ok": false,
+  "want": "/status/",
+  "where": "https://x.com/BBCWorld",
+  "status": "done",
+  "message": "Clicked “Judges to deliver verdict in trial over Maradona's death”, then clicked “Close” in “Don't miss what's happening People on X are the first to kn…”, then clicked “Judges to deliver verdict in trial over Maradona's death”.",
+  "asked": [],
+  "seconds": 20.0,
+  "did": [
+   "click button \"BBC News (World) Verified account BBC News (UK) @BBCWorld 4m Judges to deliver verdict in trial over Maradona's death D…\"",
+   "click button 'Close'",
+   "click button \"BBC News (World) Verified account BBC News (UK) @BBCWorld 4m Judges to deliver verdict in trial over Maradona's death D…\""
+  ]
+ },
+ {
+  "request": "open Wikipedia",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": true,
+  "want": "wikipedia.org",
+  "where": "https://www.wikipedia.org/",
+  "status": "done",
+  "message": "Opened Wikipedia (wikipedia.org).",
+  "asked": [],
+  "seconds": 9.8,
+  "did": [
+   "open https://wikipedia.org"
+  ]
+ },
+ {
+  "request": "open Twitter",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "x.com",
+  "where": "https://x.com/",
+  "status": "done",
+  "message": "Opened x.com.",
+  "asked": [],
+  "seconds": 11.8,
+  "did": [
+   "open https://x.com"
+  ]
+ },
+ {
+  "request": "open Hacker News",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "news.ycombinator.com",
+  "where": "https://news.ycombinator.com/",
+  "status": "done",
+  "message": "Opened news.ycombinator.com.",
+  "asked": [],
+  "seconds": 10.2,
+  "did": [
+   "open https://news.ycombinator.com"
+  ]
+ }
+]

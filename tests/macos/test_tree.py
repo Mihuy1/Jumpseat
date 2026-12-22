@@ -1,7 +1,14 @@
 """Choosing and naming elements, on hand-made trees. Runs anywhere."""
 from __future__ import annotations
 
-from openskydive.desktop.macos_tree import MAX_ELEMENTS, Node, build, dialog_text, list_infos
+from openskydive.desktop.macos_tree import (
+    MAX_ELEMENTS,
+    MAX_TEXTS,
+    Node,
+    build,
+    dialog_text,
+    list_infos,
+)
 from openskydive.types import ListInfo, Rect
 
 
@@ -162,8 +169,8 @@ def test_dialog_text_uses_the_question_not_the_word_alert():
 
 
 def test_long_lists_are_capped_but_keep_the_focused_field():
-    buttons = [node("AXButton", 0, i * 30, title=f"B{i}") for i in range(400)]
-    field = node("AXTextField", 0, 400 * 30, title="Here", focused=True)
+    buttons = [node("AXButton", 0, i * 30, title=f"B{i}") for i in range(MAX_ELEMENTS + 100)]
+    field = node("AXTextField", 0, len(buttons) * 30, title="Here", focused=True)
     elements, cut = build([window(*buttons, field)])
     assert cut and len(elements) == MAX_ELEMENTS
     assert elements[-1].name == "Here" and elements[-1].id == MAX_ELEMENTS
@@ -178,8 +185,8 @@ def test_text_may_use_the_room_that_controls_leave():
         return sum(e.role == "text" for e in elements), len(elements), cut
 
     assert seen(150, 10) == (150, 160, False)
-    assert seen(300, 10) == (190, 200, True)
-    assert seen(300, 300) == (80, 200, True)
+    assert seen(MAX_ELEMENTS + 50, 10) == (MAX_ELEMENTS - 10, MAX_ELEMENTS, True)
+    assert seen(MAX_ELEMENTS, MAX_ELEMENTS) == (MAX_TEXTS, MAX_ELEMENTS, True)
 
 
 def table(names, x=0, visible=3, **attrs):
@@ -227,11 +234,12 @@ def test_a_collection_with_sections_has_an_unknown_length():
 
 
 def test_rows_fields_and_the_selection_survive_a_long_window():
-    rows = table([f"Row {i}" for i in range(250)], visible=250)
+    many = MAX_ELEMENTS + 50
+    rows = table([f"Row {i}" for i in range(many)], visible=many)
     buttons = [node("AXButton", 300, i * 30, title=f"B{i}") for i in range(100)]
     field = node("AXTextArea", 500, 0, 100, 900, editable=True, desc="Body")
     elements, shortened = build([window(*buttons, rows, field)])
-    assert shortened and sum(e.role == "row" for e in elements) == 250
+    assert shortened and sum(e.role == "row" for e in elements) == many
     assert any(e.name == "Body" for e in elements)
 
 

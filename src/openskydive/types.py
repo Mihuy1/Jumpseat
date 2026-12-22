@@ -7,6 +7,7 @@ through `Capture.to_screen`.
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, NamedTuple
@@ -30,11 +31,21 @@ class Uncertain(Exception):
     """Input may have reached the app but the outcome is unknown. Observe again, never blindly retry."""
 
 
+class Paused(Stopped):
+    """The user is using the mouse or keyboard. Raised like Stopped, so input ends the same safe way,
+    but the request goes on once they are done."""
+
+
+QUIET = 2.0  # seconds without input from the user before a paused request goes on
+
+
 class StopToken:
     """Set from any thread. Backends call `check()` before every single input event."""
 
     def __init__(self) -> None:
         self._event = threading.Event()
+        self._lock = threading.Lock()
+        self._quiet_at: float | None = None  # paused until then, and until the agent noticed
         self.reason = ""
 
     def stop(self, reason: str = "stopped") -> None:
@@ -42,18 +53,49 @@ class StopToken:
             self.reason = reason
             self._event.set()
 
+    def pause(self, seconds: float = QUIET) -> bool:
+        """The user touched something. Returns whether this is what started the pause."""
+        with self._lock:
+            started = self._quiet_at is None
+            self._quiet_at = time.monotonic() + seconds
+            return started
+
+    def cut_pause_short(self) -> None:
+        """What looked like the user taking over was meant for us."""
+        with self._lock:
+            if self._quiet_at is not None:
+                self._quiet_at = 0.0
+
     @property
     def stopped(self) -> bool:
         return self._event.is_set()
 
+    @property
+    def paused(self) -> bool:
+        return self._quiet_at is not None
+
     def check(self) -> None:
         if self._event.is_set():
             raise Stopped(self.reason)
+        if self.paused:
+            raise Paused("paused")
 
     def wait(self, seconds: float) -> None:
-        """Sleep that ends early, raising Stopped, when the token is set."""
-        if self._event.wait(seconds):
-            raise Stopped(self.reason)
+        """Sleep that ends early, raising Stopped or Paused, when the token is set."""
+        end = time.monotonic() + seconds
+        while (left := end - time.monotonic()) > 0:
+            self.check()
+            self._event.wait(min(left, 0.05))
+        self.check()
+
+    def wait_for_quiet(self) -> None:
+        """Only the agent calls this, and looks at the screen afresh afterwards: it ends the pause."""
+        while not self._event.wait(0.02):
+            with self._lock:
+                if self._quiet_at is None or time.monotonic() >= self._quiet_at:
+                    self._quiet_at = None
+                    return
+        raise Stopped(self.reason)
 
 
 class Rect(NamedTuple):
@@ -106,6 +148,24 @@ class ListInfo:
     focused: bool = False  # it has the keyboard, so menu commands and shortcuts act on it
 
 
+@dataclass(frozen=True, slots=True)
+class Item:
+    """What a person sees as one thing: a video with its channel and views, a post, an email."""
+
+    title: str
+    details: tuple[str, ...]  # its other texts, such as channel, views, age
+    open: int  # id of the element whose click opens it
+    parts: tuple[int, ...] = ()  # ids of the other controls in it, such as "More actions"
+
+
+@dataclass(frozen=True, slots=True)
+class Area:
+    """A part of the window, such as "toolbar", "sidebar", "main content" or "dialog"."""
+
+    name: str
+    entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
+
+
 @dataclass(slots=True)
 class Observation:
     app: str
@@ -120,6 +180,7 @@ class Observation:
     shortened: bool = False  # all was read, but some texts and controls were left out of `elements`
     lists: dict[str, ListInfo] = field(default_factory=dict)
     url: str = ""  # browsers, when known
+    areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
 
     def by_id(self, id: int) -> Element | None:
         return next((e for e in self.elements if e.id == id), None)
@@ -149,13 +210,13 @@ class AppRef:
 
     name: str
     app_id: str
+    browser: bool = field(default=False, compare=False)
 
 
 class Kind(StrEnum):
     CLICK = "click"
     TYPE = "type"
     KEY = "key"
-    MENU = "menu"
     OPEN = "open"
     SCROLL = "scroll"
     LOOK = "look"  # find by sight, then click
@@ -167,19 +228,17 @@ class Kind(StrEnum):
 class Action:
     kind: Kind
     id: int | None = None
-    text: str = ""  # type: the text. open/look: the target. key: the combo. done/ask: the message
-    path: tuple[str, ...] = ()  # menu
+    text: str = ""  # type: the text. open/look: the name. key: the combo. ask: the question
+    url: str = ""  # open: the model's guess at a web address
     direction: str = "down"  # scroll
-    count: int = 1  # click
     submit: bool = False  # type: press Return afterwards
-    point: tuple[float, float] | None = None  # filled in by grounding
-    within: str = ""  # the list whose selected row a command is meant for, once that is proven
+    last: bool = field(default=False, compare=False)  # the model says that this completes the request
 
 
 @dataclass(slots=True)
 class Event:
-    """Progress for the UI and the log. kind: status, heard, plan, action, result, confirm, ask,
-    highlight, done, failed, stopped."""
+    """Progress for the UI and the log. kind: status, heard, plan, action, result, paused,
+    highlight."""
 
     kind: str
     text: str = ""
@@ -188,8 +247,8 @@ class Event:
 
 @dataclass(slots=True)
 class Outcome:
-    """How a task ended. status: done (checked by code), unverified (probably done, could not be
-    checked), failed, refused, stopped, needs_user."""
+    """How a task ended. status: done (the model called it finished and the last action changed something),
+    unverified (maybe done: nothing changed, or it was unclear), failed, refused, stopped, needs_user."""
 
     status: str
     message: str

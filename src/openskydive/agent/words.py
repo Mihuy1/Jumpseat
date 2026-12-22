@@ -1,0 +1,60 @@
+"""Actions in words, for the user, the model and the questions."""
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from ..types import Action, Element, Item, Kind, Observation
+
+
+class Phrase(NamedTuple):
+    ask: str  # Click “Save”
+    doing: str  # Clicking “Save”
+    did: str  # Clicked “Save”
+
+
+def quote(text: str, limit: int = 90) -> str:
+    text = " ".join(text.split())
+    return f"“{text if len(text) <= limit else text[: limit - 1] + '…'}”"
+
+
+def item_of(element: Element, obs: Observation) -> Item | None:
+    """The item an element belongs to, when the backend groups them."""
+    items = (i for area in obs.areas for i in area.entries if isinstance(i, Item))
+    return next((i for i in items if element.id == i.open or element.id in i.parts), None)
+
+
+def name_of(element: Element | None, obs: Observation) -> str:
+    """What it is called, and what it belongs to when that says more."""
+    if element is None:
+        return "a spot I can’t identify"
+    item = item_of(element, obs)
+    if item and item.open == element.id:
+        return quote(item.title or element.name)
+    name = quote(element.name) if element.name.strip() else f"a {element.role} without a name"
+    owner = item.title if item else element.context
+    return f"{name} in {quote(owner)}" if owner and owner != element.name else name
+
+
+def phrase(action: Action, obs: Observation, element: Element | None = None,
+           place: str = "") -> Phrase:
+    """`place`: where an open action turned out to go."""
+    match action.kind:
+        case Kind.CLICK | Kind.LOOK:
+            what = name_of(element, obs)
+            if action.kind == Kind.LOOK and not (element and element.name and element.role != "text"):
+                what = f"what looks like {quote(action.text)}"
+            return Phrase(f"Click {what}", f"Clicking {what}", f"Clicked {what}")
+        case Kind.TYPE:
+            what = f"{quote(action.text)} into {name_of(element, obs)}"
+            end = " and press Return" if action.submit else ""
+            past = " and pressed Return" if action.submit else ""
+            return Phrase(f"Type {what}{end}", f"Typing {what}", f"Typed {what}{past}")
+        case Kind.KEY:
+            return Phrase(*(f"{verb} {action.text}" for verb in ("Press", "Pressing", "Pressed")))
+        case Kind.SCROLL:
+            return Phrase(*(f"{verb} {action.direction}"
+                            for verb in ("Scroll", "Scrolling", "Scrolled")))
+        case Kind.OPEN:
+            return Phrase(*(f"{verb} {place or action.text}"
+                            for verb in ("Open", "Opening", "Opened")))
+    return Phrase(action.text, action.text, action.text)

@@ -19,7 +19,7 @@ from PySide6.QtWidgets import QApplication
 from openskydive.types import Event, Outcome
 from openskydive.ui import state as s
 from openskydive.ui import theme
-from openskydive.ui.panel import Panel
+from openskydive.ui.panel import WIDTH, Panel
 from openskydive.ui.ring import Ring
 
 SCALE = 2
@@ -36,6 +36,8 @@ def states() -> dict[str, s.PanelState]:
         "listening": s.show(ready, s.Mode.LISTENING),
         "thinking": s.reduce(run, Event("status", "Looking at Mail")),
         "acting": s.reduce(run, Event("action", "Clicking “Invoice from Tom”")),
+        "paused": s.reduce(run, Event("paused")),
+        "ready-nothing": s.replace(ready, approve="nothing"),
         "confirm": s.confirm(
             run, "Send this email to tom@example.com? The button is called “Send” in Mail.",
             time.monotonic() - 7, 25),
@@ -67,7 +69,7 @@ def draw(name: str, state: s.PanelState) -> QImage:
 
 def sheet(images: list[QImage], dark: bool) -> QImage:
     gap, columns = 26, 2
-    cell = 380 + gap
+    cell = WIDTH + gap
     rows = [images[i : i + columns] for i in range(0, len(images), columns)]
     heights = [max(i.height() // SCALE for i in row) + gap for row in rows]
     out = QImage((cell * columns + gap) * SCALE, (sum(heights) + gap) * SCALE,

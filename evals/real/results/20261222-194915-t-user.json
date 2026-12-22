@@ -1,0 +1,117 @@
+[
+ {
+  "id": "snazi",
+  "request": "Click on the Snazi Labs video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “5 Gadgets I Should’ve Told You About Sooner”.",
+  "asked": [],
+  "did": [
+   "click link '5 Gadgets I Should’ve Told You About Sooner 22 minutes'"
+  ],
+  "events": [
+   "action: Clicking “5 Gadgets I Should’ve Told You About Sooner”"
+  ],
+  "seconds": 10.0
+ },
+ {
+  "id": "cot3gg",
+  "request": "Click on the COT3GG video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “It finally happened...”.",
+  "asked": [],
+  "did": [
+   "click link 'It finally happened... 24 minutes'"
+  ],
+  "events": [
+   "action: Clicking “It finally happened...”"
+  ],
+  "seconds": 8.4
+ },
+ {
+  "id": "fern",
+  "request": "Click on the fern video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “China’s Plan to Invade Taiwan”.",
+  "asked": [],
+  "did": [
+   "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+  ],
+  "events": [
+   "action: Clicking “China’s Plan to Invade Taiwan”"
+  ],
+  "seconds": 8.0
+ },
+ {
+  "id": "my-browser",
+  "request": "Open my browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Clicking “Bookmarks” in “Google Chrome for Testing”",
+   "action: Opening Safari"
+  ],
+  "seconds": 12.3
+ },
+ {
+  "id": "default-browser",
+  "request": "Open my default browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Opening Safari"
+  ],
+  "seconds": 6.6
+ },
+ {
+  "id": "reddit",
+  "request": "Open Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened reddit.com.",
+  "asked": [],
+  "did": [
+   "open https://www.reddit.com"
+  ],
+  "events": [
+   "action: Opening reddit.com"
+  ],
+  "seconds": 7.3
+ },
+ {
+  "id": "first-post-2",
+  "request": "Open the first post on Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Reddit (reddit.com), then clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+  "asked": [],
+  "did": [
+   "open https://reddit.com",
+   "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+  ],
+  "events": [
+   "action: Opening Reddit (reddit.com)",
+   "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+  ],
+  "seconds": 8.7
+ }
+]

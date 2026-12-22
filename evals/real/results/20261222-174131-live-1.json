@@ -1,0 +1,37 @@
+[
+ {
+  "request": "search for lofi music on YouTube",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": false,
+  "want": "search_query=lofi",
+  "where": "chrome-error://chromewebdata/",
+  "status": "unverified",
+  "message": "Clicked “Search” in “search”, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return, then typed “lofi music” into “Address and search bar” in “toolbar” and pressed Return. I stopped after 8 actions.",
+  "asked": [],
+  "seconds": 41.5,
+  "did": [
+   "click combobox 'Search'",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music",
+   "type 'lofi music' into 'Address and search bar'",
+   "key return",
+   "address https://lofi music"
+  ]
+ }
+]

@@ -69,7 +69,7 @@ def test_single_line_text_cannot_submit_or_leave_the_field():
 
 @pytest.mark.parametrize(("spoken", "app"), [
     ("safari", "Safari"), ("chrome", "Google Chrome"), ("text edit", "TextEdit"),
-    ("Notes app", "Notes"), ("vs code", "Visual Studio Code"), ("saffari", "Safari"),
+    ("Notes app", "Notes"), ("vs code", "Visual Studio Code"), ("t3 code", "T3 Code (Nightly)"),
     ("settings", "System Settings"), ("excel", "Microsoft Excel"),
     ("t3 code nightly", "T3 Code (Nightly)"),
 ])
@@ -77,7 +77,7 @@ def test_app_names(spoken, app):
     assert match_app(spoken, APPS) == app
 
 
-@pytest.mark.parametrize("spoken", ["microsoft", "photoshop", "", "n"])
+@pytest.mark.parametrize("spoken", ["microsoft", "photoshop", "", "n", "saffari", "studio", "gmail"])
 def test_app_names_are_not_guessed(spoken):
     with pytest.raises(NoMatch):
         match_app(spoken, APPS)

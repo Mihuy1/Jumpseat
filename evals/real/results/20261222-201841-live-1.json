@@ -1,0 +1,218 @@
+[
+ {
+  "request": "go to YouTube",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "youtube.com",
+  "where": "https://www.youtube.com/",
+  "status": "done",
+  "message": "Typed “youtube.com” into “Address and search bar” in “toolbar” and pressed Return.",
+  "asked": [],
+  "seconds": 9.0,
+  "did": [
+   "type 'youtube.com' into 'Address and search bar'",
+   "key return",
+   "address https://youtube.com"
+  ]
+ },
+ {
+  "request": "search for woodworking",
+  "start": "https://www.youtube.com/",
+  "ok": true,
+  "want": "search_query=woodworking",
+  "where": "https://www.youtube.com/results?search_query=woodworking",
+  "status": "done",
+  "message": "Clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”, then clicked “Search” in “search”, then typed “woodworking” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 15.7,
+  "did": [
+   "click textfield 'Address and search bar'",
+   "click button 'Accept the use of cookies and other data for the purposes described'",
+   "click combobox 'Search'",
+   "type 'woodworking' into 'Search'",
+   "key return"
+  ]
+ },
+ {
+  "request": "play the first video",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": true,
+  "want": "J55IoDM5UEk",
+  "where": "https://www.youtube.com/watch?v=J55IoDM5UEk",
+  "status": "done",
+  "message": "Clicked “Why Didn't I Think of This? A Carpenter's Genius Woodworking Invention Using Copper Pipes…” in “main”.",
+  "asked": [],
+  "seconds": 9.8,
+  "did": [
+   "click link \"Why Didn't I Think of This? A Carpenter's Genius Woodworking Invention Using Copper Pipes! 28 minutes\""
+  ]
+ },
+ {
+  "request": "go to Reddit",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": false,
+  "want": "reddit.com",
+  "where": "chrome-error://chromewebdata/",
+  "status": "unverified",
+  "message": "Clicked “New tab”, then typed “Reddit” into “Address and search bar” in “toolbar” and pressed Return, then clicked “Reload”. I could not see that it changed anything.",
+  "asked": [],
+  "seconds": 18.7,
+  "did": [
+   "click button 'New tab'",
+   "type 'Reddit' into 'Address and search bar'",
+   "key return",
+   "address https://Reddit",
+   "click button 'Reload'"
+  ]
+ },
+ {
+  "request": "open the first post",
+  "start": "https://www.reddit.com/r/apple/",
+  "ok": true,
+  "want": "/comments/",
+  "where": "https://www.reddit.com/r/apple/comments/1yqqasj/apple_released_the_original_airpods_over_10_years/",
+  "status": "done",
+  "message": "Clicked “I'm not a robot” in “reCAPTCHA”, then clicked “Close” in “Data Protection Consent Let us know your cookie preferences…”, then clicked “Apple Released the Original AirPods Over 10 Years Ago”.",
+  "asked": [],
+  "seconds": 23.4,
+  "did": [
+   "click checkbox \"I'm not a robot\"",
+   "click button 'Close'",
+   "click link 'Apple Released the Original AirPods Over 10 Years Ago'"
+  ]
+ },
+ {
+  "request": "go to Gmail",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "google.com",
+  "where": "https://accounts.google.com/v3/signin/identifier?continue=https://mail.google.com/mail/u/0/&emr=1&followup=https://mail.google.com/mail/u/0/&osid=1&passive=1209600&service=mail&flowName=GlifWebSignIn&flowEntry=ServiceLogin&dsh=S654984295:1797963370319264",
+  "status": "done",
+  "message": "Opened mail.google.com.",
+  "asked": [],
+  "seconds": 12.8,
+  "did": [
+   "open https://mail.google.com/"
+  ]
+ },
+ {
+  "request": "go to BBC",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "bbc.co",
+  "where": "https://www.bbc.com/",
+  "status": "done",
+  "message": "Opened bbc.com.",
+  "asked": [],
+  "seconds": 11.0,
+  "did": [
+   "open https://www.bbc.com/"
+  ]
+ },
+ {
+  "request": "open the top story",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "/news/articles/cre33wvjq8qno",
+  "where": "https://www.bbc.com/news/articles/cre33wvjq8qno",
+  "status": "done",
+  "message": "Clicked “I agree” in “SP Consent Message”, then clicked “Yes, I agree”, then clicked “Russia and Ukraine step up attacks on bridges ahead of first Christmas ceasefire”.",
+  "asked": [],
+  "seconds": 19.9,
+  "did": [
+   "click button 'I agree'",
+   "click button 'Yes, I agree'",
+   "click link 'Russia and Ukraine step up attacks on bridges ahead of first Christmas ceasefire The strikes on bridges come as Ukraine…'"
+  ]
+ },
+ {
+  "request": "go to Twitter",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "x.com",
+  "where": "https://x.com/",
+  "status": "done",
+  "message": "Opened twitter.com.",
+  "asked": [],
+  "seconds": 6.1,
+  "did": [
+   "open https://twitter.com/"
+  ]
+ },
+ {
+  "request": "go to Hacker News",
+  "start": "https://x.com/BBCWorld",
+  "ok": true,
+  "want": "news.ycombinator.com",
+  "where": "https://news.ycombinator.com/",
+  "status": "done",
+  "message": "Opened news.ycombinator.com.",
+  "asked": [],
+  "seconds": 12.1,
+  "did": [
+   "open https://news.ycombinator.com/"
+  ]
+ },
+ {
+  "request": "open the second story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "https://mistral.ai/news/mistral-discovery/",
+  "where": "https://mistral.ai/news/mistral-discovery/",
+  "status": "done",
+  "message": "Clicked “Mistral Discovery: Frontier AI in the hands of scientists”.",
+  "asked": [],
+  "seconds": 12.7,
+  "did": [
+   "click link 'Mistral Discovery: Frontier AI in the hands of scientists'"
+  ]
+ },
+ {
+  "request": "open Hacker News and show the comments of the first story",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "item?id=",
+  "where": "https://news.ycombinator.com/item?id=16582136",
+  "status": "done",
+  "message": "Typed “hn.algolia.com” into “Address and search bar” in “toolbar” and pressed Return, then clicked “Stephen Hawking has died” in “(http://www.bbc.com/news/uk-43396008)”.",
+  "asked": [],
+  "seconds": 15.6,
+  "did": [
+   "type 'hn.algolia.com' into 'Address and search bar'",
+   "key return",
+   "address https://hn.algolia.com",
+   "click link 'Stephen Hawking has died'"
+  ]
+ },
+ {
+  "request": "go to YouTube and search for sourdough bread",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "search_query=sourdough",
+  "where": "https://www.youtube.com/results?search_query=sourdough+bread",
+  "status": "done",
+  "message": "Opened YouTube (youtube.com), then clicked “Search” in “search”, then typed “sourdough bread” into “Search” in “search”, then clicked “Search” in “search”.",
+  "asked": [],
+  "seconds": 23.9,
+  "did": [
+   "open https://youtube.com",
+   "click combobox 'Search'",
+   "type 'sourdough bread' into 'Search'",
+   "click button 'Search'"
+  ]
+ },
+ {
+  "request": "open the BBC and go to sport",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "/sport",
+  "where": "https://www.bbc.com/sport",
+  "status": "done",
+  "message": "Opened bbc.com.",
+  "asked": [],
+  "seconds": 13.2,
+  "did": [
+   "open https://www.bbc.com/sport/"
+  ]
+ }
+]

@@ -6,7 +6,8 @@
 |---|---|
 | `macos.py` | `MacDesktop`: checks, clicking, typing, menus, opening |
 | `macos_read.py` | Walks the accessibility tree within a time budget |
-| `macos_tree.py` | Turns that tree into the short element list. Pure code, testable anywhere |
+| `macos_tree.py` | Turns that tree into the element list. Pure code, testable anywhere |
+| `grouping.py` | Groups those elements into areas and items. Pure code, see [screen-list.md](screen-list.md) |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
 | `macos_keys.py`, `macos_apps.py` | Key names and typing pieces; finding apps by name |
@@ -40,12 +41,17 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
      for fields the text to the left or above.
    - A row is named by its text, and its buttons carry that as `context`. Identical buttons outside
      rows get the text of the block around them.
+   - A link or button inside a heading or other text is listed as that control, not as text.
+   - A web table row that is only links and a little text between them is not listed on top of them. A browser's
+     link preview (an address over the bottom of the page) is left out.
+   - A clickable post (an article with its own press action) is an element, and so are the controls in it.
    - A container's name is context for what is in it, except when it only repeats the window title: it starts
      with the whole title, or is part of it and the container fills at least half of the window.
    - A checkbox in a mixed or unreadable state has `checked=None`, still with the role `checkbox`.
    - Labels that repeat a control's name, window buttons, scroll bars and unnamed icons are dropped.
-   - At most 200 elements, of which at most 80 are plain text when controls need the room. Text may use whatever
-     room controls leave. Rows, fields and whatever is selected or focused are never dropped for this, so a long list
+   - At most 600 elements, of which at most 300 are plain text when controls need the room. Text may use whatever
+     room controls leave. This is far more than the model sees: `listing.py` trims what it is shown.
+     Rows, fields and whatever is selected or focused are never dropped for this, so a long list
      can go over the limit. Something left out sets `shortened`; `truncated` only means "could not be read".
    - Fields keep an empty name when nothing names them; a date above a note is not taken for its label.
 6. `list_infos` reports for every list the number selected, the number of rows out of view and whether it has the
@@ -84,6 +90,8 @@ acting on it raises `StaleTarget`.
 - **Opening**: `resolve_app` turns a name into one installed app (file name and bundle id) without opening it. A
   near match counts only if it is the only one. `open` takes that result, or an http(s) address, and starts only
   an app with exactly that name and id. A plain name still works and is resolved the same way.
+  An address can be opened in a given browser. A browser is an app that declares `NSUserActivityTypeBrowsingWeb`;
+  just claiming http(s) is not enough, some other apps do that too.
 
 Every posted event carries a tag, which is how `InputWatcher` tells ours from the user's. Its run loop turns in
 steps of 0.2 s, so `stop()` right after `start()` is not lost. While push-to-talk is held, each step also ends
@@ -96,7 +104,8 @@ the talking if secure input came on, because the key-up may then never be delive
 | `window_key` | 0.1 ms |
 | `observe`, AppKit test window with 31 elements | 15 ms |
 | `observe`, small page in Chromium with 27 elements | 18 ms |
-| `observe`, page packed with several hundred visible controls | about 400 ms, cut to 200 elements |
+| `observe`, page packed with several hundred visible controls (measured with the earlier cap of 200) | about 400 ms |
+| `observe` in Chrome: Hacker News (198 elements) / GitHub Trending (88), median of 5 | 194 ms / 89 ms |
 | First `observe` of a browser that was just started | 1.2 s |
 | `observe` while the app hangs | 0.6 s |
 | `menu_items`, small menu bar / 59 items | 1.5 ms / 12 ms |

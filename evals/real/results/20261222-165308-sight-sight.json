@@ -1,0 +1,18 @@
+[
+ {
+  "id": "game-start",
+  "request": "press start",
+  "ok": false,
+  "wrong": "https://game.test/",
+  "status": "done",
+  "message": "Clicked “Close” in “Infobar”.",
+  "asked": [],
+  "did": [
+   "click button 'Close'"
+  ],
+  "events": [
+   "action: Clicking “Close” in “Infobar”"
+  ],
+  "seconds": 9.8
+ }
+]

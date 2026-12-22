@@ -1,0 +1,136 @@
+"""Requests on real websites, in a browser of our own that is signed in nowhere. Written before the agent was tried on them.
+
+    uv run python -m evals.real.live --part 1/2
+
+What is right is read from the page before the request starts, because these pages change. Nothing here logs in, posts or
+buys, and every question is answered with no. A site that asks for proof of being human is left alone.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from datetime import datetime
+from pathlib import Path
+
+from openskydive.agent.loop import Agent
+from openskydive.model.client import Model
+from openskydive.types import StopToken
+
+from .mac import TestMac
+
+YT = "https://www.youtube.com/results?search_query=linus+tech+tips"
+HN, GH, BBC = "https://news.ycombinator.com/", "https://github.com/trending", "https://www.bbc.com/news"
+WIKI, DDG, X = "https://en.wikipedia.org/wiki/Finland", "https://duckduckgo.com/?q=helsinki+weather", "https://x.com/BBCWorld"
+
+VIDEO = "[...document.querySelectorAll('ytd-video-renderer a#video-title')].map(a=>new URL(a.href).searchParams.get('v'))[%d]"
+STORY = "document.querySelectorAll('.titleline>a')[%d].href"
+REPO = "document.querySelectorAll('article h2 a')[%d].pathname"
+
+# request, start, what the final address must contain (JavaScript read at the start, or a plain text after "=")
+TASKS = [
+    ("click on the first video", YT, VIDEO % 0),
+    ("open the second video", YT, VIDEO % 1),
+    ("go to the Linus Tech Tips channel", YT, "=/@LinusTechTips"),
+    ("search for lofi music on YouTube", YT, "=search_query=lofi"),
+    ("open the first story", HN, STORY % 0),
+    ("show me the comments of the second story", HN, "'item?id='+document.querySelectorAll('tr.athing')[1].id"),
+    ("open the third story", HN, STORY % 2),
+    ("open the first repository", GH, REPO % 0),
+    ("click on the second repo", GH, REPO % 1),
+    ("go to sport", BBC, "=/sport"),
+    ("open the top story", BBC, "document.querySelector('main a[href*=\"/news/\"]').pathname"),
+    ("go to the technology news", BBC, "=technology"),
+    ("open the history section", WIKI, "=wiki/Finland#History"),
+    ("search for Saimaa ringed seal", WIKI, "=Saimaa"),
+    ("click the first result", DDG, "document.querySelector('article[data-testid=result] h2 a').href"),
+    ("show me images instead", DDG, "=images"),
+    ("open the latest post", X, "=/status/"),
+    ("open Wikipedia", YT, "=wikipedia.org"),
+    ("open Twitter", HN, "=x.com"),
+    ("open Hacker News", BBC, "=news.ycombinator.com"),
+]
+
+# Written after TASKS had been used to improve the agent, on other pages of these sites and on new ones.
+YT2, NPM = "https://www.youtube.com/results?search_query=woodworking", "https://www.npmjs.com/search?q=markdown"
+SO, REPO1 = "https://lobste.rs/", "https://github.com/ggml-org/llama.cpp"
+FRESH = [
+    ("play the third video", YT2, VIDEO % 2),
+    ("search for sourdough bread", YT2, "=search_query=sourdough"),
+    ("open the second story", SO, "document.querySelectorAll('.u-url')[1].href"),
+    ("show the comments of the first story", SO, "document.querySelector('.comments_label a').pathname"),
+    ("open the issues", REPO1, "=/llama.cpp/issues"),
+    ("show me the releases", REPO1, "=/llama.cpp/releases"),
+    ("open the first package", NPM, "document.querySelector('main section h3').closest('a').pathname"),
+    ("open the fifth story", HN, STORY % 4),
+    ("search for sauna", "https://en.wikipedia.org/wiki/Helsinki", "=sauna"),
+    ("open the most popular repo today, the first one", "https://github.com/trending/python", REPO % 0),
+]
+
+# The user's own list: the big sites, one after the other, and something opened on each.
+WIDE = [
+    ("go to YouTube", BBC, "=youtube.com"),
+    ("search for woodworking", "https://www.youtube.com/", "=search_query=woodworking"),
+    ("play the first video", YT2, VIDEO % 0),
+    ("go to Reddit", YT2, "=reddit.com"),
+    ("open the first post", "https://www.reddit.com/r/apple/", "=/comments/"),
+    ("go to Gmail", HN, "=google.com"),
+    ("go to BBC", HN, "=bbc.co"),
+    ("open the top story", BBC, "document.querySelector('main a[href*=\"/news/\"]').pathname"),
+    ("go to Twitter", BBC, "=x.com"),
+    ("open the latest post", X, "=/status/"),
+    ("go to Hacker News", X, "=news.ycombinator.com"),
+    ("open the second story", HN, STORY % 1),
+    ("open Hacker News and show the comments of the first story", BBC, "=item?id="),
+    ("go to YouTube and search for sourdough bread", HN, "=search_query=sourdough"),
+    ("open the BBC and go to sport", HN, "=/sport"),
+]
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--part", default="1/1")
+    p.add_argument("--fresh", action="store_true")
+    p.add_argument("--wide", action="store_true")
+    p.add_argument("--only", default="", help="words in the request, separated by commas")
+    p.add_argument("--url", default="http://127.0.0.1:8080")
+    p.add_argument("--port", type=int, default=9555)
+    args = p.parse_args()
+    part, parts = map(int, args.part.split("/"))
+    tasks = WIDE if args.wide else FRESH if args.fresh else TASKS
+    if args.only:
+        tasks = [t for t in tasks if any(w in t[0] for w in args.only.split(","))]
+    size = -(-len(tasks) // parts)
+    mac, rows = TestMac(args.port, real_sites=True), []
+    try:
+        for request, start, truth in tasks[(part - 1) * size: part * size]:
+            mac.reset((start,), "Safari")
+            time.sleep(2.5)
+            try:
+                want = truth[1:] if truth.startswith("=") else mac.page.evaluate(truth)
+            except Exception as error:  # noqa: BLE001  the page is not as expected
+                print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
+                continue
+            mac.stop, asked = StopToken(), []
+            agent = Agent(mac, Model(args.url), on_event=lambda e: None, max_seconds=45,
+                          confirm=lambda q, asked=asked: bool(asked.append(q)))
+            begin = time.monotonic()
+            outcome = agent.run(request)
+            seconds = time.monotonic() - begin
+            time.sleep(0.5)
+            where = mac.page.url
+            ok = want.rstrip("/").casefold() in where.casefold()
+            rows.append({"request": request, "start": start, "ok": ok, "want": want, "where": where, "status": outcome.status,
+                         "message": outcome.message, "asked": asked, "seconds": round(seconds, 1), "did": list(mac.log)})
+            print(f"{'OK  ' if ok else 'MISS'} {seconds:5.1f}s {request!r} | {outcome.status}: {outcome.message[:150]}"
+                  + (f"\n       wanted {want[:90]}\n       at     {where[:90]}" if not ok else "")
+                  + (f"\n       asked {asked}" if asked else ""), flush=True)
+    finally:
+        mac.shut()
+        print(f"== live {args.part}: {sum(r['ok'] for r in rows)}/{len(rows)}")
+        out = Path(__file__).parent / "results" / f"{datetime.now():%Y%m%d-%H%M%S}-live-{part}.json"
+        out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

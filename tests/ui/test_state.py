@@ -46,3 +46,11 @@ def test_long_words_can_wrap_without_changing_what_is_read():
     text = "see " + "a" * 60
     assert soft(text).replace("\u200b", "") == text
     assert "\u200b" in soft(text)
+
+
+def test_a_pause_shows_and_ends_with_the_next_progress_but_never_hides_a_question():
+    paused = s.reduce(RUNNING, Event("paused"))
+    assert (paused.title, paused.running, paused.can_stop) == ("Paused", True, True)
+    assert s.reduce(paused, Event("status", "Looking")).mode == "thinking"
+    question = s.confirm(RUNNING, "Send it?", now=0, timeout=25)
+    assert s.reduce(question, Event("paused")) == question

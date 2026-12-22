@@ -39,4 +39,5 @@ testpaths = ["tests"]
 markers = [
     "live: posts real input into a test app (macOS, opt in)",
     "model: needs a running model server",
+    "real_wait: don't skip waiting for the pretend screen to settle",
 ]

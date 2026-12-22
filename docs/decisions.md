@@ -157,3 +157,155 @@ Rules added failure by failure did not carry over to new apps. If work resumes, 
 3. Ask only before something hard to undo or that reaches others, or when it is unclear what is meant. This would
    replace entry 12.
 4. Compare a freer approach, where the model sees the screen, or a bigger model, before adding more rules.
+
+## 15. The rebuild: agreed so far
+2026-12-22, decided with the user, who answered every question. Not built yet; more is still being settled. Why it is needed:
+[research/why-the-first-try-failed.md](research/why-the-first-try-failed.md). Words: [GLOSSARY.md](../GLOSSARY.md).
+
+- **Test.** The user's 25 real requests are the main test. The rebuild counts as better at 20 of 25 or more, plus about
+  10 new requests from the user that nobody building it has seen.
+- **The current window comes first.** "Open X" looks there, then at open tabs and apps, then installed apps, then a
+  website. A similar app is never used instead ("Gmail" is not Mail).
+- **No translating first.** Holo gets the user's own words and the screen list, with items grouped, and picks one action
+  at a time. A screenshot only when the list doesn't have the answer. A second model only if the test shows the need.
+  Replaces entries 8 and 13.
+- **Approval modes.** "Approve some" asks only before sending or posting, buying, deleting for good, closing something
+  with unsaved work, and shutting down or restarting. Another mode asks nothing. Replaces entry 12.
+- **Unsure which one is meant:** take the likeliest and say which, if that is easy to undo. Ask if it leads to a serious
+  action.
+- **Mouse and keyboard pause** a request. It goes on after about 2 s without input. Esc stops it.
+- **First version:** the browser, and opening, closing and switching apps, up to about 3 actions. Email, calendar and
+  files come later.
+
+Second round, same day, all agreed:
+
+- **Two approval modes.** "Approve some" (above) and "Approve nothing", which asks nothing. Passwords, permission pop-ups,
+  security settings and Terminal stay blocked in both, because text on a page could mislead the model with nobody
+  checking. The app always starts in "Approve some".
+- **The decision part (`agent/`, about 6,000 lines) is replaced**, not patched. Voice, panel, screen reading and clicking stay.
+- **One general way of grouping**, no rules for single sites. A list that is too long loses menus and sidebars first, never
+  the main content. If a page doesn't group well, a screenshot is used.
+- **Finished:** Holo looks at the screen again after each action and decides whether to go on, up to 8 actions. The app
+  then says what it did, not just "Done". Stopping too early or too late counts as a failure in the test.
+- **Speed goal:** about 2 s per action from the list, at most 10 s with a screenshot.
+- **The last request is remembered** for about 2 minutes, for "no, the other one" or "go back".
+- **"Close this browser"** quits the app. "Close this window" and "close this tab" close only that.
+- **Barebones first.** The user wants to know soon whether Holo with a grouped list, and screenshots as backup, is good
+  enough at all. So the first build has simple approval rules, and whatever that question doesn't need waits.
+
+## 16. The rebuild works in the test
+2026-12-22. Built as entry 15 says: grouped list (`desktop/grouping.py`, `runs.py`, `listing.py`) and a decision part of about
+1,100 lines instead of 6,000. Measured with `evals/real` (see [evals.md](evals.md)), Holo-3.1-4B Q4:
+
+| | Old version | New |
+|---|---|---|
+| The user's 24 recorded requests | 7 | 22–24 (three runs: 24, 22, 22) |
+| 12 other requests | not run | 12, 11, 12 |
+| Questions asked in the user's 24 | 7 | 0 |
+| Painted page, no list: used for fixing / new | not run | 4 of 4 / 4 of 5 |
+
+- The bar of 20 is met, so Holo stays and no second model is added for now. The pages are made up and simpler than real ones,
+  so the user's own try decides, with about 10 requests nobody here has seen.
+- The first of the three runs was before the screenshot fix. The two misses after it are "Snazi Labs video" (opens the channel)
+  and "Open my browser" (asks which). They were left alone, to avoid tuning on the test again.
+- **Holo must give a number, so when it means a text without one, it gives a wrong one.** Telling it not to didn't help. It now
+  also says what it means, and if that fits such a text and not its target, code searches for it on a screenshot. This
+  doesn't cover things that are in no list at all ("the orange triangle" became the Back button).
+- **Finishing** works only in the chat layout Holo was trained on. A one-sentence reason before each action was worth the
+  second it costs (6 of 7 against 3 of 7 on hard cases).
+- **Speed misses the goal:** about 3.3 s until the first action instead of 2, then 3 s more to see that it is finished.
+- GPT-6.3 Astra (medium) reviewed it: nine findings to fix first and one that could wait. All were fixed except one half: a tab of
+  a blocked site can still be selected, but nothing can be done there. Most were one gap: the screen was not checked again
+  right before input. `_still` in `loop.py` does that now. The fixes were not reviewed again.
+
+## 17. Tried on real websites
+2026-12-22, at the user's request, with `evals/real/live.py`: real sites, in a browser of its own that is signed in nowhere.
+The right answer was read from each page before the start.
+
+| | Right |
+|---|---|
+| 20 requests, first run | 14 (the script said 15, but "History" on Wikipedia led to the edit log) |
+| 10 new requests on other pages, after two fixes | 9 |
+
+- Fixed, both general: Holo says an item's title but gives the number of a button inside it (now the item is opened); it
+  clicked a filled search box again and again (the result now says that it is a field). A check from the review also held
+  back Return when a search box grew on use. That was changed after the 10 new requests, and is not confirmed on YouTube.
+- **Searching on YouTube is unreliable:** "lofi music" failed in all three runs and "sourdough bread" worked once in two. In the
+  last run Holo typed into the browser's address field instead. A real browser would then search the web; the test can't.
+- Still wrong: counting far down a list ("the third story" on Hacker News was wrong twice, in two ways), "the history
+  section", and what counts as "the first result" when a weather box comes first. X needs a login to open a post.
+- **It accepts cookie banners by itself** ("Accept all", "I agree") when they are in the way. Whether it should is open.
+- Real pages have longer lists: about 13 s for a whole request, 35 s at worst, against 7 s on the made-up pages.
+- Not tried: Reddit (asks for proof of being human), Safari itself, signed-in pages, the panel, voice, pausing.
+
+## 18. Where it stands
+2026-12-22. Everything since `6d9ff3f` is uncommitted. The user is about to try the app in their own browser.
+
+Next, in this order:
+
+1. Go through the logs of the user's own try (`runs/`, newest files). Look at what Holo was shown before blaming Holo.
+2. Number the items in the list ("1st, 2nd, 3rd"), so that Holo doesn't have to count.
+3. Searching on YouTube: find out why it leaves the page's search box for the address field, or sends no Return.
+4. Speed: about 3 s per model call, more on long pages. Shorter lists first.
+5. "Done" after a wrong action. The model's closing remark is thrown away, also when it says that it could not do it.
+
+Open question to the user: cookie banners. It accepts them by itself now. Proposed: reject where that is offered, otherwise ask.
+
+Left for later, as agreed: remembering the last request, email, calendar, files, Windows, a cloud or second model.
+No rules for single sites or phrases, and no tuning on the user's 24 requests or on whatever they try next.
+
+## 19. The user's first try of the rebuild
+2026-12-22, 12 requests by voice and keyboard in their own Safari and Chrome. Found in `runs/`, the model server's log and
+macOS's audio log.
+
+**Where the time went** (168.7 s in all): model 123.5 s, half reading the screen (about 550 tokens/s), half writing the answer (about
+40 tokens/s); acting and waiting for the page 24.8 s; reading and re-checking the screen 9.9 s; paused 8.1 s. The rest is small. 50.4 s of
+the model time was the last call of a request, which only says "I am finished": 5 s each, after the user already saw the result.
+Without it the median of the 9 requests that got that far would have been 7.1 s, not 12.6 s.
+
+**Fixed**
+
+- *Esc seemed dead.* It was noticed at once but only acted on when the model had finished its answer, and ignored while speech was
+  turned into text. Now the request to the model is cut off (0.02 s measured with the real model). If the model is still
+  reading the screen, the server finishes that first, so a new request can start up to about 3 s later.
+- *Voice stopped working.* The 13th recording started at 18:07:18.955 and macOS never reported it stopped; the 12 before it were.
+  The call that turns the microphone off did not return, and all later voice work waited behind it. Why it hangs is
+  unknown. The microphone is now in a process that can be killed. Tested with made-up audio only.
+
+**Not fixed yet**
+
+- "Open YouTube" in Safari: Holo answered Safari with youtube.com, but the address is only used when the named browser is the default
+  one, so just Safari was opened. After that the address field was missing from the list, and it clicked New Tab instead.
+- Gmail: opened the 12:05 mail as the latest and the 12:52 one as the latest unread, while an unread one from 16:42 was on top of the
+  list. Every mail is listed four or five times (checkbox, star, link, row), which is the likely reason, not a proven one.
+
+## 20. Faster, and compared with a cloud model
+2026-12-22. The user asked for the speed fixes, then for the same tasks with Gemini 3.5 Flash-Lite (free plan, minimal thinking) and Holo.
+
+**Changed**
+- The model says with its action whether that completes the request (`request_complete`). If the screen then changed, no further call is
+  made. See `docs/agent.md` for when it looks again anyway.
+- A row of a web table (a mail, a file) is one item in the list (`docs/screen-list.md`). The made-up inbox: 5,906 characters, cut off → 3,749.
+- A website opens in the browser that was named, else the one in front, else the default one.
+- "I'm not a robot" boxes may be clicked, like anything else. Holo ticked one on Reddit; a block for that was added and removed again
+  the same day, because the user is the one asking. Our own tests on real sites (`evals/real`) still don't click them.
+
+**Both models, same tasks, final code** (right / median seconds; waiting for the free plan's limits not counted)
+
+| | Flash-Lite | Holo |
+|---|---|---|
+| Made-up pages, 43 | 43 / 3.8 | 41 / 5.3 |
+| Real websites, signed out, 14 | 14 / 8.6 | 12 / 13.0 |
+| Discord and System Settings, 7 | 7 / 8.0 | 7 / 6.1 |
+
+- Holo before the changes: 22 of the user's 24, 7.4 s. After: 24, 4.8 s.
+- Holo's misses: starring the second mail (opened it), "red button", Reddit (typed only "Reddit" as address, which the test browser can't
+  search for), comments of the first story (opened an old one). It also clicked the accent colour Blue on the way to dark mode.
+- Not counted: opening a post on X. Signed out, a login window is in the way.
+- Flash-Lite's time is mostly waiting for Google: the same small request took 0.7 to 6.7 s. Helium allows 5 calls a minute for free and,
+  like 3.8 and 3.6 Flash, was mostly overloaded. Whether paying makes it steadier is unknown.
+- `evals/real/cloud.py` runs any set with a Google model, `live.py --wide` the user's websites, `apps.py` real apps.
+
+**Decided after this:** the cloud model becomes the default and a local one stays possible, see [spec-cloud.md](spec-cloud.md). Not built yet.
+
+**Open:** cookie banners are still accepted without asking; not tried in the user's own signed-in browser.

@@ -19,11 +19,13 @@ def make_desktop() -> Any:
     raise UserError("OpenSkydive only works on macOS so far.")
 
 
-def make_agent(desktop: Any, url: str, on_event: Any, confirm: Any, dry_run: bool = False) -> Any:
+def make_agent(desktop: Any, url: str, on_event: Any, confirm: Any, mode: str = "some",
+               dry_run: bool = False) -> Any:
     from .agent.loop import Agent
     from .model.client import Model
 
-    return Agent(desktop, Model(url), on_event=on_event, confirm=confirm, dry_run=dry_run)
+    return Agent(desktop, Model(url), on_event=on_event, confirm=confirm, mode=mode,
+                 dry_run=dry_run)
 
 
 def make_server() -> Any:
@@ -57,11 +59,12 @@ class SpokenCommands:
 
 def make_recorder(on_level: Any, on_full: Any) -> Any:
     from .voice.mic import Recorder
+    from .voice.mic_process import MicProcess
     from .voice.vad import SpeechTrimmer
 
     trimmer = SpeechTrimmer()
     trimmer.load()
-    return Recorder(trimmer, on_level=on_level, on_full=on_full)
+    return Recorder(trimmer, on_level=on_level, on_full=on_full, audio=MicProcess())
 
 
 def loading_text() -> str:
@@ -80,8 +83,8 @@ def permission_problem() -> str:
 
 
 def real_parts(dry_run: bool = False) -> Parts:
-    def agent(desktop: Any, url: str, on_event: Any, confirm: Any) -> Any:
-        return make_agent(desktop, url, on_event, confirm, dry_run)
+    def agent(desktop: Any, url: str, on_event: Any, confirm: Any, mode: str) -> Any:
+        return make_agent(desktop, url, on_event, confirm, mode, dry_run)
 
     return Parts(make_desktop, make_server, agent, SpokenCommands, make_recorder, make_watcher,
                  loading_text, permission_problem)
@@ -147,6 +150,7 @@ def connect(controller: Controller, settings: Any = None) -> tuple[Any, Any]:
     panel.typing_requested.connect(controller.open_typing)
     panel.typing_closed.connect(controller.close_typing)
     panel.retry_clicked.connect(controller.load)
+    panel.approval_clicked.connect(controller.switch_approval)
     return panel, ring
 
 

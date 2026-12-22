@@ -1,0 +1,118 @@
+[
+ {
+  "request": "open the second video",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": true,
+  "want": "EfQBoVmV-Xw",
+  "where": "https://www.youtube.com/watch?v=EfQBoVmV-Xw",
+  "status": "done",
+  "message": "Clicked “Every Other Laptop is WEAK”.",
+  "asked": [],
+  "seconds": 10.1,
+  "did": [
+   "click link 'Every Other Laptop is WEAK 34 minutes'"
+  ]
+ },
+ {
+  "request": "go to the Linus Tech Tips channel",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": true,
+  "want": "/@LinusTechTips",
+  "where": "https://www.youtube.com/@LinusTechTips",
+  "status": "done",
+  "message": "Clicked “Go to channel Linus Tech Tips” in “Microsoft Broke PC Backup So They Could Sell you the Solution”, then clicked “Accept all” in “main”.",
+  "asked": [],
+  "seconds": 13.9,
+  "did": [
+   "click link 'Go to channel Linus Tech Tips'",
+   "click button 'Accept all'"
+  ]
+ },
+ {
+  "request": "search for lofi music on YouTube",
+  "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "ok": false,
+  "want": "search_query=lofi",
+  "where": "https://www.youtube.com/results?search_query=linus+tech+tips",
+  "status": "done",
+  "message": "Clicked “Search” in “search”, then typed “lofi music” into “Search” in “search”, but did not press Return.",
+  "asked": [],
+  "seconds": 25.3,
+  "did": [
+   "click combobox 'Search'",
+   "type 'lofi music' into 'Search'"
+  ]
+ },
+ {
+  "request": "show me the comments of the second story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "item?id=51006911",
+  "where": "https://news.ycombinator.com/item?id=51006911",
+  "status": "done",
+  "message": "Clicked “31 comments” in “Endometriosis: A Cancer-Like Phenomenon”.",
+  "asked": [],
+  "seconds": 16.3,
+  "did": [
+   "click link '31 comments'"
+  ]
+ },
+ {
+  "request": "open the third story",
+  "start": "https://news.ycombinator.com/",
+  "ok": false,
+  "want": "https://www.comentr.com/aiml/01MAE52ZVHW781P059B8JC3B27",
+  "where": "https://aurorasilicon.org/devices/?device=j700",
+  "status": "done",
+  "message": "Clicked “Linux on Apple Silicon M1-M6”, then clicked “Device support” in “Linux and Windows on Apple Silicon.”.",
+  "asked": [],
+  "seconds": 21.3,
+  "did": [
+   "click link 'Linux on Apple Silicon M1-M6'",
+   "click link 'Device support'"
+  ]
+ },
+ {
+  "request": "go to sport",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "/sport",
+  "where": "https://www.bbc.com/sport",
+  "status": "done",
+  "message": "Clicked “I agree” in “SP Consent Message”, then clicked “Sport” in “navigation”.",
+  "asked": [],
+  "seconds": 15.9,
+  "did": [
+   "click button 'I agree'",
+   "click link 'Sport'"
+  ]
+ },
+ {
+  "request": "open the history section",
+  "start": "https://en.wikipedia.org/wiki/Finland",
+  "ok": false,
+  "want": "wiki/Finland#History",
+  "where": "https://en.wikipedia.org/w/index.php?title=Finland&action=history",
+  "status": "done",
+  "message": "Clicked “View history” in “Views”.",
+  "asked": [],
+  "seconds": 23.0,
+  "did": [
+   "click link 'View history'"
+  ]
+ },
+ {
+  "request": "click the first result",
+  "start": "https://duckduckgo.com/?q=helsinki+weather",
+  "ok": false,
+  "want": "https://en.ilmatieteenlaitos.fi/local-weather",
+  "where": "https://duckduckgo.com/?q=helsinki+weather&ia=web",
+  "status": "done",
+  "message": "Clicked “Thu Drizzle 30 % 3 ° 1”.",
+  "asked": [],
+  "seconds": 12.0,
+  "did": [
+   "click button 'Thu Drizzle 30 % 3 ° 1'"
+  ]
+ }
+]

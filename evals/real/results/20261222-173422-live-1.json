@@ -1,0 +1,148 @@
+[
+ {
+  "request": "play the third video",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": false,
+  "want": "Rkxi2HKTmnA",
+  "where": "https://www.youtube.com/watch?v=gdQHTSpfW50",
+  "status": "done",
+  "message": "Clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”, then clicked “People have no idea how long it takes a woodworker to build something. Lets find out. But…” in “main”.",
+  "asked": [],
+  "seconds": 19.9,
+  "did": [
+   "click button 'Accept the use of cookies and other data for the purposes described'",
+   "click button 'People have no idea how long it takes a woodworker to build something. Lets find out. But maybe we are the problem.....…'"
+  ]
+ },
+ {
+  "request": "search for sourdough bread",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": true,
+  "want": "search_query=sourdough",
+  "where": "https://www.youtube.com/results?search_query=sourdough+bread",
+  "status": "done",
+  "message": "Clicked “Search” in “search”, then typed “sourdough bread” into “Search” in “search”, but did not press Return, then pressed return.",
+  "asked": [],
+  "seconds": 20.4,
+  "did": [
+   "click combobox 'Search'",
+   "type 'sourdough bread' into 'Search'",
+   "key return"
+  ]
+ },
+ {
+  "request": "open the second story",
+  "start": "https://lobste.rs/",
+  "ok": true,
+  "want": "https://alastair.is/apple-has-a-private-css-property-to-add-liquid-glass-effects-to-web-content/",
+  "where": "https://alastair.is/apple-has-a-private-css-property-to-add-liquid-glass-effects-to-web-content/",
+  "status": "done",
+  "message": "Clicked “Apple has a private CSS property to add Liquid Glass effects to web content”.",
+  "asked": [],
+  "seconds": 10.9,
+  "did": [
+   "click link 'Apple has a private CSS property to add Liquid Glass effects to web content'"
+  ]
+ },
+ {
+  "request": "show the comments of the first story",
+  "start": "https://lobste.rs/",
+  "ok": true,
+  "want": "/s/azcrgi/ai_programming_languages_theory",
+  "where": "https://lobste.rs/s/azcrgi/ai_programming_languages_theory",
+  "status": "done",
+  "message": "Clicked “3 comments” in “AI in programming languages theory: a position paper”.",
+  "asked": [],
+  "seconds": 10.7,
+  "did": [
+   "click link '3 comments'"
+  ]
+ },
+ {
+  "request": "open the issues",
+  "start": "https://github.com/ggml-org/llama.cpp",
+  "ok": true,
+  "want": "/llama.cpp/issues",
+  "where": "https://github.com/ggml-org/llama.cpp/issues",
+  "status": "done",
+  "message": "Clicked “Issues (891)” in “Repository”.",
+  "asked": [],
+  "seconds": 13.0,
+  "did": [
+   "click link 'Issues (891)'"
+  ]
+ },
+ {
+  "request": "show me the releases",
+  "start": "https://github.com/ggml-org/llama.cpp",
+  "ok": true,
+  "want": "/llama.cpp/releases",
+  "where": "https://github.com/ggml-org/llama.cpp/releases",
+  "status": "done",
+  "message": "Clicked “Releases”.",
+  "asked": [],
+  "seconds": 15.1,
+  "did": [
+   "click link 'Releases'"
+  ]
+ },
+ {
+  "request": "open the first package",
+  "start": "https://www.npmjs.com/search?q=markdown",
+  "ok": true,
+  "want": "/package/markdown",
+  "where": "https://www.npmjs.com/package/markdown",
+  "status": "done",
+  "message": "Clicked “markdown”.",
+  "asked": [],
+  "seconds": 8.2,
+  "did": [
+   "click link 'markdown'"
+  ]
+ },
+ {
+  "request": "open the fifth story",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "https://claude.ai/share/0d902ed2-54a7-4197-9558-4317fb8ca8b1",
+  "where": "https://claude.ai/share/0d902ed2-54a7-4197-9558-4317fb8ca8b1",
+  "status": "done",
+  "message": "Clicked “\"I can't give you that tokenizer\"”.",
+  "asked": [],
+  "seconds": 12.9,
+  "did": [
+   "click link '\"I can\\'t give you that tokenizer\"'"
+  ]
+ },
+ {
+  "request": "search for sauna",
+  "start": "https://en.wikipedia.org/wiki/Helsinki",
+  "ok": true,
+  "want": "sauna",
+  "where": "https://en.wikipedia.org/wiki/Sauna",
+  "status": "done",
+  "message": "Clicked “Search Wikipedia” in “search”, then typed “sauna” into “Search Wikipedia” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 21.5,
+  "did": [
+   "click textfield 'Search Wikipedia'",
+   "mouse 490,231",
+   "type 'sauna' into 'Search Wikipedia'",
+   "key return"
+  ]
+ },
+ {
+  "request": "open the most popular repo today, the first one",
+  "start": "https://github.com/trending/python",
+  "ok": true,
+  "want": "/NVIDIA/NOCA",
+  "where": "https://github.com/NVIDIA/NOCA",
+  "status": "done",
+  "message": "Clicked “NVIDIA / NOCA”.",
+  "asked": [],
+  "seconds": 12.8,
+  "did": [
+   "click link 'NVIDIA / NOCA'"
+  ]
+ }
+]

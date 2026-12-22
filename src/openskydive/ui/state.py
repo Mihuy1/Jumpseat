@@ -14,6 +14,7 @@ class Mode(StrEnum):
     HEARING = "hearing"  # speech is being turned into text
     THINKING = "thinking"
     ACTING = "acting"
+    PAUSED = "paused"  # the user is using the mouse or keyboard
     CONFIRM = "confirm"
     ASKING = "asking"  # the task ended with a question for the user
     DONE = "done"
@@ -22,7 +23,7 @@ class Mode(StrEnum):
     STOPPED = "stopped"
 
 
-RUNNING = {Mode.THINKING, Mode.ACTING, Mode.CONFIRM}
+RUNNING = {Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.CONFIRM}
 RESULTS = {Mode.DONE, Mode.CHECK, Mode.FAILED, Mode.STOPPED, Mode.ASKING}
 
 TITLES = {
@@ -32,6 +33,7 @@ TITLES = {
     Mode.HEARING: "One moment",
     Mode.THINKING: "Thinking",
     Mode.ACTING: "Working",
+    Mode.PAUSED: "Paused",
     Mode.CONFIRM: "Needs you",
     Mode.ASKING: "Needs you",
     Mode.DONE: "Done",
@@ -53,6 +55,7 @@ class PanelState:
     timeout: float = 0.0
     can_retry: bool = False  # starting up failed
     queued: bool = False  # a request is waiting to start; set by the controller
+    approve: str = "some"  # what is asked about first: "some" or "nothing"; set by the controller
 
     @property
     def running(self) -> bool:
@@ -118,12 +121,12 @@ def reduce(state: PanelState, event: Event) -> PanelState:
     if not state.running or state.stopping:
         return state
     match event.kind:
-        case "status" | "plan":
+        case "status":
             return show(state, Mode.THINKING, event.text)
         case "action":
             return show(state, Mode.ACTING, event.text)
-        case "heard" if event.text:
-            return replace(state, heard=event.text)
+        case "paused" if state.mode is not Mode.CONFIRM:
+            return show(state, Mode.PAUSED, "Goes on when you stop using the mouse and keyboard")
     return state
 
 

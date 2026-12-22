@@ -23,10 +23,10 @@ _PRESSES = {
     Q.kCGEventLeftMouseDown, Q.kCGEventRightMouseDown, Q.kCGEventOtherMouseDown,
     Q.kCGEventScrollWheel,
 }
-_MOVES = {
-    Q.kCGEventMouseMoved, Q.kCGEventLeftMouseDragged, Q.kCGEventRightMouseDragged,
-    Q.kCGEventOtherMouseDragged,
+_DRAGS = {
+    Q.kCGEventLeftMouseDragged, Q.kCGEventRightMouseDragged, Q.kCGEventOtherMouseDragged,
 }
+_MOVES = {Q.kCGEventMouseMoved}
 _KEYS = {Q.kCGEventKeyDown, Q.kCGEventFlagsChanged}
 
 
@@ -53,7 +53,7 @@ class Interpreter:
         elif kind == Q.kCGEventKeyDown:
             code = Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)
             self.on_takeover("esc" if code == ESCAPE else "keyboard")
-        elif kind in _PRESSES:
+        elif kind in _PRESSES | _DRAGS:  # however slow a drag is, the button is held
             self.on_takeover("mouse")
         elif kind in _MOVES:
             if now - self._since > MOVE_WINDOW:
@@ -96,7 +96,7 @@ class InputWatcher:
             thread.join(2)
 
     def _run(self) -> None:
-        mask = sum(Q.CGEventMaskBit(kind) for kind in _PRESSES | _MOVES | _KEYS)
+        mask = sum(Q.CGEventMaskBit(kind) for kind in _PRESSES | _DRAGS | _MOVES | _KEYS)
         self._tap = Q.CGEventTapCreate(
             Q.kCGSessionEventTap, Q.kCGHeadInsertEventTap, Q.kCGEventTapOptionListenOnly,
             mask, self._callback, None,

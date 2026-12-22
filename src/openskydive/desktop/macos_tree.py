@@ -14,8 +14,10 @@ from typing import Any
 
 from ..types import Element, ListInfo, Rect
 
-MAX_ELEMENTS = 200
-MAX_TEXTS = 80  # more only where controls leave room
+# Far above what the model is shown (`listing` trims to its limit), so that a long sidebar can't push
+# the content out before areas and items are known.
+MAX_ELEMENTS = 600
+MAX_TEXTS = 300  # more only where controls leave room
 MAX_NAME = 120
 MAX_VALUE = 2000
 
@@ -208,7 +210,9 @@ def dialog_text(root: Node) -> str:
             title = clean(node.title or node.desc)
             generic = title.lower() in ("", "alert", "dialog", "sheet")
             texts = [t for n in node.walk() if is_text(n) and (t := own_text(n))]
-            return clean(" ".join(texts[:3]) if generic and texts else title or "dialog", 200)
+            said = [] if generic else [title]  # a permission request is titled with the app's name only
+            said += [t for t in texts if t != title][:3]
+            return clean(" ".join(said) or title or "dialog", 300)
     return ""
 
 
@@ -252,6 +256,7 @@ class _Builder:
         self.window_rect = window.rect if window else None
         self.elements: list[Element] = []
         self.paths: dict[int, tuple[Node, ...]] = {}  # id(element) -> ancestors, outermost first
+        self.nodes: dict[int, Node] = {}  # id(element) -> the node it was made from
 
     def visit(self, node: Node, path: tuple[Node, ...], context: str, row: Node | None) -> None:
         if node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES:
@@ -260,6 +265,12 @@ class _Builder:
         role = role_of(node, parent)
         if is_text(node):
             repeats_title = parent and parent.role == "AXWindow" and own_text(node) == parent.title
+            # Titles are often links inside headings: then the link is the element, not the text.
+            if holds_control(node):
+                before = len(self.elements)
+                self.visit_kids(node, path, context, row)
+                if any(e.name for e in self.elements[before:]):
+                    return
             if row is None and not repeats_title:
                 self.add(node, "text", own_text(node), path, context, row)
             return
@@ -269,6 +280,9 @@ class _Builder:
         if role:
             if not self.repeats_row(node, role, row):
                 self.add(node, role, name_of(node, role), path, context, row)
+            # A pressable block such as a post is one element and still holds its own controls.
+            if node.pressable and node.role not in ROLES and holds_control(node):
+                self.visit_kids(node, path, context, row)
             return
         if node.web and row is None and self.add_paragraph(node, path, context):
             return
@@ -300,8 +314,9 @@ class _Builder:
     ) -> None:
         name = name_of(node, "row")
         controls = sum(1 for n in node.walk() if n is not node and role_of(n) not in ("", "row"))
-        layout = node.web and (controls > 8 or len(name) >= MAX_NAME)
-        if not name or layout or outer is not None:
+        layout = node.web and (controls > 8 or len(name) >= MAX_NAME or only_links(node))
+        # A row that one of its controls names in full is one thing, however long.
+        if not name or outer is not None or layout and not (node.web and row_labels(node)):
             self.visit_kids(node, path, context, outer)
             return
         self.add(node, "row", name, path, context, None)
@@ -349,6 +364,70 @@ class _Builder:
         )
         self.elements.append(element)
         self.paths[id(element)] = path
+        self.nodes[id(element)] = node
+
+
+def only_links(row: Node) -> bool:
+    """A row of a web table that is nothing but its links and a little text between them, such as
+    "by" and "|". The links are listed; the row would only say them again."""
+    if not row.web or any(n.selected or n.focused for n in row.walk()):
+        return False
+    linked = loose = 0
+    stack = list(row.kids)
+    while stack:
+        n = stack.pop()
+        role = role_of(n)
+        if role == "link":
+            linked += sum(c.isalnum() for c in name_of(n, role))
+            continue
+        if role:
+            return False
+        if n.role in TEXT_ROLES:
+            loose += sum(c.isalnum() for c in own_text(n))
+        stack += n.kids
+    return 0 < linked and loose <= linked
+
+
+def row_texts(row: Node) -> list[str]:
+    """What is written in a table row, outside its buttons and boxes."""
+    found: list[str] = []
+    stack = [row]
+    while stack:
+        n = stack.pop()
+        if n.secure or n.role in IGNORED_ROLES:
+            continue
+        if n is not row and role_of(n) in ("button", "checkbox", "radio", "slider", "combobox"):
+            continue
+        if n.role in TEXT_ROLES and (n.role == "AXStaticText" or not n.kids):
+            text = own_text(n).lstrip("-–—:|· ")
+            seen = n.visible
+            if seen and seen.w >= 4 and seen.h >= 4 and any(c.isalnum() for c in text):
+                found.append(text)
+            continue
+        stack += reversed(n.kids)
+    return found
+
+
+def full_label(node: Node) -> str:
+    return clean(node.title or node.desc or node.label, 600) or inner_text(node)
+
+
+def row_labels(row: Node) -> list[str]:
+    """Names of controls in a row that say what the row says, such as a checkbox or link called by
+    a whole mail. A cell's link or "Select Anna" names one thing only."""
+    said = [t.casefold() for t in row_texts(row) if len(t) > 1]
+    if not 2 <= len(said) <= 12:  # more columns are a table of data, to be read cell by cell
+        return []
+    labels = (
+        full_label(n) for n in row.walk()
+        if n is not row and role_of(n) in ("link", "button", "checkbox", "radio")
+    )
+    need = min(3, max(2, (len(said) + 1) // 2))  # labels and attachments are not part of the name
+    return [label for label in labels if sum(t in label.casefold() for t in said) >= need]
+
+
+def holds_control(node: Node) -> bool:
+    return any(n is not node and role_of(n) for n in node.walk())
 
 
 def value_of(node: Node, role: str) -> str | None:
@@ -411,17 +490,45 @@ def list_infos(roots: list[Node]) -> dict[str, ListInfo]:
 
 def build(roots: list[Node]) -> tuple[list[Element], bool]:
     """Elements with ids from 1, and whether some were left out to keep the list short."""
+    elements, shortened, _ = read_tree(roots)
+    return elements, shortened
+
+
+def read_tree(
+    roots: list[Node],
+) -> tuple[list[Element], bool, dict[int, tuple[tuple[Node, ...], Node]]]:
+    """Like `build`, plus where each element id came from: its ancestors and its node."""
     builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None))
     for root in roots:
         builder.visit(root, (), "", None)
     elements = _label_from_neighbours(builder.elements)
+    elements = _without_link_preview(elements, builder.paths, roots)
     elements = [e for e in elements if e.name or e.role in INPUTS or e.focused]
     elements = _without_repeats(elements)
     _tell_twins_apart(elements, builder.paths)
     kept = _cap(elements)
     for i, element in enumerate(kept, 1):
         element.id = i
-    return kept, len(kept) < len(elements)
+    where = {e.id: (builder.paths[id(e)], builder.nodes[id(e)]) for e in kept}
+    return kept, len(kept) < len(elements), where
+
+
+def _without_link_preview(
+    elements: list[Element], paths: dict[int, tuple[Node, ...]], roots: list[Node]
+) -> list[Element]:
+    """A browser shows where a link leads in a small bubble over the bottom of the page. It is its
+    own text, outside the page, written like an address."""
+    pages = [n.visible for r in roots for n in r.walk() if n.role == "AXWebArea" and n.visible]
+
+    def preview(e: Element) -> bool:
+        if e.role != "text" or " " in e.name or not ("/" in e.name or "." in e.name):
+            return False
+        if any(n.role == "AXWebArea" for n in paths[id(e)]):
+            return False
+        x, y = e.rect.center
+        return any(p.contains(x, y) and y > p.y + p.h - 40 for p in pages)
+
+    return [e for e in elements if not preview(e)]
 
 
 def _label_from_neighbours(elements: list[Element]) -> list[Element]:

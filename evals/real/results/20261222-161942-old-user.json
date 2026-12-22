@@ -1,0 +1,69 @@
+[
+ {
+  "id": "close-safari",
+  "request": "Close safari",
+  "ok": false,
+  "wrong": "still open",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click a spot I can't identify (looks like “close Safari”).",
+  "asked": [
+   "Click a spot I can't identify (looks like “close Safari”)? (I can't tell what is at that spot.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: close “Safari”"
+  ],
+  "seconds": 5.4
+ },
+ {
+  "id": "close-browser",
+  "request": "Close this browser",
+  "ok": false,
+  "wrong": "still open",
+  "status": "unverified",
+  "message": "I went through: close “browser”. I couldn't confirm: close “browser”.",
+  "asked": [],
+  "did": [
+   "click link 'Home'",
+   "click link 'Home'",
+   "click button 'Open inbox'",
+   "click button 'Bookmark this tab'",
+   "click combobox 'Folder'"
+  ],
+  "events": [
+   "plan: close “browser”",
+   "action: Click “Home”",
+   "result: clicked \"Home\" -> nothing visible changed",
+   "action: Click “Home”",
+   "result: clicked \"Home\" -> address is https://www.reddit.com/Home; window is 'Home : Reddit'; value of 'Address and search bar' changed",
+   "action: Click “Open inbox”",
+   "result: clicked \"Open inbox\" -> nothing visible changed",
+   "action: Click “Bookmark this tab”",
+   "result: clicked \"Bookmark this tab\" -> address is ; window is 'Bookmark added'; 'Tab search' disappeared",
+   "action: Click “Folder”",
+   "result: clicked \"Folder\" -> 'Bookmark added' disappeared; 'Close' disappeared; 'Name' disappeared",
+   "result: That didn't work: there is no page"
+  ],
+  "seconds": 9.9
+ },
+ {
+  "id": "close-browser-2",
+  "request": "Close this browser",
+  "ok": false,
+  "wrong": "still open",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click a spot I can't identify (looks like “close browser”).",
+  "asked": [
+   "Click a spot I can't identify (looks like “close browser”)? (I can't tell what is at that spot.)"
+  ],
+  "did": [
+   "click tab 'Start Page'"
+  ],
+  "events": [
+   "plan: close “browser”",
+   "action: Click “Start Page”",
+   "result: clicked \"Start Page\" -> nothing visible changed"
+  ],
+  "seconds": 9.7
+ }
+]

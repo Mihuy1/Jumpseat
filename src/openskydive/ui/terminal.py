@@ -11,11 +11,11 @@ from typing import Any
 from ..types import Event, Outcome, StopToken
 from .confirmation import TIMEOUT
 from .panel_text import clean
-from .takeover import TakeoverGate
+from .takeover import PAUSE, STOP, TakeoverGate
 
 WORDS = {"done": "Done", "unverified": "Please check", "failed": "Couldn’t do it",
          "refused": "Not allowed", "stopped": "Stopped", "needs_user": "Needs you"}
-SHOWN = {"status", "plan", "action", "result"}
+SHOWN = {"status", "action"}
 
 
 class UserError(Exception):
@@ -23,7 +23,9 @@ class UserError(Exception):
 
 
 def print_event(event: Event) -> None:
-    if event.kind in SHOWN and event.text:
+    if event.kind == "paused":
+        print("  Paused until you stop using the mouse and keyboard", flush=True)
+    elif event.kind in SHOWN and event.text:
         print(f"  {clean(event.text, 400)}", flush=True)
 
 
@@ -68,8 +70,11 @@ def run(
     desktop.stop = StopToken()
 
     def takeover(source: str) -> None:
-        if gate.should_stop(source):
+        meaning = gate.meaning(source)
+        if meaning == STOP:
             desktop.stop.stop(source)
+        elif meaning == PAUSE:
+            desktop.stop.pause()
 
     def confirm(question: str) -> bool:
         gate.wait_for_user()
@@ -95,7 +100,7 @@ def run(
             until = time.monotonic() + wait
             while time.monotonic() < until and not desktop.stop.stopped:
                 time.sleep(0.05)
-        print("Working. Press Esc or move the mouse to stop.", flush=True)
+        print("Working. Press Esc to stop. Using the mouse or keyboard pauses.", flush=True)
         gate.start()
         return make_agent(desktop, url, print_event, confirm).run(goal)
     finally:

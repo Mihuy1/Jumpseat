@@ -1,0 +1,66 @@
+[
+ {
+  "id": "game-start",
+  "request": "press start",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 241,373"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 10.0
+ },
+ {
+  "id": "game-red",
+  "request": "click the red button",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 541,373"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 10.9
+ },
+ {
+  "id": "game-level",
+  "request": "open level two",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 535,581"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 9.6
+ },
+ {
+  "id": "game-settings",
+  "request": "go to the settings of this game",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 841,373"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 10.9
+ }
+]

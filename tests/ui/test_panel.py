@@ -51,6 +51,22 @@ def test_stop_is_there_while_a_request_waits(panel, state):
     assert panel.stop_button.width() >= panel.stop_button.sizeHint().width()  # not squeezed away
 
 
+@pytest.mark.parametrize("state", [READY, RUN, s.show(RUN, s.Mode.PAUSED, "Goes on")])
+def test_approval_switch_shows_the_mode_and_fits(panel, state):
+    clicks = []
+    panel.approval_clicked.connect(lambda: clicks.append(True))
+    for mode in ("some", "nothing"):
+        panel.render_state(s.replace(state, approve=mode))
+        button = panel.approve_button
+        assert button.text() == f"Approve {mode}" and not button.isHidden()
+        assert button.width() >= button.sizeHint().width()
+        assert not panel.title.width() < panel.title.sizeHint().width()
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert clicks
+    asking(panel)
+    assert panel.approve_button.isHidden()
+
+
 def test_allow_needs_a_moment_and_a_deliberate_press(panel):
     answers = asking(panel)
     QTest.mouseClick(panel.allow_button, Qt.MouseButton.LeftButton)

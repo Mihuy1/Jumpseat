@@ -1,0 +1,32 @@
+[
+ {
+  "id": "game-level",
+  "request": "open level two",
+  "ok": false,
+  "wrong": "https://game.test/",
+  "status": "unverified",
+  "message": "Clicked “Back” in “Click to go back, hold to see history”, then clicked “Tab search”, then clicked “New tab”, then clicked “Block Game”, then clicked “New tab”, then clicked “Block Game”, then clicked “New Tab”, then clicked “Block Game”. I stopped here because it took too long.",
+  "asked": [],
+  "did": [
+   "click button 'Back'",
+   "click button 'Tab search'",
+   "click button 'New tab'",
+   "click link 'Block Game'",
+   "click button 'New tab'",
+   "click tab 'Block Game'",
+   "click tab 'New Tab'",
+   "click tab 'Block Game'"
+  ],
+  "events": [
+   "action: Clicking “Back” in “Click to go back, hold to see history”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “New tab”",
+   "action: Clicking “Block Game”",
+   "action: Clicking “New tab”",
+   "action: Clicking “Block Game”",
+   "action: Clicking “New Tab”",
+   "action: Clicking “Block Game”"
+  ],
+  "seconds": 33.5
+ }
+]

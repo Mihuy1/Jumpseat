@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from openskydive.types import Event, Outcome
+from openskydive.types import Event, Outcome, Paused, StopToken
 from openskydive.ui.controller import target_of
 
 
@@ -58,12 +58,55 @@ def test_microphone_problem_is_shown_in_its_own_words(ready, until):
     assert "stop" not in ready.recorder.calls
 
 
-@pytest.mark.parametrize("source", ["esc", "mouse", "keyboard"])
-def test_taking_over_stops_before_the_ui_has_even_noticed(ready, until, source):
+def works_through_pauses(desktop, on_event, confirm):
+    while True:
+        try:
+            desktop.stop.wait(1)
+        except Paused:
+            desktop.stop.wait_for_quiet()
+            on_event(Event("status", "Looking"))
+
+
+@pytest.mark.parametrize("source", ["mouse", "keyboard"])
+def test_touching_something_pauses_before_the_ui_has_even_noticed(ready, until, source, monkeypatch):
+    monkeypatch.setattr(StopToken.pause, "__defaults__", (0.2,))
+    ready.script = works_through_pauses
+    ready.controller.request("tidy up")
+    ready.watcher.takeover(source)  # the Return that sent it
+    assert not ready.desktop.stop.paused
+    ready.now += 5
+    ready.watcher.takeover(source)
+    assert ready.desktop.stop.paused and not ready.desktop.stop.stopped
+    until(lambda: ready.mode == "paused")
+    assert ready.controller.state.can_stop
+    until(lambda: ready.mode == "thinking")
+    ready.watcher.takeover("esc")
+    until(lambda: ready.mode == "stopped")
+
+
+def test_the_switch_works_at_once_and_does_not_pause(ready, until):
+    ready.script = works_through_pauses
+    ready.controller.request("tidy up")
+    until(lambda: ready.modes == ["some"])
+    ready.now += 5
+    ready.watcher.takeover("mouse")  # on the way to the panel
+    ready.controller.switch_approval()
+    ready.watcher.takeover("mouse")  # the click itself, heard late
+    assert ready.agent.mode == ready.controller.state.approve == "nothing"
+    until(lambda: not ready.desktop.stop.paused, 1)
+    ready.controller.stop_clicked()
+    until(lambda: ready.mode == "stopped")
+    ready.script = lambda *a: Outcome("done", "")
+    ready.controller.request("again")
+    until(lambda: ready.mode == "done")
+    assert ready.modes == ["some", "nothing"]
+
+
+def test_esc_stops_before_the_ui_has_even_noticed(ready, until):
     ready.script = works_until_stopped
     ready.controller.request("tidy up")
     ready.now += 5
-    ready.watcher.takeover(source)
+    ready.watcher.takeover("esc")
     assert ready.desktop.stop.stopped  # no event loop has run in between
     until(lambda: ready.mode == "stopped")
 
@@ -136,6 +179,29 @@ def test_option_plus_letter_is_not_speech(ready, until):
     ready.watcher.ptt(False)
     until(lambda: "cancel" in ready.recorder.calls)
     assert ready.goals == [] and "stop" not in ready.recorder.calls
+
+
+def test_esc_while_speech_is_turned_into_text(ready, until):
+    begun, done = threading.Event(), threading.Event()
+
+    def transcribe(pcm):
+        begun.set()
+        done.wait(3)
+        return "open Safari"
+
+    ready.transcriber.transcribe = transcribe
+    ready.watcher.ptt(True)
+    until(lambda: ready.mode == "listening")
+    ready.now += 1
+    ready.watcher.ptt(False)
+    until(begun.is_set)
+    assert ready.mode == "hearing"
+    ready.watcher.takeover("keyboard")
+    ready.watcher.takeover("esc")
+    until(lambda: ready.mode == "ready")
+    done.set()
+    until(lambda: ready.recorder.calls[-1] == "cancel")
+    assert ready.goals == [] and ready.mode == "ready"
 
 
 def test_request_before_the_model_is_ready_waits(world, until):
@@ -313,7 +379,7 @@ def test_a_late_stop_does_not_reach_the_next_task(ready, until, late):
     until(lambda: ready.goals == ["first"])
     ready.now += 5
     old, paused, go_on = ready.desktop.stop, threading.Event(), threading.Event()
-    target, name = (ready.controller.gate, "should_stop") if late == "decision" else (old, "stop")
+    target, name = (ready.controller.gate, "meaning") if late == "decision" else (old, "stop")
     original = getattr(target, name)
 
     def held_up(source):
@@ -324,7 +390,7 @@ def test_a_late_stop_does_not_reach_the_next_task(ready, until, late):
         return result
 
     setattr(target, name, held_up)
-    watcher = threading.Thread(target=ready.watcher.takeover, args=("mouse",))
+    watcher = threading.Thread(target=ready.watcher.takeover, args=("esc",))
     watcher.start()
     until(paused.is_set)
     ready.controller.request("second")

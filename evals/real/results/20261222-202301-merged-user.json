@@ -1,0 +1,392 @@
+[
+ {
+  "id": "open-safari",
+  "request": "Can you open Safari",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Opening Safari"
+  ],
+  "seconds": 2.3
+ },
+ {
+  "id": "open-youtube",
+  "request": "Open YouTube",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “YouTube” in “main”.",
+  "asked": [],
+  "did": [
+   "click link 'YouTube'"
+  ],
+  "events": [
+   "action: Clicking “YouTube” in “main”"
+  ],
+  "seconds": 3.2
+ },
+ {
+  "id": "close-safari",
+  "request": "Close safari",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Pressed cmd+q.",
+  "asked": [],
+  "did": [
+   "key cmd+q",
+   "QUIT Safari"
+  ],
+  "events": [
+   "action: Pressing cmd+q"
+  ],
+  "seconds": 2.9
+ },
+ {
+  "id": "open-safari-2",
+  "request": "Open Safari",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Opening Safari"
+  ],
+  "seconds": 2.7
+ },
+ {
+  "id": "youtube-tab",
+  "request": "open that YouTube tab",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “(17) YouTube”.",
+  "asked": [],
+  "did": [
+   "click tab '(17) YouTube'"
+  ],
+  "events": [
+   "action: Clicking “(17) YouTube”"
+  ],
+  "seconds": 3.4
+ },
+ {
+  "id": "first-video",
+  "request": "Click on the first video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “It finally happened...”.",
+  "asked": [],
+  "did": [
+   "click link 'It finally happened... 24 minutes'"
+  ],
+  "events": [
+   "action: Clicking “It finally happened...”"
+  ],
+  "seconds": 7.8
+ },
+ {
+  "id": "finally-text",
+  "request": "Click on the it finally happened text",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “It finally happened...”.",
+  "asked": [],
+  "did": [
+   "click link 'It finally happened... 24 minutes'"
+  ],
+  "events": [
+   "action: Clicking “It finally happened...”"
+  ],
+  "seconds": 4.9
+ },
+ {
+  "id": "snazi",
+  "request": "Click on the Snazi Labs video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “5 Gadgets I Should’ve Told You About Sooner”.",
+  "asked": [],
+  "did": [
+   "click link '5 Gadgets I Should’ve Told You About Sooner 22 minutes'"
+  ],
+  "events": [
+   "action: Clicking “5 Gadgets I Should’ve Told You About Sooner”"
+  ],
+  "seconds": 8.5
+ },
+ {
+  "id": "cot3gg",
+  "request": "Click on the COT3GG video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “It finally happened...”.",
+  "asked": [],
+  "did": [
+   "click link 'It finally happened... 24 minutes'"
+  ],
+  "events": [
+   "action: Clicking “It finally happened...”"
+  ],
+  "seconds": 8.6
+ },
+ {
+  "id": "fern",
+  "request": "Click on the fern video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “China’s Plan to Invade Taiwan”.",
+  "asked": [],
+  "did": [
+   "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+  ],
+  "events": [
+   "action: Clicking “China’s Plan to Invade Taiwan”"
+  ],
+  "seconds": 8.1
+ },
+ {
+  "id": "finally-window",
+  "request": "On the currently open window, click on the it finally happened dot dot dot video",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “It finally happened...”.",
+  "asked": [],
+  "did": [
+   "click link 'It finally happened... 24 minutes'"
+  ],
+  "events": [
+   "action: Clicking “It finally happened...”"
+  ],
+  "seconds": 5.1
+ },
+ {
+  "id": "gmail",
+  "request": "Can you open up Gmail?",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened mail.google.com.",
+  "asked": [],
+  "did": [
+   "open https://mail.google.com"
+  ],
+  "events": [
+   "action: Opening mail.google.com"
+  ],
+  "seconds": 4.3
+ },
+ {
+  "id": "twitter",
+  "request": "Can you open Twitter?",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened x.com.",
+  "asked": [],
+  "did": [
+   "open https://x.com"
+  ],
+  "events": [
+   "action: Opening x.com"
+  ],
+  "seconds": 2.7
+ },
+ {
+  "id": "my-browser",
+  "request": "Open my browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Clicking “Bookmarks” in “Google Chrome for Testing”",
+   "action: Opening Safari"
+  ],
+  "seconds": 12.2
+ },
+ {
+  "id": "twitter-2",
+  "request": "Open Twitter",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened x.com.",
+  "asked": [],
+  "did": [
+   "open https://x.com"
+  ],
+  "events": [
+   "action: Opening x.com"
+  ],
+  "seconds": 6.2
+ },
+ {
+  "id": "default-browser",
+  "request": "Open my default browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "action: Opening Safari"
+  ],
+  "seconds": 5.0
+ },
+ {
+  "id": "reddit",
+  "request": "Open Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened reddit.com.",
+  "asked": [],
+  "did": [
+   "open https://www.reddit.com"
+  ],
+  "events": [
+   "action: Opening reddit.com"
+  ],
+  "seconds": 7.2
+ },
+ {
+  "id": "first-post",
+  "request": "Open the first post on Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+  "asked": [],
+  "did": [
+   "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+  ],
+  "events": [
+   "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+  ],
+  "seconds": 4.7
+ },
+ {
+  "id": "first-post-2",
+  "request": "Open the first post on Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Opened Reddit (reddit.com), then clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+  "asked": [],
+  "did": [
+   "open https://reddit.com",
+   "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+  ],
+  "events": [
+   "action: Opening Reddit (reddit.com)",
+   "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+  ],
+  "seconds": 8.6
+ },
+ {
+  "id": "a-post",
+  "request": "Open a post on Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+  "asked": [],
+  "did": [
+   "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+  ],
+  "events": [
+   "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+  ],
+  "seconds": 4.7
+ },
+ {
+  "id": "a-post-2",
+  "request": "Click on a post in Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+  "asked": [],
+  "did": [
+   "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+  ],
+  "events": [
+   "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+  ],
+  "seconds": 4.1
+ },
+ {
+  "id": "close-browser",
+  "request": "Close this browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Pressed cmd+q.",
+  "asked": [],
+  "did": [
+   "key cmd+q",
+   "QUIT Safari"
+  ],
+  "events": [
+   "action: Pressing cmd+q"
+  ],
+  "seconds": 3.5
+ },
+ {
+  "id": "close-browser-2",
+  "request": "Close this browser",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Pressed cmd+q.",
+  "asked": [],
+  "did": [
+   "key cmd+q",
+   "QUIT Safari"
+  ],
+  "events": [
+   "action: Pressing cmd+q"
+  ],
+  "seconds": 2.6
+ },
+ {
+  "id": "first-email",
+  "request": "Open the first email on screen",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Nordic Rail, Your ticket to Tampere”.",
+  "asked": [],
+  "did": [
+   "click link 'Nordic Rail, Your ticket to Tampere, 9:41, Your trip on Friday is confirmed. Write back if anything is unclear and we w…'"
+  ],
+  "events": [
+   "action: Clicking “Nordic Rail, Your ticket to Tampere”"
+  ],
+  "seconds": 8.2
+ }
+]

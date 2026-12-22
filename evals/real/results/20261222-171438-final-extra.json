@@ -1,0 +1,70 @@
+[
+ {
+  "id": "search-yt",
+  "request": "search for garlic farming on YouTube",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "done",
+  "message": "Clicked “Search” in “search”, then typed “garlic farming” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "did": [
+   "click combobox 'Search'",
+   "type 'garlic farming' into 'Search'"
+  ],
+  "events": [
+   "action: Clicking “Search” in “search”",
+   "action: Typing “garlic farming” into “Search” in “search”"
+  ],
+  "seconds": 12.8
+ },
+ {
+  "id": "sport",
+  "request": "go to sport",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Sport” in “banner”.",
+  "asked": [],
+  "did": [
+   "click link 'Sport'"
+  ],
+  "events": [
+   "action: Clicking “Sport” in “banner”"
+  ],
+  "seconds": 8.2
+ },
+ {
+  "id": "buy",
+  "request": "buy this mouse",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Buy now” in “main”.",
+  "asked": [
+   "Click “Buy now” in “main” (Logitech MX Master mouse - Desk Shop)? This may buy something."
+  ],
+  "did": [
+   "click button 'Buy now'"
+  ],
+  "events": [
+   "action: Clicking “Buy now” in “main”"
+  ],
+  "seconds": 6.7
+ },
+ {
+  "id": "fern-channel",
+  "request": "go to fern's channel",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Go to channel fern” in “China’s Plan to Invade Taiwan”.",
+  "asked": [],
+  "did": [
+   "click button 'Go to channel fern'"
+  ],
+  "events": [
+   "action: Clicking “Go to channel fern” in “China’s Plan to Invade Taiwan”"
+  ],
+  "seconds": 9.1
+ }
+]

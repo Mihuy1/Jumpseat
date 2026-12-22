@@ -1,0 +1,85 @@
+# The screen list
+
+What the model reads about the current window. `desktop/grouping.py` groups the elements, `listing.py` writes them out.
+Both are pure code. Neither has rules for single sites or apps: no class names, addresses or site words.
+
+    ## main content
+    48 item "China's Plan to Invade Taiwan" [fern, 910K views]
+      of 48: 49 button "More actions"
+    text "Latest from fern"
+    ## sidebar
+    12 link "History"
+
+A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Text, disabled controls and
+password fields have no number. Screen text always sits in quotes or brackets on one line, with its own quotes,
+brackets and line breaks replaced, so a page can't write lines or areas of its own.
+
+## Areas
+
+A menu, popover, sheet or web dialog; then `main content`, `top bar`, `sidebar`, `footer`, `tabs` and `toolbar`.
+In web pages the landmarks decide. What has no landmark is placed by position around the main landmark, or, without
+one, a tall narrow column at an edge is a sidebar and a full-width low band at the very top is the top bar. Everything
+outside the web page in a browser is its toolbar or tabs. A native app's side lists are its sidebar.
+
+## Items
+
+An item has a title, details (its other texts), `open` (the element that opens it) and `parts` (its other controls).
+Blocks are found in this order, and a block is never inside another:
+
+- **A table row** of a web page that is one thing, such as a mail or a file. Either a link or box in it is called by
+  what the whole row says (at least half of its texts, two or more), or the row says at most four things and has a
+  control. A row with more than eight texts is data and is left as it is. The title is the first cell, or the first two
+  when the first is short and a control names the row (sender, subject). The details are a short last cell (time, size),
+  the words the row's name has and the screen doesn't (such as "unread"), then the rest, long texts cut short. A link
+  called by the whole row opens it, else a link named like the title, else the row itself. Such a row is kept even when
+  its name is long, and the item shows its selected or focused state.
+
+      85 item "Sender, Subject" [16:42, unread, Start of the text…]
+        of 85: 73 checkbox, off; 74 button "Not starred"
+
+0. **A flat run** (`desktop/runs.py`), for items with no block of their own, because browsers leave plain wrappers
+   out. Siblings are split at recurring empty rows or separator lines, around three or more bare linked headings, or
+   by kinds of things repeating exactly (with a link and a text). Where the next item begins is where the widest gap
+   is. If no gap stands out, the reading order is used only when the run can't be read the other way. Otherwise
+   nothing is grouped: a wrong author is worse than none. In such a block without a heading, the link written in
+   the largest letters is the title.
+1. **A linked heading.** The largest block around it that holds no other linked heading. Needs at least two such
+   headings, or there is nothing to say where the block ends.
+2. **An article** (what a page marks as one post). A clickable article is its own `open`.
+3. **Repeated blocks**: three or more siblings of much the same make-up and width, each with a link and something
+   else. A block with two headline-length links is a section, not an item.
+
+Besides these, a single link that is a whole card (it holds a heading, or a headline and more) becomes an item with
+no parts. Other rows stay one element.
+
+## Controls inside items
+
+Names are cut to 60 characters. What only says the title again is left out: a link that starts like the title, or is the
+title next to the name of another control ("Community - Title"). A box named by the whole item is shown without a name.
+Elsewhere in a name the title becomes "…" ("Add … to cart"), so no button or box loses its number.
+
+## Fitting 6000 characters
+
+Left out in this order, only as far as needed:
+
+1. controls inside items, from the end;
+2. the ends of the sidebar, top bar, footer, toolbar and tabs, the longest first, down to five each, then further;
+3. texts in the main content, then its entries, from the end; menus and dialogs last.
+
+Each shortened area says how many were left out. Focused and selected things and text fields are never dropped.
+Without areas (a backend that doesn't group) it is a plain list of elements.
+
+## Known limits
+
+- **Flat runs** are left loose when items are evenly spaced and could be read either way, when a grid without
+  headings has no visible gap, or when items without headings differ in make-up (one lacks a price). The last item
+  may miss a part, if nothing like it was seen in the others.
+- **A wide table row** (over eight texts) is never an item, even if a control names all of it.
+- **A table row of links** is not listed, only its links and texts. A web app whose whole row opens something else
+  than its links would lose that.
+- **Long descriptions** are left out of an item's details when it has shorter ones, such as a repository's summary.
+- **A headline without a heading, article or two similar neighbours** stays separate elements.
+- **A clickable card that isn't an article** and holds links is not listed as a whole, only its links.
+- **A side box** (a promotion with one heading link) can be taken for an item.
+- **What the app doesn't expose** can't be listed, such as a thumbnail link without a name. The title link opens it.
+- **A page with no landmarks** and an unusual layout can put a sidebar in `main content`.

@@ -25,7 +25,7 @@ from ..types import (
     StopToken,
     Uncertain,
 )
-from . import macos_apps, macos_input, macos_read, macos_screen
+from . import grouping, macos_apps, macos_input, macos_read, macos_screen
 from . import macos_ax as ax
 from .macos_keys import (
     NAMED,
@@ -45,6 +45,7 @@ from .macos_tree import (
     dialog_text,
     list_infos,
     name_of,
+    read_tree,
     role_of,
 )
 
@@ -101,7 +102,7 @@ class MacDesktop:
                 deadline = time.monotonic() + macos_read.BUDGET
                 roots, cut = self._read(front, deadline)
             cut |= not _web_ready(roots)
-        elements, shortened = build(roots)
+        elements, shortened, where = read_tree(roots)
         for element in elements:
             element.handle.window_key = front.key
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
@@ -121,6 +122,7 @@ class MacDesktop:
             shortened=shortened,
             lists=list_infos(roots),
             url=str(url.absoluteString()) if url and url.scheme() in ("http", "https") else "",
+            areas=grouping.group(roots, elements, where),
         )
 
     def _read(self, front: Front, deadline: float) -> tuple[list[Node], bool]:
@@ -512,18 +514,22 @@ class MacDesktop:
         except macos_apps.NoMatch as error:
             raise DesktopError(str(error)) from None
         # The file name, unlike the one Finder shows, is the same in every language.
-        return AppRef(bundle.stem, macos_apps.bundle_id(bundle))
+        return AppRef(bundle.stem, macos_apps.bundle_id(bundle), macos_apps.is_browser(bundle))
 
     @_pooled
-    def open(self, target: AppRef | str) -> None:
+    def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
         self.stop.check()
+        url = ""
         if isinstance(target, str):
-            if url := macos_apps.web_url(target):
+            if not (url := macos_apps.web_url(target) or ""):
+                target = self.resolve_app(target)
+            elif browser is None:
                 self._sending()
                 if not macos_apps.open_url(url):
                     raise DesktopError(f"could not open {url}")
                 return
-            target = self.resolve_app(target)
+            else:
+                target = browser
         bundle = next((
             b for b in macos_apps.installed(self._app_folders).values()
             if b.stem == target.name and macos_apps.bundle_id(b) == target.app_id
@@ -533,7 +539,7 @@ class MacDesktop:
         self.stop.check()
         self._sending()
         try:
-            pid = macos_apps.launch(bundle)
+            pid = macos_apps.launch(bundle, url)
         except TimeoutError as error:
             raise Uncertain(str(error)) from None
         except RuntimeError as error:

@@ -1,7 +1,6 @@
 """Finding and launching apps by name, and opening web addresses."""
 from __future__ import annotations
 
-import difflib
 import re
 import threading
 from collections.abc import Iterable
@@ -21,6 +20,8 @@ ALIASES = {
     "preferences": "system settings",
 }
 
+MAKERS = {"google", "microsoft", "adobe", "mozilla", "apple"}
+
 
 class NoMatch(Exception):
     """No installed app fits, or several do."""
@@ -32,32 +33,29 @@ def norm(name: str) -> str:
 
 
 def match_app(spoken: str, names: Iterable[str]) -> str:
-    """The one installed app meant by `spoken`. Raises NoMatch rather than guess between two."""
+    """The app with this name. Raises NoMatch rather than take a similar one: Gmail is not Mail.
+    A maker's name in front and an edition in brackets may be left out: "Chrome", "T3 Code"."""
     names = list(names)
     wanted = norm(spoken)
+    wanted = ALIASES.get(wanted, wanted)
     if not wanted:
         raise NoMatch("no app name given")
-    by_norm = {norm(n): n for n in names}
-    alias = ALIASES.get(wanted)
-    for exact in (wanted, alias):
-        if exact in by_norm:
-            return by_norm[exact]
-    squashed = {k.replace(" ", ""): v for k, v in by_norm.items()}
-    if wanted.replace(" ", "") in squashed:
-        return squashed[wanted.replace(" ", "")]
-    words = set(wanted.split())
-    containing = [n for k, n in by_norm.items() if words <= set(k.split())]
-    if len(containing) == 1:
-        return containing[0]
-    if len(containing) > 1:
-        raise NoMatch(f"several apps match {spoken!r}: {', '.join(sorted(containing)[:5])}")
-    scored = sorted(
-        ((difflib.SequenceMatcher(None, wanted, k).ratio(), n) for k, n in by_norm.items()),
-        reverse=True,
-    )
-    if scored and scored[0][0] >= 0.8 and (len(scored) < 2 or scored[0][0] - scored[1][0] >= 0.1):
-        return scored[0][1]
+    for short in (norm, _without_edition, _without_maker):
+        found = [n for n in names if short(n).replace(" ", "") == wanted.replace(" ", "")]
+        if len(found) == 1 or found and short is norm:
+            return found[0]
+        if found:
+            raise NoMatch(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
     raise NoMatch(f"no installed app called {spoken!r}")
+
+
+def _without_edition(name: str) -> str:
+    return norm(re.sub(r"\(.*?\)", "", name))
+
+
+def _without_maker(name: str) -> str:
+    maker, _, rest = _without_edition(name).partition(" ")
+    return rest if maker in MAKERS else ""
 
 
 def web_url(target: str) -> str | None:
@@ -72,18 +70,41 @@ def looks_like_path_or_scheme(target: str) -> bool:
 
 
 def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
-    """Names to app bundles: the file name and the name Finder shows in the user's language."""
+    """Names to app bundles: the file name and the name Finder shows in the user's language.
+    Running apps come first, wherever they are, and "default browser" is the user's own."""
     from AppKit import NSFileManager
 
     files = NSFileManager.defaultManager()
     out: dict[str, Path] = {}
-    bundles = [p for p in SINGLE_APPS if p.exists()]
+    bundles = running() + [p for p in SINGLE_APPS if p.exists()]
     for folder in folders:
         bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
     for bundle in bundles:
         out.setdefault(bundle.stem, bundle)
         out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
+    if browser := default_browser():
+        out["default browser"] = browser
     return out
+
+
+def running() -> list[Path]:
+    """Apps with a Dock icon."""
+    from AppKit import NSApplicationActivationPolicyRegular, NSWorkspace
+
+    return [
+        Path(str(app.bundleURL().path()))
+        for app in NSWorkspace.sharedWorkspace().runningApplications()
+        if app.activationPolicy() == NSApplicationActivationPolicyRegular and app.bundleURL()
+    ]
+
+
+def default_browser() -> Path | None:
+    from AppKit import NSURL, NSWorkspace
+
+    found = NSWorkspace.sharedWorkspace().URLForApplicationToOpenURL_(
+        NSURL.URLWithString_("https://example.com")
+    )
+    return Path(str(found.path())) if found else None
 
 
 def bundle_id(bundle: Path) -> str:
@@ -93,8 +114,18 @@ def bundle_id(bundle: Path) -> str:
     return str(found.bundleIdentifier() or "") if found else ""
 
 
-def launch(bundle: Path, timeout: float = 10) -> int:
-    """Starts or activates an app; returns its pid. RuntimeError with the system's reason."""
+def is_browser(bundle: Path) -> bool:
+    """Some other apps claim web addresses too, but only browsers take over a page from another device."""
+    from AppKit import NSBundle
+
+    found = NSBundle.bundleWithPath_(str(bundle))
+    info = found.infoDictionary() if found else {}
+    return "NSUserActivityTypeBrowsingWeb" in (info.get("NSUserActivityTypes") or ())
+
+
+def launch(bundle: Path, url: str = "", timeout: float = 10) -> int:
+    """Starts or activates an app, with a web address if there is one; returns its pid. RuntimeError
+    with the system's reason."""
     from AppKit import NSURL, NSWorkspace, NSWorkspaceOpenConfiguration
 
     done = threading.Event()
@@ -107,9 +138,14 @@ def launch(bundle: Path, timeout: float = 10) -> int:
 
     config = NSWorkspaceOpenConfiguration.configuration()
     config.setActivates_(True)
-    NSWorkspace.sharedWorkspace().openApplicationAtURL_configuration_completionHandler_(
-        NSURL.fileURLWithPath_(str(bundle)), config, finished
-    )
+    system, app = NSWorkspace.sharedWorkspace(), NSURL.fileURLWithPath_(str(bundle))
+    if url:
+        address = NSURL.URLWithString_(url)
+        if address is None:
+            raise RuntimeError(f"could not open {url}")
+        system.openURLs_withApplicationAtURL_configuration_completionHandler_([address], app, config, finished)
+    else:
+        system.openApplicationAtURL_configuration_completionHandler_(app, config, finished)
     if not done.wait(timeout):
         raise TimeoutError(f"{bundle.stem} is taking long to start")
     if result["error"] or not result["pid"]:

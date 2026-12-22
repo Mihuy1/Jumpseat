@@ -11,7 +11,10 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or click the keyboard icon | A text field opens |
-| Press Esc, move the mouse or type during a task | The task stops |
+| Press Esc or click Stop during a task | The task stops, also in the middle of the model's answer |
+| Press Esc while speech is turned into text | It is thrown away |
+| Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
+| Click “Approve some” / “Approve nothing” | Switches what is asked about first, also for the running task |
 | Press Esc or click Stop while a request waits | The request is cancelled |
 | Click Allow or Don’t allow | Answers a question |
 | Tap right Option twice during a question | Moves the keyboard to the question, on Don’t allow |
@@ -24,6 +27,8 @@ conversion. `voice/vad.py` (Silero) cuts everything before the first and after t
 `voice/stt.py` (Parakeet) turns the rest into text. The final full stop is removed, because it would
 otherwise be typed into fields.
 
+- The microphone runs in a process of its own (`voice/mic_helper.py`, started by `voice/mic_process.py`), because
+  turning it off can hang for good. After 1 s without an answer that process is replaced. What was said is kept.
 - Nobody spoke: the trimmed clip is empty and the speech model never sees it.
 - A press shorter than 0.25 s is a tap, not speech.
 - Recording ends by itself after 60 s. Longer files given to `openskydive listen` are cut in pauses.
@@ -76,9 +81,14 @@ changes nothing. The problem itself goes to the log. Tapping never needs a micro
 
 ### Taking over
 
-`ui/takeover.py` decides whether touching the mouse or keyboard means stop. It doesn't in the first 0.7 s
-of a task (the Return that sent it), while a question is open (the way to the button), or in the 1.2 s
-after an answer. Esc has no exceptions.
+`ui/takeover.py` decides what touching the mouse or keyboard means. Esc stops. Anything else pauses, except in the first
+0.7 s of a task (the Return that sent it), while a question is open (the way to the button), and in the 1.2 s after an
+answer or a click on the switch. The panel shows "Paused" at once, also while the model is still thinking.
+
+### Approval switch
+
+It shows the mode that is on. Every start begins with "Approve some"; nothing is saved. Clicking it during a task also ends
+the pause that the way to the panel caused. [agent.md](agent.md) says what each mode asks.
 
 ### A request that waits
 
@@ -105,7 +115,7 @@ is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; 
 | `load` | starts the model server and the input watcher |
 | `voice` | loads speech, opens and closes the microphone, transcribes; one job at a time |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
-| input watcher | reports keys and mouse; sets the stop token itself, so stopping never waits for the UI |
+| input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |
 | audio | hands over sound and its level |
 
 Threads talk to the main one through Qt signals only. A new request waits until the previous agent thread
@@ -132,6 +142,7 @@ rules; only the whole word `yes` allows. `ui/doctor.py` never shows a dialog and
   macOS on a panel that was never shown, and are right.
 - Not yet tried with a real microphone or a real voice.
 - When a task ends with a question, the answer starts a new request that doesn't know the old one.
+- Nobody has tried pausing and the switch on a real screen yet.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.

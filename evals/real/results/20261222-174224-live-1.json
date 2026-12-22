@@ -1,0 +1,37 @@
+[
+ {
+  "request": "search for sourdough bread",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": false,
+  "want": "search_query=sourdough",
+  "where": "chrome-error://chromewebdata/",
+  "status": "done",
+  "message": "Clicked “Clear search query” in “search”, then typed “sourdough bread” into “Address and search bar” in “toolbar” and pressed Return.",
+  "asked": [],
+  "seconds": 18.1,
+  "did": [
+   "click button 'Clear search query'",
+   "click textfield 'Address and search bar'",
+   "type 'sourdough bread' into 'Address and search bar'",
+   "key return",
+   "address https://sourdough bread"
+  ]
+ },
+ {
+  "request": "search for sauna",
+  "start": "https://en.wikipedia.org/wiki/Helsinki",
+  "ok": true,
+  "want": "sauna",
+  "where": "https://en.wikipedia.org/wiki/Sauna",
+  "status": "done",
+  "message": "Clicked “Search Wikipedia” in “search”, then typed “sauna” into “Search Wikipedia” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 22.9,
+  "did": [
+   "click textfield 'Search Wikipedia'",
+   "mouse 490,231",
+   "type 'sauna' into 'Search Wikipedia'",
+   "key return"
+  ]
+ }
+]

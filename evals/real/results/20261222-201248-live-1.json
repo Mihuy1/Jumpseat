@@ -1,0 +1,118 @@
+[
+ {
+  "request": "go to YouTube",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "youtube.com",
+  "where": "https://www.youtube.com/",
+  "status": "done",
+  "message": "Opened YouTube (youtube.com), then clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”.",
+  "asked": [],
+  "seconds": 19.1,
+  "did": [
+   "open https://youtube.com",
+   "click button 'Accept the use of cookies and other data for the purposes described'"
+  ]
+ },
+ {
+  "request": "search for woodworking",
+  "start": "https://www.youtube.com/",
+  "ok": true,
+  "want": "search_query=woodworking",
+  "where": "https://www.youtube.com/results?search_query=woodworking",
+  "status": "done",
+  "message": "Typed “woodworking” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "seconds": 1.9,
+  "did": [
+   "type 'woodworking' into 'Search'",
+   "key return"
+  ]
+ },
+ {
+  "request": "play the first video",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": true,
+  "want": "gdQHTSpfW50",
+  "where": "https://www.youtube.com/watch?v=gdQHTSpfW50",
+  "status": "done",
+  "message": "Clicked “Im so tired of people who think woodworking is cheap and easy”.",
+  "asked": [],
+  "seconds": 4.9,
+  "did": [
+   "click link 'Im so tired of people who think woodworking is cheap and easy 28 minutes'"
+  ]
+ },
+ {
+  "request": "go to Reddit",
+  "start": "https://www.youtube.com/results?search_query=woodworking",
+  "ok": true,
+  "want": "reddit.com",
+  "where": "https://www.reddit.com/?solution=b78f42e522ad46ffb78f42e522ad46ff&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c33102c285115df0b3d82e8f437cba030db1&jsc_orig_r=",
+  "status": "done",
+  "message": "Opened Reddit (reddit.com), then clicked “Accept All” in “Data Protection Consent Let us know your cookie preferences…”.",
+  "asked": [],
+  "seconds": 25.3,
+  "did": [
+   "open https://reddit.com",
+   "click button 'Accept All'"
+  ]
+ },
+ {
+  "request": "open the first post",
+  "start": "https://www.reddit.com/r/apple/",
+  "ok": true,
+  "want": "/comments/",
+  "where": "https://www.reddit.com/r/apple/comments/1yqqasj/apple_released_the_original_airpods_over_10_years/",
+  "status": "done",
+  "message": "Clicked “Apple Released the Original AirPods Over 10 Years Ago”.",
+  "asked": [],
+  "seconds": 8.0,
+  "did": [
+   "click link 'Apple Released the Original AirPods Over 10 Years Ago'"
+  ]
+ },
+ {
+  "request": "go to Gmail",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "google.com",
+  "where": "https://workspace.google.com/intl/en-US/gmail/",
+  "status": "done",
+  "message": "Opened mail.google.com.",
+  "asked": [],
+  "seconds": 7.3,
+  "did": [
+   "open https://mail.google.com"
+  ]
+ },
+ {
+  "request": "go to BBC",
+  "start": "https://news.ycombinator.com/",
+  "ok": true,
+  "want": "bbc.co",
+  "where": "https://www.bbc.com/",
+  "status": "done",
+  "message": "Opened BBC (bbc.com), then clicked “I agree” in “SP Consent Message”.",
+  "asked": [],
+  "seconds": 4.8,
+  "did": [
+   "open https://www.bbc.com",
+   "click button 'I agree'"
+  ]
+ },
+ {
+  "request": "open the top story",
+  "start": "https://www.bbc.com/news",
+  "ok": true,
+  "want": "/news/articles/cre33wvjq8qno",
+  "where": "https://www.bbc.com/news/articles/cre33wvjq8qno",
+  "status": "done",
+  "message": "Clicked “Russia and Ukraine step up attacks on bridges ahead of first Christmas ceasefire”.",
+  "asked": [],
+  "seconds": 5.9,
+  "did": [
+   "click link 'Russia and Ukraine step up attacks on bridges ahead of first Christmas ceasefire The strikes on bridges come as Ukraine…'"
+  ]
+ }
+]

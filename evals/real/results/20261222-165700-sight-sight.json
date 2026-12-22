@@ -1,0 +1,70 @@
+[
+ {
+  "id": "game-start",
+  "request": "press start",
+  "ok": false,
+  "wrong": "chrome://new-tab-page/",
+  "status": "done",
+  "message": "Clicked “Block Game”, then clicked “Tab search”, then clicked “Create tab group” in “Organizer”.",
+  "asked": [],
+  "did": [
+   "click tab 'Block Game'",
+   "click button 'Tab search'",
+   "click button 'Create tab group'"
+  ],
+  "events": [
+   "action: Clicking “Block Game”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Create tab group” in “Organizer”"
+  ],
+  "seconds": 17.4
+ },
+ {
+  "id": "game-red",
+  "request": "click the red button",
+  "ok": false,
+  "wrong": "https://game.test/",
+  "status": "needs_user",
+  "message": "Which specific red button are you referring to? There's an Organizer dialog visible, but I don't see another prominent red button on the screen.",
+  "asked": [],
+  "did": [
+   "click button 'Bookmark this tab'"
+  ],
+  "events": [
+   "action: Clicking “Bookmark this tab” in “toolbar”"
+  ],
+  "seconds": 7.6
+ },
+ {
+  "id": "game-level",
+  "request": "open level two",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 535,581"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 9.9
+ },
+ {
+  "id": "game-settings",
+  "request": "go to the settings of this game",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”.",
+  "asked": [],
+  "did": [
+   "mouse 841,373"
+  ],
+  "events": [
+   "action: Clicking “Start Stop Settings Level 1 Level 2 Level 3” in “Block Game”"
+  ],
+  "seconds": 10.4
+ }
+]

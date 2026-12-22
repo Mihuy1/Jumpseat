@@ -13,6 +13,7 @@ class Desktop(Protocol):
       button they hold if interrupted.
     - Input methods re-check their target right before acting: same window in front, element still
       there, enabled, roughly where it was. If not, raise StaleTarget having sent nothing.
+    - `stop.check()` raises Stopped or Paused. Let both through; never turn them into another error.
     - Raise DesktopError when nothing was sent, Uncertain when something may have been.
     - Never type while a password field has focus or secure input is on: raise DesktopError.
     """
@@ -54,11 +55,13 @@ class Desktop(Protocol):
     def scroll(self, direction: str, element: Element | None = None) -> None: ...
 
     def resolve_app(self, name: str) -> AppRef:
-        """The one installed app this name means. DesktopError when there is none or several.
-        Opens nothing. The policy judges the result, not the name that was asked for."""
+        """The running or installed app with exactly this name, running ones first. DesktopError when
+        there is none; never a similar one. "default browser" is the user's own. Opens nothing.
+        The approvals judge the result, not the name that was asked for."""
 
-    def open(self, target: AppRef | str) -> None:
-        """An app from `resolve_app`, or an http(s) URL. Nothing else: no files, no other schemes."""
+    def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
+        """An app from `resolve_app`, or an http(s) URL. Nothing else: no files, no other schemes.
+        `browser`: where the URL opens; None is the default one."""
 
     def menu_items(self) -> list[tuple[str, ...]]:
         """Paths of enabled menu bar items, e.g. ("File", "New Window"). [] if none."""

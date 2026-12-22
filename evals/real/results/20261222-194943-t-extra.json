@@ -1,0 +1,53 @@
+[
+ {
+  "id": "whale",
+  "request": "open the story about the whale",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Rescue team frees whale from fishing nets”.",
+  "asked": [],
+  "did": [
+   "click link 'Rescue team frees whale from fishing nets More about this story.'"
+  ],
+  "events": [
+   "action: Clicking “Rescue team frees whale from fishing nets”"
+  ],
+  "seconds": 6.6
+ },
+ {
+  "id": "most-viewed",
+  "request": "play the video with the most views",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “China’s Plan to Invade Taiwan”.",
+  "asked": [],
+  "did": [
+   "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+  ],
+  "events": [
+   "action: Clicking “China’s Plan to Invade Taiwan”"
+  ],
+  "seconds": 7.9
+ },
+ {
+  "id": "search-yt",
+  "request": "search for garlic farming on YouTube",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Search” in “search”, then typed “garlic farming” into “Search” in “search” and pressed Return.",
+  "asked": [],
+  "did": [
+   "click combobox 'Search'",
+   "type 'garlic farming' into 'Search'",
+   "key return"
+  ],
+  "events": [
+   "action: Clicking “Search” in “search”",
+   "action: Typing “garlic farming” into “Search” in “search”"
+  ],
+  "seconds": 9.1
+ }
+]

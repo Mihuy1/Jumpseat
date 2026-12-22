@@ -1,0 +1,66 @@
+[
+ {
+  "id": "game-start",
+  "request": "press start",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “Start”.",
+  "asked": [],
+  "did": [
+   "mouse 252,372"
+  ],
+  "events": [
+   "action: Clicking what looks like “Start”"
+  ],
+  "seconds": 10.8
+ },
+ {
+  "id": "game-red",
+  "request": "click the red button",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “red button”.",
+  "asked": [],
+  "did": [
+   "mouse 552,372"
+  ],
+  "events": [
+   "action: Clicking what looks like “red button”"
+  ],
+  "seconds": 7.4
+ },
+ {
+  "id": "game-level",
+  "request": "open level two",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “Level 2”.",
+  "asked": [],
+  "did": [
+   "mouse 552,582"
+  ],
+  "events": [
+   "action: Clicking what looks like “Level 2”"
+  ],
+  "seconds": 4.4
+ },
+ {
+  "id": "game-settings",
+  "request": "go to the settings of this game",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “Settings”.",
+  "asked": [],
+  "did": [
+   "mouse 852,372"
+  ],
+  "events": [
+   "action: Clicking what looks like “Settings”"
+  ],
+  "seconds": 9.2
+ }
+]

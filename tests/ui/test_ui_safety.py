@@ -3,7 +3,15 @@ import threading
 
 from openskydive.types import StopToken
 from openskydive.ui.confirmation import Confirmation
-from openskydive.ui.takeover import CONFIRM_GRACE, START_GRACE, TakeoverGate
+from openskydive.ui.takeover import (
+    KEY_GRACE,
+    NOTHING,
+    PANEL_GRACE,
+    PAUSE,
+    START_GRACE,
+    STOP,
+    TakeoverGate,
+)
 
 
 class Clock:
@@ -16,19 +24,24 @@ class Clock:
 def test_gate():
     clock = Clock()
     gate = TakeoverGate(clock)
-    assert not gate.should_stop("esc")
+    assert gate.meaning("esc") == NOTHING
     gate.start()
-    assert gate.should_stop("esc") and not gate.should_stop("keyboard")
+    assert gate.meaning("esc") == STOP and gate.meaning("keyboard") == NOTHING
     clock.now += START_GRACE
-    assert gate.should_stop("mouse") and gate.should_stop("keyboard")
+    assert gate.meaning("mouse") == gate.meaning("keyboard") == PAUSE
+    gate.panel_used()
+    assert gate.meaning("mouse") == NOTHING and gate.meaning("esc") == STOP
+    clock.now += PANEL_GRACE
     gate.wait_for_user()
-    assert gate.should_stop("esc") and not gate.should_stop("mouse")
+    assert gate.meaning("esc") == STOP and gate.meaning("mouse") == NOTHING
     gate.answered()
-    assert not gate.should_stop("mouse")
-    clock.now += CONFIRM_GRACE
-    assert gate.should_stop("mouse")
+    assert gate.meaning("mouse") == NOTHING
+    clock.now += KEY_GRACE
+    assert gate.meaning("keyboard") == PAUSE  # typing right after the answer is not about us
+    clock.now += PANEL_GRACE
+    assert gate.meaning("mouse") == PAUSE
     gate.finish()
-    assert not gate.should_stop("esc")
+    assert gate.meaning("esc") == NOTHING
 
 
 def test_no_answer_means_no():

@@ -1,5 +1,33 @@
 # Evals
 
+## The user's own requests
+
+    uv run python -m evals.real.run --set user --url http://127.0.0.1:8080     # also: extra, sight, sight2, all
+
+`evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
+screenshot can read (`sight` was used for fixing, `sight2` was not). It needs a running model server. The pages are made up and
+served without a network. They are shown in a browser window of its own in the background, read through macOS accessibility like
+any other app. Presses in it are real; other apps, quitting, keys and the mouse are pretended, so nothing reaches the user's apps
+and the screen isn't captured. Judged is where a request ends. A needless question or an action too many counts as a failure.
+Not tested by it: real sites, Safari, the panel, voice, pausing. Results of each run are in `evals/real/results`.
+
+Real websites, signed in nowhere (needs a network): `uv run python -m evals.real.live --part 1/2`, or `--fresh`, or
+`--only "word,word"`. Pages change, so compare runs of the same hour only. Run one test at a time: they share the model.
+
+The model server for both, from the project folder:
+
+    D=$(echo ~/.cache/huggingface/hub/models--mradermacher--Holo-3.1-4B-GGUF/snapshots/*/)
+    ./vendor/llama.cpp/llama-server -m $D/Holo-3.1-4B.Q4_K_M.gguf --mmproj $D/Holo-3.1-4B.mmproj-f16.gguf -ngl 999 \
+      -c 16384 -np 1 -ub 2048 --jinja --image-min-tokens 1024 --image-max-tokens 2048 --cache-ram 512 \
+      --ctx-checkpoints 4 --host 127.0.0.1 --port 8080
+
+Stop it before using the app, which starts its own (each takes about 4 GB).
+
+Below: the older sandbox. It was made for the old version and is partly outdated.
+
+**Partly outdated since 2026-12-22.** The tasks and results below were made for the old agent, which asked about most commands
+and planned ahead. `evals/run.py` still runs with the new one, but it has not been tried and its scores can't be compared.
+
 Everything runs in headless Chromium against local pages. Nothing touches the real screen and the
 pages have no network access.
 

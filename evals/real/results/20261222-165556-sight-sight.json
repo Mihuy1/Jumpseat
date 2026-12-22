@@ -1,0 +1,88 @@
+[
+ {
+  "id": "game-start",
+  "request": "press start",
+  "ok": false,
+  "wrong": "https://game.test/",
+  "status": "unverified",
+  "message": "Clicked “Tab search”. I stopped here because it took too long.",
+  "asked": [],
+  "did": [
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'",
+   "click button 'Tab search'"
+  ],
+  "events": [
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”",
+   "action: Clicking “Tab search”"
+  ],
+  "seconds": 27.0
+ },
+ {
+  "id": "game-red",
+  "request": "click the red button",
+  "ok": false,
+  "wrong": "chrome://new-tab-page/",
+  "status": "done",
+  "message": "Clicked “Tab search”, then clicked “Create tab group” in “Organizer”.",
+  "asked": [],
+  "did": [
+   "click button 'Tab search'",
+   "click button 'Create tab group'"
+  ],
+  "events": [
+   "action: Clicking “Tab search”",
+   "action: Clicking “Create tab group” in “Organizer”"
+  ],
+  "seconds": 14.7
+ },
+ {
+  "id": "game-level",
+  "request": "open level two",
+  "ok": false,
+  "wrong": "about:blank",
+  "status": "needs_user",
+  "message": "Which application or website contains the Block Game where you want to access level two? Is it a Safari website or a different application?",
+  "asked": [],
+  "did": [
+   "click button 'Back'",
+   "mouse -141,57"
+  ],
+  "events": [
+   "action: Clicking “Back” in “Click to go back, hold to see history”",
+   "action: Clicking what looks like “Block Game”"
+  ],
+  "seconds": 15.6
+ },
+ {
+  "id": "game-settings",
+  "request": "go to the settings of this game",
+  "ok": false,
+  "wrong": "https://game.test/",
+  "status": "unverified",
+  "message": "I didn’t do anything.",
+  "asked": [],
+  "did": [
+   "click textfield 'Address and search bar'",
+   "click textfield 'Address and search bar'",
+   "click textfield 'Address and search bar'"
+  ],
+  "events": [
+   "action: Clicking “Address and search bar” in “toolbar”",
+   "action: Clicking “Address and search bar” in “toolbar”",
+   "action: Clicking “Address and search bar” in “toolbar”"
+  ],
+  "seconds": 15.0
+ }
+]

@@ -19,6 +19,8 @@ def parser() -> argparse.ArgumentParser:
     do.add_argument("request", nargs="+", help='for example "open Safari"')
     do.add_argument("--dry-run", action="store_true", default=argparse.SUPPRESS,
                     help="show what would be done, do nothing")
+    do.add_argument("--approve", choices=["some", "nothing"], default="some",
+                    help="ask before serious actions (some, the default) or never (nothing)")
     do.add_argument("--wait", type=float, default=0, metavar="SECONDS",
                     help="time to switch to another app first")
     see = commands.add_parser("see", help="list what can be read in the front app, do nothing")
@@ -73,7 +75,7 @@ def do_command(args: argparse.Namespace) -> int:
         raise UserError("OpenSkydive is already running. Quit it first.")
 
     def make_agent(desktop, url, on_event, confirm):
-        return app.make_agent(desktop, url, on_event, confirm, args.dry_run)
+        return app.make_agent(desktop, url, on_event, confirm, args.approve, args.dry_run)
 
     try:
         outcome = terminal.run(request, desktop=app.make_desktop(), server=app.make_server(),

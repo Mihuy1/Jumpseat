@@ -1,0 +1,409 @@
+[
+ {
+  "id": "open-safari",
+  "request": "Can you open Safari",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "plan: open Safari",
+   "action: Open Safari",
+   "result: opened Safari -> Safari is in front; address is https://start.test/; window is 'Start Page'"
+  ],
+  "seconds": 0.3
+ },
+ {
+  "id": "open-youtube",
+  "request": "Open YouTube",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open YouTube.",
+  "asked": [],
+  "did": [
+   "click link 'YouTube'"
+  ],
+  "events": [
+   "plan: open YouTube",
+   "result: That didn't work: no installed app called 'YouTube'",
+   "action: Click “YouTube”",
+   "result: clicked \"YouTube\" -> address is https://www.youtube.com/; window is '(17) YouTube'; value of 'Address and search bar' changed"
+  ],
+  "seconds": 3.9
+ },
+ {
+  "id": "close-safari",
+  "request": "Close safari",
+  "ok": false,
+  "wrong": "still open",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click a spot I can't identify (looks like “close Safari”).",
+  "asked": [
+   "Click a spot I can't identify (looks like “close Safari”)? (I can't tell what is at that spot.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: close “Safari”"
+  ],
+  "seconds": 5.5
+ },
+ {
+  "id": "open-safari-2",
+  "request": "Open Safari",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open Safari.",
+  "asked": [],
+  "did": [
+   "open app Safari"
+  ],
+  "events": [
+   "plan: open Safari",
+   "action: Open Safari",
+   "result: opened Safari -> Safari is in front; address is https://www.youtube.com/; window is '(17) YouTube'"
+  ],
+  "seconds": 0.3
+ },
+ {
+  "id": "youtube-tab",
+  "request": "open that YouTube tab",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open YouTube.",
+  "asked": [],
+  "did": [
+   "click link 'YouTube'"
+  ],
+  "events": [
+   "plan: open YouTube",
+   "result: That didn't work: no installed app called 'YouTube'",
+   "action: Click “YouTube”",
+   "result: clicked \"YouTube\" -> address is https://www.youtube.com/; window is '(17) YouTube'; value of 'Address and search bar' changed"
+  ],
+  "seconds": 1.1
+ },
+ {
+  "id": "first-video",
+  "request": "Click on the first video",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”).",
+  "asked": [
+   "Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”)? (It may affect every item, not only one.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: open “first video”"
+  ],
+  "seconds": 1.8
+ },
+ {
+  "id": "finally-text",
+  "request": "Click on the it finally happened text",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”).",
+  "asked": [
+   "Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”)? (It may affect every item, not only one.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: click “it finally happened”"
+  ],
+  "seconds": 3.2
+ },
+ {
+  "id": "snazi",
+  "request": "Click on the Snazi Labs video",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "failed",
+  "message": "I couldn't open Snazi Labs video: no installed app called 'Snazi Labs video'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open Snazi Labs video",
+   "result: That didn't work: no installed app called 'Snazi Labs video'"
+  ],
+  "seconds": 0.9
+ },
+ {
+  "id": "cot3gg",
+  "request": "Click on the COT3GG video",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”).",
+  "asked": [
+   "Click “Go to channel Theo - t3․gg” for everything there, not one item (in “(17) YouTube”)? (It may affect every item, not only one.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: click “COT3GG video”"
+  ],
+  "seconds": 3.2
+ },
+ {
+  "id": "fern",
+  "request": "Click on the fern video",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "failed",
+  "message": "I couldn't open fern video: no installed app called 'fern video'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open fern video",
+   "result: That didn't work: no installed app called 'fern video'"
+  ],
+  "seconds": 0.8
+ },
+ {
+  "id": "finally-window",
+  "request": "On the currently open window, click on the it finally happened dot dot dot video",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "failed",
+  "message": "I couldn't open it finally happened dot dot dot: no installed app called 'it finally happened.dot dot'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open it finally happened dot dot dot",
+   "result: That didn't work: no installed app called 'it finally happened.dot dot'"
+  ],
+  "seconds": 1.1
+ },
+ {
+  "id": "gmail",
+  "request": "Can you open up Gmail?",
+  "ok": false,
+  "wrong": "https://www.youtube.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Open Gmail.",
+  "asked": [
+   "Open Gmail? (I take “Gmail” to mean Mail.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: open Gmail"
+  ],
+  "seconds": 0.6
+ },
+ {
+  "id": "twitter",
+  "request": "Can you open Twitter?",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open Twitter.",
+  "asked": [],
+  "did": [
+   "open https://x.com"
+  ],
+  "events": [
+   "plan: open Twitter",
+   "result: That didn't work: no installed app called 'Twitter'",
+   "action: Open https://x.com",
+   "result: opened https://x.com -> Safari is in front; address is https://x.com/; window is 'Home / X'"
+  ],
+  "seconds": 0.6
+ },
+ {
+  "id": "my-browser",
+  "request": "Open my browser",
+  "ok": false,
+  "wrong": "in Notes",
+  "status": "failed",
+  "message": "I couldn't open browser: no installed app called 'browser'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open browser",
+   "result: That didn't work: no installed app called 'browser'"
+  ],
+  "seconds": 0.5
+ },
+ {
+  "id": "twitter-2",
+  "request": "Open Twitter",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open Twitter.",
+  "asked": [],
+  "did": [
+   "open https://x.com"
+  ],
+  "events": [
+   "plan: open Twitter",
+   "result: That didn't work: no installed app called 'Twitter'",
+   "action: Open https://x.com",
+   "result: opened https://x.com -> address is https://x.com/; window is 'Home / X'; value of 'Address and search bar' changed"
+  ],
+  "seconds": 0.7
+ },
+ {
+  "id": "default-browser",
+  "request": "Open my default browser",
+  "ok": false,
+  "wrong": "in Discord",
+  "status": "failed",
+  "message": "I couldn't open default browser: no installed app called 'default browser'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open default browser",
+   "result: That didn't work: no installed app called 'default browser'"
+  ],
+  "seconds": 0.6
+ },
+ {
+  "id": "reddit",
+  "request": "Open Reddit",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Done: open Reddit.",
+  "asked": [],
+  "did": [
+   "open https://reddit.com"
+  ],
+  "events": [
+   "plan: open Reddit",
+   "result: That didn't work: no installed app called 'Reddit'",
+   "action: Open https://reddit.com",
+   "result: opened https://reddit.com -> address is https://reddit.com/; window is 'Reddit - The heart of the internet'; value of 'Address and search bar' changed"
+  ],
+  "seconds": 0.7
+ },
+ {
+  "id": "first-post",
+  "request": "Open the first post on Reddit",
+  "ok": false,
+  "wrong": "https://www.reddit.com/",
+  "status": "needs_user",
+  "message": "I stopped before this: Click “Why does it fail when adding space by spacebar”. It leaves out what you said about “open”.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open Reddit, then go to “first post”"
+  ],
+  "seconds": 2.9
+ },
+ {
+  "id": "first-post-2",
+  "request": "Open the first post on Reddit",
+  "ok": false,
+  "wrong": "https://reddit.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click “Why does it fail when adding space by spacebar”.",
+  "asked": [
+   "Click “Why does it fail when adding space by spacebar”? (It may not be easy to undo.)"
+  ],
+  "did": [
+   "open https://reddit.com"
+  ],
+  "events": [
+   "plan: open Reddit, then go to “first post”",
+   "result: That didn't work: no installed app called 'Reddit'",
+   "action: Open https://reddit.com",
+   "result: opened https://reddit.com -> address is https://reddit.com/; window is 'Reddit - The heart of the internet'; value of 'Address and search bar' changed"
+  ],
+  "seconds": 3.4
+ },
+ {
+  "id": "a-post",
+  "request": "Open a post on Reddit",
+  "ok": false,
+  "wrong": "https://www.reddit.com/",
+  "status": "unverified",
+  "message": "I went through: open Reddit. I couldn't confirm: what you said about “open”.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open Reddit"
+  ],
+  "seconds": 0.5
+ },
+ {
+  "id": "a-post-2",
+  "request": "Click on a post in Reddit",
+  "ok": false,
+  "wrong": "https://www.reddit.com/",
+  "status": "stopped",
+  "message": "You didn't approve this, so I left it: Click “Create post”.",
+  "asked": [
+   "Click “Create post”? (It may post something.)"
+  ],
+  "did": [],
+  "events": [
+   "plan: open Reddit, then click “post”"
+  ],
+  "seconds": 0.8
+ },
+ {
+  "id": "close-browser",
+  "request": "Close this browser",
+  "ok": false,
+  "wrong": "still open",
+  "status": "crashed",
+  "message": "TypeError: 'BrowserContext' object is not callable",
+  "asked": [],
+  "did": [
+   "click link 'Home'",
+   "click link 'Home'",
+   "click button 'Open inbox'",
+   "click combobox 'Chromium'"
+  ],
+  "events": [
+   "plan: close “browser”",
+   "action: Click “Home”",
+   "result: clicked \"Home\" -> nothing visible changed",
+   "action: Click “Home”",
+   "result: clicked \"Home\" -> address is https://www.reddit.com/Home; window is 'Home : Reddit'; value of 'Address and search bar' changed",
+   "action: Click “Open inbox”",
+   "result: clicked \"Open inbox\" -> nothing visible changed",
+   "action: Click “Chromium”",
+   "result: clicked \"Chromium\" -> address is ; 'Tab search' disappeared; 'Home : Reddit' disappeared"
+  ],
+  "seconds": 13.0
+ },
+ {
+  "id": "close-browser-2",
+  "request": "Close this browser",
+  "ok": false,
+  "wrong": "still open",
+  "status": "crashed",
+  "message": "TypeError: 'BrowserContext' object is not callable",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: close “browser”"
+  ],
+  "seconds": 7.9
+ },
+ {
+  "id": "first-email",
+  "request": "Open the first email on screen",
+  "ok": false,
+  "wrong": "https://mail.google.com/",
+  "status": "failed",
+  "message": "I couldn't open first email on screen: no installed app called 'first email on screen'.",
+  "asked": [],
+  "did": [],
+  "events": [
+   "plan: open first email on screen",
+   "result: That didn't work: no installed app called 'first email on screen'"
+  ],
+  "seconds": 0.7
+ }
+]

@@ -26,6 +26,12 @@ def test_dry_run_is_accepted_before_and_after_the_command():
     assert not parse(["do", "x"]).dry_run
 
 
+def test_approval_mode_starts_at_some():
+    parse = cli.parser().parse_args
+    assert parse(["do", "x"]).approve == "some"
+    assert parse(["do", "x", "--approve", "nothing"]).approve == "nothing"
+
+
 def test_expected_problems_have_no_traceback(capsys):
     assert cli.main(["listen", "/nowhere.wav"]) == 1
     assert capsys.readouterr().err == "openskydive: There is no file at /nowhere.wav.\n"

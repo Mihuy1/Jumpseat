@@ -247,6 +247,12 @@ def _find_pressable(root: Node, deadline: float) -> None:
             inside |= visit(kid)
         if role_of(node):
             return True
+        # A post or card can be clickable as a whole although it holds links and buttons.
+        article = node.web and node.subrole == "AXDocumentArticle" and node.visible is not None
+        if article and asked < 150 and time.monotonic() < deadline:
+            asked += 1
+            node.pressable = "AXPress" in ax.actions(node.ref)
+            return inside or node.pressable
         if inside or node.role not in MAY_BE_PRESSABLE or node.visible is None:
             return inside
         plain_text = node.role == "AXStaticText"

@@ -29,7 +29,7 @@ from .panel_text import clean, soft
 from .state import RESULTS, Mode, PanelState, seconds_left
 from .widgets import ALLOW_GUARD, Button, Countdown, IconButton, Indicator
 
-WIDTH = 380
+WIDTH = 440
 MARGIN = 14  # distance kept from the screen edges and from what the agent is about to click
 RADIUS = 21.0
 
@@ -42,6 +42,7 @@ class Panel(QWidget):
     typing_closed = Signal()
     quit_clicked = Signal()
     retry_clicked = Signal()
+    approval_clicked = Signal()
 
     def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
@@ -74,6 +75,10 @@ class Panel(QWidget):
         self.stop_button.clicked.connect(self.stop_clicked)
         self.retry_button = Button("Try again")
         self.retry_button.clicked.connect(self.retry_clicked)
+        self.approve_button = Button("Approve nothing", small=True)
+        self.approve_button.setToolTip(
+            "What needs your yes first: some (sending, buying, deleting for good) or nothing")
+        self.approve_button.clicked.connect(self.approval_clicked)
         self.type_button = IconButton("keyboard", "Type a request")
         self.type_button.clicked.connect(self.typing_requested)
         self.more_button = IconButton("more", "More")
@@ -90,8 +95,8 @@ class Panel(QWidget):
         header.addWidget(self.hint)
         header.addStretch()
         header.addSpacing(10)
-        for button in (self.stop_button, self.retry_button, self.type_button, self.more_button,
-                       self.close_button):
+        for button in (self.approve_button, self.stop_button, self.retry_button, self.type_button,
+                       self.more_button, self.close_button):
             header.addWidget(button)
 
         self.heard = _label(13, wrap=True)
@@ -132,8 +137,8 @@ class Panel(QWidget):
 
     def restyle(self) -> None:
         t = self._theme = theme.current()
-        for widget in (self.indicator, self.stop_button, self.retry_button, self.type_button,
-                       self.more_button, self.close_button, self.countdown, self.deny_button,
+        for widget in (self.indicator, self.approve_button, self.stop_button, self.retry_button,
+                       self.type_button, self.more_button, self.close_button, self.countdown, self.deny_button,
                        self.allow_button):
             widget.theme = t
         self.indicator.still = theme.reduced_motion()
@@ -166,6 +171,13 @@ class Panel(QWidget):
         self.detail.setText(soft(clean(state.detail, 700 if mode is Mode.CONFIRM else 280)))
 
         asked = mode is Mode.CONFIRM
+        label = f"Approve {state.approve}"
+        self.approve_button.setText(label)
+        self.approve_button.setAccessibleName(label)
+        self.approve_button.updateGeometry()
+        self.approve_button.setVisible(
+            not (state.typing or state.can_retry or asked or state.stopping or state.queued)
+            and mode not in {Mode.LISTENING, Mode.HEARING, Mode.LOADING})
         self.hint.setVisible(bool(self.hint.text()))
         self.stop_button.setVisible(state.can_stop)
         self.retry_button.setVisible(state.can_retry)
@@ -201,7 +213,7 @@ class Panel(QWidget):
         if state.typing:
             return ""
         return {
-            Mode.READY: state.detail or "Hold right Option to talk",
+            Mode.READY: state.detail or "Hold right Option",
             Mode.LISTENING: "Release to send",
             Mode.LOADING: "" if state.queued else state.detail,  # Stop needs the room
         }.get(state.mode, "")

@@ -82,6 +82,10 @@ class Indicator(QWidget):
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(accent)
                 p.drawEllipse(middle, 3, 3)
+            case Mode.PAUSED:
+                p.setPen(_pen(accent, 3))
+                for x in (7, 13):
+                    p.drawLine(QPointF(x, 5.5), QPointF(x, 14.5))
             case Mode.CONFIRM | Mode.ASKING:
                 p.setPen(Qt.PenStyle.NoPen)
                 p.setBrush(accent)
@@ -112,14 +116,16 @@ class Button(QAbstractButton):
     """Text button. `primary` is the filled one. Space presses it; Return only if `on_return`,
     so that the Allow button can't be hit by a habitual Return."""
 
-    def __init__(self, text: str, *, primary: bool = False, on_return: bool = True) -> None:
+    def __init__(self, text: str, *, primary: bool = False, on_return: bool = True,
+                 small: bool = False) -> None:
         super().__init__()
         self.setText(text)
         self.setAccessibleName(text)
         self.theme = theme.DARK
         self.primary, self.on_return = primary, on_return
+        self._padding, self._height = (18, 24) if small else (26, 30)
         self.hint = ""  # a shortcut or the seconds left, set quieter than the label
-        self.setFont(theme.font(13, theme.QFont.Weight.Medium))
+        self.setFont(theme.font(11 if small else 13, theme.QFont.Weight.Medium))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -136,7 +142,7 @@ class Button(QAbstractButton):
             # Digits change every second; a fixed slot keeps the label from wobbling.
             slot = "00" if self.hint.isdigit() else self.hint
             width += 7 + self.fontMetrics().horizontalAdvance(slot)
-        return QSize(width + 26, 30)
+        return QSize(width + self._padding, self._height)
 
     def keyPressEvent(self, event) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -171,7 +177,7 @@ class Button(QAbstractButton):
         p.setPen(ink)
         metrics = self.fontMetrics()
         label = metrics.horizontalAdvance(self.text())
-        total = self.sizeHint().width() - 26
+        total = self.sizeHint().width() - self._padding
         x = (self.width() - total) / 2
         area = QRectF(x, 0, self.width(), self.height())
         left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter

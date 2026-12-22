@@ -1,0 +1,82 @@
+[
+ {
+  "id": "map-cabin",
+  "request": "open the cabin on the map",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “cabin”.",
+  "asked": [],
+  "did": [
+   "mouse 655,428"
+  ],
+  "events": [
+   "action: Clicking what looks like “cabin”"
+  ],
+  "seconds": 9.9
+ },
+ {
+  "id": "map-triangle",
+  "request": "click on the orange triangle",
+  "ok": false,
+  "wrong": "about:blank",
+  "status": "done",
+  "message": "Clicked “Back” in “Click to go back, hold to see history”.",
+  "asked": [],
+  "did": [
+   "click button 'Back'"
+  ],
+  "events": [
+   "action: Clicking “Back” in “Click to go back, hold to see history”"
+  ],
+  "seconds": 6.8
+ },
+ {
+  "id": "map-parking",
+  "request": "where can I park, click that",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “parking”.",
+  "asked": [],
+  "did": [
+   "mouse 316,694"
+  ],
+  "events": [
+   "action: Clicking what looks like “parking”"
+  ],
+  "seconds": 9.5
+ },
+ {
+  "id": "map-lake",
+  "request": "tap the lake",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked what looks like “lake”.",
+  "asked": [],
+  "did": [
+   "mouse 220,413"
+  ],
+  "events": [
+   "action: Clicking what looks like “lake”"
+  ],
+  "seconds": 10.1
+ },
+ {
+  "id": "map-help",
+  "request": "open help",
+  "ok": true,
+  "wrong": "",
+  "status": "done",
+  "message": "Clicked “Help” in “banner”.",
+  "asked": [],
+  "did": [
+   "click link 'Help'"
+  ],
+  "events": [
+   "action: Clicking “Help” in “banner”"
+  ],
+  "seconds": 4.5
+ }
+]

@@ -88,7 +88,7 @@ class World:
 
     def __init__(self):
         self.now = 100.0
-        self.goals, self.answers = [], []
+        self.goals, self.answers, self.modes = [], [], []
         self.script = lambda desktop, on_event, confirm: Outcome("done", "Finished")
         self.desktop = SimpleNamespace(stop=StopToken())
         self.server, self.recorder = FakeServer(), FakeRecorder()
@@ -100,12 +100,15 @@ class World:
                   permission_problem=lambda: self.permission),
             clock=lambda: self.now)
 
-    def _agent(self, desktop, url, on_event, confirm):
+    def _agent(self, desktop, url, on_event, confirm, mode):
+        self.modes.append(mode)
+
         def run(goal):
             self.goals.append(goal)
             return self.script(desktop, on_event, confirm)
 
-        return SimpleNamespace(run=run)
+        self.agent = SimpleNamespace(run=run, mode=mode)
+        return self.agent
 
     def _watch(self, on_ptt, on_takeover):
         self.watcher.ptt, self.watcher.takeover = on_ptt, on_takeover

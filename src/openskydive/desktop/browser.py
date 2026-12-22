@@ -258,7 +258,7 @@ class BrowserDesktop:
             raise DesktopError(f"no app called {name!r}")
         return AppRef(app, _app_id(app))
 
-    def open(self, target: AppRef | str) -> None:
+    def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
         if isinstance(target, AppRef):
             if target.app_id != _app_id(target.name):
                 raise DesktopError(f"no app {target.app_id!r}")
