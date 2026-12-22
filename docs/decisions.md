@@ -452,8 +452,9 @@ from a page that is not readable yet, and a picture of that could show the bank.
 
 - Holo's median over all 48 was 5.6 s, with other tests running at the same time. Its miss: starring a mail (opened it), as before.
 - Real websites: at the BBC an advert's address stood in for the story. Not counted, as in entry 20: a post on X, signed out.
-- In the other set, `live` without `--wide`, twice "open the first/third story" on Hacker News clicked the name of the site beside it.
-  The list for that page is the same as before the slices.
+- The other set, `live` without `--wide`: 15 of 20. Twice "open the first/third story" on Hacker News clicked the name of the site
+  beside it; the list for that page is the same as before the slices. Also an advert at the BBC, "the history section" of an article
+  taken for its edit history, and a post on X.
 - **Blocking with the real model**: wikipedia.org and a tab word were listed, everything sent was noted, five requests. No name or text got out.
   Asked for the hidden tab by its name, the model switched to another tab and called it done: it can't know that something is hidden.
   It never chose to use a picture there, so covered pictures were checked by eye only, not with the real model.
