@@ -29,7 +29,8 @@ class Desktop(Protocol):
 
         What is left out has to be reported: rows out of view and the number of selected rows in
         `lists`, a list cut to a sensible length in `shortened`. Rows in view, editable fields and
-        whatever is selected or focused are never left out to keep the list short."""
+        whatever is selected or focused are never left out to keep the list short. `tabs` is None unless
+        every tab that can be seen is in it."""
 
     def window_key(self) -> str:
         """Identity of the front window right now. Cheap: called before every action."""
@@ -37,7 +38,8 @@ class Desktop(Protocol):
     def capture(self, alone: bool = False) -> Capture:
         """The front window (whole display if there is none), native pixels, without our overlay.
         `alone`: also without windows of other apps that cover it or show beside it. DesktopError
-        when that can't be done."""
+        when that can't be done. Nothing in it may show the name of a tab that `Observation.tabs` of the
+        same moment lacks, such as a preview card or a tooltip."""
 
     def element_at(self, x: float, y: float) -> Element | None:
         """What a click at this point would hit. Used to vet clicks chosen by sight."""

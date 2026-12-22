@@ -387,3 +387,28 @@ translation or archive service under that service's address, and a tab that is n
 - **A mistake in the settings skips the model checks**, as it isn't known which model is meant. The other checks still run.
 - **Memory is checked for speech alone with the cloud**, about 1 GB, as a warning. The local model keeps the 5 GB.
 - **The Keychain may ask to be unlocked.** `doctor` shows no window of its own, but it can't prevent that one.
+
+## 25. Tabs of blocked sites are hidden
+2026-12-22. Fifth slice of [spec-cloud.md](spec-cloud.md), with `tab_words`. Tested with a pretend desktop and model, and the reading part with a test
+Chromium in the background. The picture was tested with made-up images only.
+
+- **The main part of the address** is what stands before the ending: `mybank` in `login.mybank.example`, `mybank.co.uk` and `mybank.github.io`.
+  The two-part endings are a short list. A missing one hides too little or too much by name; the page is blocked by its address anyway.
+- **Accents, hyphens and spaces don't count**, because addresses have none: `bankofpaper` hides "Bank of Paper". Names under 5 letters must be there
+  as written, or `ing` would hide "Symphony in G major".
+- **For Google, Microsoft and the like, a part before the name must match too.** Blocking `mail.google.com` would otherwise hide every Google
+  search. It hides "Google Mail" but not "Inbox - Gmail": that needs `tab_words`.
+- **Hidden in one place**, right after the screen is read. Everything else is made from that, so nothing can forget it.
+- **The tab in front is hidden like the others when its name matches, and so is the window's title.** If its page is not blocked, the page works as
+  usual and the model still gets its address. A tab gets its title before its address can be read, so the title alone could tell.
+- **Only browser tabs, and what shows them:** groups, the list behind "Tab search", previews. Not tabs inside pages. In other apps a tab with
+  a matching name is hidden too, as an app doesn't say whether it is a browser's.
+- **A picture is only sent when the tabs are at the same place** when the model chose, before it was taken and after. They are painted over
+  with 4 points around them. It is not taken when a menu or sheet is open in a browser, because then the tabs can't be read.
+- **A long page doesn't stop `look`.** Only what is missing outside the page counts. To make that work, pages are now read last. Before, one page
+  with 3,000 blocks used up the limit, and the list had no tabs or buttons of the browser at all.
+- **Tooltips and tab previews are not in the picture.** They have nothing to click, and Chrome's preview shows an image of the page.
+
+Not covered: a tab whose name matches nothing, and its icon in a picture; menus that list tabs, and suggestions under the address field;
+Safari's sidebar; browsers that don't mark their tabs as tabs (perhaps Arc), also in pictures; names in languages without spaces, unless
+they stand alone; `ü` written as `ue`. Safari was not tried.

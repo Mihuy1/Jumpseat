@@ -31,6 +31,7 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    so on a worker thread it can name the wrong app.
 2. The walk is breadth first and fetches 14 attributes per element in one call. It stops after 0.6 s or 3000
    elements and says so with `truncated`. Anything scrolled out of view is skipped with all its contents.
+   What is in web pages is read last, so that a long page leaves time for the browser's own tabs and buttons.
    For each table, outline and list the app is also asked how many rows it has and how many are selected
    (`AXSelectedRows` or `AXSelectedChildren`), so that a selected row out of view still counts.
 3. Values are fetched separately, after the role is known, so a password field's value is never requested.
@@ -51,7 +52,7 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    - Labels that repeat a control's name, window buttons, scroll bars and unnamed icons are dropped.
    - At most 600 elements, of which at most 300 are plain text when controls need the room. Text may use whatever
      room controls leave. This is far more than the model sees: `listing.py` trims what it is shown.
-     Rows, fields and whatever is selected or focused are never dropped for this, so a long list
+     Rows, fields, browser tabs and whatever is selected or focused are never dropped for this, so a long list
      can go over the limit. Something left out sets `shortened`; `truncated` only means "could not be read".
    - Fields keep an empty name when nothing names them; a date above a note is not taken for its label.
 6. `list_infos` reports for every list the number selected, the number of rows out of view and whether it has the
@@ -61,6 +62,14 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 The page's address is `AXURL` of its web area. An open menu or sheet is read alone, so for browsers the window behind it is then searched for
 its page only. A browser window without a page counts as unreadable, except Safari's start page, which is known by its empty address field
 (by the field's identifier; not tried in the real Safari yet). Websites installed as apps count as browsers here.
+
+**Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
+`AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
+a page beside the website, known by its address (`chrome://organizer-panel…`, `tab-search…`). Read from a test Chromium 161; Safari's tabs were not
+looked at.
+
+**A picture of the window alone** has the window and those windows of the app over it that have something to click in them. That leaves out
+tooltips and the preview of a tab. Not tried on a real screen yet.
 
 Chromium browsers and Electron apps have no tree until asked. The first `observe` of such an app switches it on
 and waits up to 1 s; if the page is still empty then, `truncated` is set. For browsers the switch is `AXEnhancedUserInterface`, which can confuse window managers,

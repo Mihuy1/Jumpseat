@@ -85,6 +85,11 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     used. The picture has only this window and its menus in it, not what lies over or beside it.
   - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
     settings pages and files are not websites and go on working. `openskydive see` prints what is known about the address.
+  - Tabs whose name has the main part of a listed site's address in it, or one of `tab_words`, are left out (`tabs.py`), right after
+    the screen is read, so that the list, the notes, `open` and the log never have them. Their pages are blocked by address once in front.
+    What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.
+  - For `look` they are covered in the picture. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
+    picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, closing with unsaved work, shutting
   down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
   a message field. Opening an item never asks, whatever its title.
@@ -103,7 +108,8 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 ## Known limits
 
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
-- Of a blocked site, the names of background tabs are still sent, and so are links to it and parts of it embedded in another page.
+- Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
+  parts of it embedded in another page. See entry 25 in [decisions.md](decisions.md).
 - Serious buttons are recognised by English words. "Delete" also asks where it only moves something to the trash.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.

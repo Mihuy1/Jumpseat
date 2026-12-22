@@ -19,8 +19,10 @@ def test_the_first_start_makes_a_file_that_says_the_defaults(config):
 def test_the_examples_of_blocking_in_the_file_work_without_the_hash(config):
     load()
     text = config.read_text().replace("# apps =", "apps =").replace("# sites =", "sites =")
+    text = text.replace("# tab_words =", "tab_words =")
     never = parse(text).never
-    assert never == Never(("Discord", "com.apple.MobileSMS"), ("mybank.example",))
+    assert never == Never(("Discord", "com.apple.MobileSMS"), ("mybank.example",),
+                          tab_words=("Netbank",))
     assert never.file == str(config)
 
 
@@ -62,7 +64,10 @@ def test_an_empty_file_means_the_defaults():
     ('[never]\nsites = ["my bank.example"]', 2, "not a website"),
     ('[never]\nsites = ["file:///tmp/a.b"]', 2, "not a website"),
     ('[never]\nsites = ["mybank..example"]', 2, "not a website"),
-    ('[never]\ntab_words = ["Netbank"]', 2, "no setting 'tab_words' in [never]"),
+    ('[never]\ntab_word = ["Netbank"]', 2, "no setting 'tab_word' in [never]"),
+    ('[never]\ntab_words = "Netbank"', 2, "tab_words must be a list of words"),
+    ('[never]\nsites = ["a.example"]\n\ntab_words = ["Netbank", 5]', 4, "tab_words must be a list"),
+    ('[never]\ntab_words = [\n"Netbank",\n" - "]', 2, "' - ' in it, which has no letters"),
     ("never = []", 1, "must be a section"),
     ("cloud = 5", 1, "must be a section"),
     ("[[cloud]]", 1, "must be a section"),

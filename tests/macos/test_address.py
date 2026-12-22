@@ -111,16 +111,41 @@ def test_websites_installed_as_apps_count_as_browsers(monkeypatch):
 
 def test_a_picture_of_the_window_alone(monkeypatch, desktop):
     menu = macos_read.MENU_LAYER
-    on_screen = [(1, 7, menu), (2, 8, 0), (1, 5, 0), (1, 6, 0)]  # front to back; 6 is behind
+    # Front to back: a tooltip, a menu, another app, a tab's preview, a popover, the window, one behind.
+    on_screen = [(1, 10, menu), (1, 7, menu), (2, 8, 0), (1, 9, 0), (1, 4, 0), (1, 5, 0), (1, 6, 0)]
     monkeypatch.setattr(macos_read, "surfaces", lambda: [
-        macos_read.Surface(pid, id, layer, WHOLE) for pid, id, layer in on_screen])
-    front = macos_read.Front(1, {}, None, 5)
+        macos_read.Surface(pid, id, layer, Rect(id, 0, 0, 0)) for pid, id, layer in on_screen])
+    whole = ref("AXWindow")
+    at = {7: ref("AXMenu", ref("AXMenuItem", AXTitle="Copy")), 4: ref("AXPopover", ref("AXButton")),
+          9: ref("AXWindow", ref("AXStaticText", AXTitle="MyBank")), 10: whole}
+    monkeypatch.setattr(macos_read, "_root_at", lambda app, rect, roles: at[rect.x])
+    monkeypatch.setattr(macos_read, "walk", lambda r, clip, **_: (
+        Node(r["AXRole"], kids=[Node(k["AXRole"]) for k in r["AXChildren"]]), False))
+    front = macos_read.Front(1, {}, whole, 5)
     desktop._front = lambda: front
     taken = []
     monkeypatch.setattr(macos_screen, "capture", lambda area, only=None: taken.append(only))
     desktop.capture()
     desktop.capture(alone=True)
-    assert taken == [None, {7, 5}]
+    assert taken == [None, {7, 4, 5}]
     front.window_id = 0
     with pytest.raises(DesktopError):
         desktop.capture(alone=True)
+
+
+def test_the_tabs_are_not_known_while_only_a_menu_or_sheet_is_read(desktop):
+    front = macos_read.Front(1, {}, "window", 5)
+    tab = Node("AXRadioButton", HALF, HALF, subrole="AXTabButton", title="News")
+    whole = Node("AXWindow", WHOLE, WHOLE, kids=[tab], ref="window")
+    assert macos._tabs(front, [whole]) == (("News", HALF),)
+    for role in ("AXMenu", "AXSheet"):
+        assert macos._tabs(front, [Node(role, HALF, HALF)]) is None
+
+
+def test_a_long_page_leaves_time_for_what_is_around_it(desktop, monkeypatch):
+    monkeypatch.setattr(macos_read.ax, "text", lambda value: value or "", raising=False)
+    long = ref("AXWebArea", *(ref("AXStaticText", AXTitle=str(i)) for i in range(100)))
+    strip = ref("AXTabGroup", ref("AXGroup", ref("AXRadioButton", AXSubrole="AXTabButton", AXTitle="News")))
+    root, cut = macos_read.walk(ref("AXWindow", long, strip), WHOLE, deadline=float("inf"), max_nodes=30)
+    assert cut and [k.role for k in root.kids] == ["AXWebArea", "AXTabGroup"]
+    assert len(root.kids[0].kids) == 25 and macos.tab_places([root]) == (("News", WHOLE),)

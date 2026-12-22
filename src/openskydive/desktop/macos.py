@@ -48,6 +48,7 @@ from .macos_tree import (
     name_of,
     read_tree,
     role_of,
+    tab_places,
 )
 
 # A press that opens a sheet or menu does not return until that closes, so stop waiting early.
@@ -103,6 +104,7 @@ class MacDesktop:
                 deadline = time.monotonic() + macos_read.BUDGET
                 roots, cut = self._read(front, deadline)
             cut |= not _web_ready(roots)
+        macos_read.mark_tab_lists(roots, _page_address)
         elements, shortened, where = read_tree(roots)
         for element in elements:
             element.handle.window_key = front.key
@@ -128,6 +130,7 @@ class MacDesktop:
             addresses=addresses,
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=grouping.group(roots, elements, where),
+            tabs=_tabs(front, roots),
         )
 
     def _address(self, front: Front, roots: list[Node],
@@ -201,10 +204,9 @@ class MacDesktop:
         screen = macos_read.surfaces()
         only = None
         if alone:
-            mine = [s.id for s in screen if s.pid == front.pid]
-            if front.window_id not in mine:
+            if not any(s.id == front.window_id and s.pid == front.pid for s in screen):
                 raise DesktopError("there is no window to take a picture of")
-            only = set(mine[:mine.index(front.window_id) + 1])  # with its menus, which are before it
+            only = {front.window_id} | macos_read.usable_over(front, screen)  # with its menus
         areas = [
             s.rect for s in screen
             if s.pid == front.pid and (s.id == front.window_id or s.layer == MENU_LAYER)
@@ -241,7 +243,8 @@ class MacDesktop:
             role = role_of(node, Node(role=parent_role or ""))
             found = [e for e in build([node])[0] if e.handle.ref == candidate]
             if role and not found:  # an unnamed control: better to report it than to hide it
-                found = [Element(0, role, "", node.rect or Rect(x, y, 0, 0), secure=node.secure)]
+                found = [Element(0, role, "", node.rect or Rect(x, y, 0, 0), secure=node.secure,
+                                 page=node.web)]
                 found[0].handle = Handle(candidate, found[0].rect, (x, y), "")
             if found:
                 found[0].id = 0
@@ -651,6 +654,12 @@ class MacDesktop:
 def _page_address(ref: Any) -> str:
     url = ax.get(ref, "AXURL")
     return url if isinstance(url, str) else str(url.absoluteString() or "") if url else ""
+
+
+def _tabs(front: Front, roots: list[Node]) -> tuple[tuple[str, Rect], ...] | None:
+    """None under an open menu or sheet too: the window with the tabs isn't read then."""
+    whole = any(r.role == "AXWindow" and r.ref == front.window for r in roots)
+    return tab_places(roots) if whole else None
 
 
 def _web_ready(roots: list[Node]) -> bool:

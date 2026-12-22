@@ -1,8 +1,6 @@
 """The user's own blocked apps and sites: nothing of them may reach the model or the log."""
-import json
-
 import pytest
-from fake import FakeDesktop, FakeModel, call, click, el, finish, go_to, last, run, screen
+from fake import FakeDesktop, Watched, call, click, el, finish, go_to, last, run, screen
 
 from openskydive.agent import approval
 from openskydive.desktop import base
@@ -19,23 +17,6 @@ PLACES = {"site": BANK, "app": DISCORD, "unreadable": UNREADABLE}
 PAGE = screen(el(1, "link", "Log in"), el(2, "textfield", "Address and search bar", focused=True),
               window="News", url="https://news.example/", address=Address.WEBSITE)
 MODES = ["some", "nothing"]
-
-
-class Watched(FakeModel):
-    """Keeps everything it is given."""
-
-    def __init__(self, *answers):
-        super().__init__(*answers)
-        self.given, self.pictures = "", []
-
-    def complete(self, messages, schema, stop=None):
-        self.given += json.dumps([messages, schema], ensure_ascii=False)
-        return super().complete(messages, schema, stop)
-
-    def point(self, capture, target, stop=None):
-        self.given += target
-        self.pictures.append(capture)
-        return super().point(capture, target, stop)
 
 
 @pytest.fixture(autouse=True)

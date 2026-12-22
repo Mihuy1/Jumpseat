@@ -16,6 +16,7 @@ from ..types import (
     Action,
     Address,
     AppRef,
+    Capture,
     DesktopError,
     Element,
     Event,
@@ -29,6 +30,7 @@ from ..types import (
 from . import approval
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .prompt import messages, not_complete, observation, parse, schema
+from .tabs import hide
 from .trace import Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
 
@@ -106,9 +108,11 @@ class Agent:
     def _event(self, kind: str, text: str = "", **data: object) -> None:
         self.on_event(Event(kind, text, data))
 
-    def _observe(self) -> Observation:
-        """An address that can't be read only matters when there are sites to keep out of."""
-        return observe_page(self.desktop) if self.never.sites else self.desktop.observe()
+    def _observe(self, patient: bool = True) -> Observation:
+        """The only way to the screen: without the tabs of blocked sites. An address that can't be read
+        only matters when there are sites to keep out of."""
+        wait = patient and self.never.sites
+        return hide(observe_page(self.desktop) if wait else self.desktop.observe(), self.never)
 
     def _blocked_place(self, obs: Observation) -> str:
         return approval.blocked_place(obs, self.never)
@@ -194,19 +198,18 @@ class Agent:
             # Before a picture is taken of it.
             if why := approval.blocked(action, obs, never=self.never):
                 return Outcome("refused", why)
-            if not self._same_place(obs):  # deciding took a while
-                self._note(CHANGED)
-                return None
-            self._event("status", f"Searching for {quote(action.text)} by sight")
-            capture = self.desktop.capture(alone=True) if self.never else self.desktop.capture()
-            if not self._same_place(obs):  # it may show something else, so nobody sees it
+            capture = self._picture(action, obs)
+            if capture is None:
                 self._note(CHANGED)
                 return None
             point = self.model.point(capture, action.text, stop=self.desktop.stop)
             element = self.desktop.element_at(*point)
-            if self.never and not self._same_place(obs):  # the name found may be from there
-                self._note(CHANGED)
-                return None
+            if self.never:
+                seen = self._same_place(obs)
+                if seen is None:  # the name found may be from there
+                    self._note(CHANGED)
+                    return None
+                element = self._no_tab(element, point, seen)
             words = phrase(action, obs, element)
         browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
         if why := (approval.blocked(action, obs, element, goal, self.never)
@@ -262,9 +265,37 @@ class Agent:
                 return approval.blocked_app(self.desktop.resolve_app("default browser"), self.never)
         return ""
 
-    def _same_place(self, obs: Observation) -> bool:
+    def _picture(self, action: Action, obs: Observation) -> Capture | None:
+        """The window with the tabs of blocked sites covered. None when it changed meanwhile: it may
+        show something else then, or the tabs moved, so nobody sees it."""
+        before = self._same_place(obs)  # deciding took a while
+        if before is None:
+            return None
+        if before.hidden is None:
+            raise DesktopError(NO_PICTURE)
+        self._event("status", f"Searching for {quote(action.text)} by sight")
+        capture = self.desktop.capture(alone=True) if self.never else self.desktop.capture()
+        after = self._same_place(obs)
+        if after is None or not obs.hidden == before.hidden == after.hidden:
+            return None
+        return capture.covered(before.hidden)
+
+    def _no_tab(self, element: Element | None, point: tuple[float, float],
+                obs: Observation) -> Element | None:
+        """What is at a point, unless it is or belongs to a tab that was left out of `obs`."""
+        if any(place.contains(*point) for place in obs.hidden or ()):
+            raise DesktopError(OFF_LIMITS)
+        if element is None:
+            return None
+        alone = hide(replace(obs, elements=[element], areas=(), hidden=()), self.never)
+        if not alone.elements:
+            raise DesktopError(OFF_LIMITS)
+        return alone.elements[0]
+
+    def _same_place(self, obs: Observation) -> Observation | None:
+        """The screen now, if it is still the same window and page."""
         now = self._observe()
-        return _place_of(now) == _place_of(obs) and not self._blocked_place(now)
+        return now if _place_of(now) == _place_of(obs) and not self._blocked_place(now) else None
 
     def _still(self, action: Action, obs: Observation, element: Element | None,
                point: tuple[float, float] | None, goal: AppRef | str,
@@ -279,7 +310,7 @@ class Agent:
         if action.kind == Kind.KEY and _name(fresh.focused) != _name(obs.focused):
             return None
         if point:
-            now = self.desktop.element_at(*point)
+            now = self._no_tab(self.desktop.element_at(*point), point, fresh)
             if _name(now) != _name(element):
                 return None
         elif element is not None:
@@ -406,7 +437,7 @@ class Agent:
         start, last, old = time.monotonic(), None, _signature(before)
         while True:
             self.desktop.stop.wait(0.2)
-            now = self.desktop.observe()
+            now = self._observe(patient=False)
             took = time.monotonic() - start
             calm = last is not None and _nearly(last, now)
             if calm and (_signature(now) != old or took > patience) or took > limit:
@@ -438,6 +469,9 @@ REPEATED = ("You chose the same action again, but it changed nothing the last ti
 
 
 CHANGED = "The screen changed before it could be done, so nothing was done"
+OFF_LIMITS = "what is at that spot is off limits"
+NO_PICTURE = ("a picture of this window could show something that is off limits. Choose from the list. "
+              "If a menu is open, close it first")
 
 
 def _place_of(obs: Observation) -> tuple:
@@ -563,7 +597,7 @@ def changes(before: Observation, after: Observation, never: Never = approval.NO_
     if after.dialog and after.dialog != before.dialog:
         return f"a dialog opened: {quote(after.dialog)}"
     if before.window != after.window or before.url != after.url:
-        return f"the window shows {quote(after.window)} now"
+        return f"the window shows {quote(after.window) if after.window else 'something else'} now"
     if before.dialog and not after.dialog:
         return "the dialog closed"
     old = set(map(_state, before.elements))

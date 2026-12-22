@@ -10,10 +10,14 @@ class Cloud: address: str; model: str; thinking: str; host: str   # host: what t
 
 # never.py                              # frozen; empty when the user blocked nothing
 class Never:
-    apps: tuple[str, ...]; sites: tuple[str, ...]; file: str
+    apps: tuple[str, ...]; sites: tuple[str, ...]; file: str; tab_words: tuple[str, ...]
     def app(self, *names: str) -> str: ...      # the entry that matches, or ""
     def site(self, address: str) -> str: ...    # the same, for a web address
     def place(self, obs: Observation) -> str: ...       # why the window is blocked, for the user only
+    def tab(self, name: str) -> bool: ...       # whether a tab with this name is hidden
+
+# agent/tabs.py                         # Agent._observe applies it to everything it reads
+def hide(obs: Observation, never: Never) -> Observation: ...    # a copy without tabs of blocked sites
 
 # app.py
 def make_agent(..., *, never: Never): ...       # must be given, so that it can't be forgotten
@@ -95,6 +99,16 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   names, such as the one in the Dock.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`.
 - `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
+
+## Tabs
+
+- `Element.page`: in a web page. A tab in a page is not a browser tab. The browser's own list of tabs is not a page either, even if it is
+  built like one.
+- `Observation.tabs`: names and places of all tabs and tab groups outside the page, also those that are not among the elements, or `None`
+  when some may be missing. A backend must not guess.
+- `hide` empties `tabs` and sets `hidden`: the places to cover, or `None` when they are not all known. Then no picture is taken of a browser.
+  `Capture.covered(places)` paints over them on a copy; `from_screen` is the opposite of `to_screen`.
+- `capture(alone=True)` must not show a tab's name that `tabs` lacks, so it leaves out tooltips and previews of tabs.
 
 ## Trace
 
