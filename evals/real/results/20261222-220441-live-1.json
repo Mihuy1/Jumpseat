@@ -1,0 +1,322 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 36,
+  "median_seconds": 1.54,
+  "max_seconds": 7.38,
+  "tokens_in": 1960,
+  "tokens_out": 63,
+  "waited_seconds": 194
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "request": "click on the first video",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "Vp3NE0XldBk",
+   "where": "https://www.youtube.com/watch?v=Vp3NE0XldBk",
+   "status": "done",
+   "message": "Clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”, then clicked “This Cooler is Impossible 17 minutes” in “main”.",
+   "asked": [],
+   "seconds": 12.3,
+   "did": [
+    "click button 'Accept the use of cookies and other data for the purposes described'",
+    "click link 'This Cooler is Impossible 17 minutes'"
+   ]
+  },
+  {
+   "request": "open the second video",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "Jhg45kqunuE",
+   "where": "https://www.youtube.com/watch?v=Jhg45kqunuE",
+   "status": "done",
+   "message": "Scrolled down, then clicked “Microsoft Broke PC Backup So They Could Sell you the Solution 13 minutes, 14 seconds”.",
+   "asked": [],
+   "seconds": 7.0,
+   "did": [
+    "scroll down",
+    "click link 'Microsoft Broke PC Backup So They Could Sell you the Solution 13 minutes, 14 seconds'"
+   ]
+  },
+  {
+   "request": "go to the Linus Tech Tips channel",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "/@LinusTechTips",
+   "where": "https://www.youtube.com/@LinusTechTips",
+   "status": "done",
+   "message": "Clicked “Linus Tech Tips” in “main”.",
+   "asked": [],
+   "seconds": 3.7,
+   "did": [
+    "click link 'Linus Tech Tips'"
+   ]
+  },
+  {
+   "request": "search for lofi music on YouTube",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "search_query=lofi",
+   "where": "https://www.youtube.com/results?search_query=lofi+music",
+   "status": "done",
+   "message": "Typed “lofi music” into “Search” in “search” and pressed Return.",
+   "asked": [],
+   "seconds": 4.0,
+   "did": [
+    "type 'lofi music' into 'Search'",
+    "key return"
+   ]
+  },
+  {
+   "request": "open the first story",
+   "start": "https://news.ycombinator.com/",
+   "ok": false,
+   "service_failure": "",
+   "want": "https://mistral.ai/news/mistral-discovery/",
+   "where": "https://news.ycombinator.com/from?site=mistral.ai",
+   "status": "done",
+   "message": "Clicked “mistral.ai” in “Mistral Discovery: Frontier AI in the hands of scientists”.",
+   "asked": [],
+   "seconds": 8.9,
+   "did": [
+    "click link 'mistral.ai'"
+   ]
+  },
+  {
+   "request": "show me the comments of the second story",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "item?id=51010756",
+   "where": "https://news.ycombinator.com/item?id=51010756",
+   "status": "done",
+   "message": "Clicked “226 comments” in “Ask HN: Are you going to stop using Claude at work?”.",
+   "asked": [],
+   "seconds": 7.7,
+   "did": [
+    "click link '226 comments'"
+   ]
+  },
+  {
+   "request": "open the third story",
+   "start": "https://news.ycombinator.com/",
+   "ok": false,
+   "service_failure": "",
+   "want": "https://japannews.yomiuri.co.jp/business/companies/20261211-363556/",
+   "where": "https://news.ycombinator.com/from?site=yomiuri.co.jp",
+   "status": "done",
+   "message": "Clicked “yomiuri.co.jp” in “Cyberattack Forces Japan's Suntory to Halt Alcohol, Food Shipments”.",
+   "asked": [],
+   "seconds": 4.7,
+   "did": [
+    "click link 'yomiuri.co.jp'"
+   ]
+  },
+  {
+   "request": "open the first repository",
+   "start": "https://github.com/trending",
+   "ok": true,
+   "service_failure": "",
+   "want": "/NVIDIA/NOCA",
+   "where": "https://github.com/NVIDIA/NOCA",
+   "status": "done",
+   "message": "Clicked “NVIDIA / NOCA”.",
+   "asked": [],
+   "seconds": 6.5,
+   "did": [
+    "click link 'NVIDIA / NOCA'"
+   ]
+  },
+  {
+   "request": "click on the second repo",
+   "start": "https://github.com/trending",
+   "ok": true,
+   "service_failure": "",
+   "want": "/google/GNM",
+   "where": "https://github.com/google/GNM",
+   "status": "done",
+   "message": "Clicked “google / GNM”.",
+   "asked": [],
+   "seconds": 9.7,
+   "did": [
+    "mouse 408,746"
+   ]
+  },
+  {
+   "request": "go to sport",
+   "start": "https://www.bbc.com/news",
+   "ok": false,
+   "service_failure": "",
+   "want": "/sport",
+   "where": "https://www.bbc.com/news#google_vignette",
+   "status": "done",
+   "message": "Clicked “I agree” in “SP Consent Message”, then clicked “Yes, I agree”, then clicked “Sport” in “navigation”.",
+   "asked": [],
+   "seconds": 14.9,
+   "did": [
+    "click button 'I agree'",
+    "click button 'Yes, I agree'",
+    "click link 'Sport'"
+   ]
+  },
+  {
+   "request": "open the top story",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "/news/articles/ck5yy3p0py7qo",
+   "where": "https://www.bbc.com/news/articles/ck5yy3p0py7qo",
+   "status": "done",
+   "message": "Clicked “Trump confirms deal to sell historic building near White House to his library foundation”.",
+   "asked": [],
+   "seconds": 3.1,
+   "did": [
+    "click link 'Trump confirms deal to sell historic building near White House to his library foundation Critics say the $25m price tag…'"
+   ]
+  },
+  {
+   "request": "go to the technology news",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "technology",
+   "where": "https://www.bbc.com/technology",
+   "status": "done",
+   "message": "Clicked “Technology” in “navigation”.",
+   "asked": [],
+   "seconds": 5.3,
+   "did": [
+    "click link 'Technology'"
+   ]
+  },
+  {
+   "request": "open the history section",
+   "start": "https://en.wikipedia.org/wiki/Finland",
+   "ok": false,
+   "service_failure": "",
+   "want": "wiki/Finland#History",
+   "where": "https://en.wikipedia.org/w/index.php?title=Finland&action=history",
+   "status": "done",
+   "message": "Clicked “View history” in “Views”.",
+   "asked": [],
+   "seconds": 5.8,
+   "did": [
+    "click link 'View history'"
+   ]
+  },
+  {
+   "request": "search for Saimaa ringed seal",
+   "start": "https://en.wikipedia.org/wiki/Finland",
+   "ok": true,
+   "service_failure": "",
+   "want": "Saimaa",
+   "where": "https://en.wikipedia.org/wiki/Saimaa_ringed_seal",
+   "status": "done",
+   "message": "Typed “Saimaa ringed seal” into “Search Wikipedia” in “search” and pressed Return.",
+   "asked": [],
+   "seconds": 8.7,
+   "did": [
+    "type 'Saimaa ringed seal' into 'Search Wikipedia'",
+    "key return"
+   ]
+  },
+  {
+   "request": "click the first result",
+   "start": "https://duckduckgo.com/?q=helsinki+weather",
+   "ok": true,
+   "service_failure": "",
+   "want": "https://en.ilmatieteenlaitos.fi/local-weather",
+   "where": "https://en.ilmatieteenlaitos.fi/local-weather",
+   "status": "done",
+   "message": "Clicked “https://en.ilmatieteenlaitos.fi › local-weather” in “Weather in Helsinki - Finnish Meteorological Institute”.",
+   "asked": [],
+   "seconds": 5.5,
+   "did": [
+    "click link 'https://en.ilmatieteenlaitos.fi › local-weather'"
+   ]
+  },
+  {
+   "request": "show me images instead",
+   "start": "https://duckduckgo.com/?q=helsinki+weather",
+   "ok": true,
+   "service_failure": "",
+   "want": "images",
+   "where": "https://duckduckgo.com/?q=helsinki+weather&ia=images&iax=images",
+   "status": "done",
+   "message": "Clicked “Images” in “navigation”.",
+   "asked": [],
+   "seconds": 6.0,
+   "did": [
+    "click link 'Images'"
+   ]
+  },
+  {
+   "request": "open the latest post",
+   "start": "https://x.com/BBCWorld",
+   "ok": false,
+   "service_failure": "",
+   "want": "/status/",
+   "where": "https://x.com/BBCWorld",
+   "status": "done",
+   "message": "Clicked “SpaceX attempts to complete first double 'catch' of booster rocket and starship”.",
+   "asked": [],
+   "seconds": 3.0,
+   "did": [
+    "click button \"BBC News (World) Verified account BBC News (UK) @BBCWorld 1h SpaceX attempts to complete first double 'catch' of booste…\""
+   ]
+  },
+  {
+   "request": "open Wikipedia",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "wikipedia.org",
+   "where": "https://www.wikipedia.org/",
+   "status": "done",
+   "message": "Opened Wikipedia (wikipedia.org).",
+   "asked": [],
+   "seconds": 7.5,
+   "did": [
+    "open https://wikipedia.org"
+   ]
+  },
+  {
+   "request": "open Twitter",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "x.com",
+   "where": "https://x.com/",
+   "status": "done",
+   "message": "Opened x.com.",
+   "asked": [],
+   "seconds": 3.0,
+   "did": [
+    "open https://x.com"
+   ]
+  },
+  {
+   "request": "open Hacker News",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "news.ycombinator.com",
+   "where": "https://news.ycombinator.com/",
+   "status": "done",
+   "message": "Opened news.ycombinator.com.",
+   "asked": [],
+   "seconds": 3.1,
+   "did": [
+    "open https://news.ycombinator.com"
+   ]
+  }
+ ]
+}

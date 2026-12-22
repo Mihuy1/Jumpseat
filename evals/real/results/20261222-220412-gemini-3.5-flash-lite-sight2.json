@@ -1,0 +1,101 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 13,
+  "median_seconds": 1.03,
+  "max_seconds": 8.08,
+  "tokens_in": 1188,
+  "tokens_out": 44,
+  "waited_seconds": 22
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "map-cabin",
+   "request": "open the cabin on the map",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “cabin”.",
+   "asked": [],
+   "did": [
+    "mouse 640,436"
+   ],
+   "events": [
+    "action: Clicking what looks like “cabin”"
+   ],
+   "seconds": 6.1
+  },
+  {
+   "id": "map-triangle",
+   "request": "click on the orange triangle",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “orange triangle”.",
+   "asked": [],
+   "did": [
+    "mouse 823,694"
+   ],
+   "events": [
+    "action: Clicking what looks like “orange triangle”"
+   ],
+   "seconds": 10.7
+  },
+  {
+   "id": "map-parking",
+   "request": "where can I park, click that",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “Parking”.",
+   "asked": [],
+   "did": [
+    "mouse 328,683"
+   ],
+   "events": [
+    "action: Clicking what looks like “Parking”"
+   ],
+   "seconds": 5.8
+  },
+  {
+   "id": "map-lake",
+   "request": "tap the lake",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “lake”.",
+   "asked": [],
+   "did": [
+    "mouse 222,415"
+   ],
+   "events": [
+    "action: Clicking what looks like “lake”"
+   ],
+   "seconds": 4.6
+  },
+  {
+   "id": "map-help",
+   "request": "open help",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Help” in “banner”.",
+   "asked": [],
+   "did": [
+    "click link 'Help'"
+   ],
+   "events": [
+    "action: Clicking “Help” in “banner”"
+   ],
+   "seconds": 2.8
+  }
+ ]
+}

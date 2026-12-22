@@ -1,0 +1,84 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 12,
+  "median_seconds": 1.6,
+  "max_seconds": 4.25,
+  "tokens_in": 1194,
+  "tokens_out": 39,
+  "waited_seconds": 35
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "game-start",
+   "request": "press start",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “Start”.",
+   "asked": [],
+   "did": [
+    "mouse 250,372"
+   ],
+   "events": [
+    "action: Clicking what looks like “Start”"
+   ],
+   "seconds": 8.3
+  },
+  {
+   "id": "game-red",
+   "request": "click the red button",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “Stop”.",
+   "asked": [],
+   "did": [
+    "mouse 552,372"
+   ],
+   "events": [
+    "action: Clicking what looks like “Stop”"
+   ],
+   "seconds": 8.0
+  },
+  {
+   "id": "game-level",
+   "request": "open level two",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “Level 2”.",
+   "asked": [],
+   "did": [
+    "mouse 552,582"
+   ],
+   "events": [
+    "action: Clicking what looks like “Level 2”"
+   ],
+   "seconds": 5.7
+  },
+  {
+   "id": "game-settings",
+   "request": "go to the settings of this game",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “Settings”.",
+   "asked": [],
+   "did": [
+    "mouse 862,372"
+   ],
+   "events": [
+    "action: Clicking what looks like “Settings”"
+   ],
+   "seconds": 6.8
+  }
+ ]
+}
