@@ -93,7 +93,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
 - `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other
   names, such as the one in the Dock.
-- `desktop.base.observe_page` looks again for up to 2 s while the address is `UNREADABLE`.
+- `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`.
 - `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
 
 ## Trace

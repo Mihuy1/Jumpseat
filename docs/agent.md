@@ -83,7 +83,7 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   which entry of the list it was.
   - With `look`, the window is checked before the picture, again before it is sent, and again before the name of what was found is
     used. The picture has only this window and its menus in it, not what lies over or beside it.
-  - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 2 s first. New tabs,
+  - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
     settings pages and files are not websites and go on working. `openskydive see` prints what is known about the address.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, closing with unsaved work, shutting
   down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
