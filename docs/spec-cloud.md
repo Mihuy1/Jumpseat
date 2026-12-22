@@ -74,6 +74,7 @@ thinking = "minimal"
 [never]                      # never read, sent or clicked
 apps = ["Discord"]           # the name as in the Dock, or the app's id
 sites = ["mybank.example"]   # also covers www.mybank.example and login.mybank.example
+tab_words = ["Netbank"]      # optional: also leave out tabs with these words in their name
 ```
 
 The key is
@@ -87,9 +88,19 @@ is a bank. The user's `[never]` list is added to that check (`off_limits`), and 
 - Nothing is clicked or typed there, and it isn't opened on request. The user is told that it is on their own list.
 - App names must match whole, ignoring case ("OP" must not block "Photoshop"). Sites match the host and everything under it, never a part of
   a word. The built-in list can't be switched off.
-- Known gaps: in another tab of the same browser window, the title of a blocked site's tab is still in the list that is sent; leave those
-  tabs out too. When a browser doesn't tell the address of the page, a site can't be recognised; then the whole window counts as blocked if
-  the list has sites *(proposed)*.
+- When a browser doesn't tell the address of the page, a site can't be recognised; then the whole window counts as blocked if the list has
+  sites *(proposed)*.
+
+**Tabs of blocked sites.** The names of all tabs are in the list that is sent, so that the model can switch between them. The page in a
+background tab is never sent, but its name alone tells which bank the user has. So those tabs are left out of the list; they stay open, and
+the rest of the window works as usual.
+- For a background tab the app only sees the name, not the address. A tab is left out when its name has the main part of a blocked site's
+  address in it (`mybank` for `login.mybank.example`), or one of the user's `tab_words`, for sites whose tabs are called something else.
+- Both match whole words, ignoring case, so a short name like "OP" doesn't hide "Photoshop tips".
+- `tab_words` only hides tabs. What blocks a page is still its address.
+- In a screenshot of the window, those tabs are covered before it is sent. If their place isn't known, no screenshot is sent.
+- What remains: a tab whose name matches neither is still sent, by name only. If the model switches to it, the address is in front and the
+  block above applies before anything of the page is read.
 
 **When a call fails**
 
@@ -119,7 +130,8 @@ month and $70 claimed on 2026-12-22. The credit needs a $5 prepayment, which has
 ## What to change
 - `model/client.py`: address, model name, thinking and `max_tokens` from the settings; the errors above. `evals/real/cloud.py` shows a version that works.
 - `app.py`, `ui/controller.py`: start `ModelServer` only for the local model; with a cloud model be ready at once.
-- `agent/approval.py`: the `[never]` list; `listing.py` or `desktop/`: leave out tabs of blocked sites.
+- `agent/approval.py`: the `[never]` list; `listing.py` or `desktop/`: leave out tabs of blocked sites, and cover them in
+  screenshots.
 - `cli.py`: `openskydive key`. `ui/doctor.py`: for the cloud, check the key with one tiny call and skip the local model, server and 4 GB checks.
 - `evals/real/`: choose the service through the same settings, and drop the special client in `cloud.py`.
 - Docs: `README.md`, `architecture.md`, `ui.md` say "runs on the same machine"; that is no longer true by default.
@@ -132,7 +144,8 @@ Keep: approvals and blocked places, the check right before input, Esc, the pause
 - With the setting on local, Holo gets what it gets now: 24, 14 and 3.
 - Every failure in the table has a test with a fake server, and Esc stops a waiting call within 0.1 s.
 - A blocked app and a blocked site: tests show that none of their text, tab title or picture reaches the model, by every route (open, click,
-  type, `look`, both approval modes), and that similar names still work.
+  type, `look`, both approval modes), and that similar names still work. For tabs in the background: by the site's name, by `tab_words`, in
+  the list and in a screenshot, and that a tab matching neither is blocked once it is in front.
 - The key is found nowhere in the project, `runs/` or the output.
 - The user has tried about 10 requests in their own signed-in Chrome and Gmail. That was never done with this version.
 
@@ -141,7 +154,6 @@ Keep: approvals and blocked places, the check right before input, Esc, the pause
 - Cookie banners are accepted without asking.
 - An unrelated change on screen, such as an advert, can make the app think that a click worked and stop.
 - The new microphone process and opening sites in a chosen browser were not tried for real.
-- Everything since commit `6d9ff3f` is uncommitted.
 
 ## To decide
 Cookie banners: reject where that is offered, otherwise ask? Until then it accepts them, as now.
