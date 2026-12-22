@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, NamedTuple
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 
 class Stopped(Exception):
@@ -127,6 +127,7 @@ class Element:
     checked: bool | None = None  # None: not a toggle
     editable: bool = False  # text can be put into it
     secure: bool = False  # password field: never read, never typed into
+    page: bool = False  # in a web page, not in the app's own window around it
     context: str = ""  # nearest named container (row, dialog, toolbar), for ranking and safety
     native_id: str = ""  # AXIdentifier / AutomationId when the app provides one
     list: str = ""  # rows: opaque id of the list they are in, a key of `Observation.lists`
@@ -194,6 +195,12 @@ class Observation:
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
 
+    # Names and places of the tabs and tab groups outside the page, also those that `elements` lacks.
+    # None: there may be more, because that part of the window was not read completely.
+    tabs: tuple[tuple[str, Rect], ...] | None = ()
+    # Set by `agent.tabs.hide`: where the tabs are that were left out. None: not known for all.
+    hidden: tuple[Rect, ...] | None = ()
+
     def by_id(self, id: int) -> Element | None:
         return next((e for e in self.elements if e.id == id), None)
 
@@ -214,6 +221,20 @@ class Capture:
 
     def to_screen(self, px: float, py: float) -> tuple[float, float]:
         return self.origin[0] + px / self.scale, self.origin[1] + py / self.scale
+
+    def from_screen(self, x: float, y: float) -> tuple[float, float]:
+        return (x - self.origin[0]) * self.scale, (y - self.origin[1]) * self.scale
+
+    def covered(self, places: tuple[Rect, ...], margin: float = 4) -> Capture:
+        """A copy in which nothing can be seen at these places on the screen."""
+        if not places:
+            return self
+        image = self.image.copy()
+        draw = ImageDraw.Draw(image)
+        for x, y, w, h in places:
+            draw.rectangle((*self.from_screen(x - margin, y - margin),
+                            *self.from_screen(x + w + margin, y + h + margin)), fill=(128, 128, 128))
+        return Capture(image, self.origin, self.scale)
 
 
 @dataclass(frozen=True, slots=True)

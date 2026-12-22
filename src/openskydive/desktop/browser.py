@@ -362,7 +362,7 @@ class BrowserDesktop:
         uid = raw.pop("uid")
         x, y, w, h = raw.pop("rect")
         rect = Rect(x + self.origin[0], y + self.origin[1], w, h)
-        return Element(id=id, rect=rect, handle=(self.window_key(), uid), **raw)
+        return Element(id=id, rect=rect, page=True, handle=(self.window_key(), uid), **raw)
 
     def _observe(self) -> Observation:
         if not self._front:

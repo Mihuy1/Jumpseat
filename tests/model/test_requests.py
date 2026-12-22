@@ -35,7 +35,7 @@ def test_requests(model, held, tmp_path, monkeypatch):
     from openskydive.agent.addresses import host
     from openskydive.agent.loop import Agent
 
-    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening: self.desktop.observe())
+    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening: self._observe())
     calls, right, original = [], 0, model.complete
 
     def timed(*args, **options):

@@ -107,6 +107,23 @@ class FakeModel:
         return 50, 60
 
 
+class Watched(FakeModel):
+    """Keeps everything it is given."""
+
+    def __init__(self, *answers):
+        super().__init__(*answers)
+        self.given, self.pictures = "", []
+
+    def complete(self, messages, schema, stop=None):
+        self.given += json.dumps([messages, schema], ensure_ascii=False)
+        return super().complete(messages, schema, stop)
+
+    def point(self, capture, target, stop=None):
+        self.given += target
+        self.pictures.append(capture)
+        return super().point(capture, target, stop)
+
+
 def call(tool, /, **arguments):
     return {"tool_name": tool, **arguments}
 

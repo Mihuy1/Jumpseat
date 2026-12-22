@@ -1,8 +1,10 @@
 """Reads the front app's accessibility tree into `Node`s, within a time budget."""
 from __future__ import annotations
 
+import re
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -114,6 +116,24 @@ def find_roots(at_front: Front, screen: list[Surface]) -> list[tuple[Any, Rect |
     return roots
 
 
+def usable_over(at_front: Front, screen: list[Surface]) -> set[int]:
+    """Windows of the app over its front one that have something to click in them. A tooltip or the
+    preview of a tab has not: it can show what the list leaves out, and nobody wants to click it."""
+    found = set()
+    for s in screen:
+        if s.id == at_front.window_id:
+            break
+        if s.pid != at_front.pid:
+            continue
+        ref = _root_at(at_front.app, s.rect, {"AXMenu", "AXList", "AXPopover", "AXWindow", "AXSheet"})
+        if ref is None or ref == at_front.window:
+            continue
+        root, _ = walk(ref, s.rect, deadline=time.monotonic() + 0.2, max_nodes=300)
+        if root and any(role_of(n) for n in root.walk()):
+            found.add(s.id)
+    return found
+
+
 def _root_at(app: Any, rect: Rect, roles: set[str]) -> Any:
     ref = ax.at(app, *rect.center)
     for _ in range(MAX_DEPTH):
@@ -190,21 +210,23 @@ def walk(
     ref: Any, clip: Rect | None, *, deadline: float, max_nodes: int = MAX_NODES, web: bool = False
 ) -> tuple[Node | None, bool]:
     """Breadth first, so that when time runs out the whole window is known coarsely rather than
-    one corner of it in detail. Returns the root and whether anything was cut off."""
+    one corner of it in detail. What is in web pages comes last: a long one would leave no time for
+    the browser's own tabs and buttons. Returns the root and whether anything was cut off."""
     root: Node | None = None
     # (element, parent, clip, depth, inside a row)
     queue: deque[tuple[Any, Node | None, Rect | None, int, bool]]
     queue = deque([(ref, None, clip, 0, False)])
+    in_pages: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
     count = failures = 0
     cut = False
-    while queue:
+    while queue or in_pages:
         if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
             cut = True
-            for _, parent, *_ in queue:
+            for _, parent, *_ in (*queue, *in_pages):
                 if parent is not None:
                     parent.unread = True
             break
-        ref, parent, clip, depth, in_row = queue.popleft()
+        ref, parent, clip, depth, in_row = (queue or in_pages).popleft()
         err, attrs = ax.get_many(ref, ATTRIBUTES)
         if err:
             failures += err == ax.CANNOT_COMPLETE
@@ -228,7 +250,7 @@ def walk(
         in_row = in_row or node.role == "AXRow"
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
         for kid in _children(ref, node.role, attrs, node.web):
-            queue.append((kid, node, inner, depth + 1, in_row))
+            (in_pages if node.web else queue).append((kid, node, inner, depth + 1, in_row))
     if root is not None:
         _find_pressable(root, deadline)
     return root, cut
@@ -309,6 +331,17 @@ class WebAccess:
             ax.put(app, "AXEnhancedUserInterface", False)
         self._changed.clear()
         self._seen.clear()
+
+
+# Chrome's "Tab search" is a page of its own beside the website.
+TAB_LIST = re.compile(r"[a-z]+://(tab-search|organizer-panel|tab-strip)\b", re.IGNORECASE)
+
+
+def mark_tab_lists(roots: list[Node], address: Callable[[Any], str]) -> None:
+    for page in (p for root in roots for p in pages(root)):
+        if TAB_LIST.match(address(page.ref)):
+            for node in page.walk():
+                node.tab_list = True
 
 
 # Safari's own name for it, in every language.

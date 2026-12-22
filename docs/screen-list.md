@@ -21,6 +21,9 @@ In web pages the landmarks decide. What has no landmark is placed by position ar
 one, a tall narrow column at an edge is a sidebar and a full-width low band at the very top is the top bar. Everything
 outside the web page in a browser is its toolbar or tabs. A native app's side lists are its sidebar.
 
+Tabs of sites the user has blocked are taken out before the list is written, from the areas, the items and the elements. The numbers of the
+others stay as they are, so one may be missing. See [agent.md](agent.md).
+
 ## Items
 
 An item has a title, details (its other texts), `open` (the element that opens it) and `parts` (its other controls).

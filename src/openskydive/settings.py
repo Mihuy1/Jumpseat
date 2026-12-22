@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .never import Never, plain_app, site_host
+from .never import Never, plain_app, site_host, words
 
 DEFAULT = Path.home() / ".config/openskydive/config.toml"
 
@@ -36,8 +36,11 @@ thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for se
 # The whole name, as in the Dock, or the app's id.
 # apps = ["Discord", "com.apple.MobileSMS"]
 # "mybank.example" also covers www.mybank.example, login.mybank.example and every page on them.
-# The names of tabs in the background are still sent.
+# Tabs with "mybank" in their name are hidden from the model too.
 # sites = ["mybank.example"]
+# More words that hide a tab, for sites whose tabs are called something else. They only hide tabs:
+# what blocks the page itself is its address above.
+# tab_words = ["Netbank"]
 """
 
 ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[\w.~/%@:+-]*)?",
@@ -117,12 +120,21 @@ def _sites(value: Any) -> str:
     return ""
 
 
+def _tab_words(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of words in quotes, such as ["Netbank"]'
+    for word in value:
+        if not words(word):
+            return f"has {word!r} in it, which has no letters or digits"
+    return ""
+
+
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking},
-    "never": {"apps": _apps, "sites": _sites},
+    "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
 }
 
 

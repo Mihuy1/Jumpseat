@@ -85,6 +85,7 @@ class Node:
     editable: bool = False
     pressable: bool = False  # a group, image or text that has its own press action
     web: bool = False
+    tab_list: bool = False  # in the browser's own list of tabs, which is made like a web page
     selected_count: int | None = None  # lists: selected rows in all, None when the app won't say
     row_count: int | None = None  # lists: rows in all
     unread: bool = False  # something inside could not be read
@@ -138,6 +139,10 @@ def role_of(node: Node, parent: Node | None = None) -> str:
     if node.role in ROLES:
         return ROLES[node.role]
     return "button" if node.pressable else ""
+
+
+def in_page(node: Node) -> bool:
+    return node.web and not node.tab_list
 
 
 def is_text(node: Node) -> bool:
@@ -209,7 +214,8 @@ def dialog_text(root: Node) -> str:
         if node.role == "AXSheet" or (node.subrole in DIALOG_SUBROLES and not nested):
             title = clean(node.title or node.desc)
             generic = title.lower() in ("", "alert", "dialog", "sheet")
-            texts = [t for n in node.walk() if is_text(n) and (t := own_text(n))]
+            # The names of tabs are no message.
+            texts = [t for n in node.walk() if is_text(n) and not n.tab_list and (t := own_text(n))]
             said = [] if generic else [title]  # a permission request is titled with the app's name only
             said += [t for t in texts if t != title][:3]
             return clean(" ".join(said) or title or "dialog", 300)
@@ -354,7 +360,7 @@ class _Builder:
             value=value_of(node, role), enabled=node.enabled, focused=node.focused,
             selected=node.selected or (role == "tab" and node.value == 1),
             checked=checked_of(node, role), editable=node.editable and not node.secure,
-            secure=node.secure, context=context if context != name else "",
+            secure=node.secure, page=in_page(node), context=context if context != name else "",
             native_id=node.identifier, list=list_id(path) if role == "row" else "",
         )
         element.handle = Handle(
@@ -486,6 +492,28 @@ def list_infos(roots: list[Node]) -> dict[str, ListInfo]:
                 focused=any(n.focused for n in node.walk()),
             )
     return found
+
+
+def tab_places(roots: list[Node]) -> tuple[tuple[str, Rect], ...] | None:
+    """Names and places of the tabs and tab groups outside the page. A group shows its name, but isn't
+    an element. None when there may be more."""
+    found: list[tuple[str, Rect]] = []
+
+    def visit(node: Node, parent: Node | None) -> bool:
+        """False: something could not be read."""
+        if in_page(node):
+            return True
+        group = node.role == "AXTabGroup"
+        if group or role_of(node, parent) == "tab":
+            name = clean(node.title or node.desc, 1000) or ("" if group else name_of(node, "tab"))
+            if name and node.rect is None:
+                return False
+            if name and node.visible:
+                found.append((name, node.visible))
+        return not node.unread and all(visit(kid, node) for kid in node.kids)
+
+    complete = all(visit(root, None) for root in roots)
+    return tuple(found) if complete else None
 
 
 def build(roots: list[Node]) -> tuple[list[Element], bool]:
@@ -621,6 +649,8 @@ def _cap(elements: list[Element]) -> list[Element]:
     missing one must mean that it isn't there."""
 
     def matters(e: Element) -> bool:
+        if e.role == "tab" and not e.page:
+            return True
         return e.role == "row" or e.editable or e.selected or e.focused
 
     keep = {id(e) for e in elements if matters(e)}
