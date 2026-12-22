@@ -546,7 +546,18 @@ class MacDesktop:
             pressed = parse_combo(combo, self._layout)
         except ValueError as error:
             raise DesktopError(str(error)) from None
-        self._press_key(pressed, self._seen_window)
+        if pressed != parse_combo("cmd+q", self._layout) or not self._quit():
+            self._press_key(pressed, self._seen_window)
+
+    def _quit(self) -> bool:
+        """As from the Dock, because Chrome wants cmd+q held down. The app still asks about unsaved
+        work. False when it can't be done that way; Finder isn't meant to be quit at all."""
+        front, _ = self._ready_to_type(self._seen_window)
+        app = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
+        if app is None or app.bundleIdentifier() == "com.apple.finder":
+            return False
+        self._sending()
+        return bool(app.terminate())
 
     # --- apps and menus -------------------------------------------------------------------------
 

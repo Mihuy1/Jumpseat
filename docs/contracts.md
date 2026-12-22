@@ -6,7 +6,7 @@
 # settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
 def load() -> Settings: ...             # makes the file if needed; SettingsError names the line
 class Settings: use: str; cloud: Cloud; never: Never    # use: "cloud" or "local"
-class Cloud: address: str; model: str; thinking: str; host: str   # host: what the key is stored for
+class Cloud: address: str; model: str; thinking: str; tier: str | None; host: str   # host: what the key is stored for
 
 # never.py                              # frozen; empty when the user blocked nothing
 class Never:
@@ -97,7 +97,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
 - `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other
   names, such as the one in the Dock.
-- `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`.
+- `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
+  only once for a window that stays unreadable.
 - `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
 
 ## Tabs
@@ -113,7 +114,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 ## Trace
 
 `agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words), then per action
-`decision` (the screen as shown to the model, its raw answer, seconds), `question`, `blocked`, `action`, `result` (what
+`decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `result` (what
 changed), and `paused` and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
 because traces contain whatever was on screen.
 
@@ -130,7 +131,7 @@ because traces contain whatever was on screen.
 | | Cloud | Local |
 |---|---|---|
 | URL | `<address>/chat/completions` | `<base>/v1/chat/completions` |
-| Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`) | `chat_template_kwargs` |
+| Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (`tier`; without one in the file, `priority` at Google and left out elsewhere) | `chat_template_kwargs` |
 | `max_tokens` | always 2000 | what the caller asks for |
 | Gives up after | 20 s | 90 s |
 | Tries again | when busy or rate limited, see below | never |

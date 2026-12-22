@@ -27,6 +27,8 @@ use = "cloud"      # "cloud": a service on the internet. "local": a model on thi
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
+tier = "priority"         # Google answers faster; free on the free plan, else about 1.8 times the price.
+                          # "" for the normal price, and for services without it
 
 # Apps and websites OpenSkydive must stay out of, such as your bank. It doesn't open them, click or
 # type in them, and what they show is not sent to the model. Take away the # in front of a line to
@@ -58,12 +60,20 @@ class Cloud:
     address: str = "https://generativelanguage.googleapis.com/v1beta/openai"
     model: str = "gemini-3.5-flash-lite"
     thinking: str = "minimal"
+    tier: str | None = None  # None: not in the file
 
     @property
     def host(self) -> str:
         """With the port, if there is one. The key is stored for this and sent nowhere else."""
         _, host, port, _ = ADDRESS.fullmatch(self.address).groups()
         return host.lower() + (f":{port}" if port else "")
+
+    @property
+    def service_tier(self) -> str:
+        """Not on by itself elsewhere: another service may refuse the word or charge more for it."""
+        if self.tier is None:
+            return "priority" if self.host == "generativelanguage.googleapis.com" else ""
+        return self.tier
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,6 +103,11 @@ def _model(value: Any) -> str:
 
 def _thinking(value: Any) -> str:
     return "" if value in THINKING else f'must be one of "{'", "'.join(THINKING[1:])}", or ""'
+
+
+def _tier(value: Any) -> str:
+    good = isinstance(value, str) and re.fullmatch(r"[a-z_]*", value)
+    return "" if good else 'must be a word in quotes such as "priority", or ""'
 
 
 def _texts(value: Any) -> bool:
@@ -133,7 +148,7 @@ def _tab_words(value: Any) -> str:
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use}
 SECTIONS: dict[str, Checks] = {
-    "cloud": {"address": _address, "model": _model, "thinking": _thinking},
+    "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier},
     "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
 }
 

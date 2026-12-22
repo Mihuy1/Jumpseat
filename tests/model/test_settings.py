@@ -8,12 +8,13 @@ from openskydive.settings import Cloud, Settings, SettingsError, load, parse
 
 
 def test_the_first_start_makes_a_file_that_says_the_defaults(config):
-    assert load() == Settings() == Settings("cloud", Cloud(
+    assert load() == Settings("cloud", Cloud(
         "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite",
-        "minimal"))
+        "minimal", "priority"))
     data = tomllib.loads(config.read_text())
     assert data == {"use": "cloud", "cloud": {
-        "address": Cloud().address, "model": Cloud().model, "thinking": Cloud().thinking}, "never": {}}
+        "address": Cloud().address, "model": Cloud().model, "thinking": Cloud().thinking,
+        "tier": "priority"}, "never": {}}
 
 
 def test_the_examples_of_blocking_in_the_file_work_without_the_hash(config):
@@ -77,6 +78,7 @@ def test_an_empty_file_means_the_defaults():
     ('[cloud]\nmodel = ""', 2, "model must be"),
     ('[cloud]\nmodel = """\na\nb"""', 2, "model must be"),
     ('[cloud]\nthinking = "minmal"', 2, "thinking must be one of"),
+    ("[cloud]\ntier = 1", 2, "tier must be a word"),
     ("[cloud]\nthinking = []", 2, "thinking must be one of"),
     ("[cloud]\n\naddress = 5", 3, "must be a web address"),
 ])

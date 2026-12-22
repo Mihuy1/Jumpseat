@@ -1,0 +1,157 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "Today’s free limit at generativelanguage.googleapis.com is used up. Try again tomorrow.",
+ "calls": {
+  "number": 7,
+  "median_seconds": 1.48,
+  "max_seconds": 4.03,
+  "tokens_in": 1642,
+  "tokens_out": 66,
+  "waited_seconds": 0
+ },
+ "not_run": [
+  "hub",
+  "buy",
+  "open-discord",
+  "fern-channel",
+  "latest-mail",
+  "latest-unread",
+  "star-mail"
+ ],
+ "tasks": [
+  {
+   "id": "whale",
+   "request": "open the story about the whale",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Rescue team frees whale from fishing nets”.",
+   "asked": [],
+   "did": [
+    "click link 'Rescue team frees whale from fishing nets More about this story.'"
+   ],
+   "events": [
+    "action: Clicking “Rescue team frees whale from fishing nets”"
+   ],
+   "seconds": 2.9
+  },
+  {
+   "id": "third-headline",
+   "request": "click the third headline",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Museum finds lost sketch behind a painting”.",
+   "asked": [],
+   "did": [
+    "click link 'Museum finds lost sketch behind a painting More about this story.'"
+   ],
+   "events": [
+    "action: Clicking “Museum finds lost sketch behind a painting”"
+   ],
+   "seconds": 4.8
+  },
+  {
+   "id": "most-viewed",
+   "request": "play the video with the most views",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “China’s Plan to Invade Taiwan”.",
+   "asked": [],
+   "did": [
+    "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+   ],
+   "events": [
+    "action: Clicking “China’s Plan to Invade Taiwan”"
+   ],
+   "seconds": 2.3
+  },
+  {
+   "id": "search-yt",
+   "request": "search for garlic farming on YouTube",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “garlic farming” into “Search” in “search” and pressed Return.",
+   "asked": [],
+   "did": [
+    "type 'garlic farming' into 'Search'",
+    "key return"
+   ],
+   "events": [
+    "action: Typing “garlic farming” into “Search” in “search”"
+   ],
+   "seconds": 4.4
+  },
+  {
+   "id": "anna",
+   "request": "open the email from Anna",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Anna Berg, Dinner on Saturday?”.",
+   "asked": [],
+   "did": [
+    "click link 'unread, Anna Berg, Dinner on Saturday?, 9:02, Hey, are you two free this weekend. Write back if anything is unclear and…'"
+   ],
+   "events": [
+    "action: Clicking “Anna Berg, Dinner on Saturday?”"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "tweet-laptop",
+   "request": "open the tweet about the laptop",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Our teardown of the new laptop is up. The battery is glued in again.”.",
+   "asked": [],
+   "did": [
+    "click button 'Chip Notes @chipnotes 4h Our teardown of the new laptop is up. The battery is glued in again. Reply Repost Like'"
+   ],
+   "events": [
+    "action: Clicking “Our teardown of the new laptop is up. The battery is glued in again.”"
+   ],
+   "seconds": 1.6
+  },
+  {
+   "id": "close-tab",
+   "request": "close this tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Pressed cmd+w.",
+   "asked": [],
+   "did": [
+    "key cmd+w"
+   ],
+   "events": [
+    "action: Pressing cmd+w"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "id": "sport",
+   "request": "go to sport",
+   "ok": false,
+   "wrong": "https://news.test/",
+   "service_failure": "Today’s free limit at generativelanguage.googleapis.com is used up. Try again tomorrow.",
+   "status": "failed",
+   "message": "Today’s free limit at generativelanguage.googleapis.com is used up. Try again tomorrow.",
+   "asked": [],
+   "did": [],
+   "events": [],
+   "seconds": 0.1
+  }
+ ]
+}

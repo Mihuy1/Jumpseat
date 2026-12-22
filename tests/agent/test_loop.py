@@ -3,10 +3,12 @@ import threading
 import time
 
 import pytest
-from fake import FakeDesktop, FakeModel, call, click, el, finish, go_to, last, run, screen
+from fake import FakeDesktop, FakeModel, Watched, call, click, el, finish, go_to, last, run, screen
 
+from openskydive.agent import loop
 from openskydive.agent.loop import Agent
-from openskydive.types import AppRef, DesktopError, Paused, Stopped, StopToken, Uncertain
+from openskydive.desktop import base
+from openskydive.types import Address, AppRef, DesktopError, Paused, Stopped, StopToken, Uncertain
 
 LIST = screen(el(1, "link", "First video"), el(2, "button", "Like"))
 VIDEO = screen(el(1, "button", "Pause"), window="First video")
@@ -368,3 +370,23 @@ def test_gives_up_waiting_when_nothing_changes():
     began = time.monotonic()
     r = run(FakeDesktop(LIST), click(1), finish())
     assert 1 < time.monotonic() - began < 3 and r.outcome.status == "unverified"
+
+
+def test_a_page_that_is_not_there_yet_is_waited_for(monkeypatch):
+    """The model isn't asked about a browser window without its page."""
+    page = screen(el(1, "link", "Latest mail"), window="Mail", address=Address.WEBSITE)
+    desktop = FakeDesktop(screen(el(1, "button", "Extensions"), window="Mail", address=Address.UNREADABLE))
+    looks, observe = [], desktop.observe
+    monkeypatch.setattr(desktop, "observe", lambda: looks.append(1) or (page if len(looks) > 2 else observe()))
+    model = Watched(finish())
+    run(desktop, model=model)
+    assert "Latest mail" in model.given and "Extensions" not in model.given
+
+
+def test_a_page_that_never_comes_is_waited_for_once(monkeypatch):
+    monkeypatch.setattr(base, "PAGE_PATIENCE", 0.3)
+    waited, wait = [], base.observe_page
+    monkeypatch.setattr(loop, "observe_page", lambda *a: waited.append(1) or wait(*a))
+    desktop = FakeDesktop(screen(el(1, "button", "A"), el(2, "button", "B"), window_key="1", address=Address.UNREADABLE))
+    run(desktop, click(1), click(2), finish())
+    assert len(waited) == 1

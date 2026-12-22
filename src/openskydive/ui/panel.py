@@ -168,7 +168,7 @@ class Panel(QWidget):
         self.title.setText("Type a request" if state.typing else state.title)
         self.hint.setText(self._hint(state))
         self.heard.setText(f"“{soft(clean(state.heard, 160))}”")
-        self.detail.setText(soft(clean(state.detail, 700 if mode is Mode.CONFIRM else 280)))
+        self.detail.setText(soft(clean(state.detail, 700)))
 
         asked = mode is Mode.CONFIRM
         label = f"Approve {state.approve}"
@@ -237,6 +237,9 @@ class Panel(QWidget):
         open_ = not self.body.isHidden()
         self.content.setMinimumSize(0, 0)
         self.content.setMaximumSize(16777215, 16777215)
+        # The inner one too: it remembers the height of the text that was there before.
+        self.body.layout().invalidate()
+        self.body.updateGeometry()
         layout.invalidate()
         layout.activate()
         width = WIDTH if open_ else layout.sizeHint().width()

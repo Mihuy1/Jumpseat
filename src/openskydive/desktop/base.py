@@ -82,9 +82,9 @@ class Desktop(Protocol):
         """Undo anything changed in other apps or started for this session. Safe to call twice."""
 
 
-def observe_page(desktop: Desktop) -> Observation:
+def observe_page(desktop: Desktop, seen: Observation | None = None) -> Observation:
     """`observe`, but a page that doesn't tell its address may still be loading, so it gets a moment."""
-    seen = desktop.observe()
+    seen = seen or desktop.observe()
     end = time.monotonic() + PAGE_PATIENCE
     while seen.address is Address.UNREADABLE and time.monotonic() < end:
         desktop.stop.wait(0.2)

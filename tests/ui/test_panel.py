@@ -3,8 +3,9 @@ import time
 import pytest
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
 
-from openskydive.types import Outcome
+from openskydive.types import Event, Outcome
 from openskydive.ui import state as s
 from openskydive.ui.panel import WIDTH, Panel
 from openskydive.ui.ring import Ring
@@ -147,3 +148,14 @@ def test_ring_surrounds_the_target_and_ignores_the_mouse(app):
     assert ring.windowFlags() & Qt.WindowType.WindowTransparentForInput
     ring.clear()
     assert not ring.isVisible()
+
+
+def test_longer_text_makes_an_open_panel_grow(panel):
+    """The inner layout kept the height of the shorter text before it."""
+    run = s.started(s.ready(s.PanelState()), "Open Reddit and then open the first post there is")
+    for text in ("Opening Reddit", "Clicking “Mass takedown of over 2,000 repositories by somebody”",
+                 "Opened Reddit, then clicked something with a long name. " * 5):
+        panel.render_state(s.reduce(run, Event("action", text)))
+        QApplication.processEvents()
+        assert panel.detail.height() >= panel.detail.heightForWidth(panel.detail.width()), text
+        assert "…" not in panel.detail.text()

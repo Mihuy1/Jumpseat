@@ -66,6 +66,7 @@ class Agent:
         self._sure = True  # the last action visibly did something
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._screen: Observation | None = None  # still fresh, from after the last action
+        self._silent = ""  # a window whose page stayed unreadable: waited for once
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
@@ -109,10 +110,15 @@ class Agent:
         self.on_event(Event(kind, text, data))
 
     def _observe(self, patient: bool = True) -> Observation:
-        """The only way to the screen: without the tabs of blocked sites. An address that can't be read
-        only matters when there are sites to keep out of."""
-        wait = patient and self.never.sites
-        return hide(observe_page(self.desktop) if wait else self.desktop.observe(), self.never)
+        """The only way to the screen: without the tabs of blocked sites. A page that can't be read yet
+        gets a moment: asking the model about a browser without its page costs more."""
+        obs = self.desktop.observe()
+        if (patient and obs.address is Address.UNREADABLE
+                and (self.never.sites or obs.window_key != self._silent)):
+            obs = observe_page(self.desktop, obs)
+            if obs.address is Address.UNREADABLE:
+                self._silent = obs.window_key
+        return hide(obs, self.never)
 
     def _blocked_place(self, obs: Observation) -> str:
         return approval.blocked_place(obs, self.never)
@@ -178,7 +184,7 @@ class Agent:
         if secret:
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
-                          model_seconds=seconds, blocked=why)
+                          model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -358,8 +364,10 @@ class Agent:
         self._did.append(words.did)
         try:
             after = self._settle(obs, action.kind == Kind.OPEN)
-            if self.never.sites and after.address is Address.UNREADABLE:
-                after = self._observe()
+            if after.address is Address.UNREADABLE:
+                empty, after = after, self._observe()
+                if after.address is not Address.UNREADABLE:
+                    after = self._settle(empty, False)  # the page has only begun to appear
         except Paused:
             self._sure = True  # it was sent; what it changed is on the next screen
             self._note(f"{words.did}. Result: see the screen")

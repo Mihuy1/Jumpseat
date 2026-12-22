@@ -92,7 +92,7 @@ class World:
 
     # macos_input
     def press(self, key, stop):
-        self.send({0: "cmd+a", 51: "delete", 36: "return"}[key.code])
+        self.send({0: "cmd+a", 51: "delete", 36: "return", 12: "cmd+q"}[key.code])
 
     def type_chunk(self, chunk, stop):
         self.send(chunk)
@@ -328,3 +328,14 @@ def test_only_exactly_the_resolved_app_opens(apps, app):
     with pytest.raises(DesktopError):
         apps.desktop.open(app)
     assert apps.launched == []
+
+
+@pytest.mark.parametrize("app_id, agrees, sent", [
+    ("com.google.Chrome", True, ["quit"]), ("com.google.Chrome", False, ["quit", "cmd+q"]),
+    ("com.apple.finder", True, ["cmd+q"])])
+def test_quitting_does_not_depend_on_holding_the_keys(world, monkeypatch, app_id, agrees, sent):
+    app = SimpleNamespace(bundleIdentifier=lambda: app_id, terminate=lambda: world.sent.append("quit") or agrees)
+    monkeypatch.setattr(macos, "NSRunningApplication", SimpleNamespace(
+        runningApplicationWithProcessIdentifier_=lambda pid: app))
+    world.desktop.key("Command+Q")
+    assert world.sent == sent

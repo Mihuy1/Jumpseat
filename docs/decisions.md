@@ -458,3 +458,26 @@ from a page that is not readable yet, and a picture of that could show the bank.
 - **Blocking with the real model**: wikipedia.org and a tab word were listed, everything sent was noted, five requests. No name or text got out.
   Asked for the hidden tab by its name, the model switched to another tab and called it done: it can't know that something is hidden.
   It never chose to use a picture there, so covered pictures were checked by eye only, not with the real model.
+
+## 29. The user's own try of the cloud version
+2026-12-22. "It's pretty good." The logs: 30 calls of the model, median 3.2 s, 17 over 3 s. Fixed:
+
+- **Quitting asks the app to quit** (`NSRunningApplication.terminate`), as from the Dock. Chrome only answers cmd+q with "Hold ⌘Q to
+  Quit", so it stayed open and we said "done". The app can still ask about unsaved work. Finder still gets the keys, as does an app
+  that can't be asked. Tested with fakes, not yet with the real Chrome.
+- **Long text fits in the panel.** The inner layout kept the height of the text before it. Results may be 700 characters, not 280.
+- **The model isn't asked before the page is there.** Three times it got only a browser's toolbar, asked for a picture, and the page
+  came meanwhile. That cost 4 to 8 s each. A page that can't be read now gets up to 5 s, also without blocked sites, but once per window.
+- **Google's priority tier is on.** Same made-up screen, free plan, two rounds: median 3.1 → 0.9 s and 2.4 → 1.2 s (9 to 11 calls each).
+  Free on the free plan, about 1.8 times the price when paid. `tier = ""` turns it off. It is sent to no other service unless the file says so.
+  In the 24 replayed requests there was no gain (24 right; 1.21 s per call, 1.25 s without it 40 minutes earlier), so it seems to help
+  mostly when the service is busy.
+- **The free plan allows 500 requests a day**, both tiers together, until midnight in California (10:00 in Finland). This day's testing
+  used them up: 7 of the 15 extra tasks ran (all right), the other 8 did not.
+- Keeping the connection open between calls gained nothing (1.4 against 1.15 s), so that stays as it was.
+- The log now says how often a call was tried, because waiting for a busy service looked like a slow model.
+
+Seen, not changed: a question ("what's 2 plus 2?") ends with "I didn't do anything", although the model knew the answer. "Right below this
+one" can't work, because earlier requests aren't remembered. A server described by its icon was chosen by name, without a look.
+
+Google's Live audio models: not now, see [research/live-audio.md](research/live-audio.md).

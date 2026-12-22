@@ -156,6 +156,7 @@ class Model:
         self._max_tokens: int | None = None  # None: what the caller asks for
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
         self._host = ""  # only for a cloud service
+        self.tried = 0  # how often the last question was asked
 
     @classmethod
     def cloud(cls, service: Cloud, api_key: str) -> Model:
@@ -166,6 +167,8 @@ class Model:
         model._extra = {"model": service.model}
         if service.thinking:
             model._extra["reasoning_effort"] = service.thinking
+        if service.service_tier:
+            model._extra["service_tier"] = service.service_tier
         model._host = service.host
         return model
 
@@ -265,7 +268,7 @@ class Model:
         request, and with it the key, along."""
         began = time.monotonic()
         for tried in itertools.count(1):
-            failed = None
+            self.tried, failed = tried, None
             try:
                 r = _run(self._post(body, stop))
             except httpx.HTTPError as error:

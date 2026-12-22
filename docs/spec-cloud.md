@@ -71,6 +71,7 @@ use = "cloud"                # or "local"
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"
+tier = "priority"            # added later, see decisions.md, entry 29
 
 [never]                      # never read, sent or clicked
 apps = ["Discord"]           # the name as in the Dock, or the app's id
