@@ -41,6 +41,7 @@ TITLES = {
     Mode.FAILED: "Couldn’t do it",
     Mode.STOPPED: "Stopped",
 }
+ONLY_ANSWERED = "Answer, no actions"
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +50,7 @@ class PanelState:
     title: str = TITLES[Mode.LOADING]
     heard: str = ""  # the request, as understood
     detail: str = ""  # the current step, the question, or how it ended
+    answer: str = ""  # to a question of the user, in the model's words
     typing: bool = False  # the text field is open
     stopping: bool = False
     deadline: float = 0.0  # clock time at which a confirmation turns into "no"
@@ -71,6 +73,8 @@ class PanelState:
         """Seconds until a finished task gives way to Ready. None: stays."""
         if self.can_retry:
             return None
+        if self.answer:  # takes longer to read
+            return 20.0
         return {Mode.DONE: 6.0, Mode.STOPPED: 4.0, Mode.CHECK: 20.0, Mode.FAILED: 20.0}.get(
             self.mode
         )
@@ -82,6 +86,7 @@ def show(state: PanelState, mode: Mode, detail: str = "", heard: str | None = No
         mode=mode,
         title=TITLES[mode],
         detail=sentence(detail),
+        answer="",
         heard=state.heard if heard is None else heard,
         stopping=False,
         deadline=0.0,
@@ -141,7 +146,15 @@ def finished(state: PanelState, outcome: Outcome) -> PanelState:
     result = show(state, mode, "" if mode is Mode.STOPPED else outcome.message)
     if outcome.status == "refused":
         result = replace(result, title="Not allowed")
-    return result
+    if outcome.only_answered:
+        result = replace(result, title=ONLY_ANSWERED)
+    return replace(result, answer=told_answer(outcome))
+
+
+def told_answer(outcome: Outcome) -> str:
+    """Marked, so that it can't pass for what was done. When there is only an answer, the title does that."""
+    text = outcome.answer
+    return f"Answer: {text}" if text and not outcome.only_answered else text
 
 
 def sentence(text: str) -> str:

@@ -40,6 +40,7 @@ def asks(world):
 def test_speaking_runs_the_request(ready, until):
     speak(ready, until)
     until(lambda: ready.mode == "done")
+    assert ready.controller._agent is None
     assert ready.goals == ["open Safari"]
     assert ready.recorder.calls == ["start", "stop"]
 

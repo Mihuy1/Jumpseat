@@ -116,3 +116,9 @@ def test_available_memory():
             "Pages free:   100000.\nPages speculative:   1000.\nFile-backed pages:   20000.\n")
     assert doctor.parse_vm_stat(text) == pytest.approx(1.98, abs=0.01)
     assert doctor.parse_vm_stat("nonsense") is None
+
+
+def test_an_answer_is_printed_apart_from_what_was_done():
+    assert terminal.describe(Outcome("done", "", answer="It is\u202e 4.")) == f"{terminal.ONLY_ANSWERED}\nIt is 4."
+    assert terminal.describe(Outcome("done", "Clicked “Mail”.", steps=1, answer="a ferry.")) == (
+        "Done: Clicked “Mail”.\nAnswer: a ferry.")

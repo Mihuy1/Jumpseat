@@ -262,7 +262,8 @@ class Kind(StrEnum):
 class Action:
     kind: Kind
     id: int | None = None
-    text: str = ""  # type: the text. open/look: the name. key: the combo. ask: the question
+    text: str = ""  # type: the text. open/look: the name. key: the combo. ask: the question.
+    # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
     direction: str = "down"  # scroll
     submit: bool = False  # type: press Return afterwards
@@ -285,6 +286,11 @@ class Outcome:
     unverified (maybe done: nothing changed, or it was unclear), failed, refused, stopped, needs_user."""
 
     status: str
-    message: str
+    message: str  # what was done and why it ended, told by code
     steps: int = 0
     seconds: float = 0.0
+    answer: str = ""  # the model's words, only when the user asked to know something. Not to be trusted
+
+    @property
+    def only_answered(self) -> bool:
+        return self.status == "done" and bool(self.answer) and not self.steps

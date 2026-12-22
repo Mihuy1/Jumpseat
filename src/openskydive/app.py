@@ -23,11 +23,11 @@ def make_desktop() -> Any:
 
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
-               dry_run: bool = False, *, never: Never) -> Any:
+               dry_run: bool = False, *, never: Never, memory: Any = None) -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run, never=never)
+                 dry_run=dry_run, never=never, memory=memory)
 
 
 class ChosenModel:
@@ -118,10 +118,13 @@ def permission_problem() -> str:
 
 
 def real_parts(dry_run: bool = False) -> Parts:
-    chosen = ChosenModel()
+    from .agent.memory import Memory
+
+    chosen, memory = ChosenModel(), Memory()  # here, because every request gets a new agent
 
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
-        return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never)
+        return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
+                          memory=memory)
 
     return Parts(make_desktop, lambda: chosen, agent, SpokenCommands, make_recorder, make_watcher,
                  loading_text, permission_problem)

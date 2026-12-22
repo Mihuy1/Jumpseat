@@ -159,3 +159,28 @@ def test_longer_text_makes_an_open_panel_grow(panel):
         QApplication.processEvents()
         assert panel.detail.height() >= panel.detail.heightForWidth(panel.detail.width()), text
         assert "…" not in panel.detail.text()
+
+
+def test_a_long_answer_fits_and_is_plain(panel):
+    panel.render_state(s.finished(RUN, Outcome("done", "Clicked “Mail”.", steps=1, answer="It says\u202e hello. " * 30)))
+    QApplication.processEvents()
+    assert panel.answer.height() >= panel.answer.heightForWidth(panel.answer.width())
+    assert panel.detail.text() == "Clicked “Mail”." and "\u202e" not in panel.answer.text()
+    panel.render_state(s.started(panel._state, "next"))
+    assert panel.answer.isHidden()
+
+
+def test_the_title_of_an_answer_leaves_room_for_the_switch(panel):
+    panel.render_state(s.replace(s.finished(RUN, Outcome("done", "", answer="4")), approve="nothing"))
+    QApplication.processEvents()
+    assert panel.approve_button.width() >= panel.approve_button.sizeHint().width()
+    assert panel.title.width() >= panel.title.sizeHint().width()
+
+
+def test_long_action_report_and_answer_keep_the_title_on_screen(panel, monkeypatch):
+    area = QRect(0, 0, 1280, 720)
+    monkeypatch.setattr(panel, "_screen", lambda: area)
+    result = Outcome("done", "W" * 700, steps=6, answer="W" * 600)
+    panel.render_state(s.finished(RUN, result))
+    assert panel.content.height() <= area.height()
+    assert panel.answer.height() >= panel.answer.heightForWidth(panel.answer.width())

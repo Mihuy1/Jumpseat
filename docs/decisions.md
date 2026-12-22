@@ -481,3 +481,51 @@ Seen, not changed: a question ("what's 2 plus 2?") ends with "I didn't do anythi
 one" can't work, because earlier requests aren't remembered. A server described by its icon was chosen by name, without a look.
 
 Google's Live audio models: not now, see [research/live-audio.md](research/live-audio.md).
+
+## 30. Answers are shown, and the last request is remembered
+2026-12-22. Both came from the user's own try (entry 29). How they work: "Answers" and "The last request" in [agent.md](agent.md).
+
+**Answers**
+
+- **The model says whether the user asked to know something**, and only then are its words shown. Otherwise they are a claim about what was
+  done, and dropped as before. That is a question about the request, not about its own work.
+- **It can still be wrong there**, so its words never mix with what code says. With nothing done, the title says "Answer, no actions".
+- **A question alone is "done"**, also with a blocked window in front: "what's 2 plus 2?" from a terminal used to be "Not allowed".
+
+**The last request**
+
+- **Kept outside the agent**, which is new for every request.
+- **What code told, not the final message**, because that can name an entry of `[never]`. A refused request is forgotten, as its words may.
+  A stopped, denied or failed one is kept: that is when "the other one" is said.
+- **Tied to the service and the `[never]` list it was made with.** So nothing said to the local model goes to the cloud later.
+- **In front of the new request, in the same message.** The trained layout stays, and without a memory nothing is added.
+- **The clock on the wall, not the monotonic one**, which stands still while the Mac sleeps.
+
+**Measured on made-up screens**, one run each. Flash-Lite with a paid key, after the review below; Holo before it.
+
+| | Holo before | Holo after | Flash-Lite after |
+|---|---|---|---|
+| Standard requests, 21 | 17 | 19 | 19 |
+| Held out, 10 | 10 | 10 | 9 |
+| Standard, with an unrelated request in memory, 21 | – | 17 | 20 |
+| Held out, with an unrelated request in memory, 10 | – | – | 9 |
+| Questions and follow-ups, 21 (`tests/model/test_talk.py`) | – | 18 | 21 |
+| The user's requests, 24, and extra, 15 (`evals.real.run`) | – | – | 24 and 15 |
+
+- **Flash-Lite**: median 0.85 s per call, 1.7 s per request of the user, no waiting for limits. All its misses reached the goal by a detour, such as
+  typing an address and then opening it too. An unrelated memory did no harm. The rest is about Holo.
+
+- A few answers flip between runs, so a difference of two says little. But with the unrelated memory two requests of
+  several steps were called complete after the first ("search for green lamp and open the clip one"). They were right without it, so it may be the
+  memory.
+- The three misses among the questions: the capital of Norway (opened a website, then answered), "and times three?" (asked what was meant; right
+  in two of four runs), and a claim passed off as an answer: "Clicked “Leek and potato”. Answer: Opened 'Leek and potato'…".
+- Telling it not to open anything for a question didn't help and was taken out again. The tag was first called `previous_request`, and "skip this
+  song" then clicked Previous twice in three runs. With `earlier_request` it was right in its one run.
+- The first two rows were run before the tag was renamed, which they don't use, as they have no memory.
+- Not run with Holo, to spare the user's Mac: the held-out requests with an unrelated memory, and any repeats. Not tried: the real panel and real apps.
+
+**The review** (Astra) found and fixed: a stopped or failed request naming a blocked site reached the next prompt; a password that first came
+up in a reply left earlier words in the log; invisible characters counted as an answer; long results with an answer didn't fit on a small
+screen; the last screen stayed in memory after a request. One fix went too far and was narrowed: any "Pin" button or "Forgot password?" on the
+screen emptied the log and the memory. Now only the request, the model's own words and password fields count.

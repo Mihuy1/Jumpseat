@@ -8,7 +8,7 @@ def clean(text: str, limit: int) -> str:
     """One line, visible characters only: hidden or reordering characters could make a question
     read differently from what it asks."""
     text = " ".join(text.split())
-    text = "".join(c for c in text if unicodedata.category(c) not in {"Cc", "Cf"})
+    text = "".join(c for c in text if unicodedata.category(c) not in {"Cc", "Cf", "Cs"})
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 

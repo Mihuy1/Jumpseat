@@ -101,6 +101,7 @@ class Panel(QWidget):
 
         self.heard = _label(13, wrap=True)
         self.detail = _label(14, wrap=True)
+        self.answer = _label(14, wrap=True)
         self.field = QLineEdit()
         self.field.setFont(theme.font(14))
         self.field.setPlaceholderText("What should I do?")
@@ -126,7 +127,7 @@ class Panel(QWidget):
         body = QVBoxLayout(self.body)
         body.setContentsMargins(29, 1, 7, 8)  # text lines up with the title, not the indicator
         body.setSpacing(7)
-        for widget in (self.heard, self.detail, self.countdown, self.field, self.answers):
+        for widget in (self.heard, self.detail, self.answer, self.countdown, self.field, self.answers):
             body.addWidget(widget)
 
         layout = QVBoxLayout(self.content)
@@ -143,7 +144,7 @@ class Panel(QWidget):
             widget.theme = t
         self.indicator.still = theme.reduced_motion()
         for label, color in ((self.title, t.text), (self.hint, t.muted), (self.heard, t.muted),
-                             (self.detail, t.text)):
+                             (self.detail, t.text), (self.answer, t.text)):
             label.setStyleSheet(f"color: {theme.css(color)}")
         self.field.setStyleSheet(
             f"QLineEdit {{ color: {theme.css(t.text)}; background: {theme.css(t.raised)};"
@@ -168,7 +169,8 @@ class Panel(QWidget):
         self.title.setText("Type a request" if state.typing else state.title)
         self.hint.setText(self._hint(state))
         self.heard.setText(f"“{soft(clean(state.heard, 160))}”")
-        self.detail.setText(soft(clean(state.detail, 700)))
+        self.detail.setText(soft(clean(state.detail, 700), 12 if state.answer else 24))
+        self.answer.setText(soft(clean(state.answer, 700), 12))
 
         asked = mode is Mode.CONFIRM
         label = f"Approve {state.approve}"
@@ -189,10 +191,12 @@ class Panel(QWidget):
         brief = mode is Mode.READY or (mode is Mode.LOADING and not state.queued)
         detailed = bool(state.detail) and not brief
         self.detail.setVisible(detailed and not state.typing)
+        self.answer.setVisible(bool(state.answer) and not state.typing)
         self.field.setVisible(state.typing)
         self.countdown.setVisible(asked)
         self.answers.setVisible(asked)
-        self.body.setVisible(asked or state.typing or bool(state.heard) or detailed)
+        self.body.setVisible(asked or state.typing or bool(state.heard) or detailed
+                             or bool(state.answer))
 
         if asked and entering:
             self._confirm_since = time.monotonic()
@@ -206,7 +210,7 @@ class Panel(QWidget):
         if state.typing != before.typing or (before.mode is Mode.CONFIRM and not asked):
             self._move_keyboard(state)
         if entering and (asked or mode in RESULTS):
-            self._announce(f"{state.title}. {state.detail}")
+            self._announce(" ".join(filter(None, [f"{state.title}.", state.detail, state.answer])))
 
     @staticmethod
     def _hint(state: PanelState) -> str:
@@ -245,6 +249,11 @@ class Panel(QWidget):
         width = WIDTH if open_ else layout.sizeHint().width()
         wraps = open_ and layout.hasHeightForWidth()
         height = layout.totalHeightForWidth(width) if wraps else layout.sizeHint().height()
+        if wraps and not self.answer.isHidden():
+            area = self._screen().adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
+            while height > area.height() and width < area.width():
+                width = min(area.width(), width + 100)
+                height = layout.totalHeightForWidth(width)
         self.content.setFixedSize(width, height)
         target = self._place(width, height)
         if target == self.geometry() and self._morph.state() != self._morph.State.Running:

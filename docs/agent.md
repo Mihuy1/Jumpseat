@@ -25,7 +25,8 @@ only clicked or filled in a field without Return. After `open` also when the req
 short English list. A word missing there costs one more call, nothing else. In the earlier answers it is shown,
 `request_complete` is always false: otherwise it believes its own claim.
 
-The final message is made from the actions that were taken, never from what the model claims. "Done" means that Holo
+The final message is made from the actions that were taken, never from what the model claims. An answer to a question is
+shown apart from it, see below. "Done" means that Holo
 called it finished, before or after seeing the result, and the last action visibly changed something; otherwise it says "Please check".
 The same action on an unchanged screen is not sent twice. The model hears why once; the second time the request ends.
 
@@ -37,7 +38,7 @@ The same action on an unchanged screen is not sent twice. The model hears why on
 | `press_keys(keys)`, `scroll(direction)` | |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
-| `ask(question)`, `answer` | Both end the request |
+| `ask(question)`, `answer(asked_to_know, content)` | Both end the request |
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
@@ -46,6 +47,37 @@ If Holo names a browser but gives the address of something else ("Safari", youtu
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
+
+## Answers
+
+With `answer` the model says whether the user asked to know something (`asked_to_know`). Only then is `content` used; otherwise it is
+thrown away, because it is a claim about what was done ("Opened Reddit"). `Outcome.answer` has the model's words and `Outcome.message` what
+code says, and they are never mixed:
+
+- **Only a question:** done, under the title "Answer, no actions". So even a claim passed off as an answer is not taken for something done.
+- **After actions:** what was done, then "Answer: …". Whether it is "Done" or "Please check" depends on the actions, as always.
+- **With a blocked window in front**, the reason is shown too. The model answers without having seen the window.
+
+At most 600 characters are kept (the schema allows 300, which a cloud service may ignore). It is plain text, cleaned like everything in the panel.
+It can be wrong, and a page can influence it. If a password first comes up in a reply or during an action,
+the log loses the earlier words too.
+
+## The last request (`memory.py`)
+
+For "no, the other one", "go back", or a reply to a question of ours. Every request gets a new `Agent`, so the `Memory` is made once in
+`app.py` and given to each. `openskydive do` runs one request and remembers nothing.
+
+- **What:** the user's words, the actions as told by code, how it ended, and the answer, our question or the action the user said no to. Only
+  of the last request, also when it was stopped, denied or failed: that is when "the other one" is said.
+- **How long:** 2 minutes after it ended, in memory only. It is taken out when the next request starts; if none comes, it stays unused in
+  memory until quitting. The log only says whether there was one.
+- **Where in the prompt:** in the message with the request, in front of it, as `<earlier_request>`. Everything else stays the same, and
+  without a memory the message is only the request.
+- **Not kept:** a refused request, as its words may name what the user has blocked, and anything where a password may be involved.
+  A blocked app, site or tab name in any of the words to keep also rules out the whole request.
+  The final message is never passed on, because it can name an entry of `[never]`.
+- **Not used** when the model is at another service than the one that got the request (or local then and cloud now), or when `[never]` changed.
+- **No check looks at it.** "Yes" after "Shall I send it?" still gets the question with Allow and Don't allow.
 
 ## What Holo is told (`prompt.py`)
 
@@ -103,7 +135,7 @@ Mouse or keyboard input makes `stop.check()` raise `Paused`. Whatever was being 
 ## Tests
 
 `tests/agent` uses a pretend desktop and model. `uv run pytest tests/model -m model -s` runs the real model on made-up
-screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for half of them.
+screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for half of them. `test_talk.py` there has questions and follow-ups.
 
 ## Known limits
 
@@ -114,5 +146,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.
 - A page that looks calm while it still loads can be judged too early.
-- An answer to a question starts a new request that doesn't know the old one.
+- Only the last request is known: after "A", "no, B", "go back" knows B and not A.
+- The names in it are of things that may no longer be on the screen.
+- Holo sometimes opens a website for a question it could answer itself.
 - Holo sees no screenshot when deciding; sight only finds something it already asked for.

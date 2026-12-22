@@ -48,7 +48,7 @@ is left alone too. An app name that is misspelled blocks nothing, so try it once
 
 ## What is sent
 
-With the cloud model, at every step: your request, and the text of the window in front, including mails or messages in
+With the cloud model, at every step: your request, the one before it if that ended less than 2 minutes ago, and the text of the window in front, including mails or messages in
 it and the names of open tabs, except those of sites you blocked. Sometimes also a picture of that window. Not sent: other windows, sound, what is in password
 fields, and the content of password managers, terminals, permission prompts and what you blocked. A password you say in the request itself is sent.
 
@@ -71,6 +71,8 @@ for OpenSkydive.
 - **Talk:** hold the right Option key, speak, let go.
 - **Type:** tap right Option twice, or click the keyboard icon.
 - **Stop:** press Esc or click Stop.
+- **Ask:** "What's this mail about?" is answered in the panel. Answers come from the model and can be wrong.
+- **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
 - **Approve some / Approve nothing:** the switch in the panel. It is back on “some” at every start.
 

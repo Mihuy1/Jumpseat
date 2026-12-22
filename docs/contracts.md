@@ -20,7 +20,7 @@ class Never:
 def hide(obs: Observation, never: Never) -> Observation: ...    # a copy without tabs of blocked sites
 
 # app.py
-def make_agent(..., *, never: Never): ...       # must be given, so that it can't be forgotten
+def make_agent(..., *, never: Never, memory=None): ...   # never must be given, so that it can't be forgotten
 class ChosenModel:                      # what the controller and `do` start and stop
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
@@ -41,6 +41,7 @@ class Model:
     def __init__(self, base_url: str, api_key: str | None = None): ...  # llama-server; finds our own key
     @classmethod
     def cloud(cls, service: Cloud, api_key: str) -> Model: ...
+    host: str                           # of the cloud service, "" for a llama-server
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400) -> str: ...  # JSON
     def point(self, capture: Capture, target: str) -> tuple[float, float]: ...   # screen point
     # both take stop: StopToken | None and raise Stopped; a pause doesn't interrupt them
@@ -52,8 +53,15 @@ class Agent:
                  confirm: Callable[[str], bool],        # blocks; False on timeout
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
                  max_actions: int = 8, max_seconds: float = 120,
-                 never: Never = Never()): ...
+                 never: Never = Never(),
+                 memory: Memory | None = None): ...     # the same one for every agent; None: remembers nothing
     def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
+# Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
+
+# agent/memory.py                       # the last request, for 2 minutes, never on disk
+class Memory:
+    def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
+    def take(self, host: str, never: Never) -> Last | None: ...        # None unless both are the same; empties it
 
 # voice/stt.py
 class Transcriber:
@@ -113,7 +121,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 ## Trace
 
-`agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words), then per action
+`agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `result` (what
 changed), and `paused` and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
 because traces contain whatever was on screen.

@@ -63,7 +63,7 @@ class Measured(Model):
     def here(self) -> bool:
         """A llama-server on this Mac, so nothing leaves it."""
         found = ADDRESS.fullmatch(self._url)
-        return not self._host and bool(found and LOOPBACK.fullmatch(found[2]))
+        return not self.host and bool(found and LOOPBACK.fullmatch(found[2]))
 
     async def _post(self, body, stop):
         """Every message to the model goes through here."""

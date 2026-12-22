@@ -79,6 +79,12 @@ A microphone or speech problem leaves the question alone. Holding right Option r
 the key was held for 0.25 s and the microphone has opened; until then the question stays, and letting go
 changes nothing. The problem itself goes to the log. Tapping never needs a microphone.
 
+### Answers
+
+The answer to a question of the user stands below what was done and starts with "Answer:". If nothing was done, the title is
+"Answer, no actions". It stays for 20 s, as it takes longer to read. The panel widens if both texts together would be too tall.
+In the terminal the answer is on a line of its own.
+
 ### Taking over
 
 `ui/takeover.py` decides what touching the mouse or keyboard means. Esc stops. Anything else pauses, except in the first
@@ -147,7 +153,7 @@ or takes it from a pipe.
   goes back after typing, the shadow, and dragging between displays. The window flags were read back from
   macOS on a panel that was never shown, and are right.
 - Not yet tried with a real microphone or a real voice.
-- When a task ends with a question, the answer starts a new request that doesn't know the old one.
+- When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
 - Nobody has tried pausing and the switch on a real screen yet.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.

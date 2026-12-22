@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import Any
 
 from ..types import Element, Observation
 
+SECRET = re.compile(r"\bpass(word|code|phrase)|\bpin( code)?\b", re.IGNORECASE)
 HIDDEN = "<hidden>"
 FACTS = {"kind", "status", "verdict"}  # words of our own, safe in a concealed trace
 
@@ -29,7 +31,7 @@ class Trace:
     def __init__(self, folder: Path | None) -> None:
         self.path: Path | None = None
         self._file = None
-        self._concealed = False
+        self.concealed = False
         self._start = time.monotonic()
         if folder is None:
             return
@@ -47,9 +49,9 @@ class Trace:
 
     def conceal(self) -> None:
         """From here on only what happened and when, and nothing of what was written so far."""
-        if self._concealed:
+        if self.concealed:
             return
-        self._concealed = True
+        self.concealed = True
         if self._file is not None:
             self._file.seek(0)
             self._file.truncate()
@@ -59,7 +61,7 @@ class Trace:
         if self._file is None:
             return
         record = {"t": round(time.monotonic() - self._start, 3), "kind": kind, **data}
-        if self._concealed:
+        if self.concealed:
             record = {k: v for k, v in record.items() if k in FACTS or isinstance(v, (int, float))}
         json.dump(record, self._file, ensure_ascii=False, default=str)
         self._file.write("\n")

@@ -34,7 +34,7 @@ that a much better one can be dropped in later.
 the local model as an option; docs.
 
 **Out:** interfaces of a different kind (Anthropic's own, Google's own); choosing between models by itself, or falling back to the local
-one by itself; a settings window; cloud speech recognition (speech stays on this Mac); Windows; remembering earlier requests;
+one by itself; a settings window; cloud speech recognition (speech stays on this Mac); Windows; remembering earlier requests (the last one was added later, see entry 30 in [decisions.md](decisions.md));
 email, calendar and file features.
 
 ## How it works

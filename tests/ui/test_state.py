@@ -54,3 +54,12 @@ def test_a_pause_shows_and_ends_with_the_next_progress_but_never_hides_a_questio
     assert s.reduce(paused, Event("status", "Looking")).mode == "thinking"
     question = s.confirm(RUNNING, "Send it?", now=0, timeout=25)
     assert s.reduce(question, Event("paused")) == question
+
+
+def test_an_answer_is_shown_apart_from_what_was_done():
+    alone = s.finished(RUNNING, Outcome("done", "", answer="Opened Reddit."))
+    assert (alone.title, alone.detail, alone.answer) == (s.ONLY_ANSWERED, "", "Opened Reddit.")
+    after = s.finished(RUNNING, Outcome("done", "Clicked “Mail”.", steps=1, answer="a ferry."))
+    assert (after.title, after.detail, after.answer) == ("Done", "Clicked “Mail”.", "Answer: a ferry.")
+    assert alone.lingers > s.finished(RUNNING, Outcome("done", "")).lingers
+    assert s.started(alone, "next").answer == ""

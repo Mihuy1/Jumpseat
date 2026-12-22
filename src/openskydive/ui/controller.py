@@ -502,6 +502,7 @@ class Controller(QObject):
         if self._task:
             self._task.join()
         self._task = None
+        self._agent = None  # release the screen, turns and previous request
         self._confirmation = None
         self._failed = outcome.status == "failed"
         self.gate.finish()

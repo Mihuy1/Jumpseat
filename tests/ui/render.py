@@ -42,6 +42,10 @@ def states() -> dict[str, s.PanelState]:
             run, "Send this email to tom@example.com? The button is called “Send” in Mail.",
             time.monotonic() - 7, 25),
         "done": s.finished(run, Outcome("done", "The invoice from Tom is archived.")),
+        "answer": s.finished(run, Outcome("done", "", answer="2 plus 2 is 4.")),
+        "done-answer": s.finished(run, Outcome(
+            "done", "Clicked “Ferry tickets”.", steps=1,
+            answer="Your ferry to Suomenlinna leaves on Friday at 9:40 from pier 3. Hilma sent the tickets.")),
         "check": s.finished(run, Outcome(
             "unverified", "I pressed Archive, but could not confirm that it worked.")),
         "failed": s.finished(run, Outcome("failed", "There is no button called “Archive” here.")),

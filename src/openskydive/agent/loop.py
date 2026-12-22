@@ -27,15 +27,16 @@ from ..types import (
     Stopped,
     Uncertain,
 )
+from ..ui.panel_text import clean
 from . import approval
 from .addresses import app_name, host, open_tab, open_target, plain, website
+from .memory import Last, Memory, background
 from .prompt import messages, not_complete, observation, parse, schema
 from .tabs import hide
-from .trace import Trace, runs_dir
+from .trace import SECRET, Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
 
 SAME_SPOT = 12  # points a target may drift while a question is open
-SECRET = re.compile(r"\bpass(word|code|phrase)|\bpin( code)?\b", re.IGNORECASE)
 
 
 class HalfTyped(Exception):
@@ -50,13 +51,15 @@ class Agent:
     def __init__(self, desktop: Desktop, model: Model, *, on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 8, max_seconds: float = 120,
-                 runs: Path | None = None, never: Never = approval.NO_LIST) -> None:
+                 runs: Path | None = None, never: Never = approval.NO_LIST,
+                 memory: Memory | None = None) -> None:
         self.desktop, self.model = desktop, model
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
         self.max_actions, self.max_seconds = max_actions, max_seconds
         self.runs = runs or runs_dir()
         self.never = never  # apps and sites the user blocked
+        self.memory = memory  # of the request before this one
 
     def run(self, request: str) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
@@ -67,12 +70,15 @@ class Agent:
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._screen: Observation | None = None  # still fresh, from after the last action
         self._silent = ""  # a window whose page stayed unreadable: waited for once
+        self._asked = self._denied = ""  # the question or the action it ended with
+        host = getattr(self.model, "host", "")
+        self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
         if SECRET.search(request):
             self._trace.conceal()
-        self._trace.write("request", request=request, mode=self.mode)
+        self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
         try:
             outcome = self._loop()
         except Stopped as stopped:
@@ -83,9 +89,17 @@ class Agent:
             why = str(error)
             outcome = self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
-        self._trace.write("outcome", status=outcome.status, message=outcome.message)
+        self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer)
         self._trace.close()
+        self._remember(outcome, host)
         return outcome
+
+    def _remember(self, outcome: Outcome, host: str) -> None:
+        """Not the message: it may name what the user has blocked. Nothing of a refused request, as its
+        words may name it too, and nothing when a password may be in it."""
+        if self.memory and outcome.status != "refused" and not self._trace.concealed:
+            last = Last(self._request, self._told_did(), outcome.status, outcome.answer, self._asked, self._denied)
+            self.memory.keep(last, host, self.never)
 
     def _loop(self) -> Outcome:
         tries = 0
@@ -118,6 +132,8 @@ class Agent:
             obs = observe_page(self.desktop, obs)
             if obs.address is Address.UNREADABLE:
                 self._silent = obs.window_key
+        if obs.secure_input or (obs.focused and obs.focused.secure):
+            self._trace.conceal()
         return hide(obs, self.never)
 
     def _blocked_place(self, obs: Observation) -> str:
@@ -137,12 +153,15 @@ class Agent:
         action = self._decide(obs, why)
         self.desktop.stop.check()
         if action.kind == Kind.ASK:
-            text = action.text or "I’m not sure what you mean."
+            text = self._asked = action.text or "I’m not sure what you mean."
             return Outcome("needs_user", f"{why} {text}" if why else text)
         if action.kind == Kind.DONE:
+            answer = clean(action.text, LONGEST_ANSWER).strip()
             if why:
-                return self._ended("unverified", why) if self._did else Outcome("refused", why)
-            return self._ended("done" if self._did and self._sure else "unverified")
+                return (self._ended("unverified", why, answer) if self._did
+                        else Outcome("done" if answer else "refused", why, answer=answer))
+            sure = self._sure if self._did else answer
+            return self._ended("done" if sure else "unverified", answer=answer)
         if len(self._did) >= self.max_actions:
             return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         if self._last == (action, _signature(obs)):
@@ -164,7 +183,8 @@ class Agent:
         private = bool(self.never.place(obs))
         seen = observation(obs, shown.text, why, private)
         began = time.monotonic()
-        answer = self.model.complete(messages(self._request, self._turns, seen),
+        before = background(self._before) if self._before else ""
+        answer = self.model.complete(messages(self._request, self._turns, seen, before),
                                      schema(shown.ids, bool(why)), stop=self.desktop.stop)
         seconds = round(time.monotonic() - began, 2)
         try:
@@ -181,7 +201,8 @@ class Agent:
             action = replace(action, id=whole.id)
             target = whole
         secret = target is not None and target.secure
-        if secret:
+        # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
+        if secret or SECRET.search(action.text):
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why)
@@ -216,6 +237,8 @@ class Agent:
                     self._note(CHANGED)
                     return None
                 element = self._no_tab(element, point, seen)
+            if element and element.secure:
+                self._trace.conceal()
             words = phrase(action, obs, element)
         browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
         if why := (approval.blocked(action, obs, element, goal, self.never)
@@ -231,6 +254,7 @@ class Agent:
             self._trace.write("question", question=question, allowed=allowed)
             self.desktop.stop.check()
             if not allowed:
+                self._denied = words.ask
                 return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
 
@@ -388,8 +412,9 @@ class Agent:
 
     def _wants_more_than(self, opened: str) -> bool:
         """The request has words that are not about what was opened: "the first post on Reddit". Holo
-        often calls that complete once Reddit is open."""
-        return bool(_words(self._request) - _words(opened) - OPENING)
+        often calls that complete once Reddit is open. Also those of a request that this one completes."""
+        asked = self._before.request if self._before and self._before.asked else ""
+        return bool(_words(f"{asked} {self._request}") - _words(opened) - OPENING)
 
     def _send(self, action: Action, obs: Observation, element: Element | None,
               point: tuple[float, float] | None, goal: AppRef | str,
@@ -462,16 +487,23 @@ class Agent:
         """Why it stopped, after what was done before that, because that stays done."""
         return self._ended(status, then + why) if self._did else Outcome(status, why)
 
-    def _ended(self, status: str, extra: str = "") -> Outcome:
-        """The message is made from what was done, never from what the model claims."""
+    def _told_did(self) -> str:
         did = ", then ".join(d if i == 0 else d[:1].lower() + d[1:]
                              for i, d in enumerate(self._did))
+        return did and f"{did}."
+
+    def _ended(self, status: str, extra: str = "", answer: str = "") -> Outcome:
+        """The message is made from what was done, never from what the model claims. Its answer to a
+        question stays apart from that."""
+        did = self._told_did()
         if did and not self._sure and not extra and status == "unverified":
             extra = "I could not see that it changed anything."
-        return Outcome(status, " ".join(filter(None, [
-            f"{did}." if did else "I didn’t do anything.", extra])))
+        if not did and not answer:
+            did = "I didn’t do anything."
+        return Outcome(status, " ".join(filter(None, [did, extra])), answer=answer)
 
 
+LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
 OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "

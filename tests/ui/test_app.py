@@ -46,3 +46,14 @@ def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, mo
     never = parts.agent(None, None, None, None, "some").never
     assert (never.apps, never.sites) == (("Discord",), ("mybank.example",))
     assert never.file == str(config)
+
+
+def test_the_last_request_outlives_the_agent_that_ran_it():
+    from openskydive.agent.memory import Memory
+
+    parts, other = openskydive.real_parts(), openskydive.real_parts()
+    for p in (parts, other):
+        p.server().start = None  # never started: only the settings are needed
+        p.server()._settings = openskydive.Settings()
+    made = [p.agent(None, None, None, None, "some").memory for p in (parts, parts, other)]
+    assert isinstance(made[0], Memory) and made[0] is made[1] is not made[2]

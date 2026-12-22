@@ -134,7 +134,7 @@ def test_blocked_places_by_every_route(place, route):
     assert "Name" not in r.model.prompts[0]  # not even shown to the model
     names = [c["properties"]["tool_name"]["const"]
              for c in r.model.schemas[0]["properties"]["tool_call"]["anyOf"]]
-    assert names == ["open", "ask", "answer"]
+    assert names == ["open", "ask", "answer", "answer"]  # with an answer to a question, and without
 
 
 @pytest.mark.parametrize("place", PLACES[:6])

@@ -155,7 +155,7 @@ class Model:
         self._timeout = 90  # seconds
         self._max_tokens: int | None = None  # None: what the caller asks for
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
-        self._host = ""  # only for a cloud service
+        self.host = ""  # only for a cloud service
         self.tried = 0  # how often the last question was asked
 
     @classmethod
@@ -169,7 +169,7 @@ class Model:
             model._extra["reasoning_effort"] = service.thinking
         if service.tier:
             model._extra["service_tier"] = service.tier
-        model._host = service.host
+        model.host = service.host
         return model
 
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
@@ -256,7 +256,7 @@ class Model:
         except (ValueError, KeyError, IndexError, TypeError, RecursionError):
             pass  # raised below, so that the error doesn't carry the answer along
         if not isinstance(text, str) or not isinstance(finish, str):
-            sender = self._host or "The model server"
+            sender = self.host or "The model server"
             raise ModelError(f"{sender} sent an answer that could not be read.")
         if finish == "length":
             raise ModelError("The model's answer was cut off because it was too long.")
@@ -274,7 +274,7 @@ class Model:
             except httpx.HTTPError as error:
                 failed = self._no_answer(error)
             except httpx.InvalidURL:
-                failed = ModelError(f"{self._host or self._url} is not an address I can use. Check "
+                failed = ModelError(f"{self.host or self._url} is not an address I can use. Check "
                                     "“address” in the settings.")
             if stop is not None and stop.stopped:
                 raise Stopped(stop.reason)
@@ -289,7 +289,7 @@ class Model:
 
     def _delay(self, r: httpx.Response, tried: int) -> float | None:
         """Seconds until the question is asked again. None: give up."""
-        if not self._host or tried >= self.tries:
+        if not self.host or tried >= self.tries:
             return None
         if r.status_code == 503:
             return BUSY_WAITS[min(tried, len(BUSY_WAITS)) - 1]
@@ -309,22 +309,22 @@ class Model:
 
     def _no_answer(self, error: httpx.HTTPError) -> ModelError:
         late = isinstance(error, httpx.TimeoutException)
-        if not self._host:
+        if not self.host:
             if late:
                 return ModelError("The model took too long to answer.")
             return ModelError(f"The model server is not answering ({error}).")
         if isinstance(error, httpx.ConnectError | httpx.ConnectTimeout):
-            return ModelError(f"I can’t reach {self._host}. Check your internet connection, and "
+            return ModelError(f"I can’t reach {self.host}. Check your internet connection, and "
                               "“address” in the settings if you changed it.")
         if late:
-            return ModelError(f"{self._host} gave no complete answer in {self._timeout:g} seconds. "
+            return ModelError(f"{self.host} gave no complete answer in {self._timeout:g} seconds. "
                               "Try again.")
-        return ModelError(f"The connection to {self._host} broke off. Check your internet "
+        return ModelError(f"The connection to {self.host} broke off. Check your internet "
                           "connection and try again.")
 
     def _refused(self, r: httpx.Response) -> ModelError:
         """For a cloud service without its answer, which may repeat what was sent."""
-        host, code = self._host, r.status_code
+        host, code = self.host, r.status_code
         if not host:
             return ModelError(f"The model server refused the request ({code}): {r.text[:300]}")
         where = "under [cloud] in ~/.config/openskydive/config.toml"

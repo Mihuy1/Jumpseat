@@ -7,7 +7,12 @@ import time
 from dataclasses import replace
 
 import pytest
-from request_cases import CASES, HELD_OUT
+
+from request_cases import CASES, HELD_OUT  # isort: skip; makes `fake` importable
+from fake import FakeDesktop, run
+
+from openskydive.agent.addresses import host
+from openskydive.agent.loop import Agent
 
 pytestmark = pytest.mark.model
 
@@ -18,23 +23,19 @@ def essence(sent):
             if not (s[0] == "click" and following[0] == "set_text" and s[1] == following[1])]
 
 
+class World(FakeDesktop):
+    def click(self, element, count=1):
+        super().click(element)
+        if element.editable:
+            self.now = replace(self.now, elements=[
+                replace(e, focused=e.id == element.id) for e in self.now.elements])
+
+    def open(self, target, browser=None):
+        site = isinstance(target, str) and ".".join(host(target).split(".")[-2:])
+        self._send("open", site or target.name)
+
+
 def test_requests(model, held, tmp_path, monkeypatch):
-    from fake import FakeDesktop, run
-
-    class World(FakeDesktop):
-        def click(self, element, count=1):
-            super().click(element)
-            if element.editable:
-                self.now = replace(self.now, elements=[
-                    replace(e, focused=e.id == element.id) for e in self.now.elements])
-
-        def open(self, target, browser=None):
-            site = isinstance(target, str) and ".".join(host(target).split(".")[-2:])
-            self._send("open", site or target.name)
-
-    from openskydive.agent.addresses import host
-    from openskydive.agent.loop import Agent
-
     monkeypatch.setattr(Agent, "_settle", lambda self, before, opening: self._observe())
     calls, right, original = [], 0, model.complete
 
