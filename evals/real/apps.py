@@ -1,7 +1,8 @@
 """A few requests in real apps on this Mac, with real input. Only when the user asked for it and isn't using the Mac.
 
 Starts in Calculator, which has nothing in it. Any touch of the mouse or keyboard ends it, and every question is answered with
-no. The theme is put back afterwards.
+no. The theme is put back afterwards. With a model that is not on this Mac, only windows of the apps in ALLOWED are sent, and no
+pictures.
 """
 from __future__ import annotations
 
@@ -17,8 +18,9 @@ import Quartz
 from openskydive.agent.loop import Agent
 from openskydive.desktop.hotkeys_macos import InputWatcher
 from openskydive.desktop.macos import MacDesktop
-from openskydive.model.client import Model
 from openskydive.types import StopToken
+
+from . import service
 
 ALLOWED = frozenset({"Calculator", "Discord", "System Settings"})
 IDLE = 60  # seconds without input before it starts
@@ -59,48 +61,58 @@ def idle() -> float:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--url", default="http://127.0.0.1:8080")
+    service.arguments(p)
     p.add_argument("--only", default="", help="numbers from 1, separated by commas")
     args = p.parse_args()
     tasks = [TASKS[int(n) - 1] for n in args.only.split(",")] if args.only else TASKS
-    if (Quartz.CGSessionCopyCurrentDictionary() or {}).get("CGSSessionScreenIsLocked"):
-        raise SystemExit("The screen is locked.")
-    if idle() < IDLE:
-        raise SystemExit(f"Someone is using the Mac (last input {idle():.0f} s ago).")
-    desktop, rows, touched = MacDesktop(), [], []
-    watcher = InputWatcher(lambda down: None, lambda what: (touched.append(what), desktop.stop.stop("touched")))
-    watcher.start()
-    before = settings()
-    print("theme before:", theme())
-    try:
-        for request, fresh, app, wanted in tasks:
-            desktop.stop = StopToken()
-            if touched:
-                raise SystemExit(f"Stopped: someone used the {touched[0]}.")
-            if fresh:
-                desktop.open(desktop.resolve_app("Calculator"))
-                time.sleep(1.5)
-            if (front := desktop.observe().app) not in ALLOWED:
-                raise SystemExit(f"{front} is in front, so nothing was sent.")
-            asked: list[str] = []
-            agent = Agent(desktop, Model(args.url), on_event=lambda e: None, max_seconds=60,
-                          confirm=lambda q, asked=asked: bool(asked.append(q)))
-            began = time.monotonic()
-            outcome = agent.run(request)
-            seconds = time.monotonic() - began
-            time.sleep(1)
-            after = desktop.observe()
-            ok = after.app == app and wanted in ("", theme())
-            rows.append({"request": request, "ok": ok, "status": outcome.status, "message": outcome.message, "asked": asked,
-                         "app": after.app, "window": after.window, "theme": theme(), "seconds": round(seconds, 1)})
-            print(f"{'OK  ' if ok else 'MISS'} {seconds:5.1f}s {request!r} | {outcome.status}: {outcome.message[:200]}\n"
-                  f"       {after.app}, window {after.window[:60]!r}, theme {theme()}, asked {asked}", flush=True)
-    finally:
-        watcher.stop()
-        print("theme after:", theme(), "| touched:", touched[:3])
-        print("CHANGED:", {k: (v, now) for k, v in before.items() if (now := setting(k)) != v} or "nothing")
-        out = Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}-apps.json"  # holds window titles, so not in git
-        out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    with service.chosen(args, ALLOWED) as model:
+        if (Quartz.CGSessionCopyCurrentDictionary() or {}).get("CGSSessionScreenIsLocked"):
+            raise SystemExit("The screen is locked.")
+        if idle() < IDLE:
+            raise SystemExit(f"Someone is using the Mac (last input {idle():.0f} s ago).")
+        desktop, rows, touched = MacDesktop(), [], []
+        watcher = InputWatcher(lambda down: None, lambda what: (touched.append(what), desktop.stop.stop("touched")))
+        watcher.start()
+        before = settings()
+        print("theme before:", theme())
+        try:
+            for request, fresh, app, wanted in tasks:
+                desktop.stop = StopToken()
+                if touched:
+                    raise SystemExit(f"Stopped: someone used the {touched[0]}.")
+                if fresh:
+                    desktop.open(desktop.resolve_app("Calculator"))
+                    time.sleep(1.5)
+                if (front := desktop.observe().app) not in ALLOWED:
+                    raise SystemExit(f"{front} is in front, so nothing was sent.")
+                asked: list[str] = []
+                model.failed = ""
+                agent = Agent(desktop, model, on_event=lambda e: None, max_seconds=60,
+                              confirm=lambda q, asked=asked: bool(asked.append(q)))
+                began = model.clock.monotonic()
+                outcome = agent.run(request)
+                seconds = model.clock.monotonic() - began
+                time.sleep(1)
+                after = desktop.observe()
+                ok = after.app == app and wanted in ("", theme())
+                failed = "" if ok else model.failed
+                rows.append({"request": request, "ok": ok, "service_failure": failed, "status": outcome.status,
+                             "message": outcome.message, "asked": asked, "app": after.app, "window": after.window,
+                             "theme": theme(), "seconds": round(seconds, 1)})
+                mark = "OK  " if ok else "FAIL" if failed else "MISS"
+                print(f"{mark} {seconds:5.1f}s {request!r} | {outcome.status}: {outcome.message[:200]}\n"
+                      f"       {after.app}, window {after.window[:60]!r}, theme {theme()}, asked {asked}", flush=True)
+                if model.over:
+                    break
+        finally:
+            watcher.stop()
+            print("theme after:", theme(), "| touched:", touched[:3])
+            print("CHANGED:", {k: (v, now) for k, v in before.items() if (now := setting(k)) != v} or "nothing")
+            print(f"== apps: {service.score(rows)}")
+            out = Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}-apps.json"  # holds window titles, so not in git
+            out.parent.mkdir(exist_ok=True)
+            report = {**model.report(), "not_run": [t[0] for t in tasks[len(rows):]], "tasks": rows}
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
