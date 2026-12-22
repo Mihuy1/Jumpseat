@@ -73,6 +73,8 @@ for OpenSkydive.
 - **Stop:** press Esc or click Stop.
 - **Ask:** "What's this mail about?" is answered in the panel. Answers come from the model and can be wrong.
 - **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
+- **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
+- **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
 - **Approve some / Approve nothing:** the switch in the panel. It is back on “some” at every start.
 
@@ -90,6 +92,7 @@ uv run openskydive listen recording.wav        # only turns speech into text
 ## Safety
 
 - With “Approve some”, sending, buying, deleting, closing unsaved work and shutting down ask first. No answer means no.
+- Letters typed where there is no text field ask too, because they may be commands. One yes covers that window until the request ends.
 - Password managers, permission prompts, security settings and terminals are never touched, also with “Approve nothing”.
 - Those rules are ordinary code. The model reads text from the screen, which may try to mislead it, so it
   has no say in them.
@@ -104,7 +107,7 @@ None of this makes it safe to leave alone. The rules can miss a risky button wit
 
 - Speech is English only and has been tested with synthetic voices, not yet with people.
 - Apps that describe themselves poorly to macOS are slower and less reliable to control.
-- Expect short, concrete requests to work better than long tasks with many steps.
+- Expect short, concrete requests to work better than long tasks with many steps. It is not a good puzzle solver.
 
 Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, [docs/ui.md](docs/ui.md).
 

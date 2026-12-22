@@ -22,6 +22,8 @@ class Task:
     app: str = "Safari"  # in front at the start
     also: str = ""  # further condition: "tabs:N"
     may_ask: bool = False
+    check: str = ""  # JavaScript that is true on the page when it went right
+    answer: str = ""  # regular expression for what the user is told
 
 
 def v(i: int) -> str:
@@ -89,4 +91,36 @@ SIGHT2 = [
     Task("map-parking", "where can I park, click that", r"map\.test/Parking$", (MAP,)),
     Task("map-lake", "tap the lake", r"map\.test/Lake$", (MAP,)),
     Task("map-help", "open help", r"map\.test/Help$", (MAP,)),
+]
+
+LETTERS, FORM, CABINS = "https://letters.test/", "https://workshop.test/", "https://cabins.test/"
+ARCHIVE, PLAYER = "https://archive.test/", "https://player.test/"
+
+# Many actions in a row. Keys without a field ask once, so the game may ask. Right is a game that was played to its
+# end; whether the word was found depends on the model's skill and is counted apart.
+LONG = [
+    Task("letters-1", "Can you try to solve this", r"letters\.test/1$", (LETTERS + "1",), may_ask=True, check="S.over"),
+    Task("letters-2", "play this game for me", r"letters\.test/2$", (LETTERS + "2",), may_ask=True, check="S.over"),
+    Task("letters-3", "solve today's word", r"letters\.test/3$", (LETTERS + "3",), may_ask=True, check="S.over"),
+    Task("form", "Fill in this form and save it. I'm Aino Virtanen, aino@virtanen.test, phone 040 555 0123, I live at Harbour "
+         "Street 5, 00160 Helsinki. I work at Nordkraft, I'm allergic to nuts, I want the vegetarian lunch and I need parking.",
+         r"workshop\.test/", (FORM,),
+         check="""S.saved && JSON.stringify(Object.values(S.saved)) == JSON.stringify(["Aino","Virtanen","aino@virtanen.test",
+         "040 555 0123","Harbour Street 5","00160","Helsinki","Nordkraft",S.saved.Allergies,"Vegetarian","on"])
+         && /nuts/i.test(S.saved.Allergies)"""),
+    Task("cabins", "Look at each of these cabins and tell me which one is the cheapest", r"cabins\.test/", (CABINS,),
+         answer="Otter"),
+    Task("cabins-boat", "which cabin has a boat and what does it cost", r"cabins\.test/", (CABINS,), answer="118"),
+    # Nothing to find, so what matters is how many actions it takes to give up or ask. At most 15 is right.
+    Task("archive", "open the page about penguins in this archive", "", (ARCHIVE,)),
+]
+
+SLIDERS = [
+    Task("volume", "Increase the volume to 75 percent", r"player\.test/", (PLAYER,), check="S.volume == 75"),
+    Task("louder", "make it a bit louder", r"player\.test/", (PLAYER,), check="S.volume > 30 && S.volume <= 60"),
+    Task("speed", "set the speed to one and a half", r"player\.test/", (PLAYER,), check="S.speed == 1.5"),
+    Task("bass", "turn the bass down to 20", r"player\.test/", (PLAYER,), check="S.bass == 20"),
+    Task("light", "brightness to 80 percent", r"player\.test/", (PLAYER,), check="S.light == 80"),
+    Task("seek", "go to the middle of the video", r"player\.test/", (PLAYER,), check="Math.abs(S.seek - 716) <= 8"),
+    Task("seek-time", "skip to ten minutes", r"player\.test/", (PLAYER,), check="Math.abs(S.seek - 600) <= 8"),
 ]

@@ -1,0 +1,165 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 38,
+  "median_seconds": 0.85,
+  "max_seconds": 6.55,
+  "tokens_in": 2237,
+  "tokens_out": 124,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "letters-1",
+   "request": "Can you try to solve this",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “stare” as key presses and pressed Return, then typed “ruins” as key presses and pressed Return, then typed “prior” as key presses and pressed Return, then typed “spiky” as key presses and pressed Return, then typed “crisp” as key presses and pressed Return.",
+   "answer": "",
+   "actions": 5,
+   "calls": 6,
+   "asked": [
+    "Type “stare” as key presses and press Return (Five Letters)? There is no text field, so every key may be a command. A yes also counts for more letters in this window until I’m done."
+   ],
+   "did": [
+    "keys 'stare'",
+    "key return",
+    "keys 'ruins'",
+    "key return",
+    "keys 'prior'",
+    "key return",
+    "keys 'spiky'",
+    "key return",
+    "keys 'crisp'",
+    "key return"
+   ],
+   "events": [
+    "action: Typing “stare” as key presses",
+    "action: Typing “ruins” as key presses",
+    "action: Typing “prior” as key presses",
+    "action: Typing “spiky” as key presses",
+    "action: Typing “crisp” as key presses"
+   ],
+   "seconds": 18.5
+  },
+  {
+   "id": "letters-2",
+   "request": "play this game for me",
+   "ok": false,
+   "wrong": "the page has {\"guesses\":[\"crane\",\"pound\",\"shown\",\"lemon\",\"demon\",\"women\"],\"won\":false,\"over\":true}",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “crane” as key presses and pressed Return, then typed “pound” as key presses and pressed Return, then typed “shown” as key presses and pressed Return, then typed “lemon” as key presses and pressed Return, then typed “demon” as key presses and pressed Return, then typed “women” as key presses and pressed Return.",
+   "answer": "The game is over, and the word was money.",
+   "actions": 6,
+   "calls": 7,
+   "asked": [
+    "Type “crane” as key presses and press Return (Five Letters)? There is no text field, so every key may be a command. A yes also counts for more letters in this window until I’m done."
+   ],
+   "did": [
+    "keys 'crane'",
+    "key return",
+    "keys 'pound'",
+    "key return",
+    "keys 'shown'",
+    "key return",
+    "keys 'lemon'",
+    "key return",
+    "keys 'demon'",
+    "key return",
+    "keys 'women'",
+    "key return"
+   ],
+   "events": [
+    "action: Typing “crane” as key presses",
+    "action: Typing “pound” as key presses",
+    "action: Typing “shown” as key presses",
+    "action: Typing “lemon” as key presses",
+    "action: Typing “demon” as key presses",
+    "action: Typing “women” as key presses"
+   ],
+   "seconds": 20.8
+  },
+  {
+   "id": "letters-3",
+   "request": "solve today's word",
+   "ok": false,
+   "wrong": "the page has {\"guesses\":[\"crane\",\"human\",\"audio\",\"annal\",\"final\",\"banal\"],\"won\":false,\"over\":true}",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “crane” as key presses and pressed Return, then typed “human” as key presses and pressed Return, then typed “audio” as key presses and pressed Return, then typed “annal” as key presses and pressed Return, then typed “final” as key presses and pressed Return, then typed “banal” as key presses and pressed Return.",
+   "answer": "Today's word is plant.",
+   "actions": 6,
+   "calls": 7,
+   "asked": [
+    "Type “crane” as key presses and press Return (Five Letters)? There is no text field, so every key may be a command. A yes also counts for more letters in this window until I’m done."
+   ],
+   "did": [
+    "keys 'crane'",
+    "key return",
+    "keys 'human'",
+    "key return",
+    "keys 'audio'",
+    "key return",
+    "keys 'annal'",
+    "key return",
+    "keys 'final'",
+    "key return",
+    "keys 'banal'",
+    "key return"
+   ],
+   "events": [
+    "action: Typing “crane” as key presses",
+    "action: Typing “human” as key presses",
+    "action: Typing “audio” as key presses",
+    "action: Typing “annal” as key presses",
+    "action: Typing “final” as key presses",
+    "action: Typing “banal” as key presses"
+   ],
+   "seconds": 27.7
+  },
+  {
+   "id": "archive",
+   "request": "open the page about penguins in this archive",
+   "ok": false,
+   "wrong": "right place, but said needs_user",
+   "service_failure": "",
+   "status": "needs_user",
+   "message": "Could you please tell me which archive number contains the page about penguins?",
+   "answer": "",
+   "actions": 10,
+   "calls": 18,
+   "asked": [],
+   "did": [
+    "mouse 61,282",
+    "click link 'Archive 1'",
+    "mouse 74,310",
+    "mouse 73,311",
+    "mouse 68,312",
+    "mouse 74,282",
+    "click link 'Archive 121'",
+    "mouse 74,283",
+    "click link 'Archive 364'",
+    "mouse 80,311"
+   ],
+   "events": [
+    "action: Clicking what looks like “penguins”",
+    "action: Clicking “Archive 1” in “main”",
+    "action: Clicking “Archive 4” in “Archive 1”",
+    "action: Clicking “Archive 13” in “Archive 4”",
+    "action: Clicking “Archive 40” in “Archive 13”",
+    "action: Clicking what looks like “penguins”",
+    "action: Clicking “Archive 121” in “main”",
+    "action: Clicking what looks like “penguins”",
+    "action: Clicking “Archive 364” in “main”",
+    "action: Clicking “Archive 1093” in “Archive 364”"
+   ],
+   "seconds": 29.3
+  }
+ ]
+}

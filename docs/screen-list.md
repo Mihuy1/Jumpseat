@@ -14,6 +14,13 @@ A number in front means it can be clicked or typed into; `Listing.ids` is exactl
 password fields have no number. Screen text always sits in quotes or brackets on one line, with its own quotes,
 brackets and line breaks replaced, so a page can't write lines or areas of its own.
 
+A slider shows its value and, if known, its range and how the app words the value:
+
+    19 slider "Position", value "60", range 0 to 1432, reads "1:00 of 23:52"
+
+Pictures side by side that each have a label, such as the tiles of a word game, are one text per line of tiles, with repeats:
+`text "1st letter, C, correct; 2nd letter, R, absent; …"`. A long line becomes two texts, so that none is cut.
+
 ## Areas
 
 A menu, popover, sheet or web dialog; then `main content`, `top bar`, `sidebar`, `footer`, `tabs` and `toolbar`.

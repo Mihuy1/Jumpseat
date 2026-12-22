@@ -19,6 +19,7 @@ from openskydive.desktop import macos as macos_module
 from openskydive.desktop import macos_apps, macos_read
 from openskydive.desktop import macos_ax as ax
 from openskydive.desktop.macos import MacDesktop
+from openskydive.desktop.macos_keys import parse_combo
 from openskydive.types import AppRef, Capture, DesktopError, Element, Observation, Rect, StaleTarget
 
 from . import pages
@@ -129,6 +130,8 @@ class TestMac(MacDesktop):
             obs = super().observe()
             obs.app, obs.app_id = "Safari", BUNDLE["Safari"]
             obs.window = obs.window.removesuffix(" - Google Chrome for Testing")
+            for e in obs.elements if self.page_has_keys else ():
+                e.focused = e.focused and e.page
             return obs
         names = OTHER.get(self.front_app, ["Main window"])
         elements = [Element(i, "button", n, Rect(20, 40 * i, 200, 30)) for i, n in enumerate(names, 1)]
@@ -201,10 +204,24 @@ class TestMac(MacDesktop):
         self.page.keyboard.insert_text(text)
 
     _typed: str | None = None
+    # As after a click in the page: a window in the background always says that its address field has the keyboard.
+    page_has_keys = False
 
     def type_text(self, text: str) -> None:
         self.log.append(f"type {text!r}")
         self.page.keyboard.insert_text(text)
+
+    def type_keys(self, text: str) -> None:
+        self.log.append(f"keys {text!r}")
+        for char in text:
+            self.stop.check()
+            self.page.keyboard.press(char)
+
+    def set_slider(self, element: Element, to: float, share: bool = False) -> float | None:
+        """The real thing: only a click on the track goes through the pretended mouse."""
+        now = super().set_slider(element, to, share)
+        self.log.append(f"slider {element.name!r} to {to:g}, is {now}")
+        return now
 
     def scroll(self, direction: str, element: Element | None = None) -> None:
         self.log.append(f"scroll {direction}")
@@ -213,6 +230,10 @@ class TestMac(MacDesktop):
         self._settle()
 
     def key(self, combo: str) -> None:
+        try:
+            parse_combo(combo)
+        except ValueError as error:
+            raise DesktopError(f"{error}. For a word, use type") from None
         combo = combo.lower().replace(" ", "").replace("command", "cmd").replace("enter", "return")
         self.log.append(f"key {combo}")
         self._sending()
@@ -232,7 +253,8 @@ class TestMac(MacDesktop):
             self._go(text if "://" in text else "https://" + text)
         elif self._in_browser:
             names = {"return": "Enter", "escape": "Escape", "esc": "Escape", "tab": "Tab", "space": "Space", "down":
-                     "ArrowDown", "up": "ArrowUp", "cmd+[": "Alt+ArrowLeft", "cmd+left": "Alt+ArrowLeft"}
+                     "ArrowDown", "up": "ArrowUp", "left": "ArrowLeft", "right": "ArrowRight", "delete": "Backspace", "backspace": "Backspace",
+                     "cmd+[": "Alt+ArrowLeft", "cmd+left": "Alt+ArrowLeft"}
             if combo in ("cmd+[", "cmd+left"):
                 self.page.go_back()
             elif "+" not in combo:

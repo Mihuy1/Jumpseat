@@ -12,7 +12,7 @@ from dataclasses import dataclass, field, replace
 from itertools import islice
 from typing import Any
 
-from ..types import Element, ListInfo, Rect
+from ..types import Element, ListInfo, Rect, number
 
 # Far above what the model is shown (`listing` trims to its limit), so that a long sidebar can't push
 # the content out before areas and items are known.
@@ -20,6 +20,7 @@ MAX_ELEMENTS = 600
 MAX_TEXTS = 300  # more only where controls leave room
 MAX_NAME = 120
 MAX_VALUE = 2000
+TILES = 150  # characters; what `listing` shows of a text without cutting it
 
 ROLES = {
     "AXButton": "button",
@@ -83,6 +84,9 @@ class Node:
     focused: bool = False
     selected: bool = False
     editable: bool = False
+    low: float | None = None  # sliders, see `Element`
+    high: float | None = None
+    said: str = ""
     pressable: bool = False  # a group, image or text that has its own press action
     web: bool = False
     tab_list: bool = False  # in the browser's own list of tabs, which is made like a web page
@@ -299,6 +303,8 @@ class _Builder:
             if node.pressable and node.role not in ROLES and holds_control(node):
                 self.visit_kids(node, path, context, row)
             return
+        if node.web and row is None and self.add_tiles(node, path, context):
+            return
         if node.web and row is None and self.add_paragraph(node, path, context):
             return
         inner = container_name(node, context)
@@ -344,11 +350,38 @@ class _Builder:
             and not node.focused and not node.title and bool(node.value)
         )
 
+    def add_tiles(self, node: Node, path: tuple[Node, ...], context: str) -> bool:
+        """Pictures side by side that each say something, such as the letters on a game's board. Told line by
+        line and with repeats, because the place of each one matters."""
+        tiles = [_unwrapped(n) for n in node.kids if n.visible]
+        if len(tiles) < 2 or not all(
+                n.role == "AXImage" and n.visible and own_text(n) and not n.pressable and not holds_control(n)
+                for n in tiles):
+            return False
+        while tiles:
+            first = tiles[0]
+            line = [n for n in tiles if _same_line(first.visible, n.visible)]
+            tiles = [n for n in tiles if n not in line]
+            while line:  # in pieces that are not cut short later
+                size = 1
+                while size < len(line) and len(_tiles(line[:size + 1])) <= TILES:
+                    size += 1
+                part, line = line[:size], line[size:]
+                spot = part[0].visible
+                end = part[-1].visible
+                box = Rect(spot.x, spot.y, end.x + end.w - spot.x, spot.h)
+                self.add(Node("AXStaticText", box, box, web=True, ref=part[0].ref), "text", _tiles(part),
+                         path, context, None)
+        return True
+
     def add_paragraph(self, node: Node, path: tuple[Node, ...], context: str) -> bool:
         """Chromium splits one sentence into several text nodes; join them back."""
         inside = list(node.walk())[1:]
         if not inside or any(role_of(n) for n in inside):
             return False
+        if any(sum(_unwrapped(k).role == "AXImage" and bool(own_text(_unwrapped(k))) for k in n.kids) > 1
+               for n in inside):
+            return False  # rows of tiles, see `add_tiles`
         text = inner_text(node)
         if not text or len(text) > 300:
             return False
@@ -369,7 +402,7 @@ class _Builder:
             value=value_of(node, role), enabled=node.enabled, focused=node.focused,
             selected=node.selected or (role == "tab" and node.value == 1),
             checked=checked_of(node, role), editable=node.editable and not node.secure,
-            secure=node.secure, page=in_page(node), context=context if context != name else "",
+            secure=node.secure, page=in_page(node), low=node.low, high=node.high, said=node.said, context=context if context != name else "",
             native_id=node.identifier, list=list_id(path) if role == "row" else "",
         )
         element.handle = Handle(
@@ -381,6 +414,16 @@ class _Builder:
         self.elements.append(element)
         self.paths[id(element)] = path
         self.nodes[id(element)] = node
+
+
+def _unwrapped(node: Node) -> Node:
+    while node.role == "AXGroup" and len(node.kids) == 1 and not own_text(node):
+        node = node.kids[0]
+    return node
+
+
+def _tiles(line: list[Node]) -> str:
+    return "; ".join(own_text(n) for n in line)
 
 
 def only_links(row: Node) -> bool:
@@ -450,7 +493,7 @@ def value_of(node: Node, role: str) -> str | None:
     if node.secure or role not in INPUTS or node.value is None:
         return None
     if isinstance(node.value, float):
-        return f"{node.value:g}"
+        return number(node.value)
     # Newlines matter when comparing what was typed, so only the length is limited.
     return str(node.value)[:MAX_VALUE]
 

@@ -208,6 +208,28 @@ class BrowserDesktop:
 
         self._run(type_text)
 
+    def type_keys(self, text: str) -> None:
+        def type_keys() -> None:
+            self._require_front()
+            if self._secure_focus() or any(e.focused and e.editable for e in self._observe().elements):
+                raise DesktopError("a text field has the keyboard")
+            self._type(text)
+
+        self._run(type_keys)
+
+    def set_slider(self, element: Element, to: float, share: bool = False) -> float | None:
+        def set_slider() -> float | None:
+            current = self._recheck(element)
+            if current.role != "slider" or share:
+                raise DesktopError(f"{current.name} can't be set to that")
+            uid = element.handle[1]
+            self.stop.check()
+            if not self._call("assign", [uid, str(to)]):
+                raise DesktopError(f"{current.name} does not accept the value {to}")
+            return float(self._call("check", uid)["value"])
+
+        return self._run(set_slider)
+
     def key(self, combo: str) -> None:
         *names, last = combo.strip().lower().split("+")
         if any(n not in _MODIFIERS for n in names):

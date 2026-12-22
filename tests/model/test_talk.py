@@ -257,7 +257,7 @@ def test_a_number_or_word_inside_another_does_not_count():
 
 @pytest.mark.model
 def test_talk(model, tmp_path, monkeypatch):
-    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening: self._observe())
+    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0: self._observe())
     monkeypatch.setattr(model, "point", lambda capture, target, stop=None: (50, 60))
     right = 0
     for request, first, then, apps, before, wants, answer in TALK:

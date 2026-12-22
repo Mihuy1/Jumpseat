@@ -42,15 +42,6 @@ def test_finishing_without_a_visible_change_is_not_called_done():
     assert r.outcome.status == "unverified" and "could not see" in r.outcome.message
 
 
-def test_at_most_eight_actions():
-    pages = [screen(el(1, "button", "Next"), window=str(i)) for i in range(20)]
-    after = iter(pages)
-    r = run(FakeDesktop(LIST, {("click", "Next"): lambda: next(after),
-                               ("click", "First video"): lambda: next(after)}),
-            *[click(1)] * 20)
-    assert len(r.sent) == 8 and r.outcome.status == "unverified"
-
-
 def test_time_limit():
     r = run(FakeDesktop(LIST), click(1), max_seconds=-1)
     assert r.sent == [] and "too long" in r.outcome.message

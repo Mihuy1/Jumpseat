@@ -15,8 +15,7 @@ sight as backup, is good enough. Don't add a rule for one phrase or one app; the
 4. **Do it**, after showing the outline.
 5. **Wait** until two looks in a row agree and something changed: up to 4 s, or 10 s after opening something.
 6. **End, or back to 2.** If Holo said that the action completes the request and it visibly worked, the request ends there,
-   without another call. Otherwise it goes on until Holo answers `answer`. At most 8 actions and 120 s, not counting questions
-   and pauses.
+   without another call. Otherwise it goes on until Holo answers `answer`, or one of the limits below is reached.
 
 Holo's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
@@ -25,16 +24,38 @@ only clicked or filled in a field without Return. After `open` also when the req
 short English list. A word missing there costs one more call, nothing else. In the earlier answers it is shown,
 `request_complete` is always false: otherwise it believes its own claim.
 
-The final message is made from the actions that were taken, never from what the model claims. An answer to a question is
+The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
+it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
 shown apart from it, see below. "Done" means that Holo
 called it finished, before or after seeing the result, and the last action visibly changed something; otherwise it says "Please check".
 The same action on an unchanged screen is not sent twice. The model hears why once; the second time the request ends.
+
+### When a request ends by itself
+
+There is no guess beforehand whether a request is long. The ceiling is high, and code ends it early when it gets nowhere:
+
+| What | Ends after |
+|---|---|
+| Actions / time | 40 actions, 300 s, not counting questions and pauses |
+| Tries in a row that change nothing visible, refused ones included | 5 |
+| The same action on the same screen, after having been elsewhere (A, B, A, B) | the third time; the second time the model is warned |
+
+What changes between two looks while nothing was done, twice or more, such as a clock, doesn't count when screens are compared. From 10
+steps on, the model is asked at every step to stop and ask the user if it is only searching around. An answer that is cut
+off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
+
+### What it knows of earlier steps
+
+Its own answers and what each action changed. Old screens are left out, so from the third step on it may use its thought to say what
+it knows and what is left. Past 14,000 characters the oldest steps are shortened, five at a time; the newest five stay whole.
 
 ## Actions
 
 | | |
 |---|---|
 | `click(id)`, `type(id, text, submit)` | Longer text that is already in a multi-line field is added to, not replaced |
+| `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
+| `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
 | `press_keys(keys)`, `scroll(direction)` | |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
@@ -47,6 +68,25 @@ If Holo names a browser but gives the address of something else ("Safari", youtu
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
+
+If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
+
+### Letters without a field
+
+For windows that take letters themselves, such as a word game. In many apps single letters are commands (Gmail archives and
+deletes with them), so:
+
+- **Never** while a text field has the keyboard, in blocked places, or near passwords. At most 30 characters.
+- **"some" asks**, also for a single character with `press_keys`. A yes also counts for more letters and digits in the same window,
+  page and dialog until the request ends. Not for other characters such as "#", not elsewhere, and not for a Return that may do
+  something serious.
+- **Before the Return** it looks again. If a dialog, a field, another window or another button came up, Return is not pressed.
+- After it, the screen must be still for 0.6 s, because games turn their tiles over one by one.
+
+### Sliders
+
+Code works out the value from the percentage and the range. The message says where the slider ended up: "Set “Volume” to 75%", or "Tried
+to set “Volume” to 75%, but it is at 80", and then it is "Please check". Within 1% of the range counts as there. "Slide to pay" asks like a button.
 
 ## Answers
 
@@ -67,7 +107,7 @@ the log loses the earlier words too.
 For "no, the other one", "go back", or a reply to a question of ours. Every request gets a new `Agent`, so the `Memory` is made once in
 `app.py` and given to each. `openskydive do` runs one request and remembers nothing.
 
-- **What:** the user's words, the actions as told by code, how it ended, and the answer, our question or the action the user said no to. Only
+- **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to. Only
   of the last request, also when it was stopped, denied or failed: that is when "the other one" is said.
 - **How long:** 2 minutes after it ended, in memory only. It is taken out when the next request starts; if none comes, it stays unused in
   memory until quitting. The log only says whether there was one.
@@ -139,6 +179,10 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 
 ## Known limits
 
+- A request that wanders over ever new pages is only stopped by the model itself or after 40 actions, about a minute with the cloud model.
+- The delete key outside a field doesn't ask, although it may delete something. It never did.
+- A game with a hidden text field can't be typed into: a field that isn't on the list has the keyboard.
+- Letters clicked on an on-screen keyboard don't get the longer wait for tiles.
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
 - Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
   parts of it embedded in another page. See entry 25 in [decisions.md](decisions.md).

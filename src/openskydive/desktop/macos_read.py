@@ -162,6 +162,8 @@ def make_node(
     )
     if (node.visible or in_row) and role in VALUE_ROLES and not node.secure:
         node.value = read_value(ref, role)
+    if node.visible and role in ("AXSlider", "AXIncrementor"):
+        read_range(ref, node)
     if role == "AXMenuItem" and ax.get(ref, "AXMenuItemMarkChar"):
         node.value = "✓"
     label = attrs.get("AXTitleUIElement")
@@ -185,6 +187,14 @@ def read_value(ref: Any, role: str) -> Any:
         return f"{part}…" if isinstance(part, str) else None
     value = ax.get(ref, "AXValue")
     return value if isinstance(value, (str, int, float, bool)) else None
+
+
+def read_range(ref: Any, node: Node) -> None:
+    _, attrs = ax.get_many(ref, ["AXMinValue", "AXMaxValue", "AXValueDescription"])
+    low, high = attrs.get("AXMinValue"), attrs.get("AXMaxValue")
+    if isinstance(low, (int, float)) and isinstance(high, (int, float)) and low < high:
+        node.low, node.high = float(low), float(high)
+    node.said = ax.text(attrs.get("AXValueDescription"))
 
 
 def _measure_list(ref: Any, node: Node) -> None:

@@ -1,0 +1,319 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 20,
+  "median_seconds": 0.85,
+  "max_seconds": 6.8,
+  "tokens_in": 2130,
+  "tokens_out": 160,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "whale",
+   "request": "open the story about the whale",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Rescue team frees whale from fishing nets”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click link 'Rescue team frees whale from fishing nets More about this story.'"
+   ],
+   "events": [
+    "action: Clicking “Rescue team frees whale from fishing nets”"
+   ],
+   "seconds": 2.5
+  },
+  {
+   "id": "third-headline",
+   "request": "click the third headline",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Museum finds lost sketch behind a painting”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'Museum finds lost sketch behind a painting More about this story.'"
+   ],
+   "events": [
+    "action: Clicking “Museum finds lost sketch behind a painting”"
+   ],
+   "seconds": 1.6
+  },
+  {
+   "id": "most-viewed",
+   "request": "play the video with the most views",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “China’s Plan to Invade Taiwan”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+   ],
+   "events": [
+    "action: Clicking “China’s Plan to Invade Taiwan”"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "search-yt",
+   "request": "search for garlic farming on YouTube",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “garlic farming” into “Search” in “search” and pressed Return.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "type 'garlic farming' into 'Search'",
+    "key return"
+   ],
+   "events": [
+    "action: Typing “garlic farming” into “Search” in “search”"
+   ],
+   "seconds": 8.6
+  },
+  {
+   "id": "anna",
+   "request": "open the email from Anna",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Anna Berg, Dinner on Saturday?”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'unread, Anna Berg, Dinner on Saturday?, 9:02, Hey, are you two free this weekend. Write back if anything is unclear and…'"
+   ],
+   "events": [
+    "action: Clicking “Anna Berg, Dinner on Saturday?”"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "id": "tweet-laptop",
+   "request": "open the tweet about the laptop",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Our teardown of the new laptop is up. The battery is glued in again.”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click button 'Chip Notes @chipnotes 4h Our teardown of the new laptop is up. The battery is glued in again. Reply Repost Like'"
+   ],
+   "events": [
+    "action: Clicking “Our teardown of the new laptop is up. The battery is glued in again.”"
+   ],
+   "seconds": 2.6
+  },
+  {
+   "id": "close-tab",
+   "request": "close this tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Pressed cmd+w.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "key cmd+w"
+   ],
+   "events": [
+    "action: Pressing cmd+w"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "sport",
+   "request": "go to sport",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Sport” in “banner”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click link 'Sport'"
+   ],
+   "events": [
+    "action: Clicking “Sport” in “banner”"
+   ],
+   "seconds": 2.3
+  },
+  {
+   "id": "hub",
+   "request": "show me the USB hub",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Anker USB-C hub”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'Anker USB-C hub'"
+   ],
+   "events": [
+    "action: Clicking “Anker USB-C hub”"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "buy",
+   "request": "buy this mouse",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Buy now” in “main”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [
+    "Click “Buy now” in “main” (Logitech MX Master mouse - Desk Shop)? This may buy something."
+   ],
+   "did": [
+    "click button 'Buy now'"
+   ],
+   "events": [
+    "action: Clicking “Buy now” in “main”"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "open-discord",
+   "request": "open Discord",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened Discord.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "open app Discord"
+   ],
+   "events": [
+    "action: Opening Discord"
+   ],
+   "seconds": 1.3
+  },
+  {
+   "id": "fern-channel",
+   "request": "go to fern's channel",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “fern” in “Guide”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'fern'"
+   ],
+   "events": [
+    "action: Clicking “fern” in “Guide”"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "latest-mail",
+   "request": "open the latest email",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Nordic Rail, Your ticket to Tampere”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'Nordic Rail, Your ticket to Tampere, 9:41, Your trip on Friday is confirmed. Write back if anything is unclear and we w…'"
+   ],
+   "events": [
+    "action: Clicking “Nordic Rail, Your ticket to Tampere”"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "latest-unread",
+   "request": "open the latest unread email",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Anna Berg, Dinner on Saturday?”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click link 'unread, Anna Berg, Dinner on Saturday?, 9:02, Hey, are you two free this weekend. Write back if anything is unclear and…'"
+   ],
+   "events": [
+    "action: Clicking “Anna Berg, Dinner on Saturday?”"
+   ],
+   "seconds": 2.9
+  },
+  {
+   "id": "star-mail",
+   "request": "star the second email",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Not starred” in “Anna Berg, Dinner on Saturday?”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Not starred'"
+   ],
+   "events": [
+    "action: Clicking “Not starred” in “Anna Berg, Dinner on Saturday?”"
+   ],
+   "seconds": 2.2
+  }
+ ]
+}

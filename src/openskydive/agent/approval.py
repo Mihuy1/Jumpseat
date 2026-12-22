@@ -156,6 +156,21 @@ SERIOUS_KEYS = {
 }
 
 
+LETTERS = ("There is no text field, so every key may be a command. A yes also counts for more letters in this "
+           "window until I’m done.")
+
+
+def without_field(action: Action, obs: Observation) -> bool:
+    """Whether it sends characters while no field has the keyboard. In many apps single letters are
+    commands: Gmail archives and deletes with them."""
+    if obs.focused and obs.focused.editable:
+        return False
+    if action.kind == Kind.TYPE:
+        return action.id is None
+    held, _, key = combo(action.text).rpartition("+") if action.kind == Kind.KEY else ("", "", "")
+    return len(key) == 1 and held in ("", "shift")
+
+
 def combo(keys: str) -> str:
     """ "Shift + Command + Q" as "cmd+shift+q"."""
     parts = [p.strip().casefold() for p in keys.split("+")]
@@ -163,14 +178,16 @@ def combo(keys: str) -> str:
     return "+".join([m for m in ("cmd", "ctrl", "alt", "shift") if m in held] + [key])
 
 
-def question(action: Action, obs: Observation, element: Element | None = None) -> str:
-    """What to ask before a serious action, or "" when it isn't one."""
+def question(action: Action, obs: Observation, element: Element | None = None, letters: bool = False) -> str:
+    """What to ask before a serious action, or "" when it isn't one. `letters`: the user already allowed
+    letters without a field in this place. That covers plain letters and digits, not "#", and no Return
+    that may do something serious."""
     why = ""
     match action.kind:
-        case Kind.CLICK | Kind.LOOK:
+        case Kind.CLICK | Kind.LOOK | Kind.SLIDE:
             why = _by_click(element, obs, action.text)
         case Kind.TYPE if action.submit:
-            why = _by_return(element, obs)
+            why = _by_return(element or obs.focused, obs)
         case Kind.KEY:
             keys = combo(action.text)
             why = SERIOUS_KEYS.get(keys, "")
@@ -180,6 +197,8 @@ def question(action: Action, obs: Observation, element: Element | None = None) -
                 focus = obs.focused
                 if keys.endswith("return") or not (focus and focus.editable):
                     why = _by_return(focus, obs)
+    if not why and without_field(action, obs) and not (letters and action.text.isalnum()):
+        why = LETTERS
     if not why:
         return ""
     said = phrase(action, obs, element).ask

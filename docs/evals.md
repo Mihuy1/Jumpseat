@@ -2,7 +2,7 @@
 
 ## The user's own requests
 
-    uv run python -m evals.real.run --set user          # also: extra, sight, sight2, all
+    uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, all
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
 
@@ -12,6 +12,12 @@ are shown in a browser window of its own in the background, read through macOS a
 are real; other apps, quitting, keys and the mouse are pretended, so nothing reaches the user's apps and the screen isn't
 captured. Judged is where a request ends. A needless question or an action too many counts as a failure. Not tested by it: real
 sites, Safari, the panel, voice, pausing.
+
+`long` has tasks of many steps on made-up pages: a word game with labels like the real ones and no text field, a form with 9 fields, a choice
+and a box, four pages to compare, and an archive without end where nothing can be found. A game is right when it was played to its end;
+the games won are printed apart, as that is the model's skill. `sliders` has native, stepped, vertical and custom ones. Both
+are judged by the state of the page (`check`) or the answer. `--times 3` repeats every task. In both the page counts as having the keyboard, as after
+a click in it. `all` leaves them out.
 
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.

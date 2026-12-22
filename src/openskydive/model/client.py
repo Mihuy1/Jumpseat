@@ -50,6 +50,10 @@ class ModelError(Exception):
     """The model could not be started, reached or understood. The message is for the user."""
 
 
+class Garbled(ModelError):
+    """An answer came, but it never ended or makes no sense. Asking once more may help."""
+
+
 # Keys of the servers this process has ready, by base URL, so that Model(url) is enough for them.
 KEYS: dict[str, str] = {}
 
@@ -259,7 +263,7 @@ class Model:
             sender = self.host or "The model server"
             raise ModelError(f"{sender} sent an answer that could not be read.")
         if finish == "length":
-            raise ModelError("The model's answer was cut off because it was too long.")
+            raise Garbled("The model's answer was cut off because it was too long.")
         return text.strip()
 
     def _ask(self, body: dict, stop: StopToken | None) -> httpx.Response:

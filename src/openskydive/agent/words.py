@@ -45,12 +45,15 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
                 what = f"what looks like {quote(action.text)}"
             return Phrase(f"Click {what}", f"Clicking {what}", f"Clicked {what}")
         case Kind.TYPE:
-            what = f"{quote(action.text)} into {name_of(element, obs)}"
+            what = quote(action.text) + (f" into {name_of(element, obs)}" if element else " as key presses")
             end = " and press Return" if action.submit else ""
             past = " and pressed Return" if action.submit else ""
             return Phrase(f"Type {what}{end}", f"Typing {what}", f"Typed {what}{past}")
         case Kind.KEY:
             return Phrase(*(f"{verb} {action.text}" for verb in ("Press", "Pressing", "Pressed")))
+        case Kind.SLIDE:
+            return Phrase(*(f"{verb} {name_of(element, obs)} to {action.text}"
+                            for verb in ("Set", "Setting", "Set")))
         case Kind.SCROLL:
             return Phrase(*(f"{verb} {action.direction}"
                             for verb in ("Scroll", "Scrolling", "Scrolled")))

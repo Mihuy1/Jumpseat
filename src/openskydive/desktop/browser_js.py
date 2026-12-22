@@ -91,7 +91,9 @@ function describe(e) {
     checked = e.tagName === 'INPUT' ? e.checked : e.getAttribute('aria-checked') === 'true';
   if (!e.__uid) e.__uid = next++;
   nodes.set(e.__uid, e);
+  const range = role === 'slider' && e.type === 'range';
   return {uid: e.__uid, role, name, rect, value, checked, secure, context: contextOf(e),
+    low: range ? +(e.min || 0) : null, high: range ? +(e.max || 100) : null,
     enabled: !e.disabled && e.getAttribute('aria-disabled') !== 'true',
     focused: document.activeElement === e,
     selected: e.getAttribute('aria-selected') === 'true' || e.hasAttribute('aria-current'),

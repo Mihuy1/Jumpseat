@@ -92,6 +92,16 @@ acting on it raises `StaleTarget`.
   focused, its content selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
   in one-line fields it becomes a space.
+- **Letters without a field** (`type_keys`) are real key presses, one per character, because games look at the key. Every character must
+  be on the keyboard layout, or nothing is sent.
+- **Sliders** (`set_slider`), each tried only if the one before didn't get there, with the value read after each:
+  1. `AXValue`. Chromium says it can be set, returns no error and does nothing, so only the value read back counts.
+  2. `AXIncrement` and `AXDecrement`. In Chromium they work on `<input type=range>` and, as arrow keys, on `role=slider`. The size of a step is
+     measured with the first one. More than 80 steps go by mouse first.
+  3. A click on the track, corrected up to twice. The track is the slider itself if it is long, or what a knob lies in if that is thin
+     and holds nothing else. Vertical ones have their high end at the top.
+
+  Before every step: Esc and pause, and the same window in front. At most about 6 s.
 - **Before every key**, including the ones that select or clear the old content, the window in front and the
   focused element are checked again. If the field had to be clicked, the click may have opened another window of
   the same app, but then the field itself must have the keyboard; another app in front never gets the keys.
@@ -133,11 +143,16 @@ overlay, opening an app by name, and the watcher ignoring our events but noticin
 With a list of 20 rows of which two are selected, one of them out of view: the count is 2, and "Remove Letter Tom 1"
 through the whole agent removes only that one. List ids stay the same between observations.
 
+Sliders and tiles were read and moved in a test Chromium 161 in the background, with real accessibility calls and a pretended mouse.
+Not tried: sliders in native apps and Safari, letters without a field on the real keyboard, Twitch, the real Wordle.
+
 Not checked for real: lists in other people's apps (Finder's own window was not open to look at), opening a web address, push-to-talk and Esc from a physical keyboard (their logic has unit
 tests), Electron apps, double click, horizontal scrolling, several displays, keyboard layouts other than US,
 an app that ignores `AXPress`, handing the keyboard back from our own panel, and re-enabling a disabled event tap.
 
 ## Known limits
+
+- A slider that runs from right to left can't be set by mouse; what it ends at is still told.
 
 - The length of a collection that is divided into sections is unknown.
 

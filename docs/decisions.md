@@ -544,3 +544,46 @@ Seen, not changed:
   not have got far: 8 actions a request, a click or key per letter, and earlier screens are left out.
 - **A volume in percent**: there is no action for a slider, so it clicked the slider and pressed the right arrow once.
 - "No wordle" (a correction of "Wardle") closed the tab.
+
+## 32. Longer tasks and sliders
+2026-12-23. Both came from the user's second try (entry 31). How they work: [agent.md](agent.md) and "Acting" in [macos.md](macos.md).
+
+**Longer tasks**
+
+- **A high ceiling that ends early**, not a guess by keywords whether a request is long: 40 actions and 300 s instead of 8 and 120 s, but it
+  ends after five tries without a visible change, or when it goes in circles. Going back several pages or pressing "+" ten times is no circle.
+- **Wandering over new pages looks like progress to code.** So from 10 steps on the model is asked whether it still gets closer. In the endless
+  archive it went on for 22 actions with a mild reminder, and with the final one asked the user after 10 (one run each).
+- **A tool of its own for letters without a field.** `type` with number 0 was tried first: the model clicked the letters of the on-screen keyboard one
+  by one, 40 actions for five guesses. With `type_keys` a guess is one action.
+- **It asks once per window**, not per word. Six questions in a game would be unusable, and no question would let it press Gmail's
+  letters. A single letter with `press_keys` was never asked about and now is.
+- **Tiles were read wrongly**: repeated labels were dropped, so rows of a board got mixed up. Now they are told line by line.
+- **An unusable answer is asked for once more.** Flash-Lite sometimes writes until it is cut off (3 times in about 250 calls). That ended the form after
+  one field.
+- **Hints for long tasks come only from the third step on**, so that the prompt of short requests hardly grows.
+
+**Sliders**
+
+- **The value is always read back**, because Chromium accepts a new `AXValue` without an error and ignores it.
+- **Steps before the mouse**, as they also work on a knob whose track isn't known.
+
+**Measured** with Flash-Lite, on made-up pages. The user asked to spare the credits, so most have one run, and the prompt
+was still changed after some of them:
+
+| | Result | Version |
+|---|---|---|
+| The user's requests, 24 | 24, 33 calls, median 1.8 s (before: 24, 28 calls, 1.7 s) | final |
+| Extra, 15 | 15, 20 calls (before: 15, 16 calls) | before the last shortening of the prompt |
+| Questions and follow-ups, 21 | 21 (before 21) | the same |
+| Standard, 21 / held out, 10 | 18 / 10 (before 19 / 9) | the same |
+| Sliders, 7 | 7, one call each, median 2.0 s | first |
+| Word game, 3 | played to the end 3 of 3, won 1, about 20 s each | before the last shortening |
+| Form with 11 entries | 1 of 1, 12 actions, 23 s | earlier; the run before it failed on a cut-off answer |
+| Comparing pages, 2 | 2 of 2 | earlier; the run before it 1 of 2 |
+
+- **Short requests take a little longer**: a needless look in three more of the 24, and one detour through a search. Not looked into further.
+- **The standard misses**: the known detour to Wikipedia; clicking on after the owl story was open; and "Björk" typed without its ö, which the model garbled.
+- **420 calls in all**, about 1.1 million tokens in and 50,000 out, roughly $0.45 at the prices in [cloud-model.md](research/cloud-model.md).
+- **Not measured:** Holo, whose prompt changed too; the long tasks and sliders with the final prompt, or often enough for a rate; the made-up screens with
+  an unrelated memory; `sight`; anything on real sites or apps.

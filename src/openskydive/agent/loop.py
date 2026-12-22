@@ -3,14 +3,16 @@ from __future__ import annotations
 
 import re
 import time
+from collections import Counter
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import replace
 from pathlib import Path
+from typing import NamedTuple
 
 from .. import listing
 from ..desktop.base import Desktop, observe_page
-from ..model.client import Model, ModelError
+from ..model.client import Garbled, Model, ModelError
 from ..never import Never
 from ..types import (
     Action,
@@ -26,6 +28,7 @@ from ..types import (
     Paused,
     Stopped,
     Uncertain,
+    number,
 )
 from ..ui.panel_text import clean
 from . import approval
@@ -37,10 +40,21 @@ from .trace import SECRET, Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
 
 SAME_SPOT = 12  # points a target may drift while a question is open
+STUCK = 5  # tries in a row that changed nothing visible, then the request ends
+LONGEST_KEYS = 30  # characters typed without a field
+CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
 
 
 class HalfTyped(Exception):
     """Text was added in part. Nobody can tell how much, so the request ends."""
+
+
+class Did(NamedTuple):
+    """One thing that was done."""
+
+    kind: str
+    text: str
+    clear: bool = True  # False: interrupted, or it did not work out as asked
 
 
 class NoReturn(Uncertain):
@@ -50,7 +64,7 @@ class NoReturn(Uncertain):
 class Agent:
     def __init__(self, desktop: Desktop, model: Model, *, on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
-                 max_actions: int = 8, max_seconds: float = 120,
+                 max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
                  memory: Memory | None = None) -> None:
         self.desktop, self.model = desktop, model
@@ -65,7 +79,12 @@ class Agent:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
         self._request = request
         self._turns: list[tuple[str, str]] = []  # the model's answers and what came of them
-        self._did: list[str] = []  # what was done, for the user
+        self._did: list[Did] = []  # what was done, for the user
+        self._idle = 0  # tries in a row that changed nothing visible
+        self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
+        self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
+        self._letters: set[tuple] = set()  # where the user allowed letters without a field
+        self._hint = ""  # for the next note
         self._sure = True  # the last action visibly did something
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._refused: tuple[Action, tuple] | None = None  # could not be done on this screen
@@ -92,6 +111,7 @@ class Agent:
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
         self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer)
         self._trace.close()
+        self._tried.clear()
         self._remember(outcome, host)
         return outcome
 
@@ -99,16 +119,18 @@ class Agent:
         """Not the message: it may name what the user has blocked. Nothing of a refused request, as its
         words may name it too, and nothing when a password may be in it."""
         if self.memory and outcome.status != "refused" and not self._trace.concealed:
-            last = Last(self._request, self._told_did(), outcome.status, outcome.answer, self._asked, self._denied)
+            last = Last(self._request, self._told_did(4), outcome.status, outcome.answer, self._asked, self._denied)
             self.memory.keep(last, host, self.never)
 
     def _loop(self) -> Outcome:
         tries = 0
-        while tries < self.max_actions + 4:  # a few may fail before anything is sent
+        while tries < self.max_actions + 10:  # some may fail before anything is sent
             try:
                 if outcome := self._turn():
                     return outcome
-                tries += 1
+                tries, self._idle = tries + 1, self._idle + 1  # `_act` puts it back when something changed
+                if self._idle >= STUCK:
+                    return self._ended("unverified", "I stopped here because nothing changed any more.")
             except Paused:
                 self._wait_for_user()
         return self._ended("unverified", "I stopped here because it took too many tries.")
@@ -171,6 +193,11 @@ class Agent:
             self._note(REPEATED)
             self._screen = obs
             return None
+        step = _step(action, _target(action, obs))
+        before = sum(a == step and self._same_screen(seen, _things(obs)) for a, seen in self._tried)
+        if before > 1:
+            return self._ended("unverified", "I stopped because I was going in circles.")
+        self._hint = AGAIN if before else ""
         try:
             return self._perform(action, obs)
         except DesktopError as error:
@@ -188,20 +215,31 @@ class Agent:
         private = bool(self.never.place(obs))
         seen = observation(obs, shown.text, why, private)
         began = time.monotonic()
+        sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
-        answer = self.model.complete(messages(self._request, self._turns, seen, before),
-                                     schema(shown.ids, bool(why)), stop=self.desktop.stop)
+        asked = messages(self._request, self._turns, seen, before), schema(shown.ids, bool(why), sliders)
+        for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
+            try:
+                answer = self.model.complete(*asked, stop=self.desktop.stop)
+                action = parse(answer)
+                break
+            except (Garbled, ValueError) as error:
+                bad = answer if isinstance(error, ValueError) else ""
+                self._trace.write("decision", screen=seen, answer=bad, error=str(error),
+                                  model_seconds=round(time.monotonic() - began, 2))
+                if again:
+                    if isinstance(error, Garbled):
+                        raise
+                    raise ModelError("The model gave an answer I can’t use.") from error
         seconds = round(time.monotonic() - began, 2)
-        try:
-            action = parse(answer)
-        except ValueError as error:
-            self._trace.write("decision", screen=seen, answer=answer, model_seconds=seconds)
-            raise ModelError("The model gave an answer I can’t use.") from error
         self._answer = not_complete(answer)
         target = _target(action, obs)
         if action.kind == Kind.CLICK and means_other(action.text, target, obs):
             action = Action(Kind.LOOK, text=action.text)
             target = None
+        elif action.kind == Kind.CLICK and (named := means_named(action.text, target, obs, shown.ids)):
+            action = replace(action, id=named.id)
+            target = named
         elif action.kind == Kind.CLICK and (whole := means_item(action.text, target, obs, shown.ids)):
             action = replace(action, id=whole.id)
             target = whole
@@ -219,11 +257,15 @@ class Agent:
         """Everything that is sent to the computer goes through here."""
         element, point, goal = _target(action, obs), None, ""
         words = phrase(action, obs, element)
+        if action.kind == Kind.TYPE and element is None:
+            _check_keys(action.text, obs)
+        elif action.kind == Kind.SLIDE:
+            slider_goal(action.text, element)
         if action.kind == Kind.OPEN:
             element, goal = self._destination(action, obs)
             if element is not None and element.selected:
                 self._note(f"{quote(action.text)} is the open tab already")
-                self._did.append(f"{quote(action.text)} was open already")
+                self._did.append(Did("open", f"{quote(action.text)} was open already"))
                 return None
             words = phrase(action, obs, place=_place(action, element, goal))
         elif action.kind == Kind.LOOK:
@@ -266,7 +308,7 @@ class Agent:
     def _question(self, action: Action, obs: Observation, element: Element | None) -> str:
         if self.mode == approval.NOTHING:
             return ""
-        return approval.question(action, obs, element)
+        return approval.question(action, obs, element, _place_of(obs) in self._letters)
 
     def _destination(self, action: Action, obs: Observation) -> tuple[Element | None, AppRef | str]:
         """An open tab, a running app, an installed app, a website, in that order."""
@@ -342,7 +384,9 @@ class Agent:
         fresh = self._observe()
         if _place_of(fresh) != _place_of(obs):
             return None
-        if action.kind == Kind.KEY and _name(fresh.focused) != _name(obs.focused):
+        self._watch(obs, fresh)
+        if (action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None) and (
+                _name(fresh.focused) != _name(obs.focused)):
             return None
         if point:
             now = self._no_tab(self.desktop.element_at(*point), point, fresh)
@@ -356,9 +400,10 @@ class Agent:
             now = None
         if approval.blocked(action, fresh, now, goal, self.never):
             return None  # the next look says why
-        if question and (_fields(fresh) != _fields(obs) or fresh.window != obs.window
-                         or self._question(action, fresh, now) != question):
+        if question and (_fields(fresh) != _fields(obs) or fresh.window != obs.window):
             return None
+        if self._question(action, fresh, now) != question:
+            return None  # it has to be asked about now, or about something else
         return fresh, now
 
     def _act(self, action: Action, obs: Observation, element: Element | None,
@@ -374,13 +419,20 @@ class Agent:
         if found is None:
             self._note(CHANGED)
             return None
+        self._tried.append((_step(action, _target(action, obs)), _things(obs)))
         obs, element = found
+        if approval.LETTERS in question:  # only when that is what the user was asked
+            self._letters.add(_place_of(obs))
         self._trace.write("action", action=words.ask)
         unclear = ""
         try:
-            self._send(action, obs, element, point, goal, browser)
+            if action.kind == Kind.SLIDE:
+                did, unclear = self._slide(action, element, words.did)
+                words = words._replace(did=did)
+            else:
+                self._send(action, obs, element, point, goal, browser)
         except Paused:
-            self._did.append(f"{words.did} (interrupted)")
+            self._did.append(Did(action.kind, f"{words.did} (interrupted)", False))
             self._sure = False
             self._note(f"{words.did}, but the user interrupted it, so it may be half done")
             raise
@@ -390,9 +442,10 @@ class Agent:
             words = words._replace(did=f"{did}, but did not press Return")
         except Uncertain as error:
             unclear = str(error)
-        self._did.append(words.did)
+        self._did.append(Did(action.kind, words.did, not unclear))
+        loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         try:
-            after = self._settle(obs, action.kind == Kind.OPEN)
+            after = self._settle(obs, action.kind == Kind.OPEN, CALM if loose else 0)
             if after.address is Address.UNREADABLE:
                 empty, after = after, self._observe()
                 if after.address is not Address.UNREADABLE:
@@ -403,7 +456,9 @@ class Agent:
             raise
         same = _signature(after) == _signature(obs)
         self._last = (action, _signature(after)) if same else None
-        self._sure = not same
+        self._sure = not same and not (unclear and action.kind == Kind.SLIDE)
+        if not self._same_screen(_things(obs), _things(after)):
+            self._idle = -1  # `_loop` adds one
         changed = changes(obs, after, self.never) + (f" (unclear: {unclear})" if unclear else "")
         if action.kind == Kind.CLICK and element is not None and element.editable:
             changed += ". It is a field: to write in it, use type, which replaces what is there"
@@ -436,8 +491,42 @@ class Agent:
                 desktop.key(action.text)
             case Kind.SCROLL:
                 desktop.scroll(action.direction)
+            case Kind.TYPE if element is None:
+                self._press_letters(action, obs)
             case Kind.TYPE:
                 self._type(action, obs, element)
+
+    def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:
+        """What to say was done, by the value the slider has afterwards, and what is unclear about it."""
+        to, share = slider_goal(action.text, element)
+        now = self.desktop.set_slider(element, to, share)
+        what = did.removeprefix("Set ")
+        if now is None:
+            return f"Set {what}, but could not check it", "its value can't be read"
+        if share:
+            return f"{did} (it says {number(now)})", "it doesn't tell its range"
+        whole = element.high - element.low if element.low is not None else 0
+        if abs(now - to) <= whole / 1000 + 1e-3:
+            return did, ""
+        if abs(now - to) <= whole / 100:
+            return f"{did} (it is at {number(now)})", ""
+        return f"Tried to set {what}, but it is at {number(now)}", f"it is at {number(now)}, not {action.text}"
+
+    def _press_letters(self, action: Action, obs: Observation) -> None:
+        self.desktop.type_keys(action.text)
+        if not action.submit:
+            return
+        # A letter may have been a command: Return must not go to what that opened.
+        now, enter = self._observe(), Action(Kind.KEY, text="return")
+        if (_place_of(now) != _place_of(obs) or now.focused and now.focused.editable
+                or _name(now.focused) != _name(obs.focused)
+                or approval.blocked(enter, now, never=self.never)
+                or self._question(enter, now, None) not in ("", self._question(enter, obs, None))):
+            raise NoReturn("the letters opened something, so look first")
+        try:
+            self.desktop.key("return")
+        except (DesktopError, Uncertain) as error:
+            raise NoReturn(str(error)) from error
 
     def _type(self, action: Action, obs: Observation, element: Element) -> None:
         old = element.value or ""
@@ -469,15 +558,29 @@ class Agent:
                 or fields and not any(_same_field(e, element) for e in fields)):
             raise Uncertain("something else has the keyboard now")
 
-    def _settle(self, before: Observation, opening: bool) -> Observation:
-        """Until two looks in a row agree and something changed, or nothing seems to come."""
+    def _watch(self, before: Observation, now: Observation) -> None:
+        """Nothing was done between these two looks, so what differs changes by itself."""
+        old = dict(_things(before)[1])
+        self._restless.update(place for place, state in _things(now)[1] if old.get(place, state) != state)
+
+    def _same_screen(self, a: tuple, b: tuple) -> bool:
+        """But for what keeps changing by itself. Once may be the late result of an action."""
+        return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
+
+    def _settle(self, before: Observation, opening: bool, still: float = 0) -> Observation:
+        """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
+        without any change that it takes."""
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         start, last, old = time.monotonic(), None, _signature(before)
+        since = start  # of the last change
         while True:
             self.desktop.stop.wait(0.2)
             now = self._observe(patient=False)
             took = time.monotonic() - start
             calm = last is not None and _nearly(last, now)
+            if last is not None and _signature(last) != _signature(now):
+                since = time.monotonic()
+            calm = calm and time.monotonic() - since >= still
             if calm and (_signature(now) != old or took > patience) or took > limit:
                 return now
             last = now
@@ -485,6 +588,7 @@ class Agent:
     # --- telling ------------------------------------------------------------------------------------
 
     def _note(self, text: str) -> None:
+        text, self._hint = text + self._hint, ""
         self._turns.append((self._answer, text))
         self._trace.write("result", text=text)
 
@@ -492,10 +596,19 @@ class Agent:
         """Why it stopped, after what was done before that, because that stays done."""
         return self._ended(status, then + why) if self._did else Outcome(status, why)
 
-    def _told_did(self) -> str:
-        did = ", then ".join(d if i == 0 else d[:1].lower() + d[1:]
-                             for i, d in enumerate(self._did))
-        return did and f"{did}."
+    def _told_did(self, last: int = 2) -> str:
+        """Everything that was done, or, when that is a lot, how much of what, the `last` ones and those
+        that did not go as they should."""
+        if len(self._did) <= ALL_TOLD:
+            return _joined(self._did)
+        counts = Counter(DONE.get(d.kind, d.kind) for d in self._did)
+        said = ", ".join(f"{what} {'once' if n == 1 else 'twice' if n == 2 else f'{n} times'}"
+                         for what, n in counts.items())
+        told = f"Did {len(self._did)} actions: {said}. Last: {_joined(self._did[-last:], start=1)}"
+        if unclear := [d for d in self._did[:-last] if not d.clear]:
+            more = f" and {len(unclear) - 2} more" if len(unclear) > 2 else ""
+            told += f" Please check: {_joined(unclear[:2], start=1)[:-1]}{more}."
+        return told
 
     def _ended(self, status: str, extra: str = "", answer: str = "") -> Outcome:
         """The message is made from what was done, never from what the model claims. Its answer to a
@@ -508,6 +621,10 @@ class Agent:
         return Outcome(status, " ".join(filter(None, [did, extra])), answer=answer)
 
 
+ALL_TOLD = 6  # actions that are told one by one
+DONE = {Kind.CLICK: "clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed", Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
+        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider"}
+AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
@@ -545,6 +662,51 @@ def _target(action: Action, obs: Observation) -> Element | None:
     return obs.by_id(action.id) if action.id is not None else None
 
 
+def _joined(did: list[Did], start: int = 0) -> str:
+    """`start`: 1 when it goes on after other words."""
+    told = ", then ".join(d.text if i == 0 else d.text[:1].lower() + d.text[1:] for i, d in enumerate(did, start))
+    return told and f"{told}."
+
+
+def _step(action: Action, target: Element | None) -> tuple:
+    """The same action, however the model words a click."""
+    at = (target.role, target.name, *map(round, target.rect.center)) if target else action.id
+    said = "" if action.kind == Kind.CLICK else action.text
+    return action.kind, at, said, action.url, action.direction, action.submit
+
+
+def _things(obs: Observation) -> tuple[tuple, frozenset]:
+    """A screen, to compare with another: the window, and what is where."""
+    return ((obs.window_key, obs.window, obs.url, obs.dialog),
+            frozenset(((e.role, *map(round, e.rect.center)), _state(e)) for e in obs.elements))
+
+
+def _check_keys(text: str, obs: Observation) -> None:
+    """Letters without a field are for the window itself. DesktopError when they would go elsewhere."""
+    if obs.focused and obs.focused.editable:
+        raise DesktopError(f"the field {quote(obs.focused.name)} has the keyboard. Use its number, or click "
+                           "somewhere else first")
+    if not text or len(text) > LONGEST_KEYS or not text.isprintable():
+        raise DesktopError("without a field only a word or a few characters can be typed")
+
+
+def slider_goal(text: str, slider: Element | None) -> tuple[float, bool]:
+    """The value to set and whether it is a part of the track, for a slider that doesn't tell its range."""
+    if slider is None or slider.role != "slider":
+        raise DesktopError("that is not a slider")
+    said = re.fullmatch(r"(-?\d+(?:\.\d+)?)\s*(%|percent)?", text.strip())
+    if not said:
+        raise DesktopError("a slider needs a number or a percentage")
+    value, low, high = float(said[1]), slider.low, slider.high
+    if said[2]:
+        if not 0 <= value <= 100:
+            raise DesktopError("a percentage goes from 0 to 100")
+        return (value / 100, True) if low is None else (low + value / 100 * (high - low), False)
+    if low is not None and not low <= value <= high:
+        raise DesktopError(f"it goes from {number(low)} to {number(high)}")
+    return value, False
+
+
 def _is_browser(app: AppRef, never: Never) -> bool:
     """Not one that is off limits: some terminals can show websites."""
     return app.browser and not approval.blocked_app(app, never)
@@ -566,6 +728,8 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
     doubt: that only costs time."""
     if action.kind == Kind.LOOK or after.dialog or approval.blocked_place(after, never):
         return False
+    if action.kind == Kind.TYPE and element is None:
+        return False  # what the letters did has to be seen
     if element is not None and element.editable and not action.submit:
         return False  # what is in a field usually still has to be sent
     return _outside_fields(after) != _outside_fields(before)
@@ -584,6 +748,18 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     if wanted & _words(" ".join(about)):
         return False
     return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
+
+
+def means_named(said: str, target: Element | None, obs: Observation, ids: frozenset[int]) -> Element | None:
+    """The model says exactly what one thing on the list is called, but gives the number of something that is
+    called nothing like it: the thing it says."""
+    wanted = _words(said) - NOT_NAMES
+    if target is None or not wanted or wanted & _words(f"{target.name} {target.value or ''} {target.context}"):
+        return None
+    if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
+        return None
+    found = [e for e in obs.elements if e.id in ids and plain(e.name) == plain(said)]
+    return found[0] if len(found) == 1 else None
 
 
 def means_item(said: str, target: Element | None, obs: Observation,
@@ -658,11 +834,13 @@ def changes(before: Observation, after: Observation, never: Never = approval.NO_
 
 
 def _described(e: Element) -> str:
-    said = quote(e.name, 50)
+    said = quote(e.name, 160 if e.role == "text" else 50)
     if e.editable and e.value and not e.secure:
         said += f" contains {quote(e.value, 50)}"
     elif e.checked is not None:
         said += " is on" if e.checked else " is off"
+    elif e.role == "slider" and e.value:
+        said += f" is at {quote(e.value, 50)}"
     elif e.selected:
         said += " is selected"
     return said

@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
-from .types import Element, Item, Observation
+from .types import Element, Item, Observation, number
 
 LIMIT = 6000  # characters
 MAX_TEXT = 160
@@ -92,6 +92,10 @@ def _state(e: Element) -> str:
         words.append("password, not to be touched")
     elif e.value and _plain(e.value) and _plain(e.value) != _plain(e.name):
         words.append(f'value "{_plain(e.value, MAX_VALUE)}"')
+    if e.low is not None and e.high is not None:
+        said = _plain(e.said, MAX_PART)
+        words.append(f"range {number(e.low)} to {number(e.high)}")
+        words += [f'reads "{said}"'] if said and said != e.value else []
     if e.checked is not None:
         words.append("on" if e.checked else "off")
     elif e.role in ("checkbox", "radio"):

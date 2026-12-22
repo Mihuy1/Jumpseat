@@ -6,6 +6,7 @@ import functools
 import os
 import time
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -37,7 +38,7 @@ from .macos_keys import (
     typing_chunks,
     utf16_len,
 )
-from .macos_read import MENU_LAYER, Front
+from .macos_read import EDITABLE_ROLES, MENU_LAYER, Front
 from .macos_tree import (
     Handle,
     Node,
@@ -55,6 +56,8 @@ from .macos_tree import (
 # A press that opens a sheet or menu does not return until that closes, so stop waiting early.
 PRESS_TIMEOUT = 0.6
 MOVED = 12  # points an element may drift and still count as the same target
+MANY_STEPS = 80  # of a slider, before the mouse is quicker
+SLIDER_PATIENCE = 6.0  # seconds
 RETURN, DELETE = Press(NAMED["return"], 0), Press(NAMED["delete"], 0)
 
 
@@ -67,6 +70,26 @@ def _pooled(method: Callable) -> Callable:
             return method(*args, **kwargs)
 
     return wrapper
+
+
+@dataclass(slots=True)
+class _Slider:
+    """One that is being set."""
+
+    ref: Any
+    window: str
+    low: float | None
+    high: float | None
+    until: float
+    sent: bool = False  # something went out, so a failure is no longer harmless
+
+    @property
+    def exact(self) -> float:
+        return (self.high - self.low) / 1000 if self.low is not None else 1e-3
+
+    @property
+    def near(self) -> float:
+        return 5 * self.exact
 
 
 class MacDesktop:
@@ -408,6 +431,139 @@ class MacDesktop:
         reach_x, reach_y = max(area.w * 0.7, 60), max(area.h * 0.7, 60)
         macos_input.scroll(*point, dx * reach_x, dy * reach_y, self.stop)
 
+    # --- sliders --------------------------------------------------------------------------------
+
+    @_pooled
+    def set_slider(self, element: Element, to: float, share: bool = False) -> float | None:
+        """Setting the value, then steps, then a click on the track. The value is read after each, because
+        Chromium says yes to the first and does nothing."""
+        self.stop.check()
+        if element.role != "slider":
+            raise DesktopError(f"a {element.role} has no value to set")
+        handle = self._verify(element)
+        node = Node("AXSlider")
+        macos_read.read_range(handle.ref, node)
+        slider = _Slider(handle.ref, handle.window_key, node.low, node.high, time.monotonic() + SLIDER_PATIENCE)
+        value = self._slider_value(slider)
+        try:
+            if share:
+                return self._click_track(slider, handle, to, value)
+            if value is not None and abs(value - to) <= slider.exact:
+                return value
+            if ax.settable(handle.ref, "AXValue"):
+                self._before_slide(slider)
+                slider.sent = True
+                ax.put(handle.ref, "AXValue", float(to))
+                value = self._slid(slider, value, to)
+            if value is None:
+                if slider.sent:
+                    return None
+                raise DesktopError("this slider doesn't tell its value")
+            value = self._step(slider, value, to)
+            if abs(value - to) > slider.near and slider.low is not None:
+                part = (to - slider.low) / (slider.high - slider.low)
+                clicked = self._click_track(slider, handle, part, value)
+                if clicked is None or clicked == value:
+                    return clicked
+                value = self._step(slider, clicked, to)
+            return value
+        except DesktopError as error:
+            if slider.sent:
+                raise Uncertain(f"stopped halfway: {error}") from error
+            raise
+
+    def _before_slide(self, slider: _Slider) -> None:
+        self.stop.check()
+        self._expect_window(slider.window)
+        self._sending()
+
+    def _slider_value(self, slider: _Slider) -> float | None:
+        value = ax.get(slider.ref, "AXValue")
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    def _slid(self, slider: _Slider, before: float | None, to: float | None = None) -> float | None:
+        """The value once it has changed and stays the same, or as it was when nothing comes."""
+        end, last = time.monotonic() + 0.35, before
+        while time.monotonic() < end:
+            self.stop.wait(0.03)
+            now = self._slider_value(slider)
+            if now is not None and now != before and (
+                    now == last or to is not None and abs(now - to) <= slider.exact):
+                return now
+            last = now
+        return last
+
+    def _step(self, slider: _Slider, value: float, to: float) -> float:
+        """Presses "more" or "less". How much one is, is measured, as no app tells it."""
+        able, size = ax.actions(slider.ref), 0.0
+        for _ in range(6):
+            left = to - value
+            count = round(abs(left) / size) if size else 1
+            action = "AXIncrement" if left > 0 else "AXDecrement"
+            if abs(left) <= slider.exact or not count or count > MANY_STEPS or action not in able:
+                break
+            for _ in range(count):
+                self._before_slide(slider)
+                if time.monotonic() > slider.until:
+                    now = self._slid(slider, None)
+                    return value if now is None else now
+                slider.sent = True
+                if ax.perform(slider.ref, action, PRESS_TIMEOUT) == ax.INVALID_ELEMENT:
+                    raise StaleTarget("the slider is gone")
+            now = self._slid(slider, value, to)
+            if now is None or now == value:
+                break
+            size, value = abs(now - value) / count, now
+        return value
+
+    def _click_track(self, slider: _Slider, handle: Handle, part: float,
+                     value: float | None) -> float | None:
+        """`part` of the way, 0 to 1. A knob takes up some of the track, so a click may land beside it and
+        is corrected."""
+        track = self._track(slider, handle)
+        if track is None:
+            if slider.sent:
+                return value
+            raise DesktopError("there is no track to click on")
+        aim = part
+        for _ in range(3):
+            at = min(max(aim, 0.0), 1.0)
+            x = track.x + 1 + at * (track.w - 2)
+            y = track.y + track.h - 1 - at * (track.h - 2)
+            x, y = (x, track.center[1]) if track.w > track.h else (track.center[0], y)
+            self._before_slide(slider)
+            self._click_point(x, y, 1, slider.window)
+            slider.sent = True
+            now = self._slid(slider, value)
+            if now is None or slider.low is None or now == value or time.monotonic() > slider.until:
+                return now
+            value = now
+            off = part - (value - slider.low) / (slider.high - slider.low)
+            if abs(off) < 0.005:
+                break
+            aim = at + off
+        return value
+
+    def _track(self, slider: _Slider, handle: Handle) -> Rect | None:
+        """Where a slider can be clicked: itself if it is long. Many pages call only the knob a slider;
+        then what it lies in, when that is hardly wider than the knob and nothing else."""
+        own = ax.frame(slider.ref)
+        if own is None:
+            return None
+        if max(own.w, own.h) >= 3 * min(own.w, own.h) > 0:
+            return own
+        parent = ax.get(slider.ref, "AXParent")
+        around = ax.frame(parent) if parent is not None else None
+        if around is None or max(around.w, around.h) < 3 * min(around.w, around.h):
+            return None
+        kids = ax.get(parent, "AXChildren") or []
+        alone = all(kid == slider.ref for kid in kids)
+        thin = min(around.w, around.h) <= 2 * min(own.w, own.h)
+        return around if alone and thin and around.contains(*own.center) else None
+
     def _scroll_area(self, ref: Any) -> Rect | None:
         for _ in range(macos_read.MAX_DEPTH):
             if ref is None:
@@ -526,6 +682,29 @@ class MacDesktop:
         single_line = role in ("AXTextField", "AXComboBox")
         self._type(clean_single_line(text) if single_line else text, front.key)
 
+    @_pooled
+    def type_keys(self, text: str) -> None:
+        try:
+            keys = [parse_combo("space" if c == " " else "plus" if c == "+" else c, self._layout) for c in text]
+        except ValueError as error:
+            raise DesktopError(str(error)) from None
+        # `_seen_window` is forgotten after the first key, so it is kept here for the others.
+        window = self._seen_window or self._front().key
+        for i, (char, pressed) in enumerate(zip(text, keys, strict=True)):
+            try:
+                _, focus = self._ready_to_type(window)
+                if focus is not None and ax.get(focus, "AXRole") in EDITABLE_ROLES:
+                    raise DesktopError("a text field has the keyboard")
+            except DesktopError as error:
+                if i:
+                    raise Uncertain(f"stopped before “{char}”, key {i + 1}: {error}") from error
+                raise
+            if char.isupper():  # the layout knows small letters and capitals as different keys
+                pressed = pressed._replace(flags=pressed.flags | SHIFT)
+            self._sending()
+            macos_input.press(pressed, self.stop)
+            self.stop.wait(0.03)  # a game may drop keys that come at once
+
     def _type(self, text: str, window_key: str) -> None:
         """Checks before every piece that keys still go to that window and not to a password."""
         for i, chunk in enumerate(typing_chunks(text)):
@@ -547,7 +726,7 @@ class MacDesktop:
         try:
             pressed = parse_combo(combo, self._layout)
         except ValueError as error:
-            raise DesktopError(str(error)) from None
+            raise DesktopError(f"{error}. For a word, use type") from None
         if pressed != parse_combo("cmd+q", self._layout) or not self._quit():
             self._press_key(pressed, self._seen_window)
 

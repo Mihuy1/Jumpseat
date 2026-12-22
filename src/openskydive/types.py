@@ -98,6 +98,12 @@ class StopToken:
         raise Stopped(self.reason)
 
 
+def number(value: float) -> str:
+    """As a person writes it: 75, 0.3, 1432000."""
+    value = round(value, 3)
+    return str(int(value)) if value == int(value) else str(value)
+
+
 class Rect(NamedTuple):
     x: float
     y: float
@@ -128,6 +134,9 @@ class Element:
     editable: bool = False  # text can be put into it
     secure: bool = False  # password field: never read, never typed into
     page: bool = False  # in a web page, not in the app's own window around it
+    low: float | None = None  # sliders: the ends of the range, both or neither
+    high: float | None = None
+    said: str = ""  # sliders: the value as the app words it, such as "1:20 of 23:52"
     context: str = ""  # nearest named container (row, dialog, toolbar), for ranking and safety
     native_id: str = ""  # AXIdentifier / AutomationId when the app provides one
     list: str = ""  # rows: opaque id of the list they are in, a key of `Observation.lists`
@@ -254,6 +263,7 @@ class Kind(StrEnum):
     OPEN = "open"
     SCROLL = "scroll"
     LOOK = "look"  # find by sight, then click
+    SLIDE = "slide"  # put a slider at a value
     DONE = "done"
     ASK = "ask"
 
@@ -261,8 +271,8 @@ class Kind(StrEnum):
 @dataclass(slots=True)
 class Action:
     kind: Kind
-    id: int | None = None
-    text: str = ""  # type: the text. open/look: the name. key: the combo. ask: the question.
+    id: int | None = None  # type: None means as key presses, without a field
+    text: str = ""  # type: the text. open/look: the name. key: the combo. slide: "75%" or "0.4". ask: the question.
     # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
     direction: str = "down"  # scroll

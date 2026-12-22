@@ -1,0 +1,158 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 7,
+  "median_seconds": 0.78,
+  "max_seconds": 0.94,
+  "tokens_in": 1598,
+  "tokens_out": 64,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "volume",
+   "request": "Increase the volume to 75 percent",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Volume” in “main” to 75.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "slider 'Volume' to 75, is 75.0"
+   ],
+   "events": [
+    "action: Setting “Volume” in “main” to 75"
+   ],
+   "seconds": 2.0
+  },
+  {
+   "id": "louder",
+   "request": "make it a bit louder",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Volume” in “main” to 50.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "slider 'Volume' to 50, is 50.0"
+   ],
+   "events": [
+    "action: Setting “Volume” in “main” to 50"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "speed",
+   "request": "set the speed to one and a half",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Playback speed” in “main” to 1.5.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "slider 'Playback speed' to 1.5, is 1.5"
+   ],
+   "events": [
+    "action: Setting “Playback speed” in “main” to 1.5"
+   ],
+   "seconds": 2.0
+  },
+  {
+   "id": "bass",
+   "request": "turn the bass down to 20",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Bass” in “main” to 20.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "slider 'Bass' to 20, is 20.0"
+   ],
+   "events": [
+    "action: Setting “Bass” in “main” to 20"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "light",
+   "request": "brightness to 80 percent",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Brightness” in “main” to 80.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "slider 'Brightness' to 80, is 80.0"
+   ],
+   "events": [
+    "action: Setting “Brightness” in “main” to 80"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "seek",
+   "request": "go to the middle of the video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Position” in “main” to 50%.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "mouse 198,508",
+    "slider 'Position' to 716, is 716.0"
+   ],
+   "events": [
+    "action: Setting “Position” in “main” to 50%"
+   ],
+   "seconds": 2.6
+  },
+  {
+   "id": "seek-time",
+   "request": "skip to ten minutes",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Set “Position” in “main” to 600.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "mouse 172,508",
+    "slider 'Position' to 600, is 600.0"
+   ],
+   "events": [
+    "action: Setting “Position” in “main” to 600"
+   ],
+   "seconds": 2.4
+  }
+ ]
+}

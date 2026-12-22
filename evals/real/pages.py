@@ -5,6 +5,8 @@ from __future__ import annotations
 from html import escape as e
 from urllib.parse import parse_qs, urlsplit
 
+from .long_pages import LONG_SITES
+
 VIDEOS = [
     ("Theo - t3․gg", "It finally happened...", "24 minutes", "178K views", "14 hours ago"),
     ("The Christo Files", "Exposing a Celebrity Chef's Dark Secret", "24 minutes", "171K views", "3 days ago"),
@@ -229,7 +231,7 @@ def start(path: str, query: dict) -> str:
 
 
 SITES = {"youtube.com": youtube, "reddit.com": reddit, "x.com": x, "twitter.com": x, "mail.google.com": gmail,
-         "gmail.com": gmail, "news.test": news, "shop.test": shop, "start.test": start, "game.test": drawn, "map.test": poster}
+         "gmail.com": gmail, "news.test": news, "shop.test": shop, "start.test": start, "game.test": drawn, "map.test": poster, **LONG_SITES}
 
 
 def respond(url: str) -> tuple[int, str]:

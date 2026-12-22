@@ -44,6 +44,7 @@ class Model:
     host: str                           # of the cloud service, "" for a llama-server
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400) -> str: ...  # JSON
     def point(self, capture: Capture, target: str) -> tuple[float, float]: ...   # screen point
+    # complete raises Garbled, a ModelError, when the answer was cut off: the agent asks once more
     # both take stop: StopToken | None and raise Stopped; a pause doesn't interrupt them
 
 # agent/loop.py
@@ -52,7 +53,7 @@ class Agent:
                  on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool],        # blocks; False on timeout
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
-                 max_actions: int = 8, max_seconds: float = 120,
+                 max_actions: int = 40, max_seconds: float = 300,
                  never: Never = Never(),
                  memory: Memory | None = None): ...     # the same one for every agent; None: remembers nothing
     def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
@@ -87,6 +88,14 @@ class InputWatcher:
     def start(self) -> None: ...        # own thread and run loop; ignores our synthetic events
     def stop(self) -> None: ...
 ```
+
+## Letters and sliders
+
+- `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
+  `Uncertain` once a key was sent.
+- `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
+  be read. The agent tells that value and never assumes. `share`: `to` is a part of the track, 0 to 1, for a slider without a known range.
+- `Element.low` and `high`: a slider's range, both or neither. `said`: its value as the app words it.
 
 ## What an observation leaves out
 

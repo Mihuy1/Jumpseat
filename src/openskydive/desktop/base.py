@@ -56,6 +56,14 @@ class Desktop(Protocol):
     def type_text(self, text: str) -> None:
         """Type into whatever has focus."""
 
+    def type_keys(self, text: str) -> None:
+        """One real key press per character, for a window that takes letters without a field, such as a
+        game. DesktopError when a field has the keyboard, checked again before every key."""
+
+    def set_slider(self, element: Element, to: float, share: bool = False) -> float | None:
+        """Moves a slider and returns the value it has then, which may be another one; None when it can't
+        be read. `share`: `to` is a part of the track, 0 to 1, for a slider that doesn't tell its range."""
+
     def key(self, combo: str) -> None:
         """e.g. "cmd+n", "return", "escape". `cmd` maps to ctrl on Windows."""
 

@@ -72,6 +72,13 @@ class FakeDesktop:
     def type_text(self, text):
         self._send("type_text", text)
 
+    def type_keys(self, text):
+        self._send("type_keys", text)
+
+    def set_slider(self, element, to, share=False):
+        self._send("set_slider", element.name, to, *(["share"] if share else []))
+        return self.arrives(to) if hasattr(self, "arrives") else to
+
     def key(self, combo):
         self._send("key", combo)
 
