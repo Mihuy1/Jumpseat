@@ -108,7 +108,7 @@ def test_a_service_that_is_not_there(keychain, no_local, config, capsys):
     write(config, '[cloud]\naddress = "http://127.0.0.1:9"')
     key.store("127.0.0.1:9", KEY)
     code, out = run(capsys)
-    assert code == 1 and "Could not reach 127.0.0.1:9" in out
+    assert code == 1 and "I can’t reach 127.0.0.1:9" in out
 
 
 def test_a_mistake_in_the_settings_is_told_and_the_rest_is_checked(service, keychain, no_local,

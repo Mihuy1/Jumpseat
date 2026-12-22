@@ -6,11 +6,15 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import itertools
 import json
 import math
+import re
 import time
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -23,6 +27,8 @@ from ..types import Capture, Stopped, StopToken
 # in twice the time, because the crop hides which row a repeated icon belongs to.
 OVERVIEW_WIDTH = 1280  # px
 CLOUD_MAX_TOKENS = 2000  # thinking may count, and Google ignores the length limits in the schema
+BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy service
+LONGEST_HINT = 7 * 24 * 3600  # seconds; a service that asks for more is not believed
 
 POINT_SCHEMA = {
     "type": "object",
@@ -60,13 +66,60 @@ def json_format(name: str, schema: dict) -> dict:
 
 
 def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
-    """In a thread of its own, because the caller's may have an event loop already (Playwright's in the tests)."""
+    """In a thread of its own, because the caller's may have an event loop already (Playwright's in the
+    tests). Not asyncio.run: it waits for a name look-up that hangs, also after Esc."""
+    def run() -> httpx.Response:
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(work)
+        finally:
+            loop.run_until_complete(loop.shutdown_asyncgens())
+            loop.close()
+
     with ThreadPoolExecutor(1) as pool:
-        return pool.submit(asyncio.run, work).result()
+        return pool.submit(run).result()
+
+
+def _asked_wait(r: httpx.Response) -> float | None:
+    """Seconds the service asks to wait, if it does. What it sends may be anything."""
+    header = r.headers.get("Retry-After", "").strip()
+    seconds = None
+    if re.fullmatch(r"\d+(\.\d+)?", header):
+        seconds = float(header)
+    elif header:
+        try:
+            date = parsedate_to_datetime(header)
+            date = date.replace(tzinfo=date.tzinfo or UTC)
+            seconds = max(0.0, date.timestamp() - time.time())
+        except (ValueError, TypeError, OverflowError):
+            pass
+    if seconds is None and (found := re.search(rb'"retryDelay"\s*:\s*"(\d+(\.\d+)?)s"', r.content)):
+        seconds = float(found[1])
+    return seconds if seconds is not None and seconds <= LONGEST_HINT else None
+
+
+def _daily(r: httpx.Response) -> bool:
+    return re.search(rb'"quotaId"\s*:\s*"[^"]*PerDay', r.content) is not None
+
+
+def _in(seconds: float) -> str:
+    if seconds < 60:
+        number, unit = max(1, math.ceil(seconds)), "second"
+    elif seconds < 90 * 60:
+        number, unit = math.ceil(seconds / 60), "minute"
+    else:
+        number, unit = round(seconds / 3600), "hour"
+    return f"in about {number} {unit}{'' if number == 1 else 's'}"
 
 
 class Model:
     """Model(url) is a llama-server. Model.cloud(...) is a service on the internet."""
+
+    # Asking a cloud service again. No try starts later than `latest_try` after the first and each
+    # gives up after 20 s, so a call ends within 45 s.
+    tries = 3  # in all
+    longest_wait = 10.0  # seconds; asked to wait longer, the user is told instead
+    latest_try = 25.0  # seconds
 
     def __init__(self, base_url: str, api_key: str | None = None) -> None:
         if api_key is None:
@@ -138,7 +191,9 @@ class Model:
         return x, y
 
     async def _post(self, body: dict, stop: StopToken | None) -> httpx.Response:
-        """Hanging up makes the server stop too, so that it is free for the next request."""
+        """One try. Hanging up makes the server stop too, so that it is free for the next request."""
+        if stop is not None and stop.stopped:
+            raise Stopped(stop.reason)
         until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
         timeout = httpx.Timeout(self._timeout, connect=5)
         async with httpx.AsyncClient(**self._options, timeout=timeout) as http:
@@ -152,43 +207,125 @@ class Model:
                 return answer.result()
             finally:
                 answer.cancel()
+                await asyncio.wait({answer})  # so that the connection is closed
 
     def _chat(self, messages: list[dict], max_tokens: int, stop: StopToken | None,
               **constraint: Any) -> str:
-        try:
-            r = _run(self._post(
-                {
-                    "messages": messages,
-                    "max_tokens": self._max_tokens or max_tokens,
-                    "temperature": 0,
-                    **self._extra,
-                    **constraint,
-                },
-                stop,
-            ))
-        except httpx.TimeoutException as e:
-            raise ModelError("The model took too long to answer.") from e
-        except httpx.HTTPError as e:
-            raise self._unreachable(e) from e
-        if r.status_code != 200:
-            raise self._refused(r)
+        r = self._ask(
+            {
+                "messages": messages,
+                "max_tokens": self._max_tokens or max_tokens,
+                "temperature": 0,
+                **self._extra,
+                **constraint,
+            },
+            stop,
+        )
+        text = finish = None
         try:
             choice = r.json()["choices"][0]
             text, finish = choice["message"]["content"], choice["finish_reason"]
-            if not isinstance(text, str) or not isinstance(finish, str):
-                raise TypeError("not text")
-        except (ValueError, KeyError, IndexError, TypeError) as e:
-            raise ModelError("The model server sent an answer that could not be read.") from e
+        except (ValueError, KeyError, IndexError, TypeError, RecursionError):
+            pass  # raised below, so that the error doesn't carry the answer along
+        if not isinstance(text, str) or not isinstance(finish, str):
+            sender = self._host or "The model server"
+            raise ModelError(f"{sender} sent an answer that could not be read.")
         if finish == "length":
             raise ModelError("The model's answer was cut off because it was too long.")
         return text.strip()
 
-    def _unreachable(self, error: httpx.HTTPError) -> ModelError:
-        if self._host:
-            return ModelError(f"Could not reach {self._host}.")
-        return ModelError(f"The model server is not answering ({error}).")
+    def _ask(self, body: dict, stop: StopToken | None) -> httpx.Response:
+        """An answer with status 200. A cloud service that is busy is asked again: only the question,
+        so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
+        request, and with it the key, along."""
+        began = time.monotonic()
+        for tried in itertools.count(1):
+            failed = None
+            try:
+                r = _run(self._post(body, stop))
+            except httpx.HTTPError as error:
+                failed = self._no_answer(error)
+            except httpx.InvalidURL:
+                failed = ModelError(f"{self._host or self._url} is not an address I can use. Check "
+                                    "“address” in the settings.")
+            if stop is not None and stop.stopped:
+                raise Stopped(stop.reason)
+            if failed:
+                raise failed
+            if r.status_code == 200:
+                return r
+            wait = self._delay(r, tried)
+            if wait is None or time.monotonic() - began + wait > self.latest_try:
+                raise self._refused(r)
+            self._wait(wait, stop)
+
+    def _delay(self, r: httpx.Response, tried: int) -> float | None:
+        """Seconds until the question is asked again. None: give up."""
+        if not self._host or tried >= self.tries:
+            return None
+        if r.status_code == 503:
+            return BUSY_WAITS[min(tried, len(BUSY_WAITS)) - 1]
+        if r.status_code == 429 and not _daily(r):
+            asked = _asked_wait(r)
+            if asked is not None and asked <= self.longest_wait:
+                return max(asked, 1.0)
+        return None
+
+    def _wait(self, seconds: float, stop: StopToken | None) -> None:
+        """Between two tries. Esc ends it; a pause doesn't, as during a call."""
+        until = time.monotonic() + seconds
+        while (left := until - time.monotonic()) > 0:
+            if stop is not None and stop.stopped:
+                raise Stopped(stop.reason)
+            time.sleep(min(left, 0.03))
+
+    def _no_answer(self, error: httpx.HTTPError) -> ModelError:
+        late = isinstance(error, httpx.TimeoutException)
+        if not self._host:
+            if late:
+                return ModelError("The model took too long to answer.")
+            return ModelError(f"The model server is not answering ({error}).")
+        if isinstance(error, httpx.ConnectError | httpx.ConnectTimeout):
+            return ModelError(f"I can’t reach {self._host}. Check your internet connection, and "
+                              "“address” in the settings if you changed it.")
+        if late:
+            return ModelError(f"{self._host} gave no complete answer in {self._timeout:g} seconds. "
+                              "Try again.")
+        return ModelError(f"The connection to {self._host} broke off. Check your internet "
+                          "connection and try again.")
 
     def _refused(self, r: httpx.Response) -> ModelError:
-        if self._host:  # without the answer, which may repeat what was sent
-            return ModelError(f"{self._host} refused the request ({r.status_code}).")
-        return ModelError(f"The model server refused the request ({r.status_code}): {r.text[:300]}")
+        """For a cloud service without its answer, which may repeat what was sent."""
+        host, code = self._host, r.status_code
+        if not host:
+            return ModelError(f"The model server refused the request ({code}): {r.text[:300]}")
+        where = "under [cloud] in ~/.config/openskydive/config.toml"
+        asked = _asked_wait(r)
+        if code in (401, 403) or (code == 400 and re.search(rb"API_KEY_INVALID|valid API key"
+                                                            rb"|API key not valid", r.content)):
+            what = (f"{host} refused the key. Run “openskydive key” in a terminal, paste a working "
+                    "one, then try again.")
+        elif code == 402:
+            what = (f"The credit at {host} is used up. Add credit there, or store another key with "
+                    "“openskydive key”.")
+        elif code == 429 and _daily(r):
+            # Without the time it may give: a few seconds can't be right for a day.
+            what = f"Today’s free limit at {host} is used up. Try again tomorrow."
+        elif code == 429:
+            when = "in a little while" if asked is None else _in(asked)
+            what = f"The limit for calls to {host} is reached. Try again {when}."
+        elif code == 503:
+            what = f"{host} is busy. Try again {'in a moment' if asked is None else _in(asked)}."
+        elif code >= 500:
+            what = f"{host} has a problem of its own ({code}). Try again in a moment."
+        elif code == 404:
+            what = f"{host} has no such model or address (404). Check “model” and “address” {where}."
+        elif code == 400:
+            what = (f"{host} did not accept the request (400). Check “model”, “address” and "
+                    f"“thinking” {where}.")
+        elif 300 <= code < 400:
+            what = (f"{host} points to another address ({code}), which is not followed. Check "
+                    f"“address” {where}.")
+        else:
+            what = f"{host} refused the request ({code})."
+        return ModelError(what)

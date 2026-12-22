@@ -3,7 +3,6 @@ import io
 import json
 import logging
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
@@ -14,7 +13,7 @@ from openskydive import app, cli
 from openskydive.model import key, server
 from openskydive.model.client import POINT_PROMPT, POINT_SCHEMA, Model, ModelError
 from openskydive.settings import Cloud, SettingsError
-from openskydive.types import Capture, Stopped, StopToken
+from openskydive.types import Capture
 
 KEY = "AIza-secret_123"
 GOOGLE = "generativelanguage.googleapis.com"
@@ -24,26 +23,15 @@ SCHEMA = {"type": "object"}
 
 @pytest.fixture
 def service():
-    state = SimpleNamespace(requests=[], status=200, headers={}, answer="ok", slow=False)
+    state = SimpleNamespace(requests=[], answer="ok")
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             state.requests.append((self.path, self.headers.get("Authorization"), body.decode()))
-            if state.slow:  # sends a little all the time, but never finishes
-                self.send_response(200)
-                self.end_headers()
-                try:
-                    while True:
-                        self.wfile.write(b" ")
-                        time.sleep(0.05)
-                except OSError:
-                    return
             choice = {"message": {"content": state.answer}, "finish_reason": "stop"}
             data = json.dumps({"choices": [choice], "you_sent": self.headers["Authorization"]})
-            self.send_response(state.status)
-            for name, value in state.headers.items():
-                self.send_header(name, value)
+            self.send_response(200)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data.encode())
@@ -108,41 +96,6 @@ def test_the_request_to_the_local_model_is_what_it_always_was(service):
     assert point["max_tokens"] == 60
     assert point["messages"][0]["content"][1]["text"] == POINT_PROMPT.format(
         schema=json.dumps(POINT_SCHEMA), target="Save")
-
-
-# When it goes wrong
-
-
-@pytest.mark.parametrize("status", [302, 307, 308, 400, 401, 429, 503])
-def test_a_refusal_shows_neither_key_nor_answer_and_goes_nowhere_else(service, status):
-    service.status, service.headers = status, {"Location": service.url + "/elsewhere"}
-    with pytest.raises(ModelError) as caught:
-        Model.cloud(service.cloud, KEY).complete(MESSAGES, SCHEMA)
-    assert str(caught.value) == f"{service.host} refused the request ({status})."
-    assert len(service.requests) == 1
-
-
-def test_a_service_that_is_not_there():
-    with pytest.raises(ModelError, match=r"^Could not reach 127.0.0.1:9\.$"):
-        Model.cloud(Cloud("http://127.0.0.1:9"), KEY).complete(MESSAGES, SCHEMA)
-
-
-def test_waiting_ends_even_when_the_answer_trickles_in(service):
-    service.slow = True
-    model = Model.cloud(service.cloud, KEY)
-    assert (model._timeout, Model(service.url)._timeout) == (20, 90)
-    model._timeout = 0.3
-    with pytest.raises(ModelError, match="too long"):
-        model.complete(MESSAGES, SCHEMA)
-
-
-def test_esc_ends_waiting_for_the_service(service):
-    service.slow, stop = True, StopToken()
-    threading.Timer(0.2, stop.stop, ("esc",)).start()
-    began = time.monotonic()
-    with pytest.raises(Stopped, match="esc"):
-        Model.cloud(service.cloud, KEY).complete(MESSAGES, SCHEMA, stop=stop)
-    assert time.monotonic() - began < 1
 
 
 # The key

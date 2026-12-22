@@ -331,6 +331,28 @@ Tested with a fake service and a fake `security` only, not with the real service
 
 Still to do: messages for each failure and trying again, `[never]`, `doctor` for the cloud, the evals through the settings.
 
+## 22. A failing cloud model is explained
+2026-12-22. Second part of [spec-cloud.md](spec-cloud.md): a message for each failure, and trying again. The table is in
+[contracts.md](contracts.md). Tested against a fake service on this Mac. A wrong key, model
+and thinking setting were also tried with Google; a wrong key gave 400 with words we didn't expect, now added.
+
+- **Only busy (503) and too many calls (429) are tried again.** After a timeout or a broken connection the user has
+  waited already, and the rest doesn't change by asking again.
+- **3 tries, and none starts after 25 s**, so a call ends within 45 s. Without a bound, a service that keeps saying
+  "in 9 seconds" would hold the request.
+- **A used-up day is not tried again**, even if Google suggests a wait of seconds with it. That time is not shown
+  either: a few seconds can't be right for a daily limit.
+- **400 can mean a wrong key.** Google answers that way, so the body is searched for its words. Bodies are only searched,
+  never parsed or shown: they may be anything and may repeat what was sent.
+- **Errors carry no chained exception.** httpx's errors hold the request with the key, and the reader of an answer
+  holds the answer.
+- **Not `asyncio.run` any more.** It waits for the thread that looks up the server's name, so Esc took 10 s in a test
+  with a name that hung.
+- **A failure in the middle says what was done**, then why it stopped. Before, only the reason was shown, as if nothing
+  had happened.
+
+The panel shows nothing special while it waits, at most 20 s.
+
 ## 24. `doctor` tries the cloud model with one call
 2026-12-22. Fourth slice of [spec-cloud.md](spec-cloud.md). Tested with a fake service and a fake `security` only.
 
