@@ -135,10 +135,11 @@ OpenSkydive at a time, the app and `openskydive do` together.
 
 ## Command line
 
-`cli.py` imports nothing heavy until a command runs. `ui/terminal.py` runs one request with the same stop
-rules; only the whole word `yes` allows. `ui/doctor.py` never shows a dialog and never downloads; its model, server and
-memory checks are still about the local model only. `openskydive key` asks for the key of the cloud service without showing
-it, or takes it from a pipe.
+`cli.py` imports nothing heavy until a command runs. `ui/terminal.py` runs one request with the same stop rules; only
+the whole word `yes` allows. `ui/doctor.py` shows no window of its own and never downloads. With the cloud model it
+reads the key, for which macOS may ask to unlock the Keychain, and makes one tiny call to the service; the local model,
+its server and its memory are not checked. `openskydive key` asks for the key of the cloud service without showing it,
+or takes it from a pipe.
 
 ## Known limits
 

@@ -1,5 +1,8 @@
-"""Checks what OpenSkydive needs and says in plain words what to fix. Never shows a dialog,
-never downloads anything."""
+"""Checks what OpenSkydive needs and says in plain words what to fix. Shows no window of its own and
+never downloads anything.
+
+With the cloud model it reads the key, for which macOS may ask to unlock the Keychain, and makes one
+tiny call to the service, with nothing from the screen in it."""
 from __future__ import annotations
 
 import os
@@ -10,8 +13,14 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..settings import Cloud, SettingsError
+from ..settings import load as load_settings
+
 SETTINGS = "System Settings > Privacy & Security > "
-NEEDED_GB = 5.0  # the model at about 4 GB and speech at about 1 GB, both rounded up
+SPEECH_GB = 1.0  # speech with its model, rounded up
+NEEDED_GB = 4.0 + SPEECH_GB  # a model on this Mac takes about 4 GB more
+TRY_MESSAGES = [{"role": "user", "content": "Set ok to true."}]
+TRY_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +115,24 @@ def check_server() -> Check:
     return Check("Model server", True, found[0] if found else str(path))
 
 
+def check_cloud(service: Cloud) -> Check:
+    """One call through the client that requests use, so that a wrong key, address, model or
+    thinking setting shows here."""
+    from ..model import key
+    from ..model.client import Model, ModelError
+
+    used = f"{service.model} at {service.host}"
+    try:
+        model = Model.cloud(service, key.read(service.host))
+    except ModelError as error:
+        return Check("Model", False, f"{used}, not tried", str(error))
+    try:
+        model.complete(TRY_MESSAGES, TRY_SCHEMA)
+    except ModelError as error:
+        return Check("Model", False, f"{used} does not work", str(error))
+    return Check("Model", True, f"{used} answers")
+
+
 def check_speech() -> Check:
     from ..voice import native
 
@@ -121,13 +148,14 @@ def check_speech() -> Check:
     return Check("Speech", True, "downloaded")
 
 
-def check_memory() -> Check:
+def check_memory(needed: float = NEEDED_GB) -> Check:
     free = available_gb()
     if free is None:
         return Check("Memory", True, "could not be measured", required=False)
-    ok = free >= NEEDED_GB
-    return Check("Memory", ok, f"{free:.1f} GB can be used now, about {NEEDED_GB:.0f} GB needed",
-                 "Close some apps before starting, or everything will be slow.", required=False)
+    ok = free >= needed
+    otherwise = "everything will be slow" if needed > SPEECH_GB else "speech may not load"
+    return Check("Memory", ok, f"{free:.1f} GB can be used now, about {needed:.0f} GB needed",
+                 f"Close some apps before starting, or {otherwise}.", required=False)
 
 
 def available_gb() -> float | None:
@@ -153,7 +181,17 @@ def parse_vm_stat(text: str) -> float | None:
 
 
 def check_all() -> list[Check]:
-    return [*check_permissions(), check_model(), check_server(), check_speech(), check_memory()]
+    needed = SPEECH_GB
+    try:
+        settings = load_settings()
+    except SettingsError as error:  # which model is meant is not known, so none is checked
+        model = [Check("Settings", False, str(error), "The model is checked once this is right.")]
+    else:
+        if settings.use == "cloud":
+            model = [check_cloud(settings.cloud)]
+        else:
+            model, needed = [check_model(), check_server()], NEEDED_GB
+    return [*check_permissions(), *model, check_speech(), check_memory(needed)]
 
 
 def report(checks: list[Check]) -> tuple[str, bool]:

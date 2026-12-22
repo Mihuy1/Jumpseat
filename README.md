@@ -20,8 +20,8 @@ uv run openskydive key      # asks for the key and stores it in the macOS Keycha
 uv run openskydive          # starts the floating panel
 ```
 
-The first start downloads the speech model. `uv run openskydive doctor` checks the permissions and speech. Its lines
-about the model, the model server and memory are about the local model so far; ignore them when you use the cloud.
+The first start downloads the speech model. `uv run openskydive doctor` checks the permissions and speech. With the
+cloud model it also tries your key and the model with one tiny call, with nothing from the screen in it.
 
 ## Settings
 

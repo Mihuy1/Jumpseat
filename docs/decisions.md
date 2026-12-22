@@ -330,3 +330,14 @@ Tested with a fake service and a fake `security` only, not with the real service
 - **The local model gets the same request as before**, to the letter; a test compares it.
 
 Still to do: messages for each failure and trying again, `[never]`, `doctor` for the cloud, the evals through the settings.
+
+## 24. `doctor` tries the cloud model with one call
+2026-12-22. Fourth slice of [spec-cloud.md](spec-cloud.md). Tested with a fake service and a fake `security` only.
+
+- **One real call, through the client that requests use.** A wrong key, address, model or thinking setting shows only when the
+  service is asked, and a second way of asking could work where requests fail. The message shown is the client's own. The call
+  asks for one yes or no and holds nothing from the screen. It costs next to nothing, but counts towards the free limit.
+- **No key, no call.**
+- **A mistake in the settings skips the model checks**, as it isn't known which model is meant. The other checks still run.
+- **Memory is checked for speech alone with the cloud**, about 1 GB, as a warning. The local model keeps the 5 GB.
+- **The Keychain may ask to be unlocked.** `doctor` shows no window of its own, but it can't prevent that one.
