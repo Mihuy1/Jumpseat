@@ -7,7 +7,8 @@ import socket
 import sys
 from typing import Any
 
-from .settings import SettingsError
+from .never import Never
+from .settings import Settings, SettingsError
 from .settings import load as load_settings
 from .ui.controller import Controller, Parts
 from .ui.terminal import UserError
@@ -22,11 +23,11 @@ def make_desktop() -> Any:
 
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
-               dry_run: bool = False) -> Any:
+               dry_run: bool = False, *, never: Never) -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run)
+                 dry_run=dry_run, never=never)
 
 
 class ChosenModel:
@@ -35,11 +36,19 @@ class ChosenModel:
 
     def __init__(self) -> None:
         self._server: Any = None
+        self._settings: Settings | None = None
+
+    @property
+    def never(self) -> Never:
+        """What the user blocked, from the same reading of the settings as the model."""
+        if self._settings is None:
+            raise RuntimeError("the settings have not been read yet")
+        return self._settings.never
 
     def start(self) -> Any:
         from .model.client import Model
 
-        settings = load_settings()
+        settings = self._settings = load_settings()
         if settings.use == "cloud":
             from .model import key
 
@@ -109,10 +118,12 @@ def permission_problem() -> str:
 
 
 def real_parts(dry_run: bool = False) -> Parts:
-    def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
-        return make_agent(desktop, model, on_event, confirm, mode, dry_run)
+    chosen = ChosenModel()
 
-    return Parts(make_desktop, ChosenModel, agent, SpokenCommands, make_recorder, make_watcher,
+    def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
+        return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never)
+
+    return Parts(make_desktop, lambda: chosen, agent, SpokenCommands, make_recorder, make_watcher,
                  loading_text, permission_problem)
 
 

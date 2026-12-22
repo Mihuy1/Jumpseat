@@ -53,7 +53,7 @@ class FakeDesktop:
     def window_key(self):
         return self.now.window_key
 
-    def capture(self):
+    def capture(self, alone=False):
         self.captures += 1
         return Capture(Image.new("RGB", (100, 100)), (0, 0), 1)
 

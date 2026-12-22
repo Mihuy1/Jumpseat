@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from .never import Never, plain_app, site_host
+
 DEFAULT = Path.home() / ".config/openskydive/config.toml"
 
 TEMPLATE = """\
@@ -25,6 +27,17 @@ use = "cloud"      # "cloud": a service on the internet. "local": a model on thi
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
+
+# Apps and websites OpenSkydive must stay out of, such as your bank. It doesn't open them, click or
+# type in them, and what they show is not sent to the model. Take away the # in front of a line to
+# use it, and put your own between the quotes, with a comma between two.
+# Password managers, Terminal and permission prompts are always blocked, also when they aren't here.
+[never]
+# The whole name, as in the Dock, or the app's id.
+# apps = ["Discord", "com.apple.MobileSMS"]
+# "mybank.example" also covers www.mybank.example, login.mybank.example and every page on them.
+# The names of tabs in the background are still sent.
+# sites = ["mybank.example"]
 """
 
 ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[\w.~/%@:+-]*)?",
@@ -54,6 +67,7 @@ class Cloud:
 class Settings:
     use: str = "cloud"
     cloud: Cloud = field(default_factory=Cloud)
+    never: Never = field(default_factory=Never)
 
 
 def _use(value: Any) -> str:
@@ -78,11 +92,37 @@ def _thinking(value: Any) -> str:
     return "" if value in THINKING else f'must be one of "{'", "'.join(THINKING[1:])}", or ""'
 
 
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
+def _apps(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of names in quotes, such as ["Discord"]'
+    for name in value:
+        if not plain_app(name):
+            return "has an empty name in it"
+        if "/" in name:
+            return f"has {name!r} in it. Write only the name of the app, as in the Dock"
+    return ""
+
+
+def _sites(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of websites in quotes, such as ["mybank.example"]'
+    for site in value:
+        host = site_host(site)
+        if "." not in host and host != "localhost":
+            return f'has {site!r} in it, which is not a website such as "mybank.example"'
+    return ""
+
+
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking},
+    "never": {"apps": _apps, "sites": _sites},
 }
 
 
@@ -125,7 +165,9 @@ def parse(text: str) -> Settings:
             raise _mistake(_line(text, name), f"{name} must be a section: [{name}]")
         else:
             _check_section(text, name, value)
-    return Settings(data.get("use", "cloud"), Cloud(**data.get("cloud", {})))
+    never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
+    return Settings(data.get("use", "cloud"), Cloud(**data.get("cloud", {})),
+                    Never(**never, file=_shown(path())))
 
 
 def _check_section(text: str, section: str, values: dict[str, Any]) -> None:

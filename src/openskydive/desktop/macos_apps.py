@@ -1,6 +1,7 @@
 """Finding and launching apps by name, and opening web addresses."""
 from __future__ import annotations
 
+import functools
 import re
 import threading
 from collections.abc import Iterable
@@ -20,6 +21,10 @@ ALIASES = {
     "preferences": "system settings",
 }
 
+# Websites installed as apps, by Chromium browsers and by Safari.
+WEB_APPS = re.compile(
+    r"(com\.google\.chrome|org\.chromium|com\.microsoft\.edgemac|com\.brave\.browser|com\.vivaldi)"
+    r".*\.app\.|com\.apple\.safari\.webapp", re.IGNORECASE)
 MAKERS = {"google", "microsoft", "adobe", "mozilla", "apple"}
 
 
@@ -112,6 +117,26 @@ def bundle_id(bundle: Path) -> str:
 
     found = NSBundle.bundleWithPath_(str(bundle))
     return str(found.bundleIdentifier() or "") if found else ""
+
+
+@functools.lru_cache(maxsize=512)
+def names(bundle: Path) -> tuple[str, ...]:
+    """All it is called: on disk, in the Dock, and what it calls itself. Visual Studio Code calls
+    itself Code."""
+    from AppKit import NSBundle, NSFileManager
+
+    shown = str(NSFileManager.defaultManager().displayNameAtPath_(str(bundle)))
+    found = NSBundle.bundleWithPath_(str(bundle))
+    own = [found.objectForInfoDictionaryKey_(key) if found else None
+           for key in ("CFBundleDisplayName", "CFBundleName")]
+    return tuple(dict.fromkeys(
+        str(n).removesuffix(".app") for n in (bundle.stem, shown, *own) if n))
+
+
+@functools.lru_cache(maxsize=512)
+def shows_websites(bundle: Path) -> bool:
+    """A browser, or a website installed as an app: what is in its window is somebody's page."""
+    return is_browser(bundle) or bool(WEB_APPS.match(bundle_id(bundle)))
 
 
 def is_browser(bundle: Path) -> bool:

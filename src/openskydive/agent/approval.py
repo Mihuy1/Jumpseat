@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import re
 
+from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
 from .addresses import host
 from .words import item_of, name_of, phrase
 
 SOME, NOTHING = "some", "nothing"
+NO_LIST = Never()
 
 # --- blocked in both modes ----------------------------------------------------------------------
 
@@ -60,9 +62,9 @@ def off_limits(who: str) -> str:
     return ""
 
 
-def blocked_place(obs: Observation) -> str:
+def blocked_place(obs: Observation, never: Never = NO_LIST) -> str:
     """Why this whole window is off limits, or "". Opening something else is still fine."""
-    for who in (obs.app_id, obs.app, host(obs.url) if obs.url else ""):
+    for who in (obs.app_id, obs.app, *obs.app_names, *map(host, (obs.url, *obs.addresses))):
         if who and (why := off_limits(who)):
             return why
     if SYSTEM_PROMPT_TEXT.search(obs.dialog):
@@ -70,34 +72,51 @@ def blocked_place(obs: Observation) -> str:
     settings = SETTINGS_APP.search(obs.app_id) or SETTINGS_APP.search(obs.app)
     if settings and SECURITY_SETTINGS.search(obs.window):
         return "I don’t change security and privacy settings."
-    return ""
+    return never.place(obs)
+
+
+def blocked_app(app: AppRef, never: Never = NO_LIST) -> str:
+    """Why this app is not opened, or ""."""
+    names = [app.name, app.app_id, *app.names]
+    if why := next((why for n in names if n and (why := off_limits(n))), ""):
+        return why
+    return never.says(entry) if (entry := never.app(*names)) else ""
 
 
 def blocked(action: Action, obs: Observation, element: Element | None = None,
-            target: AppRef | str = "") -> str:
+            target: AppRef | str = "", never: Never = NO_LIST) -> str:
     """Why this may not be done, or "". `element` is what a click or typing lands on, `target` where
     an open action goes."""
     if action.kind == Kind.OPEN and element is None:
-        names = [target.name, target.app_id] if isinstance(target, AppRef) else [host(target)]
-        if isinstance(target, str) and not re.match(r"https?://", target, re.IGNORECASE):
+        if isinstance(target, AppRef):
+            return blocked_app(target, never)
+        if not re.match(r"https?://", target, re.IGNORECASE):
             return "I only open apps and web addresses."
-        return next((why for n in names if n and (why := off_limits(n))), "")
-    if why := blocked_place(obs):
+        return off_limits(host(target)) or _listed(target, never)
+    if why := blocked_place(obs, never):
         return why
     keyboard = action.kind in (Kind.KEY, Kind.TYPE)
     if any(e is not None and e.secure for e in (element, obs.focused if keyboard else None)):
         return "That is a password field. Please fill it in yourself."
     if keyboard and obs.secure_input:
         return "A password is being entered, so I’m keeping my hands off."
-    if (action.kind == Kind.TYPE and element is not None and OTHER_ADDRESS.match(action.text)
-            and (ADDRESS_FIELD.search(element.name) and "mail" not in element.name.casefold())):
+    address, focus = "", obs.focused
+    if action.kind == Kind.TYPE and element is not None and _is_address_field(element):
+        address = action.text
+    elif (action.kind == Kind.KEY and combo(action.text).endswith("return") and focus
+            and focus.editable and _is_address_field(focus)):
+        address = focus.value or ""
+    if OTHER_ADDRESS.match(address):
         return "I only open web addresses that start with http or https."
-    focus = obs.focused
-    if (action.kind == Kind.KEY and combo(action.text).endswith("return") and focus and focus.editable
-            and ADDRESS_FIELD.search(focus.name) and "mail" not in focus.name.casefold()
-            and OTHER_ADDRESS.match(focus.value or "")):
-        return "I only open web addresses that start with http or https."
-    return ""
+    return _listed(address, never)
+
+
+def _is_address_field(e: Element) -> bool:
+    return bool(ADDRESS_FIELD.search(e.name)) and "mail" not in e.name.casefold()
+
+
+def _listed(address: str, never: Never) -> str:
+    return never.says(entry) if (entry := never.site(address)) else ""
 
 
 # --- asked about first ----------------------------------------------------------------------------

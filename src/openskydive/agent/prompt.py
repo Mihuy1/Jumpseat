@@ -77,8 +77,12 @@ REMINDER = ("\nIf the tool outputs above cover the request, use answer now. "
             "Otherwise do only what is still missing.")
 
 
-def observation(obs: Observation, listing: str, why: str = "") -> str:
-    """The screen in words. `why`: this window is blocked, so what is in it is not told."""
+def observation(obs: Observation, listing: str, why: str = "", private: bool = False) -> str:
+    """The screen in words. `why`: this window is blocked, so what is in it is not told. `private`:
+    by the user, so not even which app or site it is."""
+    if private:
+        return ("This window is off limits: it is, or may be, something the user has blocked. "
+                "You can only open something else.")
     lines = [f"Open app: {obs.app}"]
     if why:
         lines.append(f"This window is off limits: {why} You can only open something else.")

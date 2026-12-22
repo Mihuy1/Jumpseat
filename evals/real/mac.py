@@ -143,7 +143,7 @@ class TestMac(MacDesktop):
             raise DesktopError("there is no page")
         return area.rect
 
-    def capture(self) -> Capture:
+    def capture(self, alone: bool = False) -> Capture:
         if not self._in_browser:
             return Capture(Image.new("RGB", (900, 700), "white"), (0, 0), 1)
         image = Image.open(io.BytesIO(self.page.screenshot())).convert("RGB")

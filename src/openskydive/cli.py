@@ -76,11 +76,14 @@ def do_command(args: argparse.Namespace) -> int:
     if lock is None:
         raise UserError("OpenSkydive is already running. Quit it first.")
 
+    chosen = app.ChosenModel()
+
     def make_agent(desktop, model, on_event, confirm):
-        return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run)
+        return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run,
+                              never=chosen.never)
 
     try:
-        outcome = terminal.run(request, desktop=app.make_desktop(), server=app.ChosenModel(),
+        outcome = terminal.run(request, desktop=app.make_desktop(), server=chosen,
                                make_agent=make_agent, make_watcher=app.make_watcher,
                                wait=args.wait)
     finally:
@@ -94,6 +97,7 @@ def see_command(args: argparse.Namespace) -> int:
     import time
 
     from . import app
+    from .desktop.base import observe_page
     from .ui.see import describe
     from .ui.terminal import UserError
 
@@ -103,7 +107,7 @@ def see_command(args: argparse.Namespace) -> int:
     try:
         print(f"Reading the front app in {args.wait:g} seconds. Switch to it now.", flush=True)
         time.sleep(max(0, args.wait))
-        print(describe(desktop.observe()))
+        print(describe(observe_page(desktop)))
     finally:
         desktop.close()
     return 0

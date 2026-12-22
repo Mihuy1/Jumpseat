@@ -57,7 +57,8 @@ The approval mode in which nothing is asked. Blocked things stay blocked.
 _Avoid_: Full auto, unsafe mode
 
 **Blocked**:
-Never touched in any approval mode: passwords, permission pop-ups, security settings and Terminal.
+Never touched in any approval mode: passwords, permission pop-ups, security settings, Terminal, and the apps
+and websites the user listed.
 _Avoid_: Refused, forbidden
 
 **Serious action**:

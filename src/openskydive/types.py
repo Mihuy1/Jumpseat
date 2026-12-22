@@ -166,6 +166,15 @@ class Area:
     entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
 
 
+class Address(StrEnum):
+    """What is known about the address of the page in the window."""
+
+    NONE = ""  # no page, and not a browser
+    WEBSITE = "known"
+    OTHER = "not a website"  # a new tab, the browser's settings, a file
+    UNREADABLE = "can’t be read"  # browsers only: it may be any website
+
+
 @dataclass(slots=True)
 class Observation:
     app: str
@@ -179,7 +188,10 @@ class Observation:
     truncated: bool = False  # part of the window could not be read: time or node limit, hung app
     shortened: bool = False  # all was read, but some texts and controls were left out of `elements`
     lists: dict[str, ListInfo] = field(default_factory=dict)
-    url: str = ""  # browsers, when known
+    url: str = ""  # of the page, when it is a website
+    address: Address = Address.NONE
+    addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
+    app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
 
     def by_id(self, id: int) -> Element | None:
@@ -211,6 +223,7 @@ class AppRef:
     name: str
     app_id: str
     browser: bool = field(default=False, compare=False)
+    names: tuple[str, ...] = field(default=(), compare=False)  # what else it is called
 
 
 class Kind(StrEnum):

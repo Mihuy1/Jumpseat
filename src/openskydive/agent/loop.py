@@ -9,10 +9,12 @@ from dataclasses import replace
 from pathlib import Path
 
 from .. import listing
-from ..desktop.base import Desktop
+from ..desktop.base import Desktop, observe_page
 from ..model.client import Model, ModelError
+from ..never import Never
 from ..types import (
     Action,
+    Address,
     AppRef,
     DesktopError,
     Element,
@@ -46,12 +48,13 @@ class Agent:
     def __init__(self, desktop: Desktop, model: Model, *, on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 8, max_seconds: float = 120,
-                 runs: Path | None = None) -> None:
+                 runs: Path | None = None, never: Never = approval.NO_LIST) -> None:
         self.desktop, self.model = desktop, model
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
         self.max_actions, self.max_seconds = max_actions, max_seconds
         self.runs = runs or runs_dir()
+        self.never = never  # apps and sites the user blocked
 
     def run(self, request: str) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
@@ -100,24 +103,32 @@ class Agent:
     def _event(self, kind: str, text: str = "", **data: object) -> None:
         self.on_event(Event(kind, text, data))
 
+    def _observe(self) -> Observation:
+        """An address that can't be read only matters when there are sites to keep out of."""
+        return observe_page(self.desktop) if self.never.sites else self.desktop.observe()
+
+    def _blocked_place(self, obs: Observation) -> str:
+        return approval.blocked_place(obs, self.never)
+
     # --- one action -------------------------------------------------------------------------------
 
     def _turn(self) -> Outcome | None:
         """None: go on."""
         self.desktop.stop.check()
-        obs = self._screen or self.desktop.observe()
+        obs = self._screen or self._observe()
         self._screen = None
         if time.monotonic() > self._deadline:
             return self._ended("unverified", "I stopped here because it took too long.")
-        why = approval.blocked_place(obs)
+        why = self._blocked_place(obs)
         self._event("status", f"Looking at {obs.app}" if obs.app else "Looking")
         action = self._decide(obs, why)
         self.desktop.stop.check()
         if action.kind == Kind.ASK:
-            return Outcome("needs_user", action.text or "I’m not sure what you mean.")
+            text = action.text or "I’m not sure what you mean."
+            return Outcome("needs_user", f"{why} {text}" if why else text)
         if action.kind == Kind.DONE:
-            if why and not self._did:
-                return Outcome("refused", why)
+            if why:
+                return self._ended("unverified", why) if self._did else Outcome("refused", why)
             return self._ended("done" if self._did and self._sure else "unverified")
         if len(self._did) >= self.max_actions:
             return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
@@ -137,7 +148,8 @@ class Agent:
     def _decide(self, obs: Observation, why: str) -> Action:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs)
-        seen = observation(obs, shown.text, why)
+        private = bool(self.never.place(obs))
+        seen = observation(obs, shown.text, why, private)
         began = time.monotonic()
         answer = self.model.complete(messages(self._request, self._turns, seen),
                                      schema(shown.ids, bool(why)), stop=self.desktop.stop)
@@ -158,7 +170,7 @@ class Agent:
         secret = target is not None and target.secure
         if secret:
             self._trace.conceal()
-        self._trace.write("decision", app=obs.app, screen=seen, answer=answer,
+        self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, blocked=why)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
@@ -176,16 +188,26 @@ class Agent:
                 return None
             words = phrase(action, obs, place=_place(action, element, goal))
         elif action.kind == Kind.LOOK:
-            if why := approval.blocked(action, obs):  # before a picture is taken of it
+            # Before a picture is taken of it.
+            if why := approval.blocked(action, obs, never=self.never):
                 return Outcome("refused", why)
-            if _place_of(self.desktop.observe()) != _place_of(obs):  # deciding took a while
+            if not self._same_place(obs):  # deciding took a while
                 self._note(CHANGED)
                 return None
             self._event("status", f"Searching for {quote(action.text)} by sight")
-            point = self.model.point(self.desktop.capture(), action.text, stop=self.desktop.stop)
+            capture = self.desktop.capture(alone=True) if self.never else self.desktop.capture()
+            if not self._same_place(obs):  # it may show something else, so nobody sees it
+                self._note(CHANGED)
+                return None
+            point = self.model.point(capture, action.text, stop=self.desktop.stop)
             element = self.desktop.element_at(*point)
+            if self.never and not self._same_place(obs):  # the name found may be from there
+                self._note(CHANGED)
+                return None
             words = phrase(action, obs, element)
-        if why := approval.blocked(action, obs, element, goal):
+        browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
+        if why := (approval.blocked(action, obs, element, goal, self.never)
+                   or self._blocked_default(goal, browser)):
             self._trace.write("blocked", action=words.ask, why=why)
             return Outcome("refused", why)
         if self.dry_run:
@@ -198,7 +220,7 @@ class Agent:
             self.desktop.stop.check()
             if not allowed:
                 return Outcome("stopped", f"You didn’t allow it: {words.ask}")
-        return self._act(action, obs, element, point, goal, words, question)
+        return self._act(action, obs, element, point, goal, browser, words, question)
 
     def _question(self, action: Action, obs: Observation, element: Element | None) -> str:
         if self.mode == approval.NOTHING:
@@ -208,12 +230,12 @@ class Agent:
     def _destination(self, action: Action, obs: Observation) -> tuple[Element | None, AppRef | str]:
         """An open tab, a running app, an installed app, a website, in that order."""
         name = app_name(action.text)
-        tab = None if approval.blocked_place(obs) else open_tab(name, obs)
+        tab = None if self._blocked_place(obs) else open_tab(name, obs)
         if tab is not None:
             return tab, ""
         try:
             app = self.desktop.resolve_app(name)
-            if not _only_the_way_there(app, name, action.url):
+            if not _only_the_way_there(app, name, action.url, self.never):
                 return None, app
         except DesktopError:
             pass
@@ -226,9 +248,20 @@ class Agent:
         """Where a website opens: the browser that was named, else the one in front. None: the default."""
         for name in (app_name(action.text), obs.app):
             with suppress(DesktopError):
-                if _is_browser(app := self.desktop.resolve_app(name)):
+                if _is_browser(app := self.desktop.resolve_app(name), self.never):
                     return app
         return None
+
+    def _blocked_default(self, goal: AppRef | str, browser: AppRef | None) -> str:
+        """Why a website can't be opened: no other browser was found, and the user blocked the default."""
+        if self.never.apps and goal and isinstance(goal, str) and browser is None:
+            with suppress(DesktopError):
+                return approval.blocked_app(self.desktop.resolve_app("default browser"), self.never)
+        return ""
+
+    def _same_place(self, obs: Observation) -> bool:
+        now = self._observe()
+        return _place_of(now) == _place_of(obs) and not self._blocked_place(now)
 
     def _still(self, action: Action, obs: Observation, element: Element | None,
                point: tuple[float, float] | None, goal: AppRef | str,
@@ -237,7 +270,7 @@ class Agent:
         depends on is different from what was decided and, with a `question`, approved."""
         if action.kind == Kind.OPEN and element is None:
             return obs, None  # doesn't depend on what is in front
-        fresh = self.desktop.observe()
+        fresh = self._observe()
         if _place_of(fresh) != _place_of(obs):
             return None
         if action.kind == Kind.KEY and _name(fresh.focused) != _name(obs.focused):
@@ -252,7 +285,7 @@ class Agent:
                 return None
         else:
             now = None
-        if approval.blocked(action, fresh, now, goal):
+        if approval.blocked(action, fresh, now, goal, self.never):
             return None  # the next look says why
         if question and (_fields(fresh) != _fields(obs) or fresh.window != obs.window
                          or self._question(action, fresh, now) != question):
@@ -260,8 +293,8 @@ class Agent:
         return fresh, now
 
     def _act(self, action: Action, obs: Observation, element: Element | None,
-             point: tuple[float, float] | None, goal: AppRef | str, words: Phrase,
-             question: str) -> Outcome | None:
+             point: tuple[float, float] | None, goal: AppRef | str,
+             browser: AppRef | None, words: Phrase, question: str) -> Outcome | None:
         self._event("action", words.doing)
         if point:
             self._event("highlight", point=point)
@@ -276,7 +309,7 @@ class Agent:
         self._trace.write("action", action=words.ask)
         unclear = ""
         try:
-            self._send(action, obs, element, point, goal)
+            self._send(action, obs, element, point, goal, browser)
         except Paused:
             self._did.append(f"{words.did} (interrupted)")
             self._sure = False
@@ -291,6 +324,8 @@ class Agent:
         self._did.append(words.did)
         try:
             after = self._settle(obs, action.kind == Kind.OPEN)
+            if self.never.sites and after.address is Address.UNREADABLE:
+                after = self._observe()
         except Paused:
             self._sure = True  # it was sent; what it changed is on the next screen
             self._note(f"{words.did}. Result: see the screen")
@@ -298,12 +333,13 @@ class Agent:
         same = _signature(after) == _signature(obs)
         self._last = (action, _signature(after)) if same else None
         self._sure = not same
-        changed = changes(obs, after) + (f" (unclear: {unclear})" if unclear else "")
+        changed = changes(obs, after, self.never) + (f" (unclear: {unclear})" if unclear else "")
         if action.kind == Kind.CLICK and element is not None and element.editable:
             changed += ". It is a field: to write in it, use type, which replaces what is there"
         self._note(f"{words.did}. Result: {changed}")
         self._screen = after
-        if action.last and not unclear and _finished(action, element, obs, after) and not (
+        if action.last and not unclear and _finished(
+                action, element, obs, after, self.never) and not (
                 action.kind == Kind.OPEN and self._wants_more_than(f"{action.text} {words.did}")):
             return self._ended("done")
         return None
@@ -314,13 +350,14 @@ class Agent:
         return bool(_words(self._request) - _words(opened) - OPENING)
 
     def _send(self, action: Action, obs: Observation, element: Element | None,
-              point: tuple[float, float] | None, goal: AppRef | str) -> None:
+              point: tuple[float, float] | None, goal: AppRef | str,
+              browser: AppRef | None) -> None:
         desktop = self.desktop
         match action.kind:
             case Kind.LOOK:
                 desktop.click_at(*point, window_key=obs.window_key)
             case Kind.OPEN if element is None:
-                desktop.open(goal, self._browser(action, obs) if isinstance(goal, str) else None)
+                desktop.open(goal, browser)
             case Kind.CLICK | Kind.OPEN:
                 desktop.click(element)
             case Kind.KEY:
@@ -353,9 +390,9 @@ class Agent:
     def _has_keyboard(self, element: Element, obs: Observation) -> None:
         """Uncertain unless keys go to that field: a click or typing may have opened something else. A
         list of suggestions that took the focus is fine."""
-        now = self.desktop.observe()
+        now = self._observe()
         fields = [e for e in now.elements if e.focused and e.editable]
-        if (now.window_key != obs.window_key or approval.blocked_place(now)
+        if (now.window_key != obs.window_key or self._blocked_place(now)
                 or any(e.secure for e in now.elements if e.focused)
                 or fields and not any(_same_field(e, element) for e in fields)):
             raise Uncertain("something else has the keyboard now")
@@ -422,25 +459,26 @@ def _target(action: Action, obs: Observation) -> Element | None:
     return obs.by_id(action.id) if action.id is not None else None
 
 
-def _is_browser(app: AppRef) -> bool:
+def _is_browser(app: AppRef, never: Never) -> bool:
     """Not one that is off limits: some terminals can show websites."""
-    return app.browser and not (approval.off_limits(app.name) or approval.off_limits(app.app_id))
+    return app.browser and not approval.blocked_app(app, never)
 
 
-def _only_the_way_there(app: AppRef, name: str, url: str) -> bool:
+def _only_the_way_there(app: AppRef, name: str, url: str, never: Never) -> bool:
     """The model names the browser when it means the site: ("Safari", "wikipedia.org"). An address that
     is about the browser itself was made up: ("Google Chrome", "google.com/chrome")."""
     try:
-        return (_is_browser(app) and not all(word in url.casefold() for word in plain(name).split())
+        return (_is_browser(app, never) and not all(word in url.casefold() for word in plain(name).split())
                 and "://" in open_target(url))
     except ValueError:
         return False
 
 
-def _finished(action: Action, element: Element | None, before: Observation, after: Observation) -> bool:
+def _finished(action: Action, element: Element | None, before: Observation, after: Observation,
+              never: Never) -> bool:
     """Whether the model's word that this was the last action holds without another look. False when in
     doubt: that only costs time."""
-    if action.kind == Kind.LOOK or after.dialog or approval.blocked_place(after):
+    if action.kind == Kind.LOOK or after.dialog or approval.blocked_place(after, never):
         return False
     if element is not None and element.editable and not action.submit:
         return False  # what is in a field usually still has to be sent
@@ -511,8 +549,10 @@ def _fields(obs: Observation) -> list[tuple[str, str | None]]:
     return [(e.name, e.value) for e in obs.elements if e.editable and not e.secure]
 
 
-def changes(before: Observation, after: Observation) -> str:
+def changes(before: Observation, after: Observation, never: Never = approval.NO_LIST) -> str:
     """What an action changed on screen, in a line for the model."""
+    if never.place(after):
+        return "a window that the user has blocked is in front now"
     if approval.blocked_place(after):
         return f"{after.app} is in front now"
     if before.app_id != after.app_id or before.app != after.app:
