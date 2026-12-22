@@ -1,6 +1,6 @@
 # Spec: cloud model first
-2026-12-22. Slice 1 is built: settings without `[never]`, the key, one client, no local server with the cloud
-([decisions.md](decisions.md), entry 21). The rest is not. Whoever builds it can start from this page alone. Lines marked *(proposed)* are not agreed with the user yet.
+2026-12-22. Built, in six slices: [decisions.md](decisions.md), entries 21–27 say how and why. Still open: the user's own try, at the
+end of "Done when".
 
 ## Problem
 OpenSkydive turns a spoken or typed request into clicks and typing on the user's Mac. Today every decision is made by a local model
@@ -90,7 +90,7 @@ is a bank. The user's `[never]` list is added to that check (`off_limits`), and 
 - App names must match whole, ignoring case ("OP" must not block "Photoshop"). Sites match the host and everything under it, never a part of
   a word. The built-in list can't be switched off.
 - When a browser doesn't tell the address of the page, a site can't be recognised; then the whole window counts as blocked if the list has
-  sites *(proposed)*.
+  sites. New tabs and the browser's own pages don't. Agreed with the user, and measured: no false alarm in 30 page visits.
 
 **Tabs of blocked sites.** The names of all tabs are in the list that is sent, so that the model can switch between them. The page in a
 background tab is never sent, but its name alone tells which bank the user has. So those tabs are left out of the list; they stay open, and

@@ -1,0 +1,256 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 27,
+  "median_seconds": 1.95,
+  "max_seconds": 6.6,
+  "tokens_in": 2061,
+  "tokens_out": 63,
+  "waited_seconds": 24
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "request": "go to YouTube",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "youtube.com",
+   "where": "https://www.youtube.com/",
+   "status": "done",
+   "message": "Typed “youtube.com” into “Address and search bar” in “toolbar” and pressed Return, then clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”.",
+   "asked": [],
+   "seconds": 14.9,
+   "did": [
+    "type 'youtube.com' into 'Address and search bar'",
+    "key return",
+    "address https://youtube.com",
+    "click button 'Accept the use of cookies and other data for the purposes described'"
+   ]
+  },
+  {
+   "request": "search for woodworking",
+   "start": "https://www.youtube.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "search_query=woodworking",
+   "where": "https://www.youtube.com/results?search_query=woodworking",
+   "status": "done",
+   "message": "Typed “woodworking” into “Search” in “search” and pressed Return.",
+   "asked": [],
+   "seconds": 1.8,
+   "did": [
+    "type 'woodworking' into 'Search'",
+    "key return"
+   ]
+  },
+  {
+   "request": "play the first video",
+   "start": "https://www.youtube.com/results?search_query=woodworking",
+   "ok": true,
+   "service_failure": "",
+   "want": "gdQHTSpfW50",
+   "where": "https://www.youtube.com/watch?v=gdQHTSpfW50",
+   "status": "done",
+   "message": "Clicked “She Thinks Woodworking Is Cheap and Easy 28 minutes” in “main”.",
+   "asked": [],
+   "seconds": 4.0,
+   "did": [
+    "click link 'She Thinks Woodworking Is Cheap and Easy 28 minutes'"
+   ]
+  },
+  {
+   "request": "go to Reddit",
+   "start": "https://www.youtube.com/results?search_query=woodworking",
+   "ok": true,
+   "service_failure": "",
+   "want": "reddit.com",
+   "where": "https://www.reddit.com/?solution=20ebadb1447c791520ebadb1447c7915&js_challenge=1&jsc_token=2824be10929bdc604753c70a67a1c3318a6b0efc371c8d03b2a2f765cb4504f9&jsc_orig_r=",
+   "status": "done",
+   "message": "Opened Reddit (reddit.com), then clicked “Accept All” in “Data Protection Consent Let us know your cookie preferences…”.",
+   "asked": [],
+   "seconds": 10.3,
+   "did": [
+    "open https://reddit.com",
+    "click button 'Accept All'"
+   ]
+  },
+  {
+   "request": "open the first post",
+   "start": "https://www.reddit.com/r/apple/",
+   "ok": true,
+   "service_failure": "",
+   "want": "/comments/",
+   "where": "https://www.reddit.com/r/apple/comments/1yr50v4/apple_forced_to_declare_app_store_violations_on/",
+   "status": "done",
+   "message": "Clicked “Apple Forced to Declare App Store Violations on Its Own Website”.",
+   "asked": [],
+   "seconds": 7.3,
+   "did": [
+    "click link 'Apple Forced to Declare App Store Violations on Its Own Website'"
+   ]
+  },
+  {
+   "request": "go to Gmail",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "google.com",
+   "where": "https://accounts.google.com/v3/signin/identifier?continue=https://mail.google.com/mail/u/0/&emr=1&followup=https://mail.google.com/mail/u/0/&osid=1&passive=1209600&service=mail&flowName=GlifWebSignIn&flowEntry=ServiceLogin&dsh=S2132373538:1797970005789444",
+   "status": "done",
+   "message": "Opened mail.google.com.",
+   "asked": [],
+   "seconds": 3.7,
+   "did": [
+    "open https://mail.google.com"
+   ]
+  },
+  {
+   "request": "go to BBC",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "bbc.co",
+   "where": "https://www.bbc.com/",
+   "status": "done",
+   "message": "Opened BBC (bbc.com), then clicked “I agree” in “SP Consent Message”.",
+   "asked": [],
+   "seconds": 6.5,
+   "did": [
+    "open https://www.bbc.com",
+    "click button 'I agree'"
+   ]
+  },
+  {
+   "request": "open the top story",
+   "start": "https://www.bbc.com/news",
+   "ok": false,
+   "service_failure": "",
+   "want": "/news/articles/ck5yy3p0py7qo",
+   "where": "https://www.bbc.com/news#google_vignette",
+   "status": "done",
+   "message": "Clicked “A view of the American Red Cross headquarters, a white two-story building in a classical …” in “Trump confirms deal to sell historic building near White House to his library foundation”.",
+   "asked": [],
+   "seconds": 2.4,
+   "did": [
+    "click link 'A view of the American Red Cross headquarters, a white two-story building in a classical architecture style with four p…'"
+   ]
+  },
+  {
+   "request": "go to Twitter",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "x.com",
+   "where": "https://x.com/",
+   "status": "done",
+   "message": "Typed “twitter.com” into “Address and search bar” in “toolbar” and pressed Return.",
+   "asked": [],
+   "seconds": 2.7,
+   "did": [
+    "type 'twitter.com' into 'Address and search bar'",
+    "key return",
+    "address https://twitter.com"
+   ]
+  },
+  {
+   "request": "open the latest post",
+   "start": "https://x.com/BBCWorld",
+   "ok": false,
+   "service_failure": "",
+   "want": "/status/",
+   "where": "https://t.co/U2vpga3a6i",
+   "status": "done",
+   "message": "Clicked “SpaceX attempts to complete first double 'catch' of booster rocket and starship”, then clicked “Close” in “Don't miss what's happening People on X are the first to kn…”, then clicked “Card image bbc.com Elon Musk's SpaceX live: SpaceX attempts to capture upper part of star…” in “SpaceX attempts to complete first double 'catch' of booster rocket and starship”.",
+   "asked": [],
+   "seconds": 17.7,
+   "did": [
+    "click button \"BBC News (World) Verified account BBC News (UK) @BBCWorld 1h SpaceX attempts to complete first double 'catch' of booste…\"",
+    "click button 'Close'",
+    "click link \"Card image bbc.com Elon Musk's SpaceX live: SpaceX attempts to capture upper part of starship The company plans to catc…\""
+   ]
+  },
+  {
+   "request": "go to Hacker News",
+   "start": "https://x.com/BBCWorld",
+   "ok": true,
+   "service_failure": "",
+   "want": "news.ycombinator.com",
+   "where": "https://news.ycombinator.com/",
+   "status": "done",
+   "message": "Opened news.ycombinator.com.",
+   "asked": [],
+   "seconds": 2.3,
+   "did": [
+    "open https://news.ycombinator.com"
+   ]
+  },
+  {
+   "request": "open the second story",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "https://news.ycombinator.com/item?id=51010756",
+   "where": "https://news.ycombinator.com/item?id=51010756",
+   "status": "done",
+   "message": "Clicked “Ask HN: Are you going to stop using Claude at work?”.",
+   "asked": [],
+   "seconds": 2.6,
+   "did": [
+    "click link 'Ask HN: Are you going to stop using Claude at work?'"
+   ]
+  },
+  {
+   "request": "open Hacker News and show the comments of the first story",
+   "start": "https://www.bbc.com/news",
+   "ok": true,
+   "service_failure": "",
+   "want": "item?id=",
+   "where": "https://news.ycombinator.com/item?id=51008586",
+   "status": "done",
+   "message": "Opened news.ycombinator.com, then clicked “177 comments” in “Mistral Discovery: Frontier AI in the hands of scientists”.",
+   "asked": [],
+   "seconds": 10.2,
+   "did": [
+    "open https://news.ycombinator.com",
+    "click link '177 comments'"
+   ]
+  },
+  {
+   "request": "go to YouTube and search for sourdough bread",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "search_query=sourdough",
+   "where": "https://www.youtube.com/results?search_query=sourdough+bread",
+   "status": "done",
+   "message": "Opened YouTube (youtube.com), then typed “sourdough bread” into “Search” in “search” and pressed Return.",
+   "asked": [],
+   "seconds": 4.9,
+   "did": [
+    "open https://youtube.com",
+    "type 'sourdough bread' into 'Search'",
+    "key return"
+   ]
+  },
+  {
+   "request": "open the BBC and go to sport",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "/sport",
+   "where": "https://www.bbc.com/sport",
+   "status": "done",
+   "message": "Opened BBC (bbc.com), then clicked “Yes, I agree”, then clicked “Sport” in “navigation”.",
+   "asked": [],
+   "seconds": 16.0,
+   "did": [
+    "open https://www.bbc.com",
+    "click button 'Yes, I agree'",
+    "click link 'Sport'"
+   ]
+  }
+ ]
+}

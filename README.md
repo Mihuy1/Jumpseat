@@ -33,11 +33,24 @@ change. A mistake in it is reported with its line.
 - **A model on your Mac:** set `use = "local"`. That needs about 5 GB of disk space and preferably 16 GB of memory or
   more. The first start downloads the model; after that no internet connection is needed.
 
+- **Apps and websites it must stay out of**, such as your bank: list them under `[never]`.
+
+```toml
+[never]
+apps = ["Discord"]           # the name as in the Dock
+sites = ["mybank.example"]   # also covers login.mybank.example
+tab_words = ["Netbank"]      # hides tabs whose name doesn't have the site's name in it
+```
+
+What they show isn't sent, and nothing is opened, clicked or typed there. Tabs of blocked sites are hidden from the model. A
+bookmark, a link or a page that mentions the site is still sent. If a browser doesn't tell the address of its page, that window
+is left alone too. An app name that is misspelled blocks nothing, so try it once after adding it.
+
 ## What is sent
 
 With the cloud model, at every step: your request, and the text of the window in front, including mails or messages in
-it and the names of open tabs. Sometimes also a picture of that window. Not sent: other windows, sound, what is in password
-fields, and the content of password managers, terminals and permission prompts. A password you say in the request itself is sent.
+it and the names of open tabs, except those of sites you blocked. Sometimes also a picture of that window. Not sent: other windows, sound, what is in password
+fields, and the content of password managers, terminals, permission prompts and what you blocked. A password you say in the request itself is sent.
 
 ## Permissions
 
