@@ -30,6 +30,7 @@ class Model:
     def cloud(cls, service: Cloud, api_key: str) -> Model: ...
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400) -> str: ...  # JSON
     def point(self, capture: Capture, target: str) -> tuple[float, float]: ...   # screen point
+    # both take stop: StopToken | None and raise Stopped; a pause doesn't interrupt them
 
 # agent/loop.py
 class Agent:
@@ -99,7 +100,35 @@ because traces contain whatever was on screen.
 | Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`) | `chat_template_kwargs` |
 | `max_tokens` | always 2000 | what the caller asks for |
 | Gives up after | 20 s | 90 s |
-| Error messages | host and status code, never the answer | with the start of the answer |
+| Tries again | when busy or rate limited, see below | never |
+| Error messages | what happened and what to do, never the answer | with the start of the answer |
+
+## When a call to the cloud fails
+
+`Model` raises `ModelError` with a message for the user. For a cloud service it has no chained exception, so that
+neither the request (with the key) nor the answer can end up in a log.
+
+| What | Then |
+|---|---|
+| 503 | tried twice more, 1 s and 3 s later |
+| 429 with a wait of up to 10 s | waited, at least 1 s, and tried again |
+| 429 with a longer wait, or none | said, with the time if the service gave one |
+| 429 with `PerDay` in the quota's id | never tried again; "today's free limit is used up" |
+| 401, 403, or 400 saying the key is not valid | the key was refused; run `openskydive key` |
+| 402 | the credit is used up |
+| 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
+| other 5xx and codes | said, not tried again |
+| no connection, or it breaks off | said, not tried again |
+| no complete answer in 20 s | said, not tried again |
+
+The wait is read from the `Retry-After` header (seconds or a date), else from `retryDelay` in the body.
+A call is tried at most 3 times and none starts later than 25 s after the first, so it ends within 45 s. Esc ends it
+at once, during a try or a wait. Only the question to the model is repeated. If the request had done something before
+the model failed, `Agent.run` says what, then why it stopped.
+
+To be more patient, as the evals need on the free plan, a subclass changes `tries`, `longest_wait` and `latest_try`,
+overrides `_wait(seconds, stop)` to count the waiting, or `_post(body, stop)`, which is one try and returns the whole
+response with its token counts.
 
 ## The key of the cloud service
 

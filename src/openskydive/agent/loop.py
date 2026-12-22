@@ -71,7 +71,10 @@ class Agent:
             outcome = self._loop()
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
-        except (ModelError, DesktopError, Uncertain, HalfTyped) as error:
+        except ModelError as error:  # what was done stays done, so it is told too
+            outcome = (self._ended("failed", f"Then I had to stop. {error}") if self._did
+                       else Outcome("failed", str(error)))
+        except (DesktopError, Uncertain, HalfTyped) as error:
             outcome = Outcome("failed", str(error))
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
         self._trace.write("outcome", status=outcome.status, message=outcome.message)
