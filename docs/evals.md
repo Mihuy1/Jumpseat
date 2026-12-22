@@ -2,26 +2,55 @@
 
 ## The user's own requests
 
-    uv run python -m evals.real.run --set user --url http://127.0.0.1:8080     # also: extra, sight, sight2, all
+    uv run python -m evals.real.run --set user          # also: extra, sight, sight2, all
+    uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --only "word,word"
+    uv run python -m evals.real.apps                    # real apps with real input: only when asked for
 
 `evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
-screenshot can read (`sight` was used for fixing, `sight2` was not). It needs a running model server. The pages are made up and
-served without a network. They are shown in a browser window of its own in the background, read through macOS accessibility like
-any other app. Presses in it are real; other apps, quitting, keys and the mouse are pretended, so nothing reaches the user's apps
-and the screen isn't captured. Judged is where a request ends. A needless question or an action too many counts as a failure.
-Not tested by it: real sites, Safari, the panel, voice, pausing. Results of each run are in `evals/real/results`.
+screenshot can read (`sight` was used for fixing, `sight2` was not). The pages are made up and served without a network. They
+are shown in a browser window of its own in the background, read through macOS accessibility like any other app. Presses in it
+are real; other apps, quitting, keys and the mouse are pretended, so nothing reaches the user's apps and the screen isn't
+captured. Judged is where a request ends. A needless question or an action too many counts as a failure. Not tested by it: real
+sites, Safari, the panel, voice, pausing.
 
-Real websites, signed in nowhere (needs a network): `uv run python -m evals.real.live --part 1/2`, or `--fresh`, or
-`--only "word,word"`. Pages change, so compare runs of the same hour only. Run one test at a time: they share the model.
+`live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
+starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.
 
-The model server for both, from the project folder:
+### The model
+
+As the app: `~/.config/openskydive/config.toml` says which, and the key comes from the Keychain (`openskydive key`). With a cloud
+model, what is on the screen of the test is sent to that service. `apps` sends only windows of Calculator, Discord and System
+Settings, and no pictures, so a task that needs a look at the screen fails there.
+
+| | |
+|---|---|
+| `--model NAME` | another cloud model for this run, with the same address, key and thinking; the file is not changed |
+| `use = "local"` in the file | starts its own `llama-server`, as the app does, and stops it at the end; `--model 9b` for the larger one |
+| `--url http://127.0.0.1:8080` | a `llama-server` that is already running; neither the file nor the Keychain is read |
+
+The `[never]` list in the file is not used: the test browser calls itself Safari, and results must not depend on it.
+
+On the free plan the tests wait for the service's limits, much longer than the app does. That waiting counts neither in the
+times nor against a request's time limit. At the end they print the calls, seconds and tokens per call, and the seconds waited.
+
+- **`FAIL`, not `MISS`**: the service gave no answer (busy after all the waiting, no internet, no answer in 20 s). Such a request
+  is left out of the score.
+- **The run stops** when the key is refused, the credit is used up or the free limit of the day is reached. What was done is
+  saved, with the requests that were not run.
+
+Each run writes a file in `evals/real/results` (`apps`: in `runs/`, as it holds window titles) with the model, the service, the
+call numbers and every request. Older files are only the list of requests.
+
+To run a local server yourself, from the project folder:
 
     D=$(echo ~/.cache/huggingface/hub/models--mradermacher--Holo-3.1-4B-GGUF/snapshots/*/)
     ./vendor/llama.cpp/llama-server -m $D/Holo-3.1-4B.Q4_K_M.gguf --mmproj $D/Holo-3.1-4B.mmproj-f16.gguf -ngl 999 \
       -c 16384 -np 1 -ub 2048 --jinja --image-min-tokens 1024 --image-max-tokens 2048 --cache-ram 512 \
       --ctx-checkpoints 4 --host 127.0.0.1 --port 8080
 
-Stop it before using the app, which starts its own (each takes about 4 GB).
+Stop it before using the app with the local model, which starts its own (each takes about 4 GB).
+
+`uv run pytest tests/evals` checks the choosing, the waiting and the stopping with a fake service.
 
 Below: the older sandbox. It was made for the old version and is partly outdated.
 

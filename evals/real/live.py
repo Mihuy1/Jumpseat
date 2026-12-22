@@ -1,6 +1,7 @@
 """Requests on real websites, in a browser of our own that is signed in nowhere. Written before the agent was tried on them.
 
-    uv run python -m evals.real.live --part 1/2
+    uv run python -m evals.real.live --part 1/2                                 # the model in your settings
+    uv run python -m evals.real.live --part 1/2 --url http://127.0.0.1:8080     # a llama-server that runs already
 
 What is right is read from the page before the request starts, because these pages change. Nothing here logs in, posts or
 buys, and every question is answered with no. A site that asks for proof of being human is left alone.
@@ -14,9 +15,9 @@ from datetime import datetime
 from pathlib import Path
 
 from openskydive.agent.loop import Agent
-from openskydive.model.client import Model
 from openskydive.types import StopToken
 
+from . import service
 from .mac import TestMac
 
 YT = "https://www.youtube.com/results?search_query=linus+tech+tips"
@@ -93,7 +94,7 @@ def main() -> None:
     p.add_argument("--fresh", action="store_true")
     p.add_argument("--wide", action="store_true")
     p.add_argument("--only", default="", help="words in the request, separated by commas")
-    p.add_argument("--url", default="http://127.0.0.1:8080")
+    service.arguments(p)
     p.add_argument("--port", type=int, default=9555)
     args = p.parse_args()
     part, parts = map(int, args.part.split("/"))
@@ -101,35 +102,45 @@ def main() -> None:
     if args.only:
         tasks = [t for t in tasks if any(w in t[0] for w in args.only.split(","))]
     size = -(-len(tasks) // parts)
-    mac, rows = TestMac(args.port, real_sites=True), []
-    try:
-        for request, start, truth in tasks[(part - 1) * size: part * size]:
-            mac.reset((start,), "Safari")
-            time.sleep(2.5)
-            try:
-                want = truth[1:] if truth.startswith("=") else mac.page.evaluate(truth)
-            except Exception as error:  # noqa: BLE001  the page is not as expected
-                print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
-                continue
-            mac.stop, asked = StopToken(), []
-            agent = Agent(mac, Model(args.url), on_event=lambda e: None, max_seconds=45,
-                          confirm=lambda q, asked=asked: bool(asked.append(q)))
-            begin = time.monotonic()
-            outcome = agent.run(request)
-            seconds = time.monotonic() - begin
-            time.sleep(0.5)
-            where = mac.page.url
-            ok = want.rstrip("/").casefold() in where.casefold()
-            rows.append({"request": request, "start": start, "ok": ok, "want": want, "where": where, "status": outcome.status,
-                         "message": outcome.message, "asked": asked, "seconds": round(seconds, 1), "did": list(mac.log)})
-            print(f"{'OK  ' if ok else 'MISS'} {seconds:5.1f}s {request!r} | {outcome.status}: {outcome.message[:150]}"
-                  + (f"\n       wanted {want[:90]}\n       at     {where[:90]}" if not ok else "")
-                  + (f"\n       asked {asked}" if asked else ""), flush=True)
-    finally:
-        mac.shut()
-        print(f"== live {args.part}: {sum(r['ok'] for r in rows)}/{len(rows)}")
-        out = Path(__file__).parent / "results" / f"{datetime.now():%Y%m%d-%H%M%S}-live-{part}.json"
-        out.write_text(json.dumps(rows, ensure_ascii=False, indent=1))
+    todo = tasks[(part - 1) * size: part * size]
+    with service.chosen(args) as model:
+        mac, rows, done = TestMac(args.port, real_sites=True), [], 0
+        try:
+            for request, start, truth in todo:
+                mac.reset((start,), "Safari")
+                time.sleep(2.5)
+                try:
+                    want = truth[1:] if truth.startswith("=") else mac.page.evaluate(truth)
+                except Exception as error:  # noqa: BLE001  the page is not as expected
+                    done += 1
+                    print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
+                    continue
+                mac.stop, asked, model.failed = StopToken(), [], ""
+                agent = Agent(mac, model, on_event=lambda e: None, max_seconds=45,
+                              confirm=lambda q, asked=asked: bool(asked.append(q)))
+                begin = model.clock.monotonic()
+                outcome = agent.run(request)
+                seconds = model.clock.monotonic() - begin
+                time.sleep(0.5)
+                where = mac.page.url
+                ok = want.rstrip("/").casefold() in where.casefold()
+                failed = "" if ok else model.failed
+                done += 1
+                rows.append({"request": request, "start": start, "ok": ok, "service_failure": failed, "want": want,
+                             "where": where, "status": outcome.status, "message": outcome.message, "asked": asked,
+                             "seconds": round(seconds, 1), "did": list(mac.log)})
+                mark = "OK  " if ok else "FAIL" if failed else "MISS"
+                print(f"{mark} {seconds:5.1f}s {request!r} | {outcome.status}: {outcome.message[:150]}"
+                      + (f"\n       wanted {want[:90]}\n       at     {where[:90]}" if not ok else "")
+                      + (f"\n       asked {asked}" if asked else ""), flush=True)
+                if model.over:
+                    break
+        finally:
+            mac.shut()
+            print(f"== live {args.part}: {service.score(rows)}")
+            out = Path(__file__).parent / "results" / f"{datetime.now():%Y%m%d-%H%M%S}-live-{part}.json"
+            report = {**model.report(), "not_run": [t[0] for t in todo[done:]], "tasks": rows}
+            out.write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

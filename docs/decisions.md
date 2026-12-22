@@ -387,3 +387,16 @@ translation or archive service under that service's address, and a tab that is n
 - **A mistake in the settings skips the model checks**, as it isn't known which model is meant. The other checks still run.
 - **Memory is checked for speech alone with the cloud**, about 1 GB, as a warning. The local model keeps the 5 GB.
 - **The Keychain may ask to be unlocked.** `doctor` shows no window of its own, but it can't prevent that one.
+
+## 26. The evals use the model the app uses
+2026-12-22. Last slice of [spec-cloud.md](spec-cloud.md). `evals/real` reads the settings and the key as the app does
+([evals.md](evals.md)), and `cloud.py` is gone. Tested with a fake service and a fake `security` only.
+
+- **The app's own client, made patient.** A small subclass changes how long it waits for limits and counts the calls, so what
+  is measured is what the app sends.
+- **The waiting is taken out of the agent's clock.** Before, a run needed a longer time limit, and waiting could still use it up.
+- **A service that fails is neither right nor wrong.** It is shown as `FAIL` and left out of the score. A refused key or a used-up
+  day ends the run, instead of counting every request after it as a miss.
+- **Each call still gets 20 s**, as in the app. The old script gave 60.
+- **The `[never]` list is left out**, so that results don't depend on the user's own.
+
