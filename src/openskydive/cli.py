@@ -10,7 +10,8 @@ EXIT = {"done": 0, "unverified": 0, "stopped": 130}
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="openskydive",
-        description="Say or type what you want done on this computer. Runs entirely on it.",
+        description="Say or type what you want done on this computer. By default a cloud model "
+                    "decides each step, and the text of the window in front is sent to it.",
         epilog="Without a command, the floating panel starts.",
     )
     p.add_argument("--dry-run", action="store_true", help="show what would be done, do nothing")
@@ -27,6 +28,7 @@ def parser() -> argparse.ArgumentParser:
     see.add_argument("--wait", type=float, default=4, metavar="SECONDS",
                      help="time to switch to the app first (default 4)")
     commands.add_parser("doctor", help="check permissions, models and memory")
+    commands.add_parser("key", help="store the key of the cloud service in the macOS Keychain")
     listen = commands.add_parser("listen", help="turn a WAV file into text")
     listen.add_argument("file")
     return p
@@ -35,7 +37,7 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     command = {"do": do_command, "doctor": doctor_command, "listen": listen_command,
-               "see": see_command}.get(args.command, app_command)
+               "see": see_command, "key": key_command}.get(args.command, app_command)
     try:
         return command(args)
     except KeyboardInterrupt:
@@ -51,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
 def expected(error: Exception) -> bool:
     """Problems with a message written for the user. Anything else is a bug: show the traceback."""
     names = {c.__name__ for c in type(error).__mro__}
-    return bool(names & {"VoiceError", "ModelError", "DesktopError", "UserError"})
+    return bool(names & {"VoiceError", "ModelError", "DesktopError", "UserError", "SettingsError"})
 
 
 def app_command(args: argparse.Namespace) -> int:
@@ -74,11 +76,11 @@ def do_command(args: argparse.Namespace) -> int:
     if lock is None:
         raise UserError("OpenSkydive is already running. Quit it first.")
 
-    def make_agent(desktop, url, on_event, confirm):
-        return app.make_agent(desktop, url, on_event, confirm, args.approve, args.dry_run)
+    def make_agent(desktop, model, on_event, confirm):
+        return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run)
 
     try:
-        outcome = terminal.run(request, desktop=app.make_desktop(), server=app.make_server(),
+        outcome = terminal.run(request, desktop=app.make_desktop(), server=app.ChosenModel(),
                                make_agent=make_agent, make_watcher=app.make_watcher,
                                wait=args.wait)
     finally:
@@ -105,6 +107,37 @@ def see_command(args: argparse.Namespace) -> int:
     finally:
         desktop.close()
     return 0
+
+
+def key_command(args: argparse.Namespace) -> int:
+    """The key goes from the prompt, or a pipe, to the Keychain and is never printed."""
+    from . import settings
+    from .model import key
+
+    host = settings.load().cloud.host
+    if sys.stdin.isatty():
+        typed = ask_key(host)
+    else:
+        typed = sys.stdin.buffer.read().decode("ascii", errors="replace")
+    key.store(host, typed.strip())
+    print(f"The key for {host} is in the Keychain.")
+    return 0
+
+
+def ask_key(host: str) -> str:
+    import getpass
+    import warnings
+
+    from .ui.terminal import UserError
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)  # it would show the key
+        try:
+            return getpass.getpass(f"Paste the key for {host} (it stays hidden): ")
+        except (EOFError, UnicodeError):
+            return ""
+        except getpass.GetPassWarning:
+            raise UserError("This terminal can’t hide what is typed. Use another one.") from None
 
 
 def doctor_command(args: argparse.Namespace) -> int:

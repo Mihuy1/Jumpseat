@@ -100,7 +100,8 @@ class World:
                   permission_problem=lambda: self.permission),
             clock=lambda: self.now)
 
-    def _agent(self, desktop, url, on_event, confirm, mode):
+    def _agent(self, desktop, model, on_event, confirm, mode):
+        self.model = model
         self.modes.append(mode)
 
         def run(goal):

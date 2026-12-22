@@ -309,3 +309,24 @@ Without it the median of the 9 requests that got that far would have been 7.1 s,
 **Decided after this:** the cloud model becomes the default and a local one stays possible, see [spec-cloud.md](spec-cloud.md). Not built yet.
 
 **Open:** cookie banners are still accepted without asking; not tried in the user's own signed-in browser.
+
+## 21. The cloud model is the default: first slice
+2026-12-22. First part of [spec-cloud.md](spec-cloud.md): settings, the key, one client for both, and no local server with the cloud.
+Tested with a fake service and a fake `security` only, not with the real service or the real Keychain.
+
+- **Settings are a TOML file, read with `tomllib`.** No new dependency. Any mistake stops the start and names the line, because a
+  setting that silently does nothing is worse than none. `tomllib` gives no line for a wrong value, so the file is read again, one
+  line more each time, until the setting appears.
+- **`[never]` is refused as unknown** until blocking is built. Accepting it now would look like protection.
+- **The key is stored per host.** Changing the address can't send Google's key to someone else; the new service asks for its own.
+- **`security -i` with the command on stdin**, because any program can read the arguments of another. It cuts lines at about 4,000
+  characters and treats quotes specially, so keys with spaces, quotes or backslashes, or over 2,000 characters, are refused. The key
+  is read back after storing. Known weakness: macOS lets `security` itself read the key without asking, so any program running
+  as the user can get it that way. An app of our own with a signature would be needed to prevent that.
+- **Only `https`**, except to this Mac. Redirects are not followed, as the key would go along.
+- **`thinking = ""` leaves the field out**, for services that don't know it.
+- **20 s is for the whole answer.** httpx only limits the time between two pieces, so an answer that trickles in could take forever.
+- **Settings and key are read again at every try**, so Try again in the panel is enough after a correction.
+- **The local model gets the same request as before**, to the letter; a test compares it.
+
+Still to do: messages for each failure and trying again, `[never]`, `doctor` for the cloud, the evals through the settings.

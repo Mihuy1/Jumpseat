@@ -43,13 +43,23 @@ def test_do_reports_a_missing_permission(monkeypatch, capsys):
     assert "Turn on Terminal." in capsys.readouterr().err
 
 
+def test_do_says_which_line_of_the_settings_is_wrong(monkeypatch, capsys, config):
+    config.parent.mkdir()
+    config.write_text('use = "cloud"\n[cloud]\nmodel = 5\n')
+    monkeypatch.setattr("openskydive.app.permission_problem", lambda: "")
+    monkeypatch.setattr("openskydive.app.make_desktop", lambda: SimpleNamespace(stop=None))
+    monkeypatch.setattr("openskydive.ui.single.acquire", lambda: SimpleNamespace(unlock=lambda: None))
+    assert cli.main(["do", "open", "Mail"]) == 1
+    assert "openskydive: Line 3 of " in capsys.readouterr().err
+
+
 def run(script, server=None, watcher=None):
     server = server or SimpleNamespace(start=lambda: "url", stop=lambda: stops.append(1))
     stops = []
     desktop = SimpleNamespace(stop=None)
     watcher = watcher or SimpleNamespace(start=lambda: None, stop=lambda: None)
 
-    def agent(desktop, url, on_event, confirm):
+    def agent(desktop, model, on_event, confirm):
         return SimpleNamespace(run=lambda goal: script(goal, desktop, on_event, confirm))
 
     outcome = terminal.run("open Mail", desktop=desktop, server=server, make_agent=agent,

@@ -1,8 +1,12 @@
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
+from openskydive.app import ChosenModel
+from openskydive.model import key, server
+from openskydive.model.client import Model
 from openskydive.types import Event, Outcome, Paused, StopToken
 from openskydive.ui.controller import target_of
 
@@ -87,7 +91,7 @@ def test_touching_something_pauses_before_the_ui_has_even_noticed(ready, until, 
 def test_the_switch_works_at_once_and_does_not_pause(ready, until):
     ready.script = works_through_pauses
     ready.controller.request("tidy up")
-    until(lambda: ready.modes == ["some"])
+    until(lambda: ready.goals == ["tidy up"])  # it runs, so the agent is there
     ready.now += 5
     ready.watcher.takeover("mouse")  # on the way to the panel
     ready.controller.switch_approval()
@@ -412,6 +416,33 @@ def test_failed_start_can_be_tried_again(world, until):
     world.server.error = None
     world.controller.load()
     until(lambda: world.mode == "ready")
+
+
+def test_cloud_is_ready_once_there_is_a_key(world, until, keychain, monkeypatch):
+    """With the real choice of model, and without a local server."""
+    def refuse(*args, **options):
+        raise AssertionError("a local server was made")
+
+    monkeypatch.setattr(server, "ModelServer", refuse)
+    world.controller.parts = replace(world.controller.parts, server=ChosenModel)
+    world.controller.request("open Safari")
+    until(lambda: world.mode == "failed")
+    assert world.controller.state.can_retry and "openskydive key" in world.controller.state.detail
+    key.store("generativelanguage.googleapis.com", "a-key")
+    world.controller.load()
+    until(lambda: world.mode == "ready")
+    world.controller.request("open Safari")
+    until(lambda: world.mode == "done")
+    assert world.goals == ["open Safari"] and isinstance(world.model, Model)
+
+
+def test_a_mistake_in_the_settings_is_said_at_the_start(world, until, config):
+    config.parent.mkdir()
+    config.write_text('[cloud]\nmodle = "x"\n')
+    world.controller.parts = replace(world.controller.parts, server=ChosenModel)
+    world.controller.load()
+    until(lambda: world.mode == "failed")
+    assert "Line 2 of " in world.controller.state.detail and world.controller.state.can_retry
 
 
 def test_missing_permission_is_said_at_the_start(world, until):

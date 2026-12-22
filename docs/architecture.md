@@ -1,7 +1,7 @@
 # Architecture
 
-OpenSkydive lets you say or type what you want done on your computer and does it with models that
-run on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
+OpenSkydive lets you say or type what you want done on your computer and does it. By default a cloud
+model decides each step; a local one can be chosen instead. Speech becomes text on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
 
 ```
  hold hotkey + speak ─→ speech-to-text ─┐
@@ -27,7 +27,8 @@ run on the same machine. This page explains how the parts fit. [decisions.md](de
 |---|---|---|
 | `types.py` | Shared vocabulary: Element, Observation, Action, StopToken | nothing |
 | `desktop/` | Reads and controls one platform behind the `Desktop` interface | the OS |
-| `model/` | Starts `llama-server`, sends prompts, returns text or a point | the model |
+| `settings.py` | Reads the user's settings file and reports mistakes in it | nothing |
+| `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text; the microphone itself is in a helper process | audio |
@@ -43,6 +44,17 @@ run on the same machine. This page explains how the parts fit. [decisions.md](de
 - `desktop/browser.py`: a headless Chromium page pretending to be a desktop. Tests run the real
   agent and real model against it without touching the user's screen.
 - `desktop/windows.py`: not written yet. [windows.md](windows.md) has the mapping.
+
+## Cloud or local
+
+`ChosenModel` in `app.py` reads the settings and returns a `Model` that is ready to use. The loop, the approvals and the
+panel don't know which one it is.
+
+- `use = "cloud"`: the key is read from the Keychain, and that is all. No `ModelServer` is made, and nothing is
+  downloaded for it or started. A key or setting that is missing or wrong is said at once, and trying again reads both anew.
+- `use = "local"`: `ModelServer` downloads and starts `llama-server`, or uses `OPENSKYDIVE_SERVER_URL`.
+
+There is no switch from one to the other by itself.
 
 ## Coordinates
 

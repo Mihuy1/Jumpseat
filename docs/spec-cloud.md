@@ -1,5 +1,6 @@
 # Spec: cloud model first
-2026-12-22. Draft; nothing of this is built. Whoever builds it can start from this page alone. Lines marked *(proposed)* are not agreed with the user yet.
+2026-12-22. Slice 1 is built: settings without `[never]`, the key, one client, no local server with the cloud
+([decisions.md](decisions.md), entry 21). The rest is not. Whoever builds it can start from this page alone. Lines marked *(proposed)* are not agreed with the user yet.
 
 ## Problem
 OpenSkydive turns a spoken or typed request into clicks and typing on the user's Mac. Today every decision is made by a local model

@@ -34,8 +34,8 @@ class Parts:
     """How to make everything that touches the machine. Tests pass fakes."""
 
     desktop: Callable[[], Any]
-    server: Callable[[], Any]
-    agent: Callable[..., Any]  # (desktop, base_url, on_event, confirm, mode)
+    server: Callable[[], Any]  # start() returns the model, ready to use
+    agent: Callable[..., Any]  # (desktop, model, on_event, confirm, mode)
     transcriber: Callable[[], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
     watcher: Callable[..., Any]  # (on_ptt, on_takeover)
@@ -75,7 +75,7 @@ class Controller(QObject):
         self.state = PanelState()
         self.gate = TakeoverGate(clock)
         self.desktop: Any = None
-        self._url = ""
+        self._model: Any = None  # None: not ready
         self._server: Any = None
         self._watcher: Any = None
         self._transcriber: Any = None
@@ -159,7 +159,7 @@ class Controller(QObject):
                 self._watcher = watcher
             if self._server is None:
                 self._server = self.parts.server()
-            self._url = self._server.start()
+            self._model = self._server.start()
         except Exception as error:
             if not self._quitting:
                 log.info("Starting failed", exc_info=True)
@@ -178,7 +178,7 @@ class Controller(QObject):
         self._loader = None
         self._model_problem = problem
         if problem:
-            self._url, self._next = "", None
+            self._model, self._next = None, None
             self._show(states.broken(self.state, problem))
         elif self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
             pass
@@ -362,7 +362,7 @@ class Controller(QObject):
         request = self._next
         if request and request.stop.stopped:  # the signal about that is still on its way
             request = self._next = None
-        if not request or self._task or self._loader or not self._url or self._recording:
+        if not request or self._task or self._loader or not self._model or self._recording:
             return False
         # In this order, so that `_on_takeover` always finds the token in one of the two places.
         self.desktop.stop = request.stop
@@ -381,8 +381,8 @@ class Controller(QObject):
 
     def _run(self, goal: str) -> None:
         try:
-            self._agent = self.parts.agent(self.desktop, self._url, self._forward, self._confirm,
-                                           self.approve)
+            self._agent = self.parts.agent(self.desktop, self._model, self._forward,
+                                           self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
             outcome = self._agent.run(goal)
         except Stopped as stopped:
@@ -516,7 +516,7 @@ class Controller(QObject):
         goal = self._next.goal if self._next else ""
         if self._model_problem:
             self._show(states.broken(self.state, self._model_problem))
-        elif not self._url or self._loader:
+        elif not self._model or self._loader:
             self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text(), heard=goal))
         elif self._task:
             self._show(states.stopping(states.started(self.state, goal)))

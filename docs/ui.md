@@ -92,13 +92,16 @@ the pause that the way to the panel caused. [agent.md](agent.md) says what each 
 
 ### A request that waits
 
-A new request waits while the model loads, or while the previous task is still stopping. Stop is visible all
+With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
+in the settings is shown under "Couldn’t start"; Try again reads both anew.
+
+A new request waits while the local model loads, or while the previous task is still stopping. Stop is visible all
 that time, and Stop or Esc cancels it. Moving the mouse or typing doesn't, in both cases: the request hasn't
 touched anything yet, and people keep working while something loads. A newer request replaces it, as soon as
 the key is let go after speaking. It doesn't start while the user is speaking. A tap, or right Option plus a
 letter, leaves it waiting.
 
-The input watcher starts before the model server so that Esc works during loading. If Accessibility is
+The input watcher starts before the model server, if there is one, so that Esc works during loading. If Accessibility is
 missing, starting therefore fails before the model is downloaded.
 
 ### Look
@@ -112,7 +115,7 @@ is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; 
 | Thread | Does |
 |---|---|
 | main | Qt, all state |
-| `load` | starts the model server and the input watcher |
+| `load` | starts the input watcher, then reads settings and key, or starts the local model server |
 | `voice` | loads speech, opens and closes the microphone, transcribes; one job at a time |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
 | input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |
@@ -133,7 +136,9 @@ OpenSkydive at a time, the app and `openskydive do` together.
 ## Command line
 
 `cli.py` imports nothing heavy until a command runs. `ui/terminal.py` runs one request with the same stop
-rules; only the whole word `yes` allows. `ui/doctor.py` never shows a dialog and never downloads.
+rules; only the whole word `yes` allows. `ui/doctor.py` never shows a dialog and never downloads; its model, server and
+memory checks are still about the local model only. `openskydive key` asks for the key of the cloud service without showing
+it, or takes it from a pipe.
 
 ## Known limits
 

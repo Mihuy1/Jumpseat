@@ -68,7 +68,7 @@ def fake():
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch):
     for name in list(os.environ):
-        if name.startswith("OPENSKYDIVE_"):
+        if name.startswith("OPENSKYDIVE_") and name != "OPENSKYDIVE_CONFIG":
             monkeypatch.delenv(name)
 
 

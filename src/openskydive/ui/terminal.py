@@ -86,8 +86,8 @@ def run(
     before = signal.signal(signal.SIGINT, lambda *_: desktop.stop.stop("ctrl-c"))
     watcher = None
     try:
-        print("Starting the model", flush=True)
-        url = server.start()
+        print("Getting ready", flush=True)
+        model = server.start()
         if desktop.stop.stopped:
             return Outcome("stopped", "")
         watcher = make_watcher(lambda down: None, takeover)
@@ -102,7 +102,7 @@ def run(
                 time.sleep(0.05)
         print("Working. Press Esc to stop. Using the mouse or keyboard pauses.", flush=True)
         gate.start()
-        return make_agent(desktop, url, print_event, confirm).run(goal)
+        return make_agent(desktop, model, print_event, confirm).run(goal)
     finally:
         gate.finish()
         signal.signal(signal.SIGINT, before)

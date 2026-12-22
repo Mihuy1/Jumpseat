@@ -1,7 +1,7 @@
 [project]
 name = "openskydive"
 version = "0.1.0"
-description = "Local, voice-driven computer use: say it, watch it happen, nothing leaves your machine."
+description = "Voice-driven computer use: say it, watch it happen. With a cloud model, or a local one."
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "httpx>=0.28",

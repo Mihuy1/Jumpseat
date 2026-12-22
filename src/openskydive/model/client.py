@@ -1,4 +1,5 @@
-"""Talks to llama-server: one JSON answer under a schema, or one point in a screenshot."""
+"""Talks to a model, on this Mac or in the cloud: one JSON answer under a schema, or one point in a
+screenshot."""
 
 from __future__ import annotations
 
@@ -7,6 +8,7 @@ import base64
 import io
 import json
 import math
+import time
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -14,11 +16,13 @@ from typing import Any
 import httpx
 from PIL import Image
 
+from ..settings import Cloud
 from ..types import Capture, Stopped, StopToken
 
 # A second look at a full-resolution crop was measured and dropped: 16 of 20 hits instead of 19,
 # in twice the time, because the crop hides which row a repeated icon belongs to.
 OVERVIEW_WIDTH = 1280  # px
+CLOUD_MAX_TOKENS = 2000  # thinking may count, and Google ignores the length limits in the schema
 
 POINT_SCHEMA = {
     "type": "object",
@@ -41,9 +45,10 @@ KEYS: dict[str, str] = {}
 
 
 def _options(api_key: str) -> dict[str, Any]:
-    """Never through a proxy from the environment: requests carry screenshots and the key."""
+    """Never through a proxy from the environment, and never on to another address: requests carry
+    screenshots and the key."""
     headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-    return {"headers": headers, "trust_env": False}
+    return {"headers": headers, "trust_env": False, "follow_redirects": False}
 
 
 def local_client(api_key: str = "", **options: Any) -> httpx.Client:
@@ -61,11 +66,30 @@ def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
 
 
 class Model:
+    """Model(url) is a llama-server. Model.cloud(...) is a service on the internet."""
+
     def __init__(self, base_url: str, api_key: str | None = None) -> None:
         if api_key is None:
             api_key = KEYS.get(base_url.rstrip("/"), "")
         self._url = base_url.rstrip("/")
         self._options = _options(api_key)
+        self._path = "/v1/chat/completions"
+        self._timeout = 90  # seconds
+        self._max_tokens: int | None = None  # None: what the caller asks for
+        self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
+        self._host = ""  # only for a cloud service
+
+    @classmethod
+    def cloud(cls, service: Cloud, api_key: str) -> Model:
+        model = cls(service.address, api_key)
+        model._path = "/chat/completions"
+        model._timeout = 20
+        model._max_tokens = CLOUD_MAX_TOKENS
+        model._extra = {"model": service.model}
+        if service.thinking:
+            model._extra["reasoning_effort"] = service.thinking
+        model._host = service.host
+        return model
 
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
                  stop: StopToken | None = None) -> str:
@@ -115,12 +139,16 @@ class Model:
 
     async def _post(self, body: dict, stop: StopToken | None) -> httpx.Response:
         """Hanging up makes the server stop too, so that it is free for the next request."""
-        async with httpx.AsyncClient(**self._options, timeout=httpx.Timeout(90, connect=5)) as http:
-            answer = asyncio.ensure_future(http.post(f"{self._url}/v1/chat/completions", json=body))
+        until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
+        timeout = httpx.Timeout(self._timeout, connect=5)
+        async with httpx.AsyncClient(**self._options, timeout=timeout) as http:
+            answer = asyncio.ensure_future(http.post(self._url + self._path, json=body))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
                     if stop is not None and stop.stopped:
                         raise Stopped(stop.reason)
+                    if time.monotonic() > until:
+                        raise httpx.ReadTimeout("no complete answer in time")
                 return answer.result()
             finally:
                 answer.cancel()
@@ -131,9 +159,9 @@ class Model:
             r = _run(self._post(
                 {
                     "messages": messages,
-                    "max_tokens": max_tokens,
+                    "max_tokens": self._max_tokens or max_tokens,
                     "temperature": 0,
-                    "chat_template_kwargs": {"enable_thinking": False},
+                    **self._extra,
                     **constraint,
                 },
                 stop,
@@ -141,11 +169,9 @@ class Model:
         except httpx.TimeoutException as e:
             raise ModelError("The model took too long to answer.") from e
         except httpx.HTTPError as e:
-            raise ModelError(f"The model server is not answering ({e}).") from e
+            raise self._unreachable(e) from e
         if r.status_code != 200:
-            raise ModelError(
-                f"The model server refused the request ({r.status_code}): {r.text[:300]}"
-            )
+            raise self._refused(r)
         try:
             choice = r.json()["choices"][0]
             text, finish = choice["message"]["content"], choice["finish_reason"]
@@ -156,3 +182,13 @@ class Model:
         if finish == "length":
             raise ModelError("The model's answer was cut off because it was too long.")
         return text.strip()
+
+    def _unreachable(self, error: httpx.HTTPError) -> ModelError:
+        if self._host:
+            return ModelError(f"Could not reach {self._host}.")
+        return ModelError(f"The model server is not answering ({error}).")
+
+    def _refused(self, r: httpx.Response) -> ModelError:
+        if self._host:  # without the answer, which may repeat what was sent
+            return ModelError(f"{self._host} refused the request ({r.status_code}).")
+        return ModelError(f"The model server refused the request ({r.status_code}): {r.text[:300]}")

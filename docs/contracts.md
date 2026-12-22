@@ -3,6 +3,20 @@
 `types.py` and `desktop/base.py` are the source of truth for the desktop side. The rest:
 
 ```python
+# settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
+def load() -> Settings: ...             # makes the file if needed; SettingsError names the line
+class Settings: use: str; cloud: Cloud  # "cloud" or "local"
+class Cloud: address: str; model: str; thinking: str; host: str   # host: what the key is stored for
+
+# app.py
+class ChosenModel:                      # what the controller and `do` start and stop
+    def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
+    def stop(self) -> None: ...
+
+# model/key.py                          # macOS Keychain, one key per host
+def store(host: str, key: str) -> None: ...
+def read(host: str) -> str: ...         # ModelError when there is none
+
 # model/server.py
 class ModelServer:                      # owns one llama-server on a free loopback port
     def __init__(self, ..., url="", api_key=""): ...   # url: use a server someone else runs instead
@@ -11,7 +25,9 @@ class ModelServer:                      # owns one llama-server on a free loopba
 
 # model/client.py
 class Model:
-    def __init__(self, base_url: str, api_key: str = ""): ...  # finds the key of our own server
+    def __init__(self, base_url: str, api_key: str | None = None): ...  # llama-server; finds our own key
+    @classmethod
+    def cloud(cls, service: Cloud, api_key: str) -> Model: ...
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400) -> str: ...  # JSON
     def point(self, capture: Capture, target: str) -> tuple[float, float]: ...   # screen point
 
@@ -74,6 +90,24 @@ because traces contain whatever was on screen.
   target, so a click can't land on the panel. After it, the agent re-checks the target as usual.
 - `status` and `action` carry plain-language `text`, shown as written. `paused` has none; the next event ends it.
 - `Agent.run` never replaces `desktop.stop`. The app does that just before calling it.
+
+## What differs between cloud and local
+
+| | Cloud | Local |
+|---|---|---|
+| URL | `<address>/chat/completions` | `<base>/v1/chat/completions` |
+| Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`) | `chat_template_kwargs` |
+| `max_tokens` | always 2000 | what the caller asks for |
+| Gives up after | 20 s | 90 s |
+| Error messages | host and status code, never the answer | with the start of the answer |
+
+## The key of the cloud service
+
+It is in the Keychain under the service `openskydive`, with the host of the address (and its port, if given) as account.
+It goes to macOS's `security` on stdin, never as an argument. It is sent to that host only: redirects are not followed and
+proxies are not used. No message, log or `repr` may contain it. The address must be `https`, except on this machine.
+
+Tests never see the user's settings or Keychain: `tests/conftest.py` puts others in their place.
 
 ## Model server access
 

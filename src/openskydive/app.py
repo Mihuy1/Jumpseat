@@ -7,6 +7,8 @@ import socket
 import sys
 from typing import Any
 
+from .settings import SettingsError
+from .settings import load as load_settings
 from .ui.controller import Controller, Parts
 from .ui.terminal import UserError
 
@@ -19,19 +21,38 @@ def make_desktop() -> Any:
     raise UserError("OpenSkydive only works on macOS so far.")
 
 
-def make_agent(desktop: Any, url: str, on_event: Any, confirm: Any, mode: str = "some",
+def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
                dry_run: bool = False) -> Any:
     from .agent.loop import Agent
-    from .model.client import Model
 
-    return Agent(desktop, Model(url), on_event=on_event, confirm=confirm, mode=mode,
+    return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
                  dry_run=dry_run)
 
 
-def make_server() -> Any:
-    from .model.server import ModelServer
+class ChosenModel:
+    """The model the settings name. They are read at every try, and so is the key, so that trying
+    again is enough after a correction. A ModelServer exists only for the local model."""
 
-    return ModelServer()
+    def __init__(self) -> None:
+        self._server: Any = None
+
+    def start(self) -> Any:
+        from .model.client import Model
+
+        settings = load_settings()
+        if settings.use == "cloud":
+            from .model import key
+
+            return Model.cloud(settings.cloud, key.read(settings.cloud.host))
+        if self._server is None:
+            from .model.server import ModelServer
+
+            self._server = ModelServer()
+        return Model(self._server.start())
+
+    def stop(self) -> None:
+        if self._server:
+            self._server.stop()
 
 
 def make_watcher(on_ptt: Any, on_takeover: Any) -> Any:
@@ -70,6 +91,11 @@ def make_recorder(on_level: Any, on_full: Any) -> Any:
 def loading_text() -> str:
     from .ui.doctor import missing_model_files
 
+    try:
+        if load_settings().use == "cloud":
+            return "Getting ready"
+    except SettingsError:  # starting will say it
+        return "Getting ready"
     if missing_model_files():
         return "Downloading the model, only this once"
     return "Starting the model"
@@ -83,10 +109,10 @@ def permission_problem() -> str:
 
 
 def real_parts(dry_run: bool = False) -> Parts:
-    def agent(desktop: Any, url: str, on_event: Any, confirm: Any, mode: str) -> Any:
-        return make_agent(desktop, url, on_event, confirm, mode, dry_run)
+    def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
+        return make_agent(desktop, model, on_event, confirm, mode, dry_run)
 
-    return Parts(make_desktop, make_server, agent, SpokenCommands, make_recorder, make_watcher,
+    return Parts(make_desktop, ChosenModel, agent, SpokenCommands, make_recorder, make_watcher,
                  loading_text, permission_problem)
 
 
