@@ -468,8 +468,8 @@ from a page that is not readable yet, and a picture of that could show the bank.
 - **Long text fits in the panel.** The inner layout kept the height of the text before it. Results may be 700 characters, not 280.
 - **The model isn't asked before the page is there.** Three times it got only a browser's toolbar, asked for a picture, and the page
   came meanwhile. That cost 4 to 8 s each. A page that can't be read now gets up to 5 s, also without blocked sites, but once per window.
-- **Google's priority tier is on.** Same made-up screen, free plan, two rounds: median 3.1 → 0.9 s and 2.4 → 1.2 s (9 to 11 calls each).
-  Free on the free plan, about 1.8 times the price when paid. `tier = ""` turns it off. It is sent to no other service unless the file says so.
+- **Google's priority tier can be turned on** with `tier = "priority"`. It is off by default (the user's decision). Same made-up screen, free plan, two rounds: median 3.1 → 0.9 s and 2.4 → 1.2 s (9 to 11 calls each).
+  Free on the free plan, about 1.8 times the price when paid.
   In the 24 replayed requests there was no gain (24 right; 1.21 s per call, 1.25 s without it 40 minutes earlier), so it seems to help
   mostly when the service is busy.
 - **The free plan allows 500 requests a day**, both tiers together, until midnight in California (10:00 in Finland). This day's testing

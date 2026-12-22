@@ -6,7 +6,7 @@
 # settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
 def load() -> Settings: ...             # makes the file if needed; SettingsError names the line
 class Settings: use: str; cloud: Cloud; never: Never    # use: "cloud" or "local"
-class Cloud: address: str; model: str; thinking: str; tier: str | None; host: str   # host: what the key is stored for
+class Cloud: address: str; model: str; thinking: str; tier: str; host: str   # host: what the key is stored for
 
 # never.py                              # frozen; empty when the user blocked nothing
 class Never:
@@ -131,7 +131,7 @@ because traces contain whatever was on screen.
 | | Cloud | Local |
 |---|---|---|
 | URL | `<address>/chat/completions` | `<base>/v1/chat/completions` |
-| Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (`tier`; without one in the file, `priority` at Google and left out elsewhere) | `chat_template_kwargs` |
+| Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (left out when `tier` is `""`, the default) | `chat_template_kwargs` |
 | `max_tokens` | always 2000 | what the caller asks for |
 | Gives up after | 20 s | 90 s |
 | Tries again | when busy or rate limited, see below | never |

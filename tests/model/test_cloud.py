@@ -79,10 +79,10 @@ def test_a_service_without_thinking_is_not_asked_for_it(service):
     assert "reasoning_effort" not in json.loads(service.requests[0][2])
 
 
-def test_the_faster_tier_is_asked_for_only_from_google_or_when_the_file_says_so(service):
-    assert Cloud().service_tier == "priority" and Cloud(tier="").service_tier == ""
-    Model.cloud(Cloud(service.url, "m", tier="flex"), KEY).complete(MESSAGES, SCHEMA)
-    assert json.loads(service.requests[0][2])["service_tier"] == "flex"
+def test_the_faster_tier_is_asked_for_only_when_the_file_says_so(service):
+    assert Cloud().tier == ""
+    Model.cloud(Cloud(service.url, "m", tier="priority"), KEY).complete(MESSAGES, SCHEMA)
+    assert json.loads(service.requests[0][2])["service_tier"] == "priority"
 
 
 def test_the_request_to_the_local_model_is_what_it_always_was(service):

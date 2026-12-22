@@ -10,11 +10,11 @@ from openskydive.settings import Cloud, Settings, SettingsError, load, parse
 def test_the_first_start_makes_a_file_that_says_the_defaults(config):
     assert load() == Settings("cloud", Cloud(
         "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite",
-        "minimal", "priority"))
+        "minimal", ""))
     data = tomllib.loads(config.read_text())
     assert data == {"use": "cloud", "cloud": {
         "address": Cloud().address, "model": Cloud().model, "thinking": Cloud().thinking,
-        "tier": "priority"}, "never": {}}
+        "tier": ""}, "never": {}}
 
 
 def test_the_examples_of_blocking_in_the_file_work_without_the_hash(config):

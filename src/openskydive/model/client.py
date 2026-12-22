@@ -167,8 +167,8 @@ class Model:
         model._extra = {"model": service.model}
         if service.thinking:
             model._extra["reasoning_effort"] = service.thinking
-        if service.service_tier:
-            model._extra["service_tier"] = service.service_tier
+        if service.tier:
+            model._extra["service_tier"] = service.tier
         model._host = service.host
         return model
 
