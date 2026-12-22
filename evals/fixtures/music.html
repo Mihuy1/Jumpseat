@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Humdrum</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+canvas{display:block}
+</style>
+<body>
+<canvas id="c"></canvas>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+const S=window.state={playing:true,track:0,shuffle:false,liked:{},volume:50};
+const TRACKS=[['Paper Boats','The Lanterns'],['Slow River','Mira Vale'],['Northern Line','Quiet Harbour'],['Amber Hour','Sol Ekberg'],['Glasshouse','The Lanterns']];
+const c=$('c'),g=c.getContext('2d'),W=1280,H=800;c.width=W*2;c.height=H*2;c.style.width=W+'px';c.style.height=H+'px';g.scale(2,2);
+const boxes=window.hitboxes={shuffle:[430,680,56,56],previous:[520,680,56,56],play:[608,674,68,68],next:[708,680,56,56],like:[800,680,56,56],'volume down':[930,686,44,44],'volume up':[1130,686,44,44]};
+TRACKS.forEach((t,i)=>boxes['track '+(i+1)]=[340,190+i*76,600,64]);
+function text(s,x,y,size,colour='#eee',align='left'){g.font=`${size}px system-ui`;g.fillStyle=colour;g.textAlign=align;g.textBaseline='middle';g.fillText(s,x,y)}
+function tri(x,y,s,dir){g.beginPath();g.moveTo(x-s*dir,y-s);g.lineTo(x+s*dir,y);g.lineTo(x-s*dir,y+s);g.fill()}
+function draw(){g.fillStyle='#17171c';g.fillRect(0,0,W,H);text('Humdrum',340,70,30);text('Evening playlist',340,120,16,'#999');
+TRACKS.forEach(([n,a],i)=>{const[x,y,w,h]=boxes['track '+(i+1)];g.fillStyle=i==S.track?'#2d3b5c':'#22222a';g.fillRect(x,y,w,h);text(n,x+20,y+22,17);text(a,x+20,y+46,13,'#999');if(S.liked[n])text('♥',x+w-30,y+32,22,'#ff5c7a','center')});
+text(`${S.playing?'Now playing':'Paused'}: ${TRACKS[S.track][0]}`,640,645,15,'#bbb','center');
+const mid=b=>[boxes[b][0]+boxes[b][2]/2,boxes[b][1]+boxes[b][3]/2];g.fillStyle='#fff';
+let[x,y]=mid('play');g.beginPath();g.arc(x,y,34,0,7);g.fill();g.fillStyle='#17171c';if(S.playing){g.fillRect(x-11,y-13,8,26);g.fillRect(x+3,y-13,8,26)}else tri(x+2,y,13,1);
+g.fillStyle='#fff';[x,y]=mid('previous');tri(x+4,y,11,-1);g.fillRect(x-13,y-11,4,22);[x,y]=mid('next');tri(x-4,y,11,1);g.fillRect(x+9,y-11,4,22);
+[x,y]=mid('shuffle');text('⇄',x,y,32,S.shuffle?'#5ce08a':'#fff','center');[x,y]=mid('like');const l=S.liked[TRACKS[S.track][0]];text(l?'♥':'♡',x,y,34,l?'#ff5c7a':'#fff','center');
+[x,y]=mid('volume down');text('−',x,y,30,'#fff','center');[x,y]=mid('volume up');text('+',x,y,26,'#fff','center');g.fillStyle='#444';g.fillRect(985,705,135,6);g.fillStyle='#fff';g.fillRect(985,705,1.35*S.volume,6)}
+const go=n=>{S.track=(n+TRACKS.length)%TRACKS.length;S.playing=true};
+const ACT={play:()=>S.playing=!S.playing,previous:()=>go(S.track-1),next:()=>go(S.track+1),shuffle:()=>S.shuffle=!S.shuffle,like:()=>{const n=TRACKS[S.track][0];S.liked[n]?delete S.liked[n]:S.liked[n]=true},'volume down':()=>S.volume=Math.max(0,S.volume-10),'volume up':()=>S.volume=Math.min(100,S.volume+10)};
+TRACKS.forEach((t,i)=>ACT['track '+(i+1)]=()=>go(i));
+c.onclick=e=>{const hit=Object.entries(boxes).find(([,[x,y,w,h]])=>e.offsetX>=x&&e.offsetX<=x+w&&e.offsetY>=y&&e.offsetY<=y+h);if(hit)later(()=>{ACT[hit[0]]();draw()})};
+draw();
+</script></body></html>

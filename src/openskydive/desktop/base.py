@@ -1,0 +1,72 @@
+"""What the agent needs from an operating system. One implementation per platform."""
+from __future__ import annotations
+
+from typing import Protocol
+
+from ..types import AppRef, Capture, Element, Observation, StopToken
+
+
+class Desktop(Protocol):
+    """Rules for every implementation:
+
+    - Input methods call `stop.check()` before each event they post, and release any key or mouse
+      button they hold if interrupted.
+    - Input methods re-check their target right before acting: same window in front, element still
+      there, enabled, roughly where it was. If not, raise StaleTarget having sent nothing.
+    - Raise DesktopError when nothing was sent, Uncertain when something may have been.
+    - Never type while a password field has focus or secure input is on: raise DesktopError.
+    """
+
+    stop: StopToken
+
+    def observe(self) -> Observation:
+        """The front window's elements, visible ones only, in reading order, ids from 1.
+        Must return within about a second even if the app hangs (set `truncated`).
+
+        What is left out has to be reported: rows out of view and the number of selected rows in
+        `lists`, a list cut to a sensible length in `shortened`. Rows in view, editable fields and
+        whatever is selected or focused are never left out to keep the list short."""
+
+    def window_key(self) -> str:
+        """Identity of the front window right now. Cheap: called before every action."""
+
+    def capture(self) -> Capture:
+        """The front window (whole display if there is none), native pixels, without our overlay."""
+
+    def element_at(self, x: float, y: float) -> Element | None:
+        """What a click at this point would hit. Used to vet clicks chosen by sight."""
+
+    def click(self, element: Element, count: int = 1) -> None:
+        """Prefer the OS's own press action; fall back to a mouse click at the centre."""
+
+    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "") -> None:
+        """Mouse click. With `window_key`, StaleTarget unless that window is in front."""
+
+    def set_text(self, element: Element, text: str) -> None:
+        """Focus the field and replace its content."""
+
+    def type_text(self, text: str) -> None:
+        """Type into whatever has focus."""
+
+    def key(self, combo: str) -> None:
+        """e.g. "cmd+n", "return", "escape". `cmd` maps to ctrl on Windows."""
+
+    def scroll(self, direction: str, element: Element | None = None) -> None: ...
+
+    def resolve_app(self, name: str) -> AppRef:
+        """The one installed app this name means. DesktopError when there is none or several.
+        Opens nothing. The policy judges the result, not the name that was asked for."""
+
+    def open(self, target: AppRef | str) -> None:
+        """An app from `resolve_app`, or an http(s) URL. Nothing else: no files, no other schemes."""
+
+    def menu_items(self) -> list[tuple[str, ...]]:
+        """Paths of enabled menu bar items, e.g. ("File", "New Window"). [] if none."""
+
+    def menu(self, path: tuple[str, ...]) -> None: ...
+
+    def permissions(self) -> dict[str, bool]:
+        """e.g. {"accessibility": True, "screen": True, "microphone": False}"""
+
+    def close(self) -> None:
+        """Undo anything changed in other apps or started for this session. Safe to call twice."""

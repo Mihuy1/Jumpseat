@@ -1,0 +1,171 @@
+"""Checks what OpenSkydive needs and says in plain words what to fix. Never shows a dialog,
+never downloads anything."""
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+SETTINGS = "System Settings > Privacy & Security > "
+NEEDED_GB = 5.0  # the model at about 4 GB and speech at about 1 GB, both rounded up
+
+
+@dataclass(frozen=True, slots=True)
+class Check:
+    name: str
+    ok: bool
+    detail: str
+    fix: str = ""
+    required: bool = True
+
+
+def host_app() -> str:
+    """macOS gives permissions to the app OpenSkydive was started from, not to OpenSkydive."""
+    names = {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code",
+             "ghostty": "Ghostty", "WezTerm": "WezTerm", "WarpTerminal": "Warp"}
+    program = os.environ.get("TERM_PROGRAM", "")
+    return names.get(program, "the app you started OpenSkydive from")
+
+
+def check_permissions() -> list[Check]:
+    if sys.platform != "darwin":
+        return []
+    import ApplicationServices
+    import Quartz
+
+    from ..voice.mic import permission
+
+    app = host_app()
+    microphone = permission()
+
+    def check(name: str, ok: bool, page: str, why: str, required: bool = True) -> Check:
+        fix = f"Turn on {app} in {SETTINGS}{page}, then restart OpenSkydive. {why}"
+        return Check(name, ok, "allowed" if ok else "not allowed", fix, required)
+
+    checks = [
+        check("Accessibility", bool(ApplicationServices.AXIsProcessTrusted()), "Accessibility",
+              "It is needed to read and press buttons."),
+        check("Screen recording", bool(Quartz.CGPreflightScreenCaptureAccess()),
+              "Screen & System Audio Recording",
+              "It is needed to find things apps don’t describe.", required=False),
+    ]
+    if microphone == "unknown":
+        checks.append(Check("Microphone", True, "macOS will ask the first time you talk"))
+    else:
+        checks.append(check("Microphone", microphone == "granted", "Microphone",
+                            "Without it you can still type requests.", required=False))
+    return checks
+
+
+def missing_model_files() -> list[str]:
+    from ..model.server import model_files
+    from ..voice.native import cached
+
+    files = model_files()
+    return [name for name in (files.model, files.mmproj) if not cached((files.repo, name))]
+
+
+def check_model() -> Check:
+    from ..model.client import ModelError
+
+    try:
+        missing = missing_model_files()
+    except ModelError as error:
+        return Check("Model", False, "settings are wrong", str(error))
+    if missing:
+        return Check("Model", False, f"not downloaded yet ({', '.join(missing)})",
+                     "Start openskydive with an internet connection; it downloads once.")
+    return Check("Model", True, "downloaded")
+
+
+def check_server() -> Check:
+    """Looks in the same places as model.server.find_binary, without its download."""
+    from ..model import server
+
+    name = "llama-server.exe" if sys.platform == "win32" else "llama-server"
+    custom = os.environ.get("OPENSKYDIVE_LLAMA_SERVER")
+    vendored = Path(server.__file__).parents[3] / "vendor/llama.cpp" / name
+    downloaded = server.cache_dir() / f"llama.cpp-{server.BUILD}"
+    if not (custom or vendored.is_file() or shutil.which(name) or any(downloaded.rglob(name))):
+        return Check("Model server", False, "llama-server is not installed yet",
+                     "Start openskydive with an internet connection; it downloads once.")
+    try:
+        path = server.find_binary()
+        run = subprocess.run([str(path), "--version"], capture_output=True, text=True, timeout=20,
+                             check=False)
+    except (server.ModelError, OSError, subprocess.TimeoutExpired) as error:
+        return Check("Model server", False, "does not start", str(error))
+    found = re.search(r"version: \S+.*", run.stdout + run.stderr)
+    if run.returncode:
+        return Check("Model server", False, f"does not start (code {run.returncode})",
+                     f"Delete {path} and start openskydive to get a fresh copy.")
+    return Check("Model server", True, found[0] if found else str(path))
+
+
+def check_speech() -> Check:
+    from ..voice import native
+
+    try:
+        native.library()
+    except Exception as error:  # noqa: BLE001 - whatever breaks a native import
+        return Check("Speech", False, f"transcribe-cpp does not load ({error})", "Run: uv sync",
+                     required=False)
+    if not all(native.cached(m) for m in (native.SPEECH, native.VAD)):
+        return Check("Speech", False, "model not downloaded yet",
+                     "Start openskydive with an internet connection; it downloads once.",
+                     required=False)
+    return Check("Speech", True, "downloaded")
+
+
+def check_memory() -> Check:
+    free = available_gb()
+    if free is None:
+        return Check("Memory", True, "could not be measured", required=False)
+    ok = free >= NEEDED_GB
+    return Check("Memory", ok, f"{free:.1f} GB can be used now, about {NEEDED_GB:.0f} GB needed",
+                 "Close some apps before starting, or everything will be slow.", required=False)
+
+
+def available_gb() -> float | None:
+    """What could be used without swapping: free pages and pages macOS drops when asked."""
+    if sys.platform != "darwin":
+        return None
+    try:
+        text = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5,
+                              check=False).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return parse_vm_stat(text)
+
+
+def parse_vm_stat(text: str) -> float | None:
+    size = re.search(r"page size of (\d+) bytes", text)
+    pages = {k: int(v) for k, v in re.findall(r"^(.+?):\s+(\d+)\.$", text, re.MULTILINE)}
+    if not size or "Pages free" not in pages:
+        return None
+    usable = pages["Pages free"] + pages.get("Pages speculative", 0) + pages.get(
+        "File-backed pages", 0)
+    return usable * int(size[1]) / 1e9
+
+
+def check_all() -> list[Check]:
+    return [*check_permissions(), check_model(), check_server(), check_speech(), check_memory()]
+
+
+def report(checks: list[Check]) -> tuple[str, bool]:
+    """The text to print, and whether everything required is there."""
+    width = max(len(c.name) for c in checks)
+    lines = []
+    for c in checks:
+        mark = "ok     " if c.ok else "FIX    " if c.required else "warning"
+        lines.append(f"{mark}  {c.name:<{width}}  {c.detail}")
+        if not c.ok and c.fix:
+            lines.append(f"{'':9}{'':{width}}  {c.fix}")
+    ready = all(c.ok for c in checks if c.required)
+    lines += ["", "Everything needed is in place." if ready
+              else "Fix the lines marked FIX, then run this again."]
+    return "\n".join(lines), ready

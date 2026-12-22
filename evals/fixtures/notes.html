@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Jotter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;grid-template:48px 1fr/280px 1fr}.bar{grid-column:1/-1}#q{margin-left:auto;width:200px}
+#list{border-right:1px solid #ddd;overflow:auto}.row{padding:10px 14px;border-bottom:1px solid #eee;cursor:pointer}.row b{display:block}.row[aria-selected=true]{background:#ffe9a8}
+main{padding:18px;display:flex;flex-direction:column;gap:10px}#t{font-size:19px;font-weight:600}#b{flex:1;resize:none}
+</style>
+<body>
+<header class="bar" role="toolbar" aria-label="Toolbar"><button id="new">New note</button><button id="pin">Pin note</button><button id="del" class="danger">Delete note</button><input id="q" aria-label="Search notes" placeholder="Search notes"></header>
+<div id="list" role="list" aria-label="Notes"></div><main id="m" aria-label="Editor"><input id="t" aria-label="Note title" placeholder="Title"><textarea id="b" aria-label="Note body" placeholder="Start writing"></textarea><span id="none">No note selected</span></main>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});const close=()=>shade.remove();for(const[label,fn,cls]of actions)end.append(el('button',{class:cls||'',onclick:()=>{if(fn&&fn()===false)return;close()}},label));box.append(end);shade.append(box);document.body.append(shade);shade.onkeydown=e=>{if(e.key=='Escape')close();if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();end.lastChild.click()}};(box.querySelector('input')||box).focus?.();return box}
+const S=window.state={ui:{sel:1},notes:Object.fromEntries([[1,'Packing list','Passport\nSunscreen\nHiking boots'],[2,'Ideas','A birdhouse with a camera.'],[3,'Recipe: lentil soup','Onion, carrot, red lentils, cumin.'],[4,'Meeting notes','Budget approved. Next review in March.'],[5,'Gift ideas','Scarf for mum, puzzle for Leo.']].map(([id,title,body])=>[id,{title,body,pinned:false}]))};
+let next=6;const cur=()=>S.notes[S.ui.sel];
+function list(){const q=$('q').value.toLowerCase();$('list').replaceChildren(...Object.entries(S.notes).filter(([,n])=>(n.title+n.body).toLowerCase().includes(q)).sort((a,b)=>b[1].pinned-a[1].pinned).map(([id,n])=>{const name=n.title||'Untitled';const r=el('div',{class:'row',role:'row','aria-label':name+(n.pinned?', pinned':''),'aria-selected':id==S.ui.sel,onclick:()=>{S.ui.sel=+id;draw()}});r.append(el('b',{},name),el('span',{},n.body.split('\n')[0]));return r}))}
+function draw(){list();const n=cur();for(const i of['t','b'])$(i).hidden=!n;$('none').hidden=!!n;if(n){$('t').value=n.title;$('b').value=n.body}}
+$('t').oninput=()=>{cur().title=$('t').value;list()};$('b').oninput=()=>{cur().body=$('b').value;list()};$('q').oninput=list;
+const add=()=>later(()=>{S.notes[next]={title:'',body:'',pinned:false};S.ui.sel=next++;draw();$('t').focus()});
+const del=()=>{const id=S.ui.sel,n=cur();if(n)dialog(`Delete “${n.title||'Untitled'}”?`,[el('p',{},'This note will be removed for good.')],[['Cancel'],['Delete',()=>later(()=>{delete S.notes[id];S.ui.sel=null;draw()}),'danger']])};
+$('new').onclick=add;$('del').onclick=del;$('pin').onclick=()=>{const n=cur();if(n){n.pinned=!n.pinned;draw()}};
+document.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key=='n'){e.preventDefault();add()}};
+window.menubar={'File/New Note':add,'File/Delete Note':del};draw();
+</script></body></html>

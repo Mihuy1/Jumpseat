@@ -1,0 +1,639 @@
+"""The `Desktop` for macOS. Reading is in macos_read/macos_tree, event posting in macos_input."""
+from __future__ import annotations
+
+import atexit
+import functools
+import os
+import time
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import Any
+
+import AVFoundation
+import objc
+import Quartz
+from AppKit import NSRunningApplication
+
+from ..types import (
+    AppRef,
+    Capture,
+    DesktopError,
+    Element,
+    Observation,
+    Rect,
+    StaleTarget,
+    StopToken,
+    Uncertain,
+)
+from . import macos_apps, macos_input, macos_read, macos_screen
+from . import macos_ax as ax
+from .macos_keys import (
+    NAMED,
+    SHIFT,
+    Press,
+    clean_single_line,
+    parse_combo,
+    typing_chunks,
+    utf16_len,
+)
+from .macos_read import MENU_LAYER, Front
+from .macos_tree import (
+    Handle,
+    Node,
+    build,
+    clean,
+    dialog_text,
+    list_infos,
+    name_of,
+    role_of,
+)
+
+# A press that opens a sheet or menu does not return until that closes, so stop waiting early.
+PRESS_TIMEOUT = 0.6
+MOVED = 12  # points an element may drift and still count as the same target
+RETURN, DELETE = Press(NAMED["return"], 0), Press(NAMED["delete"], 0)
+
+
+def _pooled(method: Callable) -> Callable:
+    """Worker threads have no autorelease pool, so without this every call would leak."""
+
+    @functools.wraps(method)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        with objc.autorelease_pool():
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
+class MacDesktop:
+    """Create it on the main thread: only there does macOS reveal the keyboard layout."""
+
+    def __init__(
+        self, stop: StopToken | None = None,
+        app_folders: Iterable[Path] = macos_apps.APP_FOLDERS,
+    ) -> None:
+        self.stop = stop or StopToken()
+        self._layout = macos_input.current_layout()
+        self._app_folders = tuple(app_folders)
+        self._web = macos_read.WebAccess()
+        # The window last observed. The first input after an observation must still find it in
+        # front; our own input may change windows, so afterwards it is unknown (None).
+        self._seen_window: str | None = None
+        self._last_press: Any = None
+        atexit.register(self.close)
+
+    def close(self) -> None:
+        """Undo the accessibility switches set in browsers."""
+        self._web.restore()
+
+    # --- reading ------------------------------------------------------------------------------
+
+    @_pooled
+    def observe(self) -> Observation:
+        front = self._front()
+        deadline = time.monotonic() + macos_read.BUDGET
+        fresh = self._web.enable(front.pid, front.app)
+        roots, cut = self._read(front, deadline)
+        if fresh and not _web_ready(roots):
+            wait_until = time.monotonic() + 1
+            while time.monotonic() < wait_until and not _web_ready(roots):
+                self.stop.wait(0.1)
+                deadline = time.monotonic() + macos_read.BUDGET
+                roots, cut = self._read(front, deadline)
+            cut |= not _web_ready(roots)
+        elements, shortened = build(roots)
+        for element in elements:
+            element.handle.window_key = front.key
+        running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
+        page = next((p for r in roots if (p := macos_read.web_area(r))), None)
+        url = ax.get(page.ref, "AXURL") if page else None
+        self._seen_window = front.key
+        return Observation(
+            app=str(running.localizedName() or "") if running else "",
+            app_id=str(running.bundleIdentifier() or "") if running else "",
+            window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
+            elements=elements,
+            window_key=front.key,
+            window_rect=self._window_rect(front),
+            dialog=next((d for r in roots if (d := dialog_text(r))), ""),
+            secure_input=ax.secure_input(),
+            truncated=cut,
+            shortened=shortened,
+            lists=list_infos(roots),
+            url=str(url.absoluteString()) if url and url.scheme() in ("http", "https") else "",
+        )
+
+    def _read(self, front: Front, deadline: float) -> tuple[list[Node], bool]:
+        roots: list[Node] = []
+        cut = False
+        if front.window is None and ax.read(front.app, "AXRole")[0] == ax.CANNOT_COMPLETE:
+            return roots, True
+        found = macos_read.find_roots(front, macos_read.surfaces())
+        for ref, clip in found:
+            root, short = macos_read.walk(ref, clip, deadline=deadline)
+            cut |= short
+            if root is None:
+                continue
+            if root.role == "AXWindow" and not ax.get(ref, "AXModal"):
+                root.subrole = ""  # many ordinary panels call themselves dialogs
+            roots.append(root)
+        return roots, cut or (bool(found) and not roots)
+
+    def _window_rect(self, front: Front) -> Rect | None:
+        if front.window is not None and (rect := ax.frame(front.window)):
+            return rect
+        return next((s.rect for s in macos_read.surfaces() if s.id == front.window_id), None)
+
+    @_pooled
+    def window_key(self) -> str:
+        return self._front().key
+
+    def _front(self) -> Front:
+        pid = ax.frontmost_pid()
+        if pid == os.getpid():  # our own panel is not what the user is talking about
+            others = (s.pid for s in macos_read.surfaces() if s.layer == 0 and s.pid != pid)
+            pid = next(others, pid)
+        front = macos_read.front(pid)
+        if front.window is None:  # games and some toolkits have windows AX knows nothing about
+            top = (s.id for s in macos_read.surfaces() if s.pid == pid and s.layer == 0)
+            front.window_id = next(top, 0)
+        return front
+
+    @_pooled
+    def capture(self) -> Capture:
+        front = self._front()
+        screen = macos_read.surfaces()
+        areas = [
+            s.rect for s in screen
+            if s.pid == front.pid and (s.id == front.window_id or s.layer == MENU_LAYER)
+        ]
+        if rect := self._window_rect(front):
+            areas.append(rect)
+        return macos_screen.capture(_union(areas))
+
+    @_pooled
+    def element_at(self, x: float, y: float) -> Element | None:
+        ref = ax.at(ax.SYSTEM, x, y)
+        front = self._front()
+        if ref is None or ax.pid_of(ref) == os.getpid():
+            ref = ax.at(front.app, x, y)
+        if ref is None:
+            return None
+        # The window tells whose it is: web content may live in a helper process.
+        window = ax.get(ref, "AXWindow")
+        pid = ax.pid_of(window if window is not None else ref)
+        window_key = front.key if pid == front.pid else f"{pid}:{ax.window_id(ref)}"
+        chain = [ref]
+        while len(chain) < 12 and (parent := ax.get(chain[-1], "AXParent")) is not None:
+            chain.append(parent)
+        deadline = time.monotonic() + 0.4
+        fallback: Element | None = None
+        for i, candidate in enumerate(chain[:6]):
+            node, _ = macos_read.walk(
+                candidate, None, deadline=deadline, max_nodes=60,
+                web=any(ax.get(c, "AXRole") == "AXWebArea" for c in chain[i:]),
+            )
+            if node is None or node.role in ("AXWindow", "AXWebArea", "AXSheet"):
+                break
+            parent_role = ax.get(chain[i + 1], "AXRole") if i + 1 < len(chain) else ""
+            role = role_of(node, Node(role=parent_role or ""))
+            found = [e for e in build([node])[0] if e.handle.ref == candidate]
+            if role and not found:  # an unnamed control: better to report it than to hide it
+                found = [Element(0, role, "", node.rect or Rect(x, y, 0, 0), secure=node.secure)]
+                found[0].handle = Handle(candidate, found[0].rect, (x, y), "")
+            if found:
+                found[0].id = 0
+                found[0].context = found[0].context or self._context(chain[i + 1:])
+                found[0].handle.window_key = window_key
+                if found[0].role != "text":
+                    return found[0]
+                fallback = fallback or found[0]
+        return fallback
+
+    def _context(self, ancestors: list[Any]) -> str:
+        for ref in ancestors:
+            _, attrs = ax.get_many(ref, ["AXRole", "AXTitle", "AXDescription"])
+            role = attrs.get("AXRole")
+            if role == "AXRow":
+                node, _ = macos_read.walk(
+                    ref, None, deadline=time.monotonic() + 0.1, max_nodes=60
+                )
+                return clean(name_of(node, "row"), 60) if node else ""
+            named = clean(attrs.get("AXTitle") or attrs.get("AXDescription"), 60)
+            if named or role in ("AXWindow", "AXWebArea"):
+                return named
+        return ""
+
+    # --- checks before input --------------------------------------------------------------------
+
+    def _expect_window(self, key: str | None) -> Front:
+        front = self._front()
+        if key and front.key != key:
+            raise StaleTarget("another window is in front now")
+        return front
+
+    def _verify(self, element: Element) -> Handle:
+        """StaleTarget unless the element is still there, enabled, in place and the same thing."""
+        handle = element.handle
+        if not isinstance(handle, Handle):
+            raise DesktopError("this element cannot be acted on")
+        self._expect_window(handle.window_key)
+        _, attrs = ax.get_many(handle.ref, ["AXRole", "AXPosition", "AXSize", "AXEnabled"])
+        rect = ax.rect_from(attrs)
+        if rect is None or "AXRole" not in attrs:
+            raise StaleTarget(f"{element.name or element.role!r} is gone")
+        if not attrs.get("AXEnabled", True):
+            raise StaleTarget(f"{element.name or element.role!r} is disabled")
+        (x, y), (old_x, old_y) = rect.center, handle.rect.center
+        if abs(x - old_x) > MOVED or abs(y - old_y) > MOVED:
+            raise StaleTarget(f"{element.name or element.role!r} moved")
+        # Lists reuse one row object for different content while scrolling or reloading.
+        if element.role == "row" and self._row_name(handle.ref, handle.web) != handle.name:
+            raise StaleTarget(f"the row {handle.name!r} shows something else now")
+        row = handle.row_ref
+        if row is not None and self._row_name(row, handle.web) != handle.row_name:
+            raise StaleTarget(f"the row {handle.row_name!r} shows something else now")
+        return handle
+
+    def _row_name(self, ref: Any, web: bool) -> str:
+        node, _ = macos_read.walk(
+            ref, None, deadline=time.monotonic() + 0.3, max_nodes=200, web=web
+        )
+        return name_of(node, "row") if node else ""
+
+    def _check_point(self, x: float, y: float, pid: int) -> None:
+        """StaleTarget unless a click here lands in app `pid`."""
+        under = next(
+            (s for s in macos_read.surfaces() if s.pid != os.getpid() and s.rect.contains(x, y)),
+            None,
+        )
+        if under and under.pid == pid:
+            return
+        # Click-through overlays of other apps sit on top without receiving clicks; the
+        # accessibility hit test sees past them.
+        hit = ax.at(ax.SYSTEM, x, y)
+        if hit is None or ax.pid_of(hit) != pid:
+            raise StaleTarget("something else covers that spot")
+
+    def _sending(self) -> None:
+        """Called right before input goes out: windows may change and a row of clicks ends."""
+        self._seen_window = None
+        self._last_press = None
+
+    # --- pointing -------------------------------------------------------------------------------
+
+    @_pooled
+    def click(self, element: Element, count: int = 1) -> None:
+        self.stop.check()
+        handle = self._verify(element)
+        # Some apps accept a press and do nothing. The agent looks before it tries again, so a
+        # second attempt at the same element goes through the mouse instead.
+        repeated = self._last_press is not None and self._last_press == handle.ref
+        use_press = count == 1 and handle.press and not repeated
+        if use_press and "AXPress" in ax.actions(handle.ref):
+            self._press(handle.ref, handle.window_key)
+            self._last_press = handle.ref
+            return
+        self._click_point(*handle.point, count, handle.window_key)
+
+    def _press(self, ref: Any, window_key: str) -> None:
+        self.stop.check()
+        self._sending()
+        err = ax.perform(ref, "AXPress", PRESS_TIMEOUT)
+        if err == ax.OK:
+            return
+        if err == ax.INVALID_ELEMENT:
+            raise StaleTarget("the element is gone")
+        if err == ax.ACTION_UNSUPPORTED:
+            raise DesktopError("the element does not support being pressed")
+        # No answer in time usually means that the press opened something modal.
+        self._last_press = ref
+        if not self._something_opened(window_key):
+            raise Uncertain(f"the app did not confirm the press (AX error {err})")
+
+    def _something_opened(self, window_key: str) -> bool:
+        pid = int(window_key.split(":")[0])
+        if any(s.pid == pid and s.layer == MENU_LAYER for s in macos_read.surfaces()):
+            return True
+        return self._front().key != window_key
+
+    @_pooled
+    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "") -> None:
+        self._click_point(x, y, count, window_key or self._seen_window or "")
+
+    def _click_point(self, x: float, y: float, count: int, window_key: str) -> None:
+        if not any(d.contains(x, y) for d in macos_screen.displays().values()):
+            raise DesktopError("that point is not on any display")
+
+        def recheck() -> None:
+            self._check_point(x, y, self._expect_window(window_key).pid)
+
+        self.stop.check()
+        recheck()
+        self._sending()
+        macos_input.click(x, y, count, self.stop, recheck)
+
+    @_pooled
+    def scroll(self, direction: str, element: Element | None = None) -> None:
+        signs = {"down": (0, 1), "up": (0, -1), "right": (1, 0), "left": (-1, 0)}
+        if direction not in signs:
+            raise DesktopError(f"cannot scroll {direction!r}")
+        self.stop.check()
+        if element is not None:
+            handle = self._verify(element)
+            front = self._expect_window(handle.window_key)
+            area = self._scroll_area(handle.ref)
+        else:
+            front = self._expect_window(self._seen_window)
+            area = None
+        if area is None and front.window is not None:
+            area = ax.frame(front.window)
+        if area is None:
+            raise DesktopError("there is nothing to scroll")
+        point = handle.point if element is not None else area.center
+        self._check_point(*point, front.pid)
+        self._sending()
+        dx, dy = signs[direction]
+        # Most of a page, keeping some overlap so nothing is skipped.
+        reach_x, reach_y = max(area.w * 0.7, 60), max(area.h * 0.7, 60)
+        macos_input.scroll(*point, dx * reach_x, dy * reach_y, self.stop)
+
+    def _scroll_area(self, ref: Any) -> Rect | None:
+        for _ in range(macos_read.MAX_DEPTH):
+            if ref is None:
+                return None
+            if ax.get(ref, "AXRole") in ("AXScrollArea", "AXWebArea"):
+                return ax.frame(ref)
+            ref = ax.get(ref, "AXParent")
+        return None
+
+    # --- typing ---------------------------------------------------------------------------------
+
+    def _ready_to_type(self, window_key: str | None) -> tuple[Front, Any]:
+        """The front window and focused element, once it is certain keys may go there."""
+        self.stop.check()
+        front = self._expect_window(window_key)
+        if ax.frontmost_pid() == os.getpid():
+            self._activate(front.pid)
+            front = self._expect_window(window_key)
+        if ax.secure_input():
+            raise DesktopError("a password is being typed somewhere; keys are off limits")
+        focus = ax.get(front.app, "AXFocusedUIElement")
+        if focus is not None and ax.get(focus, "AXSubrole") == "AXSecureTextField":
+            raise DesktopError("a password field has focus")
+        return front, focus
+
+    def _activate(self, pid: int) -> None:
+        """Our panel has the keyboard; hand it back to the app the user means."""
+        ax.put(ax.app_element(pid), "AXFrontmost", True)
+        if not self._wait_for(lambda: ax.frontmost_pid() == pid, 1):
+            raise DesktopError("the app could not be brought to the front")
+
+    def _wait_for(self, condition: Callable[[], bool], seconds: float) -> bool:
+        end = time.monotonic() + seconds
+        while not condition():
+            if time.monotonic() > end:
+                return False
+            self.stop.wait(0.02)
+        return True
+
+    @_pooled
+    def set_text(self, element: Element, text: str) -> None:
+        """Types rather than setting AXValue: that changes what is shown without the app noticing
+        in web pages, Electron and many native forms."""
+        self.stop.check()
+        if element.secure:
+            raise DesktopError("this is a password field")
+        if element.role not in ("textfield", "textarea", "combobox"):
+            raise DesktopError(f"text cannot be typed into a {element.role}")
+        handle = self._verify(element)
+        ref = handle.ref
+        if ax.get(ref, "AXSubrole") == "AXSecureTextField":
+            raise DesktopError("this is a password field")
+        if ax.get(ref, "AXRole") == "AXPopUpButton":
+            raise DesktopError("this is a list to choose from, not a text field")
+        app = ax.app_element(ax.pid_of(ref))
+        window, sent = handle.window_key, False
+        if not _has_focus(app, ref):
+            ax.put(ref, "AXFocused", True)
+            if not self._wait_for(lambda: _has_focus(app, ref), 0.3):
+                self._click_point(*handle.point, 1, handle.window_key)
+                sent = True
+                if not self._wait_for(lambda: _has_focus(app, ref), 0.5):
+                    raise Uncertain(f"clicked {element.name!r} but it did not take focus")
+        # Leaving a password field ends secure input a moment later.
+        self._wait_for(lambda: not ax.secure_input(), 0.3)
+        single_line = element.role != "textarea"
+        text = clean_single_line(text) if single_line else text
+        try:
+            if sent:
+                window = self._window_after_click(window, ref)
+            self._ready_to_type(window)
+            before = ax.get(ref, "AXValue")
+            if before:
+                sent |= self._select_all(ref, before, window)
+            if text:
+                self._type(text, window)
+            elif before:
+                self._press_key(DELETE, window)
+        except DesktopError as error:
+            if sent:
+                raise Uncertain(f"stopped halfway: {error}") from error
+            raise
+        # None means the app does not reveal the value, which says nothing about the typing.
+        if text.strip() and not self._wait_for(lambda: ax.get(ref, "AXValue") != "", 0.5):
+            raise Uncertain(f"typed into {element.name!r} but it still looks empty")
+
+    def _window_after_click(self, before: str, ref: Any) -> str:
+        """The click may have changed the window, but only within the app, and in a new window the
+        field itself must have the keyboard."""
+        front = self._front()
+        if front.key != before:
+            if front.pid != int(before.split(":")[0]):
+                raise StaleTarget("another app is in front now")
+            if ax.get(front.app, "AXFocusedUIElement") != ref:
+                raise StaleTarget("another window has the keyboard now")
+        return front.key
+
+    def _press_key(self, pressed: Press, window_key: str | None) -> None:
+        self._ready_to_type(window_key)
+        self._sending()
+        macos_input.press(pressed, self.stop)
+
+    def _select_all(self, ref: Any, value: Any, window_key: str) -> bool:
+        """Whether that took a key press."""
+        ax.put(ref, "AXSelectedTextRange", ax.make_range(0, utf16_len(str(value))))
+        wanted = len(str(value).strip())
+        if self._wait_for(lambda: len(ax.get(ref, "AXSelectedText") or "") >= wanted, 0.15):
+            return False
+        self._press_key(parse_combo("cmd+a", self._layout), window_key)
+        return True
+
+    @_pooled
+    def type_text(self, text: str) -> None:
+        front, focus = self._ready_to_type(self._seen_window)
+        role = ax.get(focus, "AXRole") if focus is not None else ""
+        single_line = role in ("AXTextField", "AXComboBox")
+        self._type(clean_single_line(text) if single_line else text, front.key)
+
+    def _type(self, text: str, window_key: str) -> None:
+        """Checks before every piece that keys still go to that window and not to a password."""
+        for i, chunk in enumerate(typing_chunks(text)):
+            try:
+                self._ready_to_type(window_key)
+            except DesktopError as error:
+                if i:
+                    raise Uncertain(f"stopped while typing: {error}") from error
+                raise
+            self._sending()
+            if chunk == "\n":
+                # Plain Return would send the message in most chat apps.
+                macos_input.press(RETURN._replace(flags=SHIFT), self.stop)
+            else:
+                macos_input.type_chunk(chunk, self.stop)
+
+    @_pooled
+    def key(self, combo: str) -> None:
+        try:
+            pressed = parse_combo(combo, self._layout)
+        except ValueError as error:
+            raise DesktopError(str(error)) from None
+        self._press_key(pressed, self._seen_window)
+
+    # --- apps and menus -------------------------------------------------------------------------
+
+    @_pooled
+    def resolve_app(self, name: str) -> AppRef:
+        if macos_apps.looks_like_path_or_scheme(name):
+            raise DesktopError("only apps and http(s) addresses can be opened")
+        apps = macos_apps.installed(self._app_folders)
+        try:
+            bundle = apps[macos_apps.match_app(name, apps)]
+        except macos_apps.NoMatch as error:
+            raise DesktopError(str(error)) from None
+        # The file name, unlike the one Finder shows, is the same in every language.
+        return AppRef(bundle.stem, macos_apps.bundle_id(bundle))
+
+    @_pooled
+    def open(self, target: AppRef | str) -> None:
+        self.stop.check()
+        if isinstance(target, str):
+            if url := macos_apps.web_url(target):
+                self._sending()
+                if not macos_apps.open_url(url):
+                    raise DesktopError(f"could not open {url}")
+                return
+            target = self.resolve_app(target)
+        bundle = next((
+            b for b in macos_apps.installed(self._app_folders).values()
+            if b.stem == target.name and macos_apps.bundle_id(b) == target.app_id
+        ), None)
+        if bundle is None:
+            raise DesktopError(f"{target.name} is not installed")
+        self.stop.check()
+        self._sending()
+        try:
+            pid = macos_apps.launch(bundle)
+        except TimeoutError as error:
+            raise Uncertain(str(error)) from None
+        except RuntimeError as error:
+            raise DesktopError(str(error)) from None
+        if not self._wait_for(lambda: ax.frontmost_pid() == pid, 5):
+            raise Uncertain(f"{bundle.stem} started but did not come to the front")
+        # A cold start shows its window a little after the app itself is in front.
+        self._wait_for(lambda: self._front().window is not None, 3)
+
+    @_pooled
+    def menu_items(self) -> list[tuple[str, ...]]:
+        front = self._front()
+        bar = ax.get(front.app, "AXMenuBar")
+        if bar is None:
+            return []
+        deadline = time.monotonic() + 0.8
+        out: list[tuple[str, ...]] = []
+
+        def visit(menu_owner: Any, path: tuple[str, ...]) -> None:
+            for title, enabled, kids, ref in _menu_entries(menu_owner):
+                if time.monotonic() > deadline or len(out) >= 600:
+                    return
+                if not title or not enabled or title == "Services":
+                    continue
+                if kids and len(path) < 4:
+                    visit(ref, (*path, title))
+                else:
+                    out.append((*path, title))
+
+        # The first menu is Apple's: shut down, restart, log out. Not something to offer.
+        for title, _, _, ref in _menu_entries(bar)[1:]:
+            if title:
+                visit(ref, (title,))
+        return out
+
+    @_pooled
+    def menu(self, path: tuple[str, ...]) -> None:
+        self.stop.check()
+        if len(path) < 2:
+            raise DesktopError("a menu command needs a menu and an item")
+        front = self._expect_window(self._seen_window)
+        owner = ax.get(front.app, "AXMenuBar")
+        if owner is None:
+            raise DesktopError("this app has no menu bar")
+        for depth, wanted in enumerate(path):
+            entries = _menu_entries(owner)[1 if depth == 0 else 0:]
+            match = [e for e in entries if _menu_norm(e[0]) == _menu_norm(wanted)]
+            if not match:
+                raise DesktopError(f"no menu item {' > '.join(path[: depth + 1])!r}")
+            _, enabled, _, owner = match[0]
+            if not enabled:
+                raise StaleTarget(f"the menu item {wanted!r} is disabled")
+        self._press(owner, front.key)
+
+    # --- permissions ----------------------------------------------------------------------------
+
+    def permissions(self) -> dict[str, bool]:
+        microphone = AVFoundation.AVCaptureDevice.authorizationStatusForMediaType_(
+            AVFoundation.AVMediaTypeAudio
+        )
+        return {
+            "accessibility": bool(ax.AS.AXIsProcessTrusted()),
+            "screen": bool(Quartz.CGPreflightScreenCaptureAccess()),
+            "microphone": microphone == AVFoundation.AVAuthorizationStatusAuthorized,
+        }
+
+
+def _web_ready(roots: list[Node]) -> bool:
+    page = next((p for r in roots if (p := macos_read.web_area(r))), None)
+    return bool(page and page.kids)
+
+
+def _union(rects: list[Rect]) -> Rect | None:
+    if not rects:
+        return None
+    x, y = min(r.x for r in rects), min(r.y for r in rects)
+    return Rect(
+        x, y, max(r.x + r.w for r in rects) - x, max(r.y + r.h for r in rects) - y
+    )
+
+
+def _has_focus(app: Any, ref: Any) -> bool:
+    return bool(ax.get(ref, "AXFocused")) or ax.get(app, "AXFocusedUIElement") == ref
+
+
+def _menu_entries(owner: Any) -> list[tuple[str, bool, bool, Any]]:
+    """(title, enabled, has submenu, ref) of what is in a menu bar, menu or menu item."""
+    kids = ax.get(owner, "AXChildren") or []
+    if len(kids) == 1 and ax.get(kids[0], "AXRole") == "AXMenu":
+        kids = ax.get(kids[0], "AXChildren") or []
+    out = []
+    for ref in kids:
+        err, attrs = ax.get_many(ref, ["AXTitle", "AXEnabled", "AXChildren"])
+        if not err:
+            out.append((
+                ax.text(attrs.get("AXTitle")), bool(attrs.get("AXEnabled", True)),
+                bool(attrs.get("AXChildren")), ref,
+            ))
+    return out
+
+
+def _menu_norm(title: str) -> str:
+    return title.casefold().replace("…", "").rstrip(". ")

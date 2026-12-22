@@ -1,0 +1,151 @@
+"""What the panel shows, as plain data. No Qt here: `reduce` is the whole behaviour."""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from enum import StrEnum
+
+from ..types import Event, Outcome
+
+
+class Mode(StrEnum):
+    LOADING = "loading"
+    READY = "ready"
+    LISTENING = "listening"
+    HEARING = "hearing"  # speech is being turned into text
+    THINKING = "thinking"
+    ACTING = "acting"
+    CONFIRM = "confirm"
+    ASKING = "asking"  # the task ended with a question for the user
+    DONE = "done"
+    CHECK = "check"  # finished, but nobody could verify it
+    FAILED = "failed"
+    STOPPED = "stopped"
+
+
+RUNNING = {Mode.THINKING, Mode.ACTING, Mode.CONFIRM}
+RESULTS = {Mode.DONE, Mode.CHECK, Mode.FAILED, Mode.STOPPED, Mode.ASKING}
+
+TITLES = {
+    Mode.LOADING: "Getting ready",
+    Mode.READY: "Ready",
+    Mode.LISTENING: "Listening",
+    Mode.HEARING: "One moment",
+    Mode.THINKING: "Thinking",
+    Mode.ACTING: "Working",
+    Mode.CONFIRM: "Needs you",
+    Mode.ASKING: "Needs you",
+    Mode.DONE: "Done",
+    Mode.CHECK: "Please check",
+    Mode.FAILED: "Couldn’t do it",
+    Mode.STOPPED: "Stopped",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class PanelState:
+    mode: Mode = Mode.LOADING
+    title: str = TITLES[Mode.LOADING]
+    heard: str = ""  # the request, as understood
+    detail: str = ""  # the current step, the question, or how it ended
+    typing: bool = False  # the text field is open
+    stopping: bool = False
+    deadline: float = 0.0  # clock time at which a confirmation turns into "no"
+    timeout: float = 0.0
+    can_retry: bool = False  # starting up failed
+    queued: bool = False  # a request is waiting to start; set by the controller
+
+    @property
+    def running(self) -> bool:
+        return self.mode in RUNNING
+
+    @property
+    def can_stop(self) -> bool:
+        active = self.running or self.mode in {Mode.LISTENING, Mode.HEARING}
+        return self.queued or (active and not self.stopping)
+
+    @property
+    def lingers(self) -> float | None:
+        """Seconds until a finished task gives way to Ready. None: stays."""
+        if self.can_retry:
+            return None
+        return {Mode.DONE: 6.0, Mode.STOPPED: 4.0, Mode.CHECK: 20.0, Mode.FAILED: 20.0}.get(
+            self.mode
+        )
+
+
+def show(state: PanelState, mode: Mode, detail: str = "", heard: str | None = None) -> PanelState:
+    return replace(
+        state,
+        mode=mode,
+        title=TITLES[mode],
+        detail=sentence(detail),
+        heard=state.heard if heard is None else heard,
+        stopping=False,
+        deadline=0.0,
+        timeout=0.0,
+        can_retry=False,
+    )
+
+
+def ready(state: PanelState, hint: str = "") -> PanelState:
+    return show(state, Mode.READY, hint, heard="")
+
+
+def broken(state: PanelState, message: str) -> PanelState:
+    return replace(
+        show(state, Mode.FAILED, message, heard=""), title="Couldn’t start", can_retry=True
+    )
+
+
+def started(state: PanelState, goal: str) -> PanelState:
+    return replace(show(state, Mode.THINKING, heard=goal), typing=False)
+
+
+def confirm(state: PanelState, question: str, now: float, timeout: float) -> PanelState:
+    return replace(
+        show(state, Mode.CONFIRM, question), deadline=now + timeout, timeout=timeout, typing=False
+    )
+
+
+def stopping(state: PanelState) -> PanelState:
+    if not state.running:
+        return state
+    return replace(show(state, Mode.THINKING), title="Stopping", stopping=True)
+
+
+def reduce(state: PanelState, event: Event) -> PanelState:
+    """Progress from the agent. The end of a task comes from `finished`, not from events."""
+    if not state.running or state.stopping:
+        return state
+    match event.kind:
+        case "status" | "plan":
+            return show(state, Mode.THINKING, event.text)
+        case "action":
+            return show(state, Mode.ACTING, event.text)
+        case "heard" if event.text:
+            return replace(state, heard=event.text)
+    return state
+
+
+def finished(state: PanelState, outcome: Outcome) -> PanelState:
+    mode = {
+        "done": Mode.DONE,
+        "unverified": Mode.CHECK,
+        "stopped": Mode.STOPPED,
+        "needs_user": Mode.ASKING,
+    }.get(outcome.status, Mode.FAILED)
+    # "stopped" messages are internal reasons such as "esc"; the title already says it.
+    result = show(state, mode, "" if mode is Mode.STOPPED else outcome.message)
+    if outcome.status == "refused":
+        result = replace(result, title="Not allowed")
+    return result
+
+
+def sentence(text: str) -> str:
+    """Capital first letter; the rest is left alone because it may quote the screen."""
+    text = " ".join(text.split())
+    return text[:1].upper() + text[1:]
+
+
+def seconds_left(state: PanelState, now: float) -> int:
+    return max(0, int(state.deadline - now + 0.999))

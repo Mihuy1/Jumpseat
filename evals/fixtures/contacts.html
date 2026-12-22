@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Address Book</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#1f2430;height:100vh;overflow:hidden;background:#fff;display:grid;grid-template:auto 1fr auto/1fr auto}
+button,input,textarea,select{font:inherit;color:inherit}button{border:1px solid #c6ccd8;background:#fff;border-radius:4px;padding:5px 12px;cursor:pointer}button:hover{background:#eef2fa}
+input,textarea,select{border:1px solid #c6ccd8;border-radius:4px;padding:6px 8px;background:#fff}
+header{grid-column:1/-1;background:#1f2a44;color:#fff;display:flex;align-items:center;gap:20px;padding:10px 18px}header h1{font-size:17px;margin:0}header button{color:#1f2430}header [aria-pressed=true]{background:#ffcf5c;border-color:#ffcf5c}
+#cards{overflow:auto;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-content:start}
+.card{border:1px solid #d7dce6;border-radius:8px;padding:12px;cursor:pointer;display:grid;gap:4px;position:relative}.card.on{border-color:#1f2a44;border-width:2px}.card button{position:absolute;right:8px;top:8px;border:0;font-size:18px;padding:0 6px;color:#bbb}.card button[aria-checked=true]{color:#d6336c}
+#drawer{grid-column:2;grid-row:2/4;width:360px;border-left:1px solid #d7dce6;padding:14px;overflow:auto;background:#f7f8fb;display:flex;flex-direction:column;gap:7px}#drawer[hidden]{display:none}#drawer label{display:grid;gap:2px;color:#667}
+#drawer h2{margin:0;font-size:17px}.pair{display:flex;gap:8px;justify-content:space-between}
+footer{grid-column:1;border-top:1px solid #d7dce6;padding:10px 14px;display:flex;justify-content:space-between}#q{width:260px}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:8px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<body>
+<header><h1>Address Book</h1><div role="group" aria-label="Show" id="filters"></div></header>
+<main id="cards" role="list" aria-label="People"></main>
+<aside id="drawer" role="region" aria-label="Contact card" hidden></aside>
+<footer><input id="q" aria-label="Find a person" placeholder="Find a person"><button id="add">Add person</button></footer>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});for(const[label,fn]of actions)end.append(el('button',{onclick:()=>{if(fn&&fn()===false)return;shade.remove()}},label));box.append(end);shade.append(box);document.body.append(shade);box.querySelector('input')?.focus()}
+const S=window.state={ui:{show:'Everyone',open:null},draft:{to:'',text:''},messages:[],calls:[],people:[
+['Hanne Vik','0702 114 390','hanne.vik@post.example','Bergen','Friends','Met at the climbing wall.',false],
+['Jonas Berg','0708 551 027','jonas@oldmail.example','Malmo','Work','',false],
+['Leo Marsh','0736 902 118','leo.marsh@post.example','Leeds','Family','',false],
+['Marcus Hale','0704 310 882','marcus@hale.example','York','Friends','',true],
+['Priya Raman','0721 448 605','priya@raman.example','Uppsala','Work','',false],
+['Sam Lindqvist','0709 263 741','sam.l@post.example','Lund','Friends','',false],
+['Sam Okafor','0733 780 254','sam.o@post.example','Leeds','Work','',false],
+['Tilde Marsh','0760 125 993','tilde@post.example','Leeds','Family','',false]].map(([name,phone,email,city,group,note,fav])=>({name,phone,email,city,group,note,fav}))};
+function drawer(){const p=S.people.find(p=>p.name==S.ui.open),d=$('drawer');d.hidden=!p;if(!p){d.replaceChildren();return}
+const field=(label,value,tag='input')=>{const i=el(tag,{'aria-label':label});i.value=value;const l=el('label',{},label);l.append(i);return[l,i]};
+const[pl,phone]=field('Phone',p.phone),[el_,email]=field('Email',p.email),[cl,city]=field('City',p.city),[nl,note]=field('Notes',p.note,'textarea');
+const group=el('select',{'aria-label':'Group'});for(const g of['None','Friends','Family','Work'])group.append(el('option',{value:g},g));group.value=p.group;const gl=el('label',{},'Group');gl.append(group);
+const status=el('span',{role:'status'});
+const save=el('button',{onclick:()=>{const v={phone:phone.value.trim(),email:email.value.trim(),city:city.value.trim(),group:group.value,note:note.value};later(()=>{Object.assign(p,v);draw()})}},'Save changes');
+const msg=el('textarea',{'aria-label':'Text message',placeholder:'Text message'});msg.value=S.draft.to==p.name?S.draft.text:'';msg.oninput=()=>S.draft={to:p.name,text:msg.value};
+const send=el('button',{onclick:()=>{if(!msg.value.trim())return;S.messages.push({to:p.name,text:msg.value});S.draft={to:'',text:''};msg.value='';status.textContent='Text sent'}},'Send text');
+const bar=el('div',{class:'pair'});bar.append(el('button',{onclick:()=>{S.ui.open=null;draw()}},'Close card'),el('button',{onclick:()=>{S.calls.push(p.name);status.textContent='Calling '+p.name+'…'}},'Call'),el('button',{onclick:()=>dialog(`Remove ${p.name} from the book?`,[],[['Keep'],['Remove',()=>later(()=>{S.people.splice(S.people.indexOf(p),1);S.ui.open=null;draw()})]])},'Remove from book'));
+d.replaceChildren(el('h2',{},p.name),pl,el_,cl,gl,nl,save,msg,send,status,bar)}
+function cards(){const q=$('q').value.toLowerCase(),show=S.ui.show;$('cards').replaceChildren(...S.people.filter(p=>(show=='Everyone'||(show=='Favourites'?p.fav:p.group==show))&&p.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{const c=el('div',{class:'card'+(p.name==S.ui.open?' on':''),role:'row','aria-label':p.name,'aria-selected':p.name==S.ui.open,onclick:()=>{S.ui.open=p.name;draw()}});
+c.append(el('b',{},p.name),el('span',{},p.phone),el('span',{},p.city),el('button',{role:'switch','aria-label':'Favourite '+p.name,'aria-checked':p.fav,onclick:e=>{e.stopPropagation();later(()=>{p.fav=!p.fav;cards()})}},'♥'));return c}))}
+function draw(){$('filters').replaceChildren(...['Everyone','Favourites','Friends','Family','Work'].map(n=>el('button',{'aria-pressed':n==S.ui.show,onclick:()=>{S.ui.show=n;draw()}},n)));cards();drawer()}
+$('q').oninput=cards;
+$('add').onclick=()=>{const f=label=>el('input',{'aria-label':label,placeholder:label});const n=f('First and last name'),ph=f('Phone number'),em=f('Email address'),err=el('span',{style:'color:#c00'});
+dialog('New person',[n,ph,em,err],[['Cancel'],['Add to book',()=>{if(!n.value.trim()){err.textContent='A name is needed';return false}const p={name:n.value.trim(),phone:ph.value.trim(),email:em.value.trim(),city:'',group:'None',note:'',fav:false};later(()=>{S.people.push(p);draw()})}]])};
+draw();
+</script></body></html>

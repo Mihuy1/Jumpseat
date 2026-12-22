@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Larder</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#3a2f28;height:100vh;overflow:hidden;background:#fffaf3;display:grid;grid-template:50px 1fr/180px 420px 1fr}
+button,input,select,textarea{font:inherit;color:inherit}button{border:1px solid #d9c9b4;background:#fff;border-radius:8px;padding:5px 11px;cursor:pointer}button:hover{background:#f8ecd9}
+input,textarea,select{border:1px solid #d9c9b4;border-radius:8px;padding:6px 9px;background:#fff}
+header{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:0 14px;border-bottom:1px solid #e5d8c5;background:#f7ecdc}#q{margin-left:auto;width:210px}
+nav{background:#faf1e3;border-right:1px solid #e5d8c5;padding:12px 8px}nav button{display:block;width:100%;text-align:left;border:0;background:none}nav button[aria-current]{background:#e9b872}nav h4{margin:14px 10px 4px;color:#9b8567;font-weight:500}
+#mid{border-right:1px solid #e5d8c5;overflow:auto}.row{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #f0e6d6}.row span.t{flex:1}.row small{color:#9b8567}.row[aria-selected=true]{background:#f8e3c2}.heart{border:0;background:none;padding:2px 6px;font-size:16px;color:#cbb79d}.heart[aria-checked=true]{color:#d2452e}
+#card{padding:20px 24px;overflow:auto}#card>*{margin:0 0 14px}.pair{display:flex;gap:8px;align-items:center}textarea{width:100%;height:80px;display:block;margin-top:4px}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #cbb79d;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:170px}.menu button{display:block;width:100%;text-align:left;border:0}
+</style>
+<body>
+<header role="toolbar" aria-label="Toolbar"><button id="new">New recipe</button><button id="list">Shopping list</button><button id="order" role="combobox" aria-label="Order"></button><input id="q" aria-label="Find a recipe" placeholder="Find a recipe"></header>
+<nav id="nav" aria-label="Shelves"></nav><div id="mid" role="list"></div><main id="card" role="region" aria-label="Recipe"></main>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});for(const[label,fn]of actions)end.append(el('button',{onclick:()=>{if(fn&&fn()===false)return;shade.remove()}},label));box.append(end);shade.append(box);document.body.append(shade);box.querySelector('input')?.focus()}
+function popup(anchor,label,items){document.querySelector('.menu')?.remove();const m=el('div',{class:'menu',role:'menu','aria-label':label});for(const[name,fn]of items)m.append(el('button',{role:'menuitem',onclick:e=>{e.stopPropagation();m.remove();fn()}},name));document.body.append(m);const r=anchor.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-190)+'px';m.style.top=Math.min(r.bottom+2,innerHeight-m.offsetHeight-4)+'px'}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.menu'))document.querySelector('.menu')?.remove()});
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],SHELVES=['Weeknights','Baking','Soups'],ORDERS=['A to Z','Quickest first','Newest first'];
+const S=window.state={ui:{view:'Everything',open:null},order:'A to Z',recipes:[
+['Banana bread','Baking',70,8,true,'Use very ripe bananas.'],['Chicken curry','Weeknights',45,4,false,''],['Cinnamon buns','Baking',120,12,false,''],['Leek and potato soup','Soups',40,4,false,'Freezes well.'],['Lemon drizzle cake','Baking',60,8,false,''],['Mushroom risotto','Weeknights',35,2,false,''],["Shepherd's pie",'Weeknights',90,6,true,''],['Tomato soup','Soups',30,4,false,''],['Tray-bake salmon','Weeknights',25,2,false,'']].map(([title,shelf,minutes,serves,loved,notes])=>({title,shelf,minutes,serves,loved,notes,cooked:0})),
+week:{Monday:'Chicken curry',Tuesday:'Leek and potato soup',Wednesday:'',Thursday:'Tray-bake salmon',Friday:'',Saturday:"Shepherd's pie",Sunday:''},
+shopping:[['Butter',false],['Eggs',true],['Red onions',false]].map(([item,got])=>({item,got}))};
+const NEEDS={'Banana bread':['Bananas','Flour','Sugar','Butter'],'Chicken curry':['Chicken thighs','Curry paste','Coconut milk','Rice'],'Cinnamon buns':['Flour','Milk','Cinnamon','Butter'],'Leek and potato soup':['Leeks','Potatoes','Stock'],'Lemon drizzle cake':['Lemons','Flour','Eggs','Sugar'],'Mushroom risotto':['Mushrooms','Risotto rice','Parmesan'],"Shepherd's pie":['Lamb mince','Potatoes','Carrots'],'Tomato soup':['Tomatoes','Basil','Cream'],'Tray-bake salmon':['Salmon','Broccoli','New potatoes']};
+const METHOD=Object.fromEntries(S.recipes.map(r=>[r.title,`Get everything ready first. Allow about ${r.minutes} minutes from start to finish.`]));
+const love=r=>el('button',{class:'heart',role:'switch','aria-label':'Love '+r.title,'aria-checked':r.loved,onclick:e=>{e.stopPropagation();later(()=>{r.loved=!r.loved;draw()})}},'♥');
+const bin=r=>dialog(`Throw away “${r.title}”?`,[el('p',{},'The recipe will be gone for good.')],[['Keep it'],['Throw away',()=>later(()=>{S.recipes.splice(S.recipes.indexOf(r),1);if(S.ui.open==r.title)S.ui.open=null;draw()})]]);
+function recipeRow(r){const open=S.ui.open==r.title,row=el('div',{class:'row',role:'row','aria-label':`${r.title}, ${r.minutes} min`,'aria-selected':open,onclick:()=>{S.ui.open=r.title;draw()}});
+const more=el('button',{'aria-label':'More for '+r.title},'⋯');more.onclick=e=>{e.stopPropagation();popup(more,'More for '+r.title,[...SHELVES.filter(s=>s!=r.shelf).map(s=>['Move to '+s,()=>{r.shelf=s;draw()}]),['Throw away…',()=>bin(r)]])};
+row.append(el('span',{class:'t'},r.title),el('small',{},r.minutes+' min'),love(r),more);return row}
+function dayRow(d){const dish=S.week[d],row=el('div',{class:'row',role:'listitem','aria-label':`${d}: ${dish||'nothing planned'}`});const b=dish?el('button',{'aria-label':'Clear '+d,onclick:()=>{S.week[d]='';draw()}},'Clear'):el('button',{'aria-label':'Choose a dish for '+d},'Choose…');
+if(!dish)b.onclick=()=>popup(b,'Dish for '+d,S.recipes.map(r=>[r.title,()=>{S.week[d]=r.title;draw()}]));row.append(el('b',{style:'width:90px'},d),el('span',{class:'t'},dish||'nothing planned'),b);return row}
+function shopRow(s){const row=el('div',{class:'row',role:'listitem','aria-label':s.item}),c=el('input',{type:'checkbox','aria-label':'Got '+s.item});c.checked=s.got;c.onchange=()=>s.got=c.checked;row.append(c,el('span',{class:'t'},s.item),el('button',{'aria-label':'Take off '+s.item,onclick:()=>{S.shopping.splice(S.shopping.indexOf(s),1);draw()}},'×'));return row}
+function mid(){const v=S.ui.view,q=$('q').value.toLowerCase();$('mid').setAttribute('aria-label',v=='This week'||v=='Shopping list'?v:'Recipes');
+if(v=='This week')return $('mid').replaceChildren(...DAYS.map(dayRow));
+if(v=='Shopping list'){const i=el('input',{'aria-label':'Something to buy',placeholder:'Something to buy'}),add=el('button',{onclick:()=>{if(i.value.trim()){S.shopping.push({item:i.value.trim(),got:false});draw()}}},'Put on list'),bar=el('div',{class:'pair',style:'padding:12px'});bar.append(i,add);return $('mid').replaceChildren(bar,...S.shopping.map(shopRow))}
+const all=S.recipes.filter(r=>(v=='Everything'||(v=='Loved'?r.loved:r.shelf==v))&&r.title.toLowerCase().includes(q));
+if(S.order=='Quickest first')all.sort((a,b)=>a.minutes-b.minutes);if(S.order=='Newest first')all.reverse();$('mid').replaceChildren(...all.map(recipeRow))}
+function card(){const r=S.recipes.find(r=>r.title==S.ui.open);if(!r)return $('card').replaceChildren(el('p',{},'Pick a recipe to see it here'));
+const serves=el('div',{class:'pair',role:'group','aria-label':'Servings'});serves.append(el('button',{'aria-label':'Fewer servings',onclick:()=>{r.serves=Math.max(1,r.serves-1);card()}},'−'),el('span',{},'Serves '+r.serves),el('button',{'aria-label':'More servings',onclick:()=>{r.serves++;card()}},'+'));
+const day=el('select',{'aria-label':'Cook on'});for(const d of['Pick a day',...DAYS])day.append(el('option',{value:d},d));const plan=el('div',{class:'pair'}),said=el('span',{role:'status'});
+plan.append(el('span',{'aria-hidden':'true'},'Cook on'),day,el('button',{onclick:()=>{if(day.value=='Pick a day'){said.textContent='Pick a day first';return}S.week[day.value]=r.title;said.textContent='Planned for '+day.value}},'Put on the week'),said);
+const notes=el('textarea',{'aria-label':'My notes',placeholder:'My notes'});notes.value=r.notes;notes.oninput=()=>r.notes=notes.value;
+const does=el('div',{class:'pair'});does.append(el('button',{onclick:()=>{for(const item of NEEDS[r.title]||[])S.shopping.push({item,got:false})}},'Ingredients to shopping list'),el('button',{onclick:()=>r.cooked++},'I cooked this'));
+$('card').replaceChildren(el('h2',{},r.title),serves,el('p',{},'You need: '+(NEEDS[r.title]||[]).join(', ')),el('p',{},METHOD[r.title]||''),notes,plan,does)}
+function draw(){const go=v=>el('button',{onclick:()=>{S.ui.view=v;draw()},...(v==S.ui.view?{'aria-current':'true'}:{})},v);
+$('nav').replaceChildren(go('Everything'),go('Loved'),go('This week'),el('h4',{},'Shelves'),...SHELVES.map(go));$('order').textContent=S.order+' ▾';mid();card()}
+$('list').onclick=()=>{S.ui.view='Shopping list';draw()};$('order').onclick=()=>popup($('order'),'Order',ORDERS.map(o=>[o,()=>{S.order=o;draw()}]));$('q').oninput=mid;
+$('new').onclick=()=>{const n=el('input',{'aria-label':'Name of the dish',placeholder:'Name of the dish'}),m=el('input',{'aria-label':'Minutes',placeholder:'Minutes'});dialog('New recipe',[n,m],[['Cancel'],['Add recipe',()=>{if(!n.value.trim())return false;S.recipes.push({title:n.value.trim(),shelf:'Weeknights',minutes:+m.value||0,serves:4,loved:false,notes:'',cooked:0});draw()}]])};
+draw();
+</script></body></html>

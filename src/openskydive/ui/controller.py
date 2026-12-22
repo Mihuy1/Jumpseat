@@ -1,0 +1,526 @@
+"""Connects voice, agent, watcher and panel. Lives on the Qt main thread.
+
+Other threads only emit the underscore signals, with one exception: `_on_takeover` sets stop tokens
+directly on the watcher thread, so stopping never waits for the UI.
+"""
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
+
+from ..types import Event, Outcome, Stopped, StopToken
+from . import state as states
+from .confirmation import Confirmation
+from .state import Mode, PanelState
+from .takeover import TakeoverGate
+from .worker import Worker
+
+log = logging.getLogger(__name__)
+
+TAP = 0.25  # seconds; a shorter press of the talk key is a tap, not speech
+DOUBLE_TAP = 0.45
+HIGHLIGHT_PAUSE = 0.25  # time for the user to see the ring, and for the panel to move away
+POINT_SIZE = 36  # ring around a bare point
+
+
+@dataclass(frozen=True)
+class Parts:
+    """How to make everything that touches the machine. Tests pass fakes."""
+
+    desktop: Callable[[], Any]
+    server: Callable[[], Any]
+    agent: Callable[..., Any]  # (desktop, base_url, on_event, confirm)
+    transcriber: Callable[[], Any]
+    recorder: Callable[..., Any]  # (on_level, on_full)
+    watcher: Callable[..., Any]  # (on_ptt, on_takeover)
+    loading_text: Callable[[], str] = lambda: "Starting the model"
+    permission_problem: Callable[[], str] = lambda: ""
+
+
+@dataclass(frozen=True)
+class Request:
+    goal: str
+    stop: StopToken = field(default_factory=StopToken)  # the task takes it over when it starts
+
+
+class Controller(QObject):
+    state_changed = Signal(object)
+    level_changed = Signal(float)
+    highlight = Signal(QRectF)
+    highlight_cleared = Signal()
+    focus_answers = Signal()
+
+    _voice_loaded = Signal(str)  # an error message, or ""
+    _model_loaded = Signal(str)
+    _opened = Signal(int)  # clip; the microphone works
+    _heard = Signal(int, str, str)  # clip, text, error
+    _talk = Signal(bool)
+    _touched = Signal(str)
+    _stop_requested = Signal(object, str)  # the token of the request it is meant for, reason
+    _full = Signal()
+    _event = Signal(object)
+    _asked = Signal(object)
+    _ended = Signal(object)
+
+    def __init__(self, parts: Parts, clock: Callable[[], float] = time.monotonic) -> None:
+        super().__init__()
+        self.parts, self._clock = parts, clock
+        self.state = PanelState()
+        self.gate = TakeoverGate(clock)
+        self.desktop: Any = None
+        self._url = ""
+        self._server: Any = None
+        self._watcher: Any = None
+        self._transcriber: Any = None
+        self._recorder: Any = None
+        self._voice = Worker("voice")
+        self._loader: threading.Thread | None = None
+        self._task: threading.Thread | None = None
+        self._confirmation: Confirmation | None = None
+        self._next: Request | None = None  # waits for the previous one to end, or for the model
+        self._asked_voice = False
+        self._voice_problem: str | None = None  # None: still loading
+        self._model_problem = ""
+        self._quitting = False
+        self._clip = 0
+        self._recording = self._mic_open = False
+        self._pressed_at = self._tapped_at = -10.0
+
+        self._linger = QTimer(self, singleShot=True)
+        self._linger.timeout.connect(self._idle)
+        self._hold = QTimer(self, singleShot=True, interval=int(TAP * 1000))
+        self._hold.timeout.connect(self._replace_question)
+        for signal, slot in (
+            (self._voice_loaded, self._on_voice_loaded),
+            (self._model_loaded, self._on_model_loaded),
+            (self._opened, self._on_opened),
+            (self._heard, self._on_heard),
+            (self._talk, self._on_talk),
+            (self._touched, self._on_touched),
+            (self._stop_requested, self._on_stop_requested),
+            (self._full, self._on_full),
+            (self._event, self._on_event),
+            (self._asked, self._on_asked),
+            (self._ended, self._on_ended),
+        ):
+            signal.connect(slot)
+
+    # Starting and quitting
+
+    def load(self) -> None:
+        """Also tries again after a failure."""
+        if self._loader:
+            return
+        self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text()))
+        self._model_problem = ""
+        if self._voice_problem or not self._asked_voice:
+            self._asked_voice, self._voice_problem = True, None
+            self._voice.do(self._load_voice)
+        if self.desktop is None:
+            # Here and not in the loader: macOS reveals the keyboard layout to the main thread only.
+            try:
+                self.desktop = self.parts.desktop()
+            except Exception as error:
+                log.info("The desktop is unavailable", exc_info=True)
+                self._on_model_loaded(_explain(error))
+                return
+        self._loader = threading.Thread(target=self._load_model, name="load", daemon=True)
+        self._loader.start()
+
+    def _load_voice(self) -> None:
+        problem = ""
+        try:
+            transcriber = self.parts.transcriber()
+            transcriber.load()
+            self._recorder = self.parts.recorder(self.level_changed.emit, self._full.emit)
+            self._transcriber = transcriber
+        except Exception as error:
+            log.info("Speech is unavailable", exc_info=True)
+            problem = _explain(error)
+        self._voice_loaded.emit(problem)
+
+    def _load_model(self) -> None:
+        problem = ""
+        try:
+            # Before the server, which can take minutes: Esc has to work while a request waits.
+            if self._watcher is None:
+                watcher = self.parts.watcher(self._talk.emit, self._on_takeover)
+                watcher.start()
+                self._watcher = watcher
+            if self._server is None:
+                self._server = self.parts.server()
+            self._url = self._server.start()
+        except Exception as error:
+            if not self._quitting:
+                log.info("Starting failed", exc_info=True)
+            problem = _explain(error)
+        if not self._quitting:
+            self._model_loaded.emit(problem)
+
+    @Slot(str)
+    def _on_voice_loaded(self, problem: str) -> None:
+        self._voice_problem = problem
+        if self.state.mode is Mode.READY:
+            self._idle()
+
+    @Slot(str)
+    def _on_model_loaded(self, problem: str) -> None:
+        self._loader = None
+        self._model_problem = problem
+        if problem:
+            self._url, self._next = "", None
+            self._show(states.broken(self.state, problem))
+        elif self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
+            pass
+        elif missing := self.parts.permission_problem():
+            self._show(states.show(self.state, Mode.ASKING, missing))
+        else:
+            self._idle()
+
+    def shut_down(self, patience: float = 4.0) -> bool:
+        """False when a thread is still busy, so the caller must not wait for it."""
+        self._quitting = True
+        self._next = None
+        self._linger.stop()
+        if self._watcher:
+            self._watcher.stop()
+        if self.desktop:
+            self.desktop.stop.stop("quit")
+        if self._confirmation:
+            self._confirmation.answer(False)
+        if self._recorder:
+            self._voice.do(self._recorder.cancel)
+        self._voice.finish()
+        # First, because it also ends a request the agent may be waiting for.
+        if self._server:
+            self._server.stop()
+        deadline = time.monotonic() + patience
+        threads = [t for t in (self._task, self._loader, self._voice.thread) if t]
+        for thread in threads:
+            thread.join(max(0.0, deadline - time.monotonic()))
+        if self._server:  # the loader may have started it in the meantime
+            self._server.stop()
+        if self.desktop and hasattr(self.desktop, "close"):
+            self.desktop.close()
+        return not any(t.is_alive() for t in threads)
+
+    # Voice
+
+    @Slot(bool)
+    def _on_talk(self, down: bool) -> None:
+        if down:
+            self._press()
+        else:
+            self._release()
+
+    def _press(self) -> None:
+        self._pressed_at = self._clock()
+        if self._voice_problem != "":
+            text = self._voice_problem or "Speech is still loading. Try again in a moment."
+            if self.state.mode is not Mode.LOADING and not self.state.running:
+                self._show(states.show(self.state, Mode.FAILED, text, heard=""))
+            return
+        self._clip += 1
+        clip = self._clip
+        self._recording, self._mic_open = True, False
+        self._voice.do(lambda: self._start_recording(clip))
+        if self.state.mode is Mode.CONFIRM:
+            self._hold.start()  # neither a tap nor a broken microphone may throw away the question
+        else:
+            self._listen()
+
+    @Slot(int)
+    def _on_opened(self, clip: int) -> None:
+        if clip == self._clip:
+            self._mic_open = True
+            self._replace_question()
+
+    def _replace_question(self) -> None:
+        """Once the key was held long enough and the microphone turned out to work."""
+        if (self._recording and self._mic_open and not self._hold.isActive()
+                and self.state.mode is not Mode.LISTENING):
+            self._listen()
+
+    def _listen(self) -> None:
+        self.stop("new request")
+        self._show(replace(states.show(self.state, Mode.LISTENING, heard=""), typing=False))
+
+    def _release(self) -> None:
+        self._hold.stop()
+        now = self._clock()
+        if self.state.mode is Mode.CONFIRM or now - self._pressed_at < TAP:
+            self._cancel_recording()
+            if now - self._pressed_at >= TAP:
+                return  # held during a question, but the microphone didn't open
+            if now - self._tapped_at < DOUBLE_TAP:
+                self._double_tap()
+            self._tapped_at = now
+        elif self._recording:
+            self._finish_recording()
+
+    def _double_tap(self) -> None:
+        if self.state.mode is Mode.CONFIRM:
+            self.focus_answers.emit()
+        else:
+            self.open_typing()
+
+    def _finish_recording(self) -> None:
+        self._recording = False
+        self._next = None  # what was just said replaces it
+        self._show(states.show(self.state, Mode.HEARING))
+        clip = self._clip
+        self._voice.do(lambda: self._transcribe(clip))
+
+    def _cancel_recording(self) -> None:
+        if self._recording or self.state.mode is Mode.HEARING:
+            self._recording = False
+            self._clip += 1
+            self._voice.do(self._recorder.cancel)
+        if not self._launch_next() and self.state.mode in {Mode.LISTENING, Mode.HEARING}:
+            self._idle()
+
+    @Slot()
+    def _on_full(self) -> None:
+        if self._recording:
+            self._finish_recording()
+
+    def _start_recording(self, clip: int) -> None:
+        if clip != self._clip:
+            return
+        try:
+            self._recorder.start()
+            self._opened.emit(clip)
+        except Exception as error:
+            log.info("Voice failed", exc_info=True)
+            self._heard.emit(clip, "", _explain(error))
+
+    def _transcribe(self, clip: int) -> None:
+        try:
+            text = self._transcriber.transcribe(self._recorder.stop())
+            self._heard.emit(clip, text, "")
+        except Exception as error:
+            log.info("Voice failed", exc_info=True)
+            self._heard.emit(clip, "", _explain(error))
+
+    @Slot(int, str, str)
+    def _on_heard(self, clip: int, text: str, problem: str) -> None:
+        if clip != self._clip:
+            return
+        self._clip += 1  # one result per clip: after an error, nothing more is expected
+        self._recording = False
+        if text:
+            self.request(text)
+        elif self.state.mode is not Mode.CONFIRM and not self._launch_next():
+            self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
+                                   heard=""))
+
+    @Slot(str)
+    def _on_touched(self, source: str) -> None:
+        # Right Option plus a letter types a special character: not meant for us.
+        if self._recording and source in {"esc", "keyboard"}:
+            self._hold.stop()
+            self._cancel_recording()
+
+    # Typing
+
+    def open_typing(self) -> None:
+        if self.state.running:
+            return
+        base = self.state if self.state.mode is Mode.LOADING else states.ready(self.state)
+        self._show(replace(base, typing=True))
+
+    def close_typing(self) -> None:
+        self._show(replace(self.state, typing=False))
+
+    # Running a request
+
+    def request(self, goal: str) -> None:
+        self._next = Request(goal)
+        if self._task:
+            self.stop("new request")
+            self._show(replace(states.stopping(states.started(self.state, goal)), typing=False))
+        elif not self._launch_next():
+            waiting = states.show(self.state, Mode.LOADING, self.parts.loading_text(), heard=goal)
+            self._show(replace(waiting, typing=False))
+            if not self._loader:
+                self.load()
+
+    def _launch_next(self) -> bool:
+        """Starts the waiting request, unless there is none or it has to wait longer."""
+        request = self._next
+        if request and request.stop.stopped:  # the signal about that is still on its way
+            request = self._next = None
+        if not request or self._task or self._loader or not self._url or self._recording:
+            return False
+        # In this order, so that `_on_takeover` always finds the token in one of the two places.
+        self.desktop.stop = request.stop
+        self.gate.start()
+        self._next = None
+        self._show(states.started(self.state, request.goal))
+        self._task = threading.Thread(target=self._run, args=(request.goal,), name="agent",
+                                      daemon=True)
+        self._task.start()
+        return True
+
+    def _drop_next(self) -> None:
+        if self._next:
+            self._next = None
+            self._idle()
+
+    def _run(self, goal: str) -> None:
+        try:
+            agent = self.parts.agent(self.desktop, self._url, self._forward, self._confirm)
+            outcome = agent.run(goal)
+        except Stopped as stopped:
+            outcome = Outcome("stopped", str(stopped))
+        except Exception as error:
+            log.exception("The task ended with an unexpected error")
+            outcome = Outcome("failed", _explain(error))
+        self._ended.emit(outcome)
+
+    def _forward(self, event: Event) -> None:
+        self._event.emit(event)
+        if event.kind == "highlight" and target_of(event):
+            until = time.monotonic() + HIGHLIGHT_PAUSE
+            while time.monotonic() < until and not self.desktop.stop.stopped:
+                time.sleep(0.02)
+
+    def _confirm(self, question: str) -> bool:
+        confirmation = Confirmation(question, clock=self._clock)
+        self.gate.wait_for_user()
+        self._asked.emit(confirmation)
+        allowed = confirmation.wait(self.desktop.stop)
+        self.gate.answered()
+        return allowed
+
+    @Slot(object)
+    def _on_event(self, event: Event) -> None:
+        if event.kind == "highlight":
+            if (target := target_of(event)) and self.state.running and not self.state.stopping:
+                self.highlight.emit(target)
+        else:
+            self._show(states.reduce(self.state, event))
+
+    @Slot(object)
+    def _on_asked(self, confirmation: Confirmation) -> None:
+        if not self.state.running or self.state.stopping:
+            confirmation.answer(False)
+            return
+        self._confirmation = confirmation
+        self._show(states.confirm(self.state, confirmation.question, self._clock(),
+                                  confirmation.deadline - self._clock()))
+        QTimer.singleShot(int(confirmation.timeout * 1000), lambda: self._expired(confirmation))
+
+    def _expired(self, confirmation: Confirmation) -> None:
+        if self._confirmation is confirmation:
+            self.answer(False)
+
+    def answer(self, allowed: bool) -> None:
+        confirmation, self._confirmation = self._confirmation, None
+        if confirmation:
+            self._hold.stop()
+            self._cancel_recording()
+            # The panel lets go of the keyboard before the agent is allowed to type.
+            self._show(states.show(self.state, Mode.THINKING))
+            confirmation.answer(allowed)
+
+    # Stopping
+
+    def _on_takeover(self, source: str) -> None:
+        """Watcher thread. The next task can start at any point in here, so what to stop is looked
+        up first. Only Esc cancels a waiting request: it hasn't touched anything yet."""
+        waiting, running = self._next, self.desktop.stop
+        if waiting and source == "esc":
+            waiting.stop.stop(source)
+            self._stop_requested.emit(waiting.stop, source)
+        if self.gate.should_stop(source):
+            running.stop(source)
+            self._stop_requested.emit(running, source)
+        elif source != "mouse":
+            self._touched.emit(source)
+
+    @Slot(object, str)
+    def _on_stop_requested(self, token: StopToken, reason: str) -> None:
+        if self._next and token is self._next.stop:
+            self._drop_next()
+        elif token is self.desktop.stop:
+            self.stop(reason)
+
+    def stop(self, reason: str = "stop button") -> None:
+        if self._task:
+            self.desktop.stop.stop(reason)
+            self.gate.finish()
+            confirmation, self._confirmation = self._confirmation, None
+            if confirmation:
+                confirmation.answer(False)
+            self.highlight_cleared.emit()
+            self._show(states.stopping(self.state))
+
+    def stop_clicked(self) -> None:
+        self._drop_next()
+        self._cancel_recording()
+        self.stop()
+
+    @Slot(object)
+    def _on_ended(self, outcome: Outcome) -> None:
+        if self._task:
+            self._task.join()
+        self._task = None
+        self._confirmation = None
+        self.gate.finish()
+        self.highlight_cleared.emit()
+        if self._quitting:
+            return
+        if self._launch_next():
+            return
+        if self.state.running:  # otherwise the user is already saying something new
+            self._show(states.finished(self.state, outcome))
+
+    # Showing
+
+    def _idle(self) -> None:
+        hint = {None: "Loading speech", "": ""}.get(self._voice_problem, "Voice is off, typing works")
+        goal = self._next.goal if self._next else ""
+        if self._model_problem:
+            self._show(states.broken(self.state, self._model_problem))
+        elif not self._url or self._loader:
+            self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text(), heard=goal))
+        elif self._task:
+            self._show(states.stopping(states.started(self.state, goal)))
+        else:
+            self._show(states.ready(self.state, hint))
+
+    def _show(self, state: PanelState) -> None:
+        state = replace(state, queued=self._next is not None)
+        if self._quitting or state == self.state:
+            return
+        self.state = state
+        self.state_changed.emit(state)
+        if state.lingers and not state.typing:
+            self._linger.start(int(state.lingers * 1000))
+        else:
+            self._linger.stop()
+
+
+def target_of(event: Event) -> QRectF | None:
+    """The spot a highlight event is about: `rect` (x, y, w, h) or `point` (x, y)."""
+    if rect := event.data.get("rect"):
+        return QRectF(*rect)
+    if point := event.data.get("point"):
+        half = POINT_SIZE / 2
+        return QRectF(point[0] - half, point[1] - half, POINT_SIZE, POINT_SIZE)
+    return None
+
+
+def _explain(error: Exception) -> str:
+    """First paragraph only: model errors carry a log excerpt after it."""
+    if isinstance(error, ImportError):
+        return f"A part of OpenSkydive is missing ({error}). Run: uv sync"
+    text = str(error).strip().split("\n")[0]
+    return text or f"Something went wrong ({type(error).__name__})."

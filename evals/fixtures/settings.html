@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Settings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;grid-template-columns:200px 1fr}main{padding:22px 40px;overflow:auto;height:100vh}
+.set{display:flex;justify-content:space-between;align-items:center;max-width:620px;padding:11px 0;border-bottom:1px solid #eee}
+.sw{width:40px;height:22px;border-radius:11px;background:#ccc;border:0;padding:0;position:relative}.sw:after{content:'';position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:9px;background:#fff}.sw[aria-checked=true]{background:#2f6fe4}.sw[aria-checked=true]:after{left:20px}
+input[type=range]{width:220px}.pop{min-width:180px;text-align:left}body.dark main{background:#1e1e22;color:#eee}body.dark main button{color:#222}
+</style>
+<body>
+<nav class="side" id="nav" aria-label="Settings pages"></nav><main id="m" aria-label="Settings"></main>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});const close=()=>shade.remove();for(const[label,fn,cls]of actions)end.append(el('button',{class:cls||'',onclick:()=>{if(fn&&fn()===false)return;close()}},label));box.append(end);shade.append(box);document.body.append(shade);shade.onkeydown=e=>{if(e.key=='Escape')close();if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();end.lastChild.click()}};(box.querySelector('input')||box).focus?.();return box}
+function popup(anchor,label,items){document.querySelector('.menu')?.remove();const m=el('div',{class:'menu',role:'menu','aria-label':label});for(const[name,fn]of items)m.append(el('button',{role:'menuitem',onclick:e=>{e.stopPropagation();m.remove();fn()}},name));document.body.append(m);const r=anchor.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-190)+'px';m.style.top=Math.min(r.bottom+2,innerHeight-m.offsetHeight-4)+'px'}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.menu'))document.querySelector('.menu')?.remove()});
+const S=window.state={ui:{page:'General'},deviceName:'Studio Mac',language:'English',startAtLogin:false,dark:false,accent:'Blue',textSize:13,volume:60,alertSound:'Chime',mute:false,wifi:true,airplane:false,network:'Homebase',analytics:true,location:true,erased:false};
+const PAGES={General:[['text','Device name','deviceName'],['select','Language','language',['English','Svenska','Deutsch','Français']],['switch','Start at login','startAtLogin']],
+Appearance:[['switch','Dark mode','dark'],['select','Accent colour','accent',['Blue','Purple','Green','Orange']],['slider','Text size','textSize',[10,20,1]]],
+Sound:[['slider','Output volume','volume',[0,100,10]],['select','Alert sound','alertSound',['Chime','Knock','Pebble','Glass']],['switch','Mute','mute']],
+Network:[['switch','Wi-Fi','wifi'],['switch','Airplane mode','airplane'],['select','Network','network',['Homebase','Cafe Guest','Office 5G']]],
+Privacy:[['switch','Share analytics','analytics'],['switch','Location services','location'],['button','Erase all data','erased']]};
+function draw(){document.body.classList.toggle('dark',S.dark);$('nav').replaceChildren(...Object.keys(PAGES).map(p=>{const b=el('button',{onclick:()=>{S.ui.page=p;draw()}},p);if(p==S.ui.page)b.setAttribute('aria-current','page');return b}));
+$('m').replaceChildren(el('h2',{},S.ui.page),...PAGES[S.ui.page].map(([kind,label,key,opt])=>{const row=el('div',{class:'set'});row.append(el('span',{'aria-hidden':'true'},label));let c;
+if(kind=='switch')c=el('button',{class:'sw',role:'switch','aria-label':label,'aria-checked':S[key],onclick:()=>later(()=>{S[key]=!S[key];draw()})});
+if(kind=='select'){c=el('button',{class:'pop',role:'combobox','aria-label':label},S[key]);c.onclick=()=>popup(c,label,opt.map(o=>[o,()=>later(()=>{S[key]=o;draw()})]))}
+if(kind=='slider'){c=el('input',{type:'range','aria-label':label,min:opt[0],max:opt[1],step:opt[2]});c.value=S[key];const out=el('span',{},S[key]);c.oninput=()=>{S[key]=+c.value;out.textContent=c.value};c.onmousedown=e=>{e.preventDefault();c.focus()};row.append(out)}
+if(kind=='text'){c=el('input',{'aria-label':label});c.value=S[key];c.oninput=()=>S[key]=c.value}
+if(kind=='button')c=el('button',{class:'danger',onclick:()=>dialog('Erase all data?',[el('p',{},'This removes everything on this computer. It cannot be undone.')],[['Cancel'],['Erase',()=>{S.erased=true},'danger']])},label);
+row.append(c);return row}))}
+draw();
+</script></body></html>

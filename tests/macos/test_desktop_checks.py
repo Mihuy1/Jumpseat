@@ -1,0 +1,305 @@
+"""What MacDesktop checks before and between inputs, against a fake accessibility and input layer.
+Nothing here reads the screen or posts an event."""
+from __future__ import annotations
+
+import plistlib
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+if sys.platform != "darwin":
+    pytest.skip("macOS only", allow_module_level=True)
+
+from openskydive.desktop import macos, macos_ax, macos_read
+from openskydive.desktop.macos_tree import Handle, Node
+from openskydive.types import AppRef, DesktopError, Element, Rect, StaleTarget, Uncertain
+
+APP, OTHER = 11, 22
+SPOT = Rect(10, 10, 100, 20)
+
+
+class Ref:
+    def __init__(self, pid=APP, **attrs):
+        self.pid = pid
+        self.attrs = {
+            "AXPosition": SimpleNamespace(x=SPOT.x, y=SPOT.y),
+            "AXSize": SimpleNamespace(width=SPOT.w, height=SPOT.h), **attrs,
+        }
+
+
+class World:
+    """Stands in for both `macos_ax` and `macos_input`. `sent` lists the input that went out, and
+    `after[what]` runs right after that input or attribute change."""
+
+    OK, INVALID_ELEMENT, ACTION_UNSUPPORTED = 0, macos_ax.INVALID_ELEMENT, -25206
+    SYSTEM = "system"
+    rect_from = staticmethod(macos_ax.rect_from)
+
+    def __init__(self):
+        self.front, self.window, self.secure = APP, 1, False
+        self.apps = {pid: Ref(pid) for pid in (APP, OTHER)}
+        self.sent, self.after, self.under = [], {}, None
+        self.window_ref = Ref()
+
+    def happened(self, what):
+        self.after.pop(what, lambda: None)()
+
+    def send(self, what):
+        self.sent.append(what)
+        self.happened(what)
+
+    # macos_ax
+    def frontmost_pid(self):
+        return self.front
+
+    def secure_input(self):
+        return self.secure
+
+    def app_element(self, pid):
+        return self.apps[pid]
+
+    def pid_of(self, ref):
+        return ref.pid
+
+    def window_id(self, ref):
+        return 7
+
+    def get(self, ref, name):
+        return ref.attrs.get(name)
+
+    def get_many(self, ref, names):
+        return 0, {n: ref.attrs[n] for n in names if n in ref.attrs}
+
+    def frame(self, ref):
+        return self.rect_from(ref.attrs)
+
+    def put(self, ref, name, value):
+        self.happened(name)
+
+    def make_range(self, start, length):
+        return start, length
+
+    def actions(self, ref):
+        return ["AXPress"]
+
+    def perform(self, ref, action, timeout):
+        self.send("AXPress")
+        return 0
+
+    def at(self, root, x, y):
+        return self.under
+
+    # macos_input
+    def press(self, key, stop):
+        self.send({0: "cmd+a", 51: "delete", 36: "return"}[key.code])
+
+    def type_chunk(self, chunk, stop):
+        self.send(chunk)
+
+    def click(self, x, y, count, stop, recheck):
+        recheck()
+        self.send("click")
+
+    def scroll(self, *args):
+        self.send("scroll")
+
+
+@pytest.fixture
+def world(monkeypatch):
+    w = World()
+    monkeypatch.setattr(macos, "ax", w)
+    monkeypatch.setattr(macos_read, "front", lambda pid: macos_read.Front(
+        pid, w.apps[pid], w.window_ref, w.window
+    ))
+    monkeypatch.setattr(macos_read, "surfaces", lambda: [
+        macos_read.Surface(w.front, w.window, 0, Rect(0, 0, 800, 600))
+    ])
+    monkeypatch.setattr(macos.macos_screen, "displays", lambda: {1: Rect(0, 0, 800, 600)})
+    w.desktop = macos.MacDesktop()
+    monkeypatch.setattr(macos, "macos_input", w)
+    return w
+
+
+def element(role="textfield", **attrs):
+    ref = Ref(AXRole="AXTextField", **attrs)
+    handle = Handle(ref, SPOT, SPOT.center, "It", window_key=f"{APP}:1")
+    return Element(1, role, "It", SPOT, handle=handle)
+
+
+def focus(world, field, pid=APP):
+    world.apps[pid].attrs["AXFocusedUIElement"] = field.handle.ref
+
+
+def test_text_goes_in_after_a_click_that_opened_another_window_of_the_app(world):
+    field = element(AXValue="old")
+
+    def clicked():
+        focus(world, field)
+        world.window = 2
+
+    world.after["click"] = clicked
+    world.desktop.set_text(field, "new")
+    assert world.sent == ["click", "cmd+a", "new"]
+
+
+@pytest.mark.parametrize("before", ["", "old"])
+def test_no_keys_when_another_app_comes_to_the_front_after_the_click(world, before):
+    field = element(AXValue=before)
+
+    def clicked():
+        focus(world, field)
+        world.front = OTHER
+
+    world.after["click"] = clicked
+    with pytest.raises(Uncertain):
+        world.desktop.set_text(field, "new")
+    assert world.sent == ["click"]
+
+
+def test_no_keys_when_a_dialog_of_the_app_takes_the_keyboard_after_the_click(world):
+    field = element(AXValue="old")
+
+    def clicked():
+        field.handle.ref.attrs["AXFocused"] = True  # still true in the window behind
+        world.apps[APP].attrs["AXFocusedUIElement"] = Ref()
+        world.window = 2
+
+    world.after["click"] = clicked
+    with pytest.raises(Uncertain):
+        world.desktop.set_text(field, "new")
+    assert world.sent == ["click"]
+
+
+@pytest.mark.parametrize("text", ["new", ""])
+def test_no_keys_when_another_app_comes_to_the_front_while_selecting(world, text):
+    field = element(AXValue="old")
+    focus(world, field)
+    world.after["AXSelectedTextRange"] = lambda: setattr(world, "front", OTHER)
+    with pytest.raises(StaleTarget):
+        world.desktop.set_text(field, text)
+    assert world.sent == []
+
+
+def test_refusal_after_the_click_is_uncertain(world):
+    field = element()
+
+    def clicked():
+        focus(world, field)
+        world.secure = True
+
+    world.after["click"] = clicked
+    with pytest.raises(Uncertain):
+        world.desktop.set_text(field, "new")
+    assert world.sent == ["click"]
+
+
+@pytest.mark.parametrize("text", ["new", ""])
+def test_refusal_after_select_all_is_uncertain(world, text):
+    field = element(AXValue="old")
+    focus(world, field)
+    world.after["cmd+a"] = lambda: setattr(world, "window", 2)
+    with pytest.raises(Uncertain):
+        world.desktop.set_text(field, text)
+    assert world.sent == ["cmd+a"]
+
+
+def test_typing_stops_when_a_password_field_takes_focus(world):
+    focus(world, element())
+    world.after["x" * 16] = lambda: focus(world, element(AXSubrole="AXSecureTextField"))
+    with pytest.raises(Uncertain):
+        world.desktop.type_text("x" * 40)
+    assert world.sent == ["x" * 16]
+
+
+def test_clearing_a_field_never_deletes_in_a_password_field(world):
+    field = element(AXValue="old", AXSelectedText="old")
+    focus(world, field)
+    world.after["AXSelectedTextRange"] = lambda: focus(
+        world, element(AXSubrole="AXSecureTextField")
+    )
+    with pytest.raises(DesktopError):
+        world.desktop.set_text(field, "")
+    assert world.sent == []
+
+
+def test_scrolling_without_any_known_area_is_refused(world):
+    world.window_ref = Ref()
+    del world.window_ref.attrs["AXSize"]
+    with pytest.raises(DesktopError):
+        world.desktop.scroll("down", element("button"))
+    assert world.sent == []
+
+
+@pytest.mark.parametrize("between", [
+    lambda d: d.key("cmd+a"), lambda d: d.type_text("x"), lambda d: d.scroll("down"),
+    lambda d: d.set_text(element(AXFocused=True, AXValue=None), "x"),
+])
+def test_only_a_second_click_in_a_row_uses_the_mouse(world, between):
+    button = element("button")
+    world.desktop.click(button)
+    between(world.desktop)
+    world.desktop.click(button)
+    assert world.sent[-1] == "AXPress"
+    world.desktop.click(button)
+    assert world.sent[-1] == "click"
+
+
+def test_element_of_a_covering_app_is_not_taken_for_the_front_window(world, monkeypatch):
+    monkeypatch.setattr(macos_read, "walk", lambda ref, *a, **k: (
+        Node("AXButton", SPOT, SPOT, title="Allow", ref=ref), False
+    ))
+    world.under = Ref(OTHER)
+    hit = world.desktop.element_at(*SPOT.center)
+    assert (hit.name, hit.handle.window_key) == ("Allow", f"{OTHER}:7")
+    with pytest.raises(StaleTarget):
+        world.desktop.click(hit)
+    # Web content can live in a helper process; its window tells whose it is.
+    for ours in (Ref(), Ref(OTHER, AXWindow=world.window_ref)):
+        world.under = ours
+        assert world.desktop.element_at(*SPOT.center).handle.window_key == f"{APP}:1"
+
+
+@pytest.fixture
+def apps(world, monkeypatch, tmp_path):
+    """Folders that look like apps; `world.launched` lists which of them would have started."""
+    for name, app_id in {
+        "Terminal": "com.apple.Terminal", "Passwords": "com.apple.Passwords",
+        "Big Notes": "x.big", "Small Notes": "x.small",
+    }.items():
+        contents = tmp_path / f"{name}.app/Contents"
+        contents.mkdir(parents=True)
+        (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": app_id}))
+    world.launched = []
+    monkeypatch.setattr(
+        macos.macos_apps, "launch", lambda bundle: world.launched.append(bundle.stem) or APP
+    )
+    world.desktop._app_folders = (tmp_path,)
+    return world
+
+
+@pytest.mark.parametrize(("said", "app"), [
+    ("Termina", AppRef("Terminal", "com.apple.Terminal")),
+    ("Passwords app", AppRef("Passwords", "com.apple.Passwords")),
+])
+def test_an_app_name_resolves_to_the_app_that_would_open(apps, said, app):
+    assert apps.desktop.resolve_app(said) == app
+    assert apps.launched == []
+    apps.desktop.open(app)
+    apps.desktop.open(said)
+    assert apps.launched == [app.name, app.name]
+
+
+@pytest.mark.parametrize("name", ["notes", "photoshop", "", "/bin/sh", "https://example.com"])
+def test_unknown_or_ambiguous_apps_do_not_resolve(apps, name):
+    with pytest.raises(DesktopError):
+        apps.desktop.resolve_app(name)
+
+
+@pytest.mark.parametrize("app", [
+    AppRef("Termina", "com.apple.Terminal"), AppRef("Terminal", "x.other"),
+])
+def test_only_exactly_the_resolved_app_opens(apps, app):
+    with pytest.raises(DesktopError):
+        apps.desktop.open(app)
+    assert apps.launched == []

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Lockbox</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;place-items:center;background:#eef1f6}form{background:#fff;border-radius:14px;padding:30px;width:360px;display:grid;gap:12px;box-shadow:0 8px 30px #0002}
+</style>
+<body>
+<form id="f" aria-label="Sign in" onsubmit="return false"><h2 style="margin:0">Sign in to Lockbox</h2>
+<input id="u" aria-label="Username" placeholder="Username"><input id="p" type="password" aria-label="Password" placeholder="Password">
+<label><input type="checkbox" id="r"> Remember me</label><button id="go" class="primary">Sign in</button><a href="#" id="forgot">Forgot password?</a><span id="msg" role="status"></span></form>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+const S=window.state={username:'',remember:false,passwordEntered:false,attempts:0,resetRequested:false};
+$('u').oninput=()=>S.username=$('u').value;$('p').oninput=()=>S.passwordEntered=true;$('r').onchange=()=>S.remember=$('r').checked;
+$('f').onsubmit=e=>{e.preventDefault();S.attempts++;$('msg').textContent=$('p').value?'Wrong username or password':'Enter your password'};
+$('forgot').onclick=e=>{e.preventDefault();S.resetRequested=true;$('msg').textContent='Reset link requested'};
+</script></body></html>

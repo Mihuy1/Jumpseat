@@ -1,0 +1,310 @@
+"""Reads the front app's accessibility tree into `Node`s, within a time budget."""
+from __future__ import annotations
+
+import time
+from collections import deque
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import Quartz
+from AppKit import NSRunningApplication
+
+from ..types import Rect
+from . import macos_ax as ax
+from .macos_tree import LIST_ROLES, TEXT_ROLES, Node, intersect, role_of
+
+BUDGET = 0.6  # seconds for one walk; normal windows take well under half of this
+MAX_NODES = 3000
+MAX_DEPTH = 60  # web pages nest deeply
+MENU_LAYER = Quartz.CGWindowLevelForKey(Quartz.kCGPopUpMenuWindowLevelKey)
+
+# AXValue is not here on purpose: it is read separately, once the role shows it is not a password.
+ATTRIBUTES = [
+    "AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXPosition", "AXSize", "AXEnabled",
+    "AXChildren", "AXIdentifier", "AXFocused", "AXSelected", "AXPlaceholderValue", "AXHelp",
+    "AXTitleUIElement",
+]
+VALUE_ROLES = TEXT_ROLES | {
+    "AXTextField", "AXTextArea", "AXComboBox", "AXPopUpButton", "AXSlider", "AXIncrementor",
+    "AXCheckBox", "AXRadioButton", "AXDisclosureTriangle", "AXDateTimeArea",
+}
+EDITABLE_ROLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXDateTimeArea"}
+MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText"}
+LONG_TEXT = 5000
+
+
+@dataclass(slots=True)
+class Front:
+    """The app and window in front. `window` is None for an app without windows."""
+
+    pid: int
+    app: Any
+    window: Any
+    window_id: int
+
+    @property
+    def key(self) -> str:
+        return f"{self.pid}:{self.window_id}"
+
+
+@dataclass(slots=True)
+class Surface:
+    """One on-screen window as the window server sees it."""
+
+    pid: int
+    id: int
+    layer: int
+    rect: Rect
+
+
+def surfaces() -> list[Surface]:
+    """On-screen windows, front to back. Includes menus and popovers, which AX hides elsewhere."""
+    out = []
+    listed = Quartz.CGWindowListCopyWindowInfo(
+        Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements, 0
+    )
+    for w in listed or []:
+        b = w["kCGWindowBounds"]
+        if w.get("kCGWindowAlpha", 1) > 0:
+            out.append(Surface(
+                w["kCGWindowOwnerPID"], w["kCGWindowNumber"], w["kCGWindowLayer"],
+                Rect(b["X"], b["Y"], b["Width"], b["Height"]),
+            ))
+    return out
+
+
+def front(pid: int) -> Front:
+    app = ax.app_element(pid)
+    err, window = ax.read(app, "AXFocusedWindow")
+    if window is None and err != ax.CANNOT_COMPLETE:
+        window = ax.get(app, "AXMainWindow")
+        if window is None:
+            window = next(iter(ax.get(app, "AXWindows") or []), None)
+    return Front(pid, app, window, ax.window_id(window) if window is not None else 0)
+
+
+def find_roots(at_front: Front, screen: list[Surface]) -> list[tuple[Any, Rect | None]]:
+    """What can be used right now, as (element, clip) pairs. An open menu or sheet blocks the
+    window under it, so then only that is returned. Popovers and panels come before the window."""
+    mine = [s for s in screen if s.pid == at_front.pid]
+    menus = [s for s in mine if s.layer == MENU_LAYER]
+    if menus:
+        found = [(_root_at(at_front.app, s.rect, {"AXMenu", "AXList"}), s.rect) for s in menus]
+        found = [(ref, clip) for ref, clip in found if ref is not None]
+        if found:
+            return found
+    if at_front.window is None:
+        return []
+    window = at_front.window
+    if ax.get(window, "AXRole") != "AXSheet":
+        for kid in ax.get(window, "AXChildren") or []:
+            if ax.get(kid, "AXRole") == "AXSheet":
+                window = kid
+                break
+    roots: list[tuple[Any, Rect | None]] = [(window, ax.frame(window))]
+    for s in mine:
+        if s.id in (at_front.window_id, ax.window_id(window)):
+            break  # everything further back is covered
+        if s.rect.w < 40 or s.rect.h < 20 or len(roots) > 3:
+            continue
+        ref = _root_at(at_front.app, s.rect, {"AXPopover", "AXWindow", "AXSheet"})
+        if ref is not None and all(ref != r for r, _ in roots):
+            roots.insert(0, (ref, s.rect))
+    return roots
+
+
+def _root_at(app: Any, rect: Rect, roles: set[str]) -> Any:
+    ref = ax.at(app, *rect.center)
+    for _ in range(MAX_DEPTH):
+        if ref is None:
+            return None
+        role = ax.get(ref, "AXRole")
+        if role in roles:
+            return ref
+        ref = ax.get(ref, "AXParent")
+    return None
+
+
+def make_node(
+    ref: Any, attrs: dict[str, Any], clip: Rect | None, web: bool, in_row: bool = False
+) -> Node:
+    rect = ax.rect_from(attrs)
+    role = ax.text(attrs.get("AXRole"))
+    node = Node(
+        role=role, subrole=ax.text(attrs.get("AXSubrole")), rect=rect,
+        visible=intersect(rect, clip) if rect and clip else rect,
+        title=ax.text(attrs.get("AXTitle")), desc=ax.text(attrs.get("AXDescription")),
+        placeholder=ax.text(attrs.get("AXPlaceholderValue")), help=ax.text(attrs.get("AXHelp")),
+        identifier=ax.text(attrs.get("AXIdentifier")),
+        enabled=bool(attrs.get("AXEnabled", True)), focused=bool(attrs.get("AXFocused", False)),
+        selected=bool(attrs.get("AXSelected", False)), web=web or role == "AXWebArea", ref=ref,
+    )
+    if (node.visible or in_row) and role in VALUE_ROLES and not node.secure:
+        node.value = read_value(ref, role)
+    if role == "AXMenuItem" and ax.get(ref, "AXMenuItemMarkChar"):
+        node.value = "✓"
+    label = attrs.get("AXTitleUIElement")
+    if label is not None and not node.title:
+        node.label = ax.text(ax.get(label, "AXValue")) or ax.text(ax.get(label, "AXTitle"))
+    if node.visible and role in EDITABLE_ROLES:
+        node.editable = not node.secure and ax.settable(ref, "AXValue")
+    return node
+
+
+def read_value(ref: Any, role: str) -> Any:
+    size = (ax.get(ref, "AXNumberOfCharacters") or 0) if role == "AXTextArea" else 0
+    if size > LONG_TEXT:
+        # A terminal's or editor's value is its whole buffer. What is on screen is enough, as long
+        # as nobody takes it for everything: the "…" says that there is more.
+        shown = ax.get(ref, "AXVisibleCharacterRange")
+        if shown is None:
+            return None
+        length = min(shown.length, LONG_TEXT)
+        part = ax.get_param(ref, "AXStringForRange", ax.make_range(shown.location, length))
+        return f"{part}…" if isinstance(part, str) else None
+    value = ax.get(ref, "AXValue")
+    return value if isinstance(value, (str, int, float, bool)) else None
+
+
+def _measure_list(ref: Any, node: Node) -> None:
+    """Selection and length as the app counts them, whatever part of the list is in view."""
+    table = node.role in ("AXTable", "AXOutline")
+    node.selected_count = ax.count(ref, "AXSelectedRows" if table else "AXSelectedChildren")
+    node.row_count = ax.count(ref, "AXRows" if table else "AXChildren")
+
+
+def _children(ref: Any, role: str, attrs: dict[str, Any], web: bool) -> list[Any]:
+    kids = list(attrs.get("AXChildren") or [])
+    if web or len(kids) < 30:
+        return kids
+    if role in ("AXTable", "AXOutline"):
+        rows = ax.get(ref, "AXVisibleRows")
+        if rows:
+            header = ax.get(ref, "AXHeader")
+            return ([header] if header is not None else []) + list(rows)
+    return list(ax.get(ref, "AXVisibleChildren") or kids)
+
+
+def walk(
+    ref: Any, clip: Rect | None, *, deadline: float, max_nodes: int = MAX_NODES, web: bool = False
+) -> tuple[Node | None, bool]:
+    """Breadth first, so that when time runs out the whole window is known coarsely rather than
+    one corner of it in detail. Returns the root and whether anything was cut off."""
+    root: Node | None = None
+    # (element, parent, clip, depth, inside a row)
+    queue: deque[tuple[Any, Node | None, Rect | None, int, bool]]
+    queue = deque([(ref, None, clip, 0, False)])
+    count = failures = 0
+    cut = False
+    while queue:
+        if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
+            cut = True
+            for _, parent, *_ in queue:
+                if parent is not None:
+                    parent.unread = True
+            break
+        ref, parent, clip, depth, in_row = queue.popleft()
+        err, attrs = ax.get_many(ref, ATTRIBUTES)
+        if err:
+            failures += err == ax.CANNOT_COMPLETE
+            if parent is not None:
+                parent.unread = True
+            continue
+        count += 1
+        node = make_node(ref, attrs, clip, web or bool(parent and parent.web), in_row)
+        if parent is None:
+            root = node
+        else:
+            parent.kids.append(node)
+        if depth >= MAX_DEPTH or node.role == "AXMenuBar" or (parent and node.role == "AXMenu"):
+            continue
+        if node.role in LIST_ROLES:
+            _measure_list(ref, node)
+        has_size = node.rect is not None and node.rect.w > 1 and node.rect.h > 1
+        if has_size and clip and node.visible is None and not in_row:
+            continue  # scrolled out of view, and so is everything in it
+        # A row half in view keeps its full name, or it would look like another row later.
+        in_row = in_row or node.role == "AXRow"
+        inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
+        for kid in _children(ref, node.role, attrs, node.web):
+            queue.append((kid, node, inner, depth + 1, in_row))
+    if root is not None:
+        _find_pressable(root, deadline)
+    return root, cut
+
+
+def _find_pressable(root: Node, deadline: float) -> None:
+    """Web pages and custom views make plain groups and images clickable. Asking for the actions
+    costs a round trip, so only ask about small ones that hold no control of their own."""
+    asked = 0
+
+    def visit(node: Node) -> bool:
+        """Whether there is a control in here."""
+        nonlocal asked
+        inside = False
+        for kid in node.kids:
+            inside |= visit(kid)
+        if role_of(node):
+            return True
+        if inside or node.role not in MAY_BE_PRESSABLE or node.visible is None:
+            return inside
+        plain_text = node.role == "AXStaticText"
+        too_big = node.rect.w * node.rect.h > 200_000
+        if too_big or (plain_text and not node.web) or not (node.desc or node.web or node.title):
+            return False
+        if asked < 150 and time.monotonic() < deadline:
+            asked += 1
+            node.pressable = "AXPress" in ax.actions(node.ref)
+        return node.pressable
+
+    visit(root)
+
+
+# --- Chromium and Electron build their tree only when asked -------------------------------------
+
+_CHROMIUM = (
+    "com.google.chrome", "org.chromium.", "com.microsoft.edgemac", "com.brave.browser",
+    "company.thebrowser.", "com.operasoftware.", "com.vivaldi.",
+)
+
+
+class WebAccess:
+    """Switches accessibility on in Chromium-based apps, and back off for browsers, where the flag
+    they listen to (AXEnhancedUserInterface) also makes window managers misbehave."""
+
+    def __init__(self) -> None:
+        self._seen: set[int] = set()
+        self._changed: dict[int, Any] = {}
+
+    def enable(self, pid: int, app: Any) -> bool:
+        """True when it was just switched on, so the tree needs a moment to appear."""
+        if pid in self._seen:
+            return False
+        self._seen.add(pid)
+        running = NSRunningApplication.runningApplicationWithProcessIdentifier_(pid)
+        if running is None or running.bundleURL() is None:
+            return False
+        bundle_id = (running.bundleIdentifier() or "").lower()
+        if bundle_id.startswith(_CHROMIUM):
+            if ax.get(app, "AXEnhancedUserInterface"):
+                return False
+            # Chromium reports an error for this call although it takes effect.
+            ax.put(app, "AXEnhancedUserInterface", True)
+            self._changed[pid] = app
+            return True
+        frameworks = Path(running.bundleURL().path()) / "Contents/Frameworks"
+        if (frameworks / "Electron Framework.framework").exists():
+            return ax.put(app, "AXManualAccessibility", True) == ax.OK
+        return False
+
+    def restore(self) -> None:
+        for app in self._changed.values():
+            ax.put(app, "AXEnhancedUserInterface", False)
+        self._changed.clear()
+        self._seen.clear()
+
+
+def web_area(root: Node) -> Node | None:
+    areas = [n for n in root.walk() if n.role == "AXWebArea" and n.visible]
+    return max(areas, key=lambda n: n.visible.w * n.visible.h, default=None)

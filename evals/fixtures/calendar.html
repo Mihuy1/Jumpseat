@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Datebook</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;grid-template:48px 1fr/1fr 280px}.bar{grid-column:1/-1}
+#grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;grid-template-rows:24px;padding:8px;gap:3px}#grid>span{text-align:center;color:#777}#grid button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;overflow:hidden;padding:4px 6px}#grid button[aria-selected=true]{border:2px solid #2f6fe4}#grid small{background:#dce8ff;border-radius:3px;padding:0 4px;white-space:nowrap}
+aside{border-left:1px solid #ddd;padding:14px}.ev{border-bottom:1px solid #eee;padding:8px 0;display:flex;justify-content:space-between;align-items:center}
+</style>
+<body>
+<header class="bar" role="toolbar" aria-label="Toolbar"><button id="prev" aria-label="Previous month">‹</button><b id="month"></b><button id="nxt" aria-label="Next month">›</button><button id="new" class="primary" style="margin-left:auto">New event</button></header>
+<div id="grid" role="grid" aria-label="Month"></div><aside id="side" aria-label="Selected day"></aside>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});const close=()=>shade.remove();for(const[label,fn,cls]of actions)end.append(el('button',{class:cls||'',onclick:()=>{if(fn&&fn()===false)return;close()}},label));box.append(end);shade.append(box);document.body.append(shade);shade.onkeydown=e=>{if(e.key=='Escape')close();if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();end.lastChild.click()}};(box.querySelector('input')||box).focus?.();return box}
+const S=window.state={ui:{year:2026,month:11,day:'2026-12-22'},events:Object.fromEntries([['Team standup','2026-12-23','09:30'],['Flight to Oslo','2026-12-27','07:45'],['Yoga class','2026-12-29','18:00'],['Rent due','2027-01-01','09:00']].map(([title,date,time],i)=>[i+1,{title,date,time,reminder:false}]))};
+let next=5;const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const iso=(y,m,d)=>`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+const long=s=>{const[y,m,d]=s.split('-').map(Number);return`${d} ${MONTHS[m-1]} ${y}`};
+function parseDate(s){s=s.trim().toLowerCase().replace(/(\d)(st|nd|rd|th)/,'$1').replace(/\bof\b|,/g,' ');let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return iso(+m[1],m[2]-1,+m[3]);const i=MONTHS.findIndex(n=>s.includes(n.toLowerCase().slice(0,3))),d=s.match(/\b(\d{1,2})\b/),y=s.match(/\b(20\d\d)\b/);if(i>=0&&d)return iso(y?+y[1]:2026,i,+d[1]);m=s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/);return m?iso(+m[3],m[2]-1,+m[1]):null}
+function parseTime(s){s=s.trim().toLowerCase().replace(/\./g,':');if(s=='noon')return'12:00';const m=s.match(/^(\d{1,2})(?::(\d\d))?\s*(am|pm)?$/);if(!m)return null;let h=+m[1];if(m[3])h=h%12+(m[3]=='pm'?12:0);return h<24?`${String(h).padStart(2,'0')}:${m[2]||'00'}`:null}
+const on=d=>Object.entries(S.events).filter(([,e])=>e.date==d).sort((a,b)=>a[1].time.localeCompare(b[1].time));
+function draw(){const U=S.ui;$('month').textContent=MONTHS[U.month]+' '+U.year;const cells=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>el('span',{'aria-hidden':'true'},d));
+for(let i=0;i<(new Date(U.year,U.month,1).getDay()+6)%7;i++)cells.push(el('div'));
+for(let d=1;d<=new Date(U.year,U.month+1,0).getDate();d++){const date=iso(U.year,U.month,d),ev=on(date);const b=el('button',{'aria-label':long(date)+(ev.length?', '+ev.map(e=>e[1].title).join(', '):''),'aria-selected':date==U.day,onclick:()=>{U.day=date;draw()}});b.append(el('span',{},d),...ev.map(e=>el('small',{},e[1].title)));cells.push(b)}
+$('grid').replaceChildren(...cells);
+const evs=on(U.day);$('side').replaceChildren(el('h3',{},long(U.day)),...(evs.length?evs.map(([id,e])=>{const r=el('div',{class:'ev',role:'listitem','aria-label':e.title});r.append(el('span',{},`${e.time} ${e.title}${e.reminder?' ⏰':''}`),el('button',{class:'danger','aria-label':'Delete '+e.title,onclick:()=>dialog(`Delete “${e.title}”?`,[],[['Cancel'],['Delete',()=>later(()=>{delete S.events[id];draw()}),'danger']])},'Delete'));return r}):[el('p',{},'No events')]))}
+const step=n=>{const d=new Date(S.ui.year,S.ui.month+n,1);S.ui.year=d.getFullYear();S.ui.month=d.getMonth();draw()};
+$('prev').onclick=()=>step(-1);$('nxt').onclick=()=>step(1);
+$('new').onclick=()=>{const field=(label,value,hint)=>{const i=el('input',{'aria-label':label,placeholder:hint});i.value=value;return i};const t=field('Event title','','Title'),d=field('Date',S.ui.day,'YYYY-MM-DD'),h=field('Time','','Time, e.g. 14:30'),rem=el('input',{type:'checkbox'}),lab=el('label',{},' Remind me');lab.prepend(rem);const err=el('span',{style:'color:#c00'});
+dialog('New event',[t,d,h,lab,err],[['Cancel'],['Save',()=>{const date=parseDate(d.value),time=parseTime(h.value);if(!t.value.trim()||!date||!time){err.textContent='Enter a title, a date and a time';return false}const e={title:t.value.trim(),date,time,reminder:rem.checked};later(()=>{S.events[next++]=e;S.ui.day=date;S.ui.year=+date.slice(0,4);S.ui.month=date.slice(5,7)-1;draw()})},'primary']]);t.focus()};
+draw();
+</script></body></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Pennywise</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#1f2d33;height:100vh;overflow:hidden;background:#f3f6f6;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}button{border:1px solid #c3cfd1;background:#fff;border-radius:7px;padding:5px 11px;cursor:pointer}button:hover{background:#e6f0f0}input:not([type=checkbox]),select{border:1px solid #c3cfd1;border-radius:7px;padding:6px 9px;background:#fff}
+header{display:flex;gap:10px;align-items:center;padding:10px 18px;background:#12474d;color:#fff}header button,header input{color:#1f2d33}header b{font-size:16px;margin-right:16px}#q{margin-left:auto}
+[role=tablist]{display:flex;gap:4px;padding:10px 18px 0}[role=tab]{border-radius:8px 8px 0 0;border-bottom:0;padding:8px 18px}[role=tab][aria-selected=true]{background:#1c7c80;color:#fff}
+#sum{padding:14px 18px;color:#55686c}#rows{flex:1;overflow:auto;margin:0 18px 18px;background:#fff;border:1px solid #d5dfe0;border-radius:0 8px 8px 8px}
+.row{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid #e8eeee;min-height:50px}.row .t{flex:1}.row .m{width:80px;text-align:right}.pend{color:#93a3a6;font-style:italic}[role=switch][aria-checked=true]{background:#1c7c80;color:#fff}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box label{display:grid;gap:4px}.end{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<body>
+<header role="toolbar" aria-label="Toolbar"><b>Pennywise</b><button id="rec">Record spending</button><button id="move">Move money</button><input id="q" aria-label="Search spending" placeholder="Search spending"></header>
+<div role="tablist" aria-label="Pages" id="tabs"></div><div id="sum"></div><div id="rows" role="list"></div>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});for(const[label,fn]of actions)end.append(el('button',{onclick:()=>{if(fn&&fn()===false)return;shade.remove()}},label));box.append(end);shade.append(box);document.body.append(shade);box.querySelector('input')?.focus()}
+const S=window.state={ui:{tab:'Spending'},backedUp:false,spending:[
+['Greenleaf Grocers','2026-12-21',43.1,'Groceries',true],['Metro tickets','2026-12-20',18,'Travel',false],['Hobbs Hardware','2026-12-19',27.45,'Home',false],['Noodle Bar','2026-12-18',22.8,'Eating out',true],['Greenleaf Grocers','2026-12-14',38.65,'Groceries',true],['Cinema','2026-12-12',19,'Fun',false],['Pharmacy','2026-12-10',8.99,'Unsorted',false],['Corner Cafe','2026-12-09',6.4,'Eating out',false]].map(([where,date,amount,pot,checked])=>({where,date,amount,pot,checked})),
+pots:[['Groceries',320],['Eating out',90],['Travel',75],['Home',120],['Fun',60]].map(([name,limit])=>({name,limit})),
+bills:[['Rent',820,'2027-01-01',true,false],['Water',34.5,'2026-12-28',false,false],['Phone',15,'2026-12-24',false,false],['Gym',29,'2026-12-27',false,false],['Car insurance',31.2,'2027-01-14',false,false]].map(([name,amount,due,auto,paid])=>({name,amount,due,auto,paid}))};
+const pending=[];const M=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const long=s=>{const[y,m,d]=s.split('-').map(Number);return`${d} ${M[m-1]} ${y}`},money=n=>'£'+n.toFixed(2),num=s=>{const t=s.replace(/[£,\s]/g,'');return/^\d+(\.\d+)?$/.test(t)?+t:null};
+const field=(label,value='')=>{const i=el('input',{'aria-label':label});i.value=value;const l=el('label',{},label);l.append(i);return[l,i]};
+const pick=(label,opts,value)=>{const s=el('select',{'aria-label':label});for(const o of opts)s.append(el('option',{value:o},o));s.value=value;return s};
+const wrap=(label,s)=>{const l=el('label',{},label);l.append(s);return l};const names=()=>S.pots.map(p=>p.name);
+function row(label,...cells){const r=el('div',{class:'row',role:'row','aria-label':label});r.append(...cells);return r}
+const spend=s=>{const c=el('input',{type:'checkbox','aria-label':'Checked: '+s.where});c.checked=s.checked;c.onclick=e=>{e.preventDefault();later(()=>{s.checked=!s.checked;draw()})};const p=pick('Pot for '+s.where,['Unsorted',...names()],s.pot);p.onchange=()=>{s.pot=p.value;draw()};
+return row(`${s.where}, ${money(s.amount)}, ${long(s.date)}`,c,el('span',{class:'t'},s.where),el('span',{},long(s.date)),p,el('span',{class:'m'},money(s.amount)),el('button',{'aria-label':'Remove '+s.where,onclick:()=>dialog(`Remove ${s.where}, ${money(s.amount)}?`,[],[['Keep it'],['Remove',()=>{S.spending.splice(S.spending.indexOf(s),1);draw()}]])},'×'))};
+const pot=p=>{const used=S.spending.filter(s=>s.pot==p.name).reduce((a,s)=>a+s.amount,0);return row(`${p.name}, ${money(used)} of ${money(p.limit)} spent`,el('span',{class:'t'},p.name),el('span',{},`${money(used)} of ${money(p.limit)}`),el('button',{'aria-label':'Change limit for '+p.name,onclick:()=>{const[l,i]=field('Limit per month',p.limit),err=el('span',{style:'color:#c00'});dialog(`${p.name} limit`,[l,err],[['Cancel'],['Set limit',()=>{const n=num(i.value);if(n===null){err.textContent='Enter an amount';return false}later(()=>{p.limit=n;draw()})}]])}},'Change limit'))};
+const bill=b=>row(`${b.name}, ${money(b.amount)}, due ${long(b.due)}`,el('span',{class:'t'},b.name),el('span',{},'due '+long(b.due)),el('span',{class:'m'},money(b.amount)),el('button',{role:'switch','aria-label':'Autopay '+b.name,'aria-checked':b.auto,onclick:()=>later(()=>{b.auto=!b.auto;draw()})},'Autopay'),el('button',{role:'switch','aria-label':'Paid: '+b.name,'aria-checked':b.paid,onclick:()=>later(()=>{b.paid=!b.paid;draw()})},'Paid'));
+function draw(){const t=S.ui.tab,q=$('q').value.toLowerCase();$('tabs').replaceChildren(...['Spending','Pots','Bills'].map(n=>el('button',{role:'tab','aria-selected':n==t,onclick:()=>{S.ui.tab=n;draw()}},n)));$('rows').setAttribute('aria-label',t);
+$('sum').textContent=t=='Spending'?'Spent since 1 December: '+money(S.spending.reduce((a,s)=>a+s.amount,0)):t=='Pots'?'What you allow yourself each month':'Coming up';
+if(t=='Bills'){const all=el('div',{class:'row'});all.append(el('span',{class:'t'}),el('button',{onclick:()=>{for(const b of S.bills)b.paid=true;draw()}},'Mark all paid'));$('rows').replaceChildren(...S.bills.map(bill),all)}
+else if(t=='Pots')$('rows').replaceChildren(...S.pots.map(pot));
+else $('rows').replaceChildren(...pending.map(p=>{const r=row(p+', pending',el('span',{class:'t pend'},p),el('span',{class:'pend'},'pending'));return r}),...S.spending.filter(s=>s.where.toLowerCase().includes(q)).map(spend))}
+$('rec').onclick=()=>{const[wl,w]=field('Where'),[al,a]=field('Amount'),[dl,d]=field('Date','2026-12-22'),p=pick('Take it from',['Unsorted',...names()],'Unsorted'),err=el('span',{style:'color:#c00'});
+dialog('Record spending',[wl,al,dl,wrap('Take it from',p),err],[['Cancel'],['Record',()=>{const n=num(a.value);if(!w.value.trim()||n===null||!/^\d{4}-\d\d-\d\d$/.test(d.value.trim())){err.textContent='Enter where, how much, and a date like 2026-12-22';return false}const s={where:w.value.trim(),date:d.value.trim(),amount:n,pot:p.value,checked:false};later(()=>{S.spending.push(s);draw()})}]])};
+$('move').onclick=()=>{const f=pick('From',names(),'Groceries'),t=pick('To',names(),'Eating out'),[al,a]=field('How much');dialog('Move money',[wrap('From',f),wrap('To',t),al],[['Cancel'],['Move',()=>{const n=num(a.value);if(n===null)return false;S.pots.find(p=>p.name==f.value).limit-=n;S.pots.find(p=>p.name==t.value).limit+=n;draw()}]])};
+$('q').oninput=draw;draw();
+</script></body></html>

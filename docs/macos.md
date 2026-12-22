@@ -1,0 +1,142 @@
+# macOS backend
+
+`desktop/macos.py` implements `Desktop`. Measured on a MacBook Pro M3 Pro, macOS 27.2, December 2026.
+
+| File | Job |
+|---|---|
+| `macos.py` | `MacDesktop`: checks, clicking, typing, menus, opening |
+| `macos_read.py` | Walks the accessibility tree within a time budget |
+| `macos_tree.py` | Turns that tree into the short element list. Pure code, testable anywhere |
+| `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
+| `macos_screen.py` | Screenshots through ScreenCaptureKit |
+| `macos_keys.py`, `macos_apps.py` | Key names and typing pieces; finding apps by name |
+| `macos_ax.py` | Thin wrapper over the accessibility C API |
+| `hotkeys_macos.py` | Push-to-talk and noticing that the user takes over |
+
+## Permissions
+
+macOS grants these to the app that starts Python (Terminal, for example), not to Python itself.
+
+- **Accessibility**: reading windows, posting input, and watching for Esc, the mouse and push-to-talk.
+- **Screen Recording**: only for `look`. macOS may also ask from time to time whether the app may bypass
+  the private window picker.
+- **Microphone**: voice.
+
+`MacDesktop.permissions()` reports them without asking for any.
+
+## Reading a window
+
+1. The frontmost process comes from the window server. `NSWorkspace` only updates while a run loop turns,
+   so on a worker thread it can name the wrong app.
+2. The walk is breadth first and fetches 14 attributes per element in one call. It stops after 0.6 s or 3000
+   elements and says so with `truncated`. Anything scrolled out of view is skipped with all its contents.
+   For each table, outline and list the app is also asked how many rows it has and how many are selected
+   (`AXSelectedRows` or `AXSelectedChildren`), so that a selected row out of view still counts.
+3. Values are fetched separately, after the role is known, so a password field's value is never requested.
+4. An open menu or sheet is listed alone, because the window under it can't be used. Popovers and floating
+   panels are found through the window server's list and come first.
+5. `macos_tree.build` picks and names elements:
+   - Names come from the title, description, declared label, placeholder, text inside, tooltip, and
+     for fields the text to the left or above.
+   - A row is named by its text, and its buttons carry that as `context`. Identical buttons outside
+     rows get the text of the block around them.
+   - A container's name is context for what is in it, except when it only repeats the window title: it starts
+     with the whole title, or is part of it and the container fills at least half of the window.
+   - A checkbox in a mixed or unreadable state has `checked=None`, still with the role `checkbox`.
+   - Labels that repeat a control's name, window buttons, scroll bars and unnamed icons are dropped.
+   - At most 200 elements, of which at most 80 are plain text when controls need the room. Text may use whatever
+     room controls leave. Rows, fields and whatever is selected or focused are never dropped for this, so a long list
+     can go over the limit. Something left out sets `shortened`; `truncated` only means "could not be read".
+   - Fields keep an empty name when nothing names them; a date above a note is not taken for its label.
+6. `list_infos` reports for every list the number selected, the number of rows out of view and whether it has the
+   keyboard. A list that was not read completely is left out, and a number the app doesn't give is `None`. Lists are
+   told apart by an opaque id, because sidebars and content lists often have no name.
+
+Chromium browsers and Electron apps have no tree until asked. The first `observe` of such an app switches it on
+and waits up to 1 s; if the page is still empty then, `truncated` is set. For browsers the switch is `AXEnhancedUserInterface`, which can confuse window managers,
+so `MacDesktop.close()` (also run at exit) turns it off again.
+
+## Acting
+
+Before anything is sent: the same window is in front, the element exists, is enabled, moved at most 12 points,
+and a row still shows the same text (tables reuse row objects). Before a mouse click, the spot must belong to that app.
+Input that follows an observation without naming a window (`key`, `type_text`, `scroll`) requires the observed
+window; after our own input the window may legitimately change, so that check is off until the next `observe`.
+`element_at` can report an element of another app that covers the spot. It then carries that app's window, so
+acting on it raises `StaleTarget`.
+
+- **Click**: `AXPress`, given 0.6 s. A press that opens a modal dialog doesn't answer until it closes,
+  so on a timeout the backend looks for a new window or menu. If there is one the click succeeded, else
+  `Uncertain`. It never presses again by itself. Some apps accept a press and do nothing, so a second click on
+  the same element in a row uses the mouse. Any other input in between ends the row.
+- **Text** is typed, never written through `AXValue`: apps often don't notice such a change. The field is
+  focused, its content selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
+  keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
+  in one-line fields it becomes a space.
+- **Before every key**, including the ones that select or clear the old content, the window in front and the
+  focused element are checked again. If the field had to be clicked, the click may have opened another window of
+  the same app, but then the field itself must have the keyboard; another app in front never gets the keys.
+  A refusal after a click or key already went out is `Uncertain`, not `DesktopError`.
+- **Passwords**: typing and keys are refused while a password field has focus or any app has secure input on.
+- **Shortcuts** use the user's keyboard layout. macOS only reveals it on the main thread, so create
+  `MacDesktop` there; elsewhere a US layout is assumed.
+- **Menus** are pressed by path without being opened. The Apple menu and Services are left out.
+- **Opening**: `resolve_app` turns a name into one installed app (file name and bundle id) without opening it. A
+  near match counts only if it is the only one. `open` takes that result, or an http(s) address, and starts only
+  an app with exactly that name and id. A plain name still works and is resolved the same way.
+
+Every posted event carries a tag, which is how `InputWatcher` tells ours from the user's. Its run loop turns in
+steps of 0.2 s, so `stop()` right after `start()` is not lost. While push-to-talk is held, each step also ends
+the talking if secure input came on, because the key-up may then never be delivered.
+
+## Timings
+
+| What | Time |
+|---|---|
+| `window_key` | 0.1 ms |
+| `observe`, AppKit test window with 31 elements | 15 ms |
+| `observe`, small page in Chromium with 27 elements | 18 ms |
+| `observe`, page packed with several hundred visible controls | about 400 ms, cut to 200 elements |
+| First `observe` of a browser that was just started | 1.2 s |
+| `observe` while the app hangs | 0.6 s |
+| `menu_items`, small menu bar / 59 items | 1.5 ms / 12 ms |
+| `capture`, 1240 × 1176 pixels | 56 ms |
+
+## What has been checked for real
+
+Checked by posting input into the test app and a separate Chromium: presses, single mouse clicks, typing (accents, emoji,
+Hebrew, line breaks, web input events), shortcuts, menus, sheets, a blocking alert, popovers, pop-up menus,
+scrolling down and up, reused table rows, password refusal, stopping mid-text, a hung app, capture without our own
+overlay, opening an app by name, and the watcher ignoring our events but noticing others
+With a list of 20 rows of which two are selected, one of them out of view: the count is 2, and "Remove Letter Tom 1"
+through the whole agent removes only that one. List ids stay the same between observations.
+
+Not checked for real: lists in other people's apps (Finder's own window was not open to look at), opening a web address, push-to-talk and Esc from a physical keyboard (their logic has unit
+tests), Electron apps, double click, horizontal scrolling, several displays, keyboard layouts other than US,
+an app that ignores `AXPress`, handing the keyboard back from our own panel, and re-enabling a disabled event tap.
+
+## Known limits
+
+- The length of a collection that is divided into sections is unknown.
+
+- Right after a browser starts, `observe` can return only part of its window without setting `truncated`.
+  Observe again if a page looks empty.
+
+- An element hidden under another one in the same window is still listed.
+- Apps that draw their own interface (games, some cross-platform toolkits) list nothing; use `look`.
+- Unnamed icon buttons are left out of the list. `element_at` still reports them, with an empty name.
+- A window spanning two displays is captured only on the display showing most of it.
+- Terminal's "Secure Keyboard Entry", and some password managers, keep secure input on; typing is then refused.
+- Push-to-talk ends after at most 0.2 s while any app has secure input on.
+- Rows whose text changes every second can never be clicked, because they never match what was observed.
+- `_AXUIElementGetWindow` (window numbers) is private and `GetFrontProcess` is deprecated. Both are widely used;
+  without the first, two windows of the same app would look alike.
+
+## Tests
+
+    uv run pytest tests/macos                  # logic only, a few seconds
+    uv run pytest tests/macos -m live -s       # real input, about a minute
+
+Live tests start their own AppKit app and a separate Chromium with a temporary profile. They refuse to
+run unless the Mac is unlocked and untouched for two minutes, and stop at the first real key press or mouse
+movement, or when their window isn't in front.

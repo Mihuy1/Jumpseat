@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Corner Market</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;grid-template:48px 1fr/1fr 320px}.bar{grid-column:1/-1}#q{width:240px;margin-left:auto}
+main{padding:14px;overflow:auto}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{border:1px solid #ddd;border-radius:10px;padding:14px;display:grid;gap:6px}
+aside{border-left:1px solid #ddd;padding:14px;overflow:auto}.line{display:flex;gap:6px;align-items:center;padding:6px 0}.line span{flex:1}#checkout{display:grid;gap:10px;max-width:420px}
+</style>
+<body>
+<header class="bar"><b>Corner Market</b><input id="q" aria-label="Search products" placeholder="Search products"></header>
+<main><div id="grid" role="list" aria-label="Products"></div>
+<form id="checkout" aria-label="Checkout" hidden onsubmit="return false"><h2>Checkout</h2><input id="name" aria-label="Full name" placeholder="Full name"><input id="addr" aria-label="Delivery address" placeholder="Delivery address">
+<div role="group" aria-label="Delivery speed"><label><input type="radio" name="d" value="Standard" checked> Standard delivery</label> <label><input type="radio" name="d" value="Express"> Express delivery</label></div>
+<label><input type="checkbox" id="wrap"> Gift wrap</label><div><button type="button" id="back">Back to shop</button> <button type="button" id="place" class="primary">Place order</button></div><span id="err" style="color:#c00"></span></form></main>
+<aside aria-label="Basket"><h3>Basket</h3><div id="basket"></div><p id="total"></p><button id="go" class="primary">Checkout</button></aside>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+const S=window.state={ui:{checkout:false},basket:{},orders:[],form:{name:'',address:'',delivery:'Standard',wrap:false}};
+const P=[['Coffee beans',12],['Green tea',7],['Notebook',5],['Fountain pen',24],['Desk lamp',39],['Water bottle',15],['Oat biscuits',4],['Wool socks',11],['Candle',9]];
+function draw(){const q=$('q').value.toLowerCase();$('grid').hidden=S.ui.checkout;$('checkout').hidden=!S.ui.checkout;
+$('grid').replaceChildren(...P.filter(p=>p[0].toLowerCase().includes(q)).map(([n,p])=>{const c=el('div',{class:'card',role:'listitem','aria-label':n});c.append(el('b',{},n),el('span',{},'€'+p),el('button',{'aria-label':`Add ${n} to basket`,onclick:()=>later(()=>{S.basket[n]=(S.basket[n]||0)+1;draw()})},'Add to basket'));return c}));
+const lines=Object.entries(S.basket);$('basket').replaceChildren(...(lines.length?lines.map(([n,q])=>{const r=el('div',{class:'line',role:'listitem','aria-label':`${n}, quantity ${q}`});const set=v=>{v>0?S.basket[n]=v:delete S.basket[n];draw()};r.append(el('span',{},`${n} × ${q}`),el('button',{'aria-label':'One fewer '+n,onclick:()=>set(q-1)},'−'),el('button',{'aria-label':'One more '+n,onclick:()=>set(q+1)},'+'),el('button',{'aria-label':'Remove '+n,onclick:()=>set(0)},'×'));return r}):[el('p',{},S.orders.length?'Order placed. Thank you!':'Your basket is empty')]));
+$('total').textContent='Total €'+lines.reduce((s,[n,q])=>s+q*P.find(p=>p[0]==n)[1],0);$('go').disabled=!lines.length||S.ui.checkout}
+const keep=()=>{S.form={name:$('name').value,address:$('addr').value,delivery:document.querySelector('[name=d]:checked').value,wrap:$('wrap').checked}};
+$('checkout').oninput=keep;$('checkout').onchange=keep;$('q').oninput=draw;
+$('go').onclick=()=>{S.ui.checkout=true;draw()};$('back').onclick=()=>{S.ui.checkout=false;draw()};
+$('place').onclick=()=>{keep();if(!S.form.name.trim()||!S.form.address.trim()||!Object.keys(S.basket).length){$('err').textContent='Add items, your name and an address';return}const order={...S.form,items:{...S.basket}};later(()=>{S.orders.push(order);S.basket={};$('checkout').reset();keep();S.ui.checkout=false;draw()})};
+draw();
+</script></body></html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Postbox</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;display:grid;grid-template:44px 1fr/190px 340px 1fr;background:#fff}
+header{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:0 12px;border-bottom:1px solid #ddd;background:#f6f6f7}
+button{font:inherit;border:0;background:none;border-radius:6px;cursor:pointer;color:inherit}button:hover{background:#e4e4e7}
+.ic{width:28px;height:28px;padding:5px}.ic svg{width:18px;height:18px;fill:none;stroke:#555;stroke-width:1.8;display:block}
+input,textarea{font:inherit;border:1px solid #ccc;border-radius:6px;padding:5px 8px}#q{margin-left:auto;width:220px}
+nav{background:#f0f0f2;padding:10px 8px;border-right:1px solid #ddd}nav button{display:flex;width:100%;padding:6px 10px;justify-content:space-between}nav .on{background:#d5e3fb}
+#list{border-right:1px solid #ddd;overflow:auto}.row{padding:9px 12px;border-bottom:1px solid #eee;cursor:pointer;position:relative}.row.on{background:#2f6fe4;color:#fff}.row b{display:block}.row .star{position:absolute;right:8px;top:8px;width:18px;height:18px;padding:0;color:#bbb;font-size:15px;line-height:18px}.row .star.y{color:#f5a623}
+main{padding:22px;position:relative}#c{position:fixed;right:24px;bottom:0;width:460px;background:#fff;border:1px solid #bbb;border-radius:10px 10px 0 0;box-shadow:0 8px 30px #0003;display:none;padding:12px}#c.o{display:grid;gap:8px}#c textarea{height:170px}
+</style>
+<header role="toolbar" aria-label="Toolbar">
+<button class="ic" aria-label="New message" id="new"><svg viewBox="0 0 24 24"><path d="M4 20h16M5 16l1-4L16 2l4 4L10 15z"/></svg></button>
+<button class="ic" aria-label="Archive" id="arch"><svg viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9M9 13h6"/></svg></button>
+<button class="ic" aria-label="Delete" id="del"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
+<button class="ic" aria-label="Reply" id="reply"><svg viewBox="0 0 24 24"><path d="M10 5L3 12l7 7v-4c6 0 9 2 11 5 0-7-4-11-11-11z"/></svg></button>
+<button class="ic" aria-label="Flag" id="flag"><svg viewBox="0 0 24 24"><path d="M5 22V3h13l-3 5 3 5H5"/></svg></button>
+<input id="q" placeholder="Search mail" aria-label="Search mail"></header>
+<nav id="nav" aria-label="Folders"></nav><div id="list" role="list" aria-label="Messages"></div><main id="m" aria-label="Open message"></main>
+<div id="c" role="dialog" aria-label="New message"><b>New message</b><input id="to" placeholder="To" aria-label="To"><input id="su" placeholder="Subject" aria-label="Subject"><textarea id="bo" placeholder="Write something" aria-label="Message body"></textarea><div><button id="send" style="background:#2f6fe4;color:#fff;padding:6px 16px">Send</button> <button id="disc" style="padding:6px 12px">Discard</button> <span id="err" style="color:#c00"></span></div></div>
+<script>
+const S=window.state={ui:{folder:'Inbox',sel:1,compose:false},sent:[],draft:{to:'',subject:'',body:''},mails:Object.fromEntries([[1,'Maja Lind','Trip photos','Here are the photos from the weekend.'],[2,'City Library','Your loan expires Friday','Two books are due on Friday.'],[3,'Oskar Berg','Lunch on Thursday?','Are you free at noon?'],[4,'Nordic Rail','Booking confirmed','Your train leaves at 08:14.'],[5,'Ines Moreau','Draft contract','Please read section 4 before Monday.'],[6,'Gym Central','New opening hours','We open at 06:00 from January.'],[7,'Tom Reyes','Invoice 2291','The invoice is attached.'],[8,'Book Club','Next meeting','We meet on the 14th.']].map(([id,from,subject,body])=>[id,{id,from,subject,body,folder:'Inbox',star:false,flag:false}]))};
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const mails=()=>Object.values(S.mails).sort((a,b)=>(b.order||0)-(a.order||0)||a.id-b.id);
+const $=i=>document.getElementById(i);
+function draw(){const q=$('q').value.toLowerCase(),U=S.ui;
+$('nav').innerHTML='';for(const f of['Inbox','Starred','Archive','Trash','Sent']){const b=document.createElement('button');b.className=f==U.folder?'on':'';if(f==U.folder)b.setAttribute('aria-current','true');const n=f=='Inbox'?mails().filter(m=>m.folder==f).length:'';b.innerHTML=`<span>${f}</span> <span>${n}</span>`;b.setAttribute('aria-label',f);b.onclick=()=>{U.folder=f;draw()};$('nav').append(b)}
+$('list').innerHTML='';for(const m of mails().filter(m=>(U.folder=='Starred'?m.star:m.folder==U.folder)&&(m.from+m.subject).toLowerCase().includes(q))){const r=document.createElement('div');r.className='row'+(m.id==U.sel?' on':'');r.setAttribute('role','row');r.setAttribute('aria-label',m.from+', '+m.subject);r.setAttribute('aria-selected',m.id==U.sel);r.innerHTML=`<b>${m.from}</b>${m.subject}<button class="star ${m.star?'y':''}" aria-label="Star ${m.from}" role="switch" aria-checked="${m.star}">★</button>`;r.onclick=()=>{U.sel=m.id;draw()};r.querySelector('.star').onclick=e=>{e.stopPropagation();m.star=!m.star;draw()};$('list').append(r)}
+if(U.folder=='Sent')for(const m of S.sent){const r=document.createElement('div');r.className='row';r.setAttribute('role','row');r.setAttribute('aria-label','To '+m.to+', '+m.subject);r.innerHTML=`<b>To ${m.to}</b>${m.subject}`;$('list').append(r)}
+const m=S.mails[U.sel];$('m').innerHTML=m?`<h2>${m.subject}</h2><p><b>${m.from}</b></p><p>${m.body}</p>${m.flag?'<p>⚑ Flagged</p>':''}`:'<p>No message selected</p>'}
+const cur=()=>S.mails[S.ui.sel];
+const mv=f=>()=>{const m=cur();if(m)later(()=>{m.folder=f;S.ui.sel=null;draw()})};
+$('arch').onclick=mv('Archive');$('del').onclick=mv('Trash');$('flag').onclick=()=>{const m=cur();if(m)later(()=>{m.flag=!m.flag;draw()})};
+const compose=open=>{S.ui.compose=open;$('c').className=open?'o':''};
+const keep=()=>{S.draft={to:$('to').value,subject:$('su').value,body:$('bo').value}};
+for(const i of['to','su','bo'])$(i).oninput=keep;
+const clear=()=>{compose(false);for(const i of['to','su','bo'])$(i).value='';keep()};
+$('new').onclick=()=>{compose(true);$('to').focus()};$('reply').onclick=()=>{const m=cur();if(!m)return;compose(true);$('to').value=m.from;$('su').value='Re: '+m.subject;keep();$('bo').focus()};
+$('disc').onclick=clear;$('send').onclick=()=>{if(!$('to').value.trim()){$('err').textContent='Add a recipient first';return}$('err').textContent='';const m={to:$('to').value,subject:$('su').value,body:$('bo').value};clear();later(()=>{S.sent.push(m);draw()})};
+$('q').oninput=draw;draw();
+</script></html>

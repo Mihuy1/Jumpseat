@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Checklist</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,system-ui,sans-serif;color:#2b2a27;height:100vh;overflow:hidden;background:#f4f1ea}
+button,input,select{font:inherit;color:inherit}button{border:1px solid #c9c3b4;background:#fffdf8;border-radius:16px;padding:4px 12px;cursor:pointer}button:hover{background:#efe9da}
+input:not([type=checkbox]),select{border:1px solid #c9c3b4;border-radius:8px;padding:7px 10px;background:#fff}
+#sheet{width:720px;margin:0 auto;padding-top:22px;display:flex;flex-direction:column;height:100vh}
+h1{margin:0 0 12px;font:600 24px Georgia,serif}[role=tablist]{display:flex;gap:6px;margin-bottom:12px}[role=tab][aria-selected=true]{background:#3f6b4f;border-color:#3f6b4f;color:#fff}
+#addbar{display:flex;gap:8px;margin-bottom:10px}#what{flex:1}
+#items{overflow:auto;flex:1}.row{display:flex;gap:10px;align-items:center;background:#fffdf8;border:1px solid #ded8c8;border-radius:10px;padding:8px 12px;margin-bottom:6px}
+.row .t{flex:1}.row.done .t{text-decoration:line-through;color:#999}.row input{width:18px;height:18px}.due{font-size:12px;color:#8a6d1d}[role=switch][aria-checked=true]{background:#c0512f;border-color:#c0512f;color:#fff}
+footer{padding:12px 0 20px;display:flex;justify-content:space-between;align-items:center}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fffdf8;border-radius:14px;padding:20px;width:400px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+</style>
+<body>
+<div id="sheet"><h1>Checklist</h1>
+<div role="tablist" aria-label="Lists" id="tabs"></div>
+<div id="addbar"><input id="what" aria-label="What needs doing?" placeholder="What needs doing?"><button id="add">Add to list</button></div>
+<div id="items" role="list" aria-label="To-dos"></div>
+<footer><span id="count"></span><button id="sweep">Sweep finished</button></footer></div>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});for(const[label,fn]of actions)end.append(el('button',{onclick:()=>{shade.remove();if(fn)fn()}},label));box.append(end);shade.append(box);document.body.append(shade)}
+const S=window.state={ui:{list:'Home'},todos:[
+['Water the plants','Home',false],['Descale the kettle','Home',false],['Book the chimney sweep','Home',false],['Take the bins out','Home',true],['Renew car insurance','Home',false],['Sort out the loft','Home',false],
+['Pick up oat milk','Errands',true],['Post the parcel','Errands',false],['Return library books','Errands',false],['Collect pharmacy order','Errands',false],
+['Send the timesheet','Work',false],['Book the meeting room','Work',false]].map(([text,list,done])=>({text,list,done,urgent:false,due:''}))};
+let shift=0;window.rotate=()=>{shift+=1;draw()};
+function edit(t){const w=el('input',{'aria-label':'Wording'});w.value=t.text;
+const pick=(label,opts,value)=>{const s=el('select',{'aria-label':label});for(const[v,n]of opts){const o=el('option',{value:v},n);s.append(o)}s.value=value;const l=el('label',{},label+' ');l.append(s);return[l,s]};
+const[ll,list]=pick('List',[['Home','Home'],['Errands','Errands'],['Work','Work']],t.list);
+const[dl,due]=pick('Due',[['','No date'],['Today','Today'],['Tomorrow','Tomorrow'],['Next week','Next week']],t.due);
+dialog('Change to-do',[w,ll,dl],[['Never mind'],['Keep changes',()=>later(()=>{t.text=w.value.trim()||t.text;t.list=list.value;t.due=due.value;draw()})]])}
+function row(t){const r=el('div',{class:'row'+(t.done?' done':''),role:'row','aria-label':t.text});
+const c=el('input',{type:'checkbox','aria-label':'Done: '+t.text});c.checked=t.done;c.onclick=e=>{e.preventDefault();later(()=>{t.done=!t.done;draw()})};
+r.append(c,el('span',{class:'t'},t.text));if(t.due)r.append(el('span',{class:'due'},t.due));
+r.append(el('button',{role:'switch','aria-label':'Urgent: '+t.text,'aria-checked':t.urgent,onclick:()=>later(()=>{t.urgent=!t.urgent;draw()})},'Urgent'),
+el('button',{'aria-label':'Edit '+t.text,onclick:()=>edit(t)},'Edit'),
+el('button',{'aria-label':'Scrap '+t.text,onclick:()=>dialog(`Scrap “${t.text}”?`,[],[['Keep it'],['Scrap',()=>later(()=>{S.todos.splice(S.todos.indexOf(t),1);draw()})]])},'Scrap'));return r}
+function draw(){const U=S.ui;$('tabs').replaceChildren(...['Home','Errands','Work'].map(n=>el('button',{role:'tab','aria-selected':n==U.list,onclick:()=>{U.list=n;draw()}},n)));
+let mine=S.todos.filter(t=>t.list==U.list);const k=mine.length?(shift*2)%mine.length:0;mine=[...mine.slice(k),...mine.slice(0,k)];
+$('items').replaceChildren(...mine.map(row));$('count').textContent=mine.filter(t=>!t.done).length+' still to do'}
+const add=()=>{const text=$('what').value.trim();if(!text)return;const list=S.ui.list;$('what').value='';later(()=>{S.todos.push({text,list,done:false,urgent:false,due:''});draw()})};
+$('add').onclick=add;$('what').onkeydown=e=>{if(e.key=='Enter')add()};
+$('sweep').onclick=()=>dialog('Sweep away finished to-dos?',[],[['Not yet'],['Sweep',()=>{S.todos=S.todos.filter(t=>!(t.done&&t.list==S.ui.list));draw()}]]);
+draw();
+</script></body></html>

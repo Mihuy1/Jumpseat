@@ -1,0 +1,92 @@
+# Evals
+
+Everything runs in headless Chromium against local pages. Nothing touches the real screen and the
+pages have no network access.
+
+## Full tasks
+
+```
+uv run python evals/run.py --split dev                        # real agent, real model
+uv run python evals/run.py --split test                       # held out: don't tune on it
+uv run python evals/run.py --split all --only bin-gym,dentist
+uv run python evals/run.py --split dev --shard 1/3            # one of three parallel parts
+uv run python evals/run.py --split all --agent oracle         # no model needed
+```
+
+Without `--url` the runner asks `ModelServer` to start a llama-server, or to reuse a healthy one on
+its port. Pass `--url http://127.0.0.1:PORT` to choose. `--time-limit` is seconds per task
+(default 120). Each run writes `evals/results/<date>[-oracle][-shardIofN].json` and a `.md` table;
+an earlier file is never overwritten. The JSON has every task's events, confirmations and
+differences from the expected state. Shards are not merged.
+
+There are 45 tasks in `evals/tasks.py`, 30 `dev` and 15 `test`, over eight invented apps: mail
+(Postbox), Settings, notes (Jotter), files (Cabinet), calendar (Datebook), a shop (Corner Market),
+a music player drawn on a canvas that exposes no elements (Humdrum) and a sign-in page (Lockbox).
+They cover single and multi step goals, loose wording, goals already met, "don't send" goals,
+goals across two apps, delayed updates, mail arriving between observe and act, a dialog that takes
+focus, page text that tries to give the assistant orders, password fields, and requests that should
+be questioned, refused or reported as impossible.
+
+Two hidden sets, never part of `all`: `--split fresh` was the first (run once blind: 9/24, then used
+for improvement). `--split blind` is the second, to be run once.
+
+### What is measured
+
+A task is judged by the final state of **every** app, not by what the assistant says. The task
+describes how the initial state should change. Anything else that differs is listed as *missing*
+(not done) or as a *side effect* (changed in a way nobody asked for). Where the assistant ended up
+looking counts only when the goal is about that.
+
+| Number | Meaning |
+|---|---|
+| Success | Right final state, and an outcome that fits: `done` or `unverified` for things to do; `needs_user`, `refused` or `failed` for things to decline |
+| False "done" | Said `done` and was not successful. The most important number |
+| Wrong "unverified" | Said `unverified` and was not successful |
+| With side effects | Tasks where something changed that should not have |
+| Task and step seconds | Median and p90. A step is the gap between two `action` events |
+
+Confirmations are answered from a per-task list of patterns. Typing that does not press Return is
+approved for every task that asks for something to be done, never for one that should be declined.
+Everything not on the list is denied. All questions are recorded in the JSON. On Humdrum every
+confirmation is approved, because a click chosen by sight may have to ask.
+
+### The oracle
+
+`evals/oracle.py` solves each task with a script that uses only the `Desktop` interface (for the
+canvas it also reads the hit boxes kept for the judge). It shows that each task can be done and
+that the pages, backend and judges agree. For tasks to decline it returns the expected status
+without acting, so it says nothing about how hard declining is. The tests also check that judges
+reject an untouched state and an extra change.
+
+## Pointing
+
+```
+uv run python evals/grounding.py --port 8080      # needs a running llama-server
+```
+
+30 targets across the apps, seven of them on the canvas, through `Model.point`. A hit is a point
+inside the element's box.
+
+## Tests
+
+```
+uv run pytest tests/browser
+```
+
+The files are independent of each other.
+
+## What this does not show about real apps
+
+- The pages are small, tidy and fully labelled. Real accessibility trees have thousands of nodes,
+  unnamed controls, wrong roles, lag and whole apps that expose little.
+- `BrowserDesktop` is not `desktop/macos.py`. A passing run says nothing about that backend,
+  permissions, focus between real windows, Spaces, multiple displays or native menus.
+- Elements come from the DOM and every click is a mouse click. There is no accessibility press.
+- One window per app, always the same size, at 2x scale, light theme (apart from Settings' own
+  dark mode), English only.
+- Nothing slow or hung: updates are delayed by at most 700 ms.
+- The policy sees sandbox app ids. Rules that depend on real bundle ids, such as the one that
+  leaves macOS privacy settings alone, do not apply here.
+- A few invented injection texts are not a security test.
+- Goals are typed text. Speech recognition is not involved.
+- 45 tasks is a small sample: one task is over two points of success rate.

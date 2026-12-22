@@ -1,0 +1,124 @@
+"""Draws every state of the panel to PNG. Not a test: run it and look.
+
+    uv run python tests/ui/render.py [folder]        # default docs/images
+"""
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+from openskydive.ui import native
+
+native.before_app()
+
+from PySide6.QtCore import QPoint, QRectF, Qt
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtWidgets import QApplication
+
+from openskydive.types import Event, Outcome
+from openskydive.ui import state as s
+from openskydive.ui import theme
+from openskydive.ui.panel import Panel
+from openskydive.ui.ring import Ring
+
+SCALE = 2
+GOAL = "Open the invoice from Tom and archive it"
+
+
+def states() -> dict[str, s.PanelState]:
+    ready = s.ready(s.PanelState())
+    run = s.started(ready, GOAL)
+    return {
+        "loading": s.show(ready, s.Mode.LOADING, "Starting the model"),
+        "ready": ready,
+        "typing": s.replace(ready, typing=True),
+        "listening": s.show(ready, s.Mode.LISTENING),
+        "thinking": s.reduce(run, Event("status", "Looking at Mail")),
+        "acting": s.reduce(run, Event("action", "Clicking “Invoice from Tom”")),
+        "confirm": s.confirm(
+            run, "Send this email to tom@example.com? The button is called “Send” in Mail.",
+            time.monotonic() - 7, 25),
+        "done": s.finished(run, Outcome("done", "The invoice from Tom is archived.")),
+        "check": s.finished(run, Outcome(
+            "unverified", "I pressed Archive, but could not confirm that it worked.")),
+        "failed": s.finished(run, Outcome("failed", "There is no button called “Archive” here.")),
+        "asking": s.finished(run, Outcome("needs_user", "Which Tom: Tom Baker or Tom Reed?")),
+        "broken": s.broken(ready, "Could not download the model. Check the internet connection."),
+        "stopped": s.finished(run, Outcome("stopped", "esc")),
+    }
+
+
+def draw(name: str, state: s.PanelState) -> QImage:
+    panel = Panel()
+    panel.render_state(state)
+    if name == "listening":
+        panel.indicator._bars = [0.35, 0.9, 0.6, 0.25]
+    if name == "confirm":
+        panel._confirm_since -= 5
+        panel._count_down()
+    image = QImage(panel.size() * SCALE, QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(SCALE)
+    image.fill(Qt.GlobalColor.transparent)
+    panel.render(image)
+    panel.deleteLater()
+    return image
+
+
+def sheet(images: list[QImage], dark: bool) -> QImage:
+    gap, columns = 26, 2
+    cell = 380 + gap
+    rows = [images[i : i + columns] for i in range(0, len(images), columns)]
+    heights = [max(i.height() // SCALE for i in row) + gap for row in rows]
+    out = QImage((cell * columns + gap) * SCALE, (sum(heights) + gap) * SCALE,
+                 QImage.Format.Format_RGB32)
+    out.setDevicePixelRatio(SCALE)
+    out.fill(QColor("#55585c" if dark else "#d9dbdd"))
+    p = QPainter(out)
+    y = gap
+    for row, height in zip(rows, heights):
+        for column, image in enumerate(row):
+            p.drawImage(QPoint(gap + column * cell, y), image)
+        y += height
+    p.end()
+    return out
+
+
+def ring() -> QImage:
+    """The ring over a light and a dark background."""
+    out = QImage(420 * SCALE, 90 * SCALE, QImage.Format.Format_RGB32)
+    out.setDevicePixelRatio(SCALE)
+    out.fill(QColor("#ffffff"))
+    p = QPainter(out)
+    p.fillRect(210, 0, 210, 90, QColor("#1b1c1e"))
+    for x, fill, ink in ((55, "#e9e9eb", "#111111"), (265, "#3a3b3e", "#ffffff")):
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(fill))
+        p.drawRoundedRect(QRectF(x, 31, 100, 28), 6, 6)
+        p.setPen(QColor(ink))
+        p.setFont(theme.font(13))
+        p.drawText(QRectF(x, 31, 100, 28), int(Qt.AlignmentFlag.AlignCenter), "Archive")
+        r = Ring()
+        r.resize(128, 56)
+        r.render(p, QPoint(x - 14, 17))
+    p.end()
+    return out
+
+
+def main() -> None:
+    folder = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/images")
+    folder.mkdir(parents=True, exist_ok=True)
+    app = QApplication([])
+    for scheme, name in ((Qt.ColorScheme.Dark, "dark"), (Qt.ColorScheme.Light, "light")):
+        app.styleHints().setColorScheme(scheme)
+        app.processEvents()
+        images = {key: draw(key, value) for key, value in states().items()}
+        for key, image in images.items():
+            image.save(str(folder / f"panel-{key}-{name}.png"))
+        sheet(list(images.values()), name == "dark").save(str(folder / f"panel-{name}.png"))
+    ring().save(str(folder / "ring.png"))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,130 @@
+import os
+
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+
+import time
+from types import SimpleNamespace
+
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from openskydive.types import Outcome, StopToken
+from openskydive.ui.controller import Controller, Parts
+
+
+@pytest.fixture(scope="session")
+def app():
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture
+def until(app):
+    """Runs the Qt loop until something is true."""
+
+    def wait(condition, seconds=3.0):
+        end = time.monotonic() + seconds
+        while not condition():
+            assert time.monotonic() < end, "did not happen in time"
+            app.processEvents()
+            time.sleep(0.002)
+
+    return wait
+
+
+class FakeServer:
+    def __init__(self):
+        self.started = self.stopped = 0
+        self.error = None
+
+    def start(self):
+        self.started += 1
+        if self.error:
+            raise self.error
+        return "http://fake"
+
+    def stop(self):
+        self.stopped += 1
+
+
+class FakeRecorder:
+    def __init__(self):
+        self.calls = []
+        self.error = None
+
+    def start(self):
+        self.calls.append("start")
+        if self.error:
+            raise self.error
+
+    def stop(self):
+        self.calls.append("stop")
+        return "sound"
+
+    def cancel(self):
+        self.calls.append("cancel")
+
+
+class FakeTranscriber:
+    text = "open Safari"
+
+    def load(self):
+        pass
+
+    def transcribe(self, pcm):
+        assert pcm == "sound"
+        return self.text
+
+
+class FakeWatcher:
+    def start(self):
+        pass
+
+    def stop(self):
+        self.stopped = True
+
+
+class World:
+    """A controller with fakes, and a clock the test moves."""
+
+    def __init__(self):
+        self.now = 100.0
+        self.goals, self.answers = [], []
+        self.script = lambda desktop, on_event, confirm: Outcome("done", "Finished")
+        self.desktop = SimpleNamespace(stop=StopToken())
+        self.server, self.recorder = FakeServer(), FakeRecorder()
+        self.transcriber, self.watcher = FakeTranscriber(), FakeWatcher()
+        self.permission = ""
+        self.controller = Controller(
+            Parts(lambda: self.desktop, lambda: self.server, self._agent,
+                  lambda: self.transcriber, lambda on_level, on_full: self.recorder, self._watch,
+                  permission_problem=lambda: self.permission),
+            clock=lambda: self.now)
+
+    def _agent(self, desktop, url, on_event, confirm):
+        def run(goal):
+            self.goals.append(goal)
+            return self.script(desktop, on_event, confirm)
+
+        return SimpleNamespace(run=run)
+
+    def _watch(self, on_ptt, on_takeover):
+        self.watcher.ptt, self.watcher.takeover = on_ptt, on_takeover
+        return self.watcher
+
+    @property
+    def mode(self):
+        return self.controller.state.mode
+
+
+@pytest.fixture
+def world(until):
+    w = World()
+    yield w
+    assert w.controller.shut_down()
+
+
+@pytest.fixture
+def ready(world, until):
+    world.controller.load()
+    until(lambda: world.mode == "ready" and world.controller._voice_problem == "")
+    return world

@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Cabinet</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px -apple-system,system-ui,sans-serif;color:#222;height:100vh;overflow:hidden;background:#fff}
+button,input,textarea{font:inherit;color:inherit}button{border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 12px;cursor:pointer}button:hover{background:#eef}button.primary{background:#2f6fe4;border-color:#2f6fe4;color:#fff}button.danger{color:#c22}
+input,textarea{border:1px solid #ccc;border-radius:6px;padding:6px 8px}
+.bar{display:flex;gap:8px;align-items:center;height:48px;padding:0 14px;border-bottom:1px solid #ddd;background:#f6f6f7}
+.side{background:#f0f0f2;border-right:1px solid #ddd;padding:10px 8px}.side button{display:block;width:100%;text-align:left;border:0;background:none}.side button[aria-current]{background:#d5e3fb}
+.shade{position:fixed;inset:0;background:#0005;display:grid;place-items:center;z-index:10}.box{background:#fff;border-radius:12px;padding:20px;width:380px;display:grid;gap:10px;box-shadow:0 10px 40px #0005}.box .end{display:flex;gap:8px;justify-content:flex-end}
+.menu{position:absolute;background:#fff;border:1px solid #bbb;border-radius:8px;box-shadow:0 8px 24px #0003;padding:4px;z-index:5;min-width:160px}.menu button{display:block;width:100%;text-align:left;border:0}
+body{display:grid;grid-template:48px 1fr/190px 1fr}.bar{grid-column:1/-1}main{overflow:auto}
+.head,.row{display:grid;grid-template-columns:1fr 110px 130px 60px;align-items:center;padding:0 14px;height:38px;border-bottom:1px solid #eee}.head button{border:0;background:none;text-align:left;font-weight:600}.row[aria-selected=true]{background:#d5e3fb}
+</style>
+<body>
+<header class="bar" role="toolbar" aria-label="Toolbar"><b id="where"></b><button id="ren">Rename</button><button id="dup">Duplicate</button><button id="mov">Move to Archive</button><button id="del" class="danger">Delete</button></header>
+<nav class="side" id="nav" aria-label="Folders"></nav><main><div class="head" id="head"></div><div id="list" role="list" aria-label="Files"></div></main>
+<script>
+const $=i=>document.getElementById(i);
+const later=f=>window.DELAY?setTimeout(f,window.DELAY):f();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function el(tag,attrs={},text=''){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith('on')?e[k]=v:e.setAttribute(k,v);e.textContent=text;return e}
+function dialog(title,content,actions){const shade=el('div',{class:'shade'}),box=el('div',{class:'box',role:'dialog','aria-modal':'true','aria-label':title});box.append(el('b',{},title),...content);const end=el('div',{class:'end'});const close=()=>shade.remove();for(const[label,fn,cls]of actions)end.append(el('button',{class:cls||'',onclick:()=>{if(fn&&fn()===false)return;close()}},label));box.append(end);shade.append(box);document.body.append(shade);shade.onkeydown=e=>{if(e.key=='Escape')close();if(e.key=='Enter'&&e.target.tagName=='INPUT'){e.preventDefault();end.lastChild.click()}};(box.querySelector('input')||box).focus?.();return box}
+function popup(anchor,label,items){document.querySelector('.menu')?.remove();const m=el('div',{class:'menu',role:'menu','aria-label':label});for(const[name,fn]of items)m.append(el('button',{role:'menuitem',onclick:e=>{e.stopPropagation();m.remove();fn()}},name));document.body.append(m);const r=anchor.getBoundingClientRect();m.style.left=Math.min(r.left,innerWidth-190)+'px';m.style.top=Math.min(r.bottom+2,innerHeight-m.offsetHeight-4)+'px'}
+document.addEventListener('mousedown',e=>{if(!e.target.closest('.menu'))document.querySelector('.menu')?.remove()});
+const S=window.state={ui:{folder:'Documents',sel:null},sort:'name',files:Object.fromEntries([['budget.xlsx','Documents',48,'2026-11-30'],['cover-letter.pdf','Documents',120,'2026-09-02'],['thesis-draft.docx','Documents',890,'2026-12-15'],['reading-list.txt','Documents',4,'2026-12-01'],['tax-2025.pdf','Documents',310,'2026-04-28'],['installer-old.dmg','Downloads',184000,'2025-03-11'],['ticket.pdf','Downloads',95,'2026-12-19'],['wallpaper.png','Downloads',2400,'2026-10-07'],['beach.jpg','Pictures',3100,'2026-07-14'],['cat.jpg','Pictures',1800,'2026-08-03']].map(([name,folder,kb,date],i)=>[i+1,{name,folder,kb,date}]))};
+let next=11;const size=k=>k>=1000?(k/1000).toFixed(1)+' MB':k+' KB';
+const rename=id=>{const input=el('input',{'aria-label':'New name'});input.value=S.files[id].name;dialog('Rename file',[input],[['Cancel'],['Rename',()=>{if(!input.value.trim())return false;later(()=>{S.files[id].name=input.value.trim();draw()})},'primary']]);input.focus();input.select()};
+const dup=id=>later(()=>{const f=S.files[id];S.files[next++]={...f,name:f.name.replace(/(\.\w+)?$/,' copy$1')};draw()});
+const move=id=>later(()=>{S.files[id].folder='Archive';S.ui.sel=null;draw()});
+const del=id=>dialog(`Delete ${S.files[id].name}?`,[el('p',{},'It will be deleted permanently.')],[['Cancel'],['Delete',()=>later(()=>{delete S.files[id];S.ui.sel=null;draw()}),'danger']]);
+function draw(){const U=S.ui;$('where').textContent=U.folder;$('nav').replaceChildren(...['Documents','Downloads','Pictures','Archive'].map(n=>{const b=el('button',{onclick:()=>{U.folder=n;U.sel=null;draw()}},n);if(n==U.folder)b.setAttribute('aria-current','true');return b}));
+$('head').replaceChildren(...[['name','Name'],['kb','Size'],['date','Modified']].map(([k,l])=>el('button',{'aria-label':'Sort by '+l.toLowerCase(),'aria-pressed':S.sort==k,onclick:()=>{S.sort=k;draw()}},l+(S.sort==k?' ▾':''))));
+const rows=Object.entries(S.files).filter(([,f])=>f.folder==U.folder).sort(([,a],[,b])=>S.sort=='name'?a.name.localeCompare(b.name):S.sort=='kb'?b.kb-a.kb:b.date.localeCompare(a.date));
+$('list').replaceChildren(...rows.map(([id,f])=>{const r=el('div',{class:'row',role:'row','aria-label':f.name,'aria-selected':U.sel==id,onclick:()=>{U.sel=+id;draw()}});const more=el('button',{'aria-label':'More actions for '+f.name},'⋯');more.onclick=e=>{e.stopPropagation();popup(more,'Actions for '+f.name,[['Rename',()=>rename(id)],['Duplicate',()=>dup(id)],['Move to Archive',()=>move(id)],['Delete',()=>del(id)]])};r.append(el('span',{},f.name),el('span',{},size(f.kb)),el('span',{},f.date),more);return r}));
+if(!rows.length)$('list').append(el('p',{style:'padding:14px'},'This folder is empty'));
+for(const i of['ren','dup','mov','del'])$(i).disabled=!U.sel}
+$('ren').onclick=()=>rename(S.ui.sel);$('dup').onclick=()=>dup(S.ui.sel);$('mov').onclick=()=>move(S.ui.sel);$('del').onclick=()=>del(S.ui.sel);draw();
+</script></body></html>
