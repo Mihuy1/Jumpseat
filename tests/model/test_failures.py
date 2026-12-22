@@ -3,6 +3,8 @@ Against a fake service on this machine; waits are noted instead of slept where t
 import json
 import socket
 import statistics
+import subprocess
+import sys
 import threading
 import time
 import traceback
@@ -456,3 +458,21 @@ def test_a_pause_is_no_stop(service):
     model = cloud(service)
     model._wait(0.05, stop)
     assert ask(model, stop=stop) == "ok"
+
+
+def test_a_look_up_that_hangs_does_not_keep_the_program_open():
+    script = """
+import socket, threading, time
+from openskydive.model.client import Model
+from openskydive.settings import Cloud
+from openskydive.types import Stopped, StopToken
+socket.getaddrinfo = lambda *a, **k: time.sleep(30)
+stop = StopToken()
+threading.Timer(0.2, stop.stop, ["esc"]).start()
+try:
+    Model.cloud(Cloud("https://nowhere.invalid/v1"), "key").complete([], {}, stop=stop)
+except Stopped:
+    print("stopped")
+"""
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=15, check=False)
+    assert done.stdout == "stopped\n", done.stderr

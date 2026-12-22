@@ -5,14 +5,18 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import functools
 import io
 import itertools
 import json
 import math
 import re
+import socket
+import threading
 import time
 from collections.abc import Coroutine
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import UTC
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -65,11 +69,32 @@ def json_format(name: str, schema: dict) -> dict:
     return {"type": "json_schema", "json_schema": {"name": name, "schema": schema}}
 
 
+async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **options: Any) -> Any:
+    """`loop.getaddrinfo` in a thread that nobody waits for: when it hangs, the program can still end."""
+    found = loop.create_future()
+
+    def tell(set_it: Any, value: Any) -> None:
+        with suppress(RuntimeError):  # the loop is closed: Esc was pressed meanwhile
+            loop.call_soon_threadsafe(lambda: found.done() or set_it(value))
+
+    def work() -> None:
+        try:
+            result = socket.getaddrinfo(host, port, **options)
+        except Exception as error:  # noqa: BLE001 - raised where it is waited for
+            tell(found.set_exception, error)
+        else:
+            tell(found.set_result, result)
+
+    threading.Thread(target=work, name="look-up", daemon=True).start()
+    return await found
+
+
 def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
     """In a thread of its own, because the caller's may have an event loop already (Playwright's in the
     tests). Not asyncio.run: it waits for a name look-up that hangs, also after Esc."""
     def run() -> httpx.Response:
         loop = asyncio.new_event_loop()
+        loop.getaddrinfo = functools.partial(_look_up, loop)
         try:
             return loop.run_until_complete(work)
         finally:

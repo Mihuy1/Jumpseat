@@ -76,6 +76,7 @@ class Controller(QObject):
         self.gate = TakeoverGate(clock)
         self.desktop: Any = None
         self._model: Any = None  # None: not ready
+        self._failed = False  # the last request; the key or the settings may be corrected since
         self._server: Any = None
         self._watcher: Any = None
         self._transcriber: Any = None
@@ -347,6 +348,8 @@ class Controller(QObject):
     # Running a request
 
     def request(self, goal: str) -> None:
+        if self._failed:
+            self._model, self._failed = None, False  # so that it is loaded again
         self._next = Request(goal)
         if self._task:
             self.stop("new request")
@@ -500,6 +503,7 @@ class Controller(QObject):
             self._task.join()
         self._task = None
         self._confirmation = None
+        self._failed = outcome.status == "failed"
         self.gate.finish()
         self.highlight_cleared.emit()
         if self._quitting:

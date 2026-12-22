@@ -76,11 +76,11 @@ class Agent:
             outcome = self._loop()
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
-        except ModelError as error:  # what was done stays done, so it is told too
-            outcome = (self._ended("failed", f"Then I had to stop. {error}") if self._did
-                       else Outcome("failed", str(error)))
+        except ModelError as error:
+            outcome = self._told("failed", str(error), "Then I had to stop. ")
         except (DesktopError, Uncertain, HalfTyped) as error:
-            outcome = Outcome("failed", str(error))
+            why = str(error)
+            outcome = self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
         self._trace.write("outcome", status=outcome.status, message=outcome.message)
         self._trace.close()
@@ -197,7 +197,7 @@ class Agent:
         elif action.kind == Kind.LOOK:
             # Before a picture is taken of it.
             if why := approval.blocked(action, obs, never=self.never):
-                return Outcome("refused", why)
+                return self._told("refused", why)
             capture = self._picture(action, obs)
             if capture is None:
                 self._note(CHANGED)
@@ -215,7 +215,7 @@ class Agent:
         if why := (approval.blocked(action, obs, element, goal, self.never)
                    or self._blocked_default(goal, browser)):
             self._trace.write("blocked", action=words.ask, why=why)
-            return Outcome("refused", why)
+            return self._told("refused", why)
         if self.dry_run:
             return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
         if question := self._question(action, obs, element):
@@ -449,6 +449,10 @@ class Agent:
     def _note(self, text: str) -> None:
         self._turns.append((self._answer, text))
         self._trace.write("result", text=text)
+
+    def _told(self, status: str, why: str, then: str = "") -> Outcome:
+        """Why it stopped, after what was done before that, because that stays done."""
+        return self._ended(status, then + why) if self._did else Outcome(status, why)
 
     def _ended(self, status: str, extra: str = "") -> Outcome:
         """The message is made from what was done, never from what the model claims."""

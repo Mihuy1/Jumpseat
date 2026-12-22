@@ -473,3 +473,18 @@ def test_highlight_targets():
     assert target_of(Event("highlight", data={"rect": (1, 2, 30, 40)})).width() == 30
     assert target_of(Event("highlight", data={"point": (50, 60)})).center().x() == 50
     assert target_of(Event("highlight")) is None
+
+
+def test_after_a_failed_request_the_model_is_loaded_again(ready, until):
+    """The key or the settings may have been corrected."""
+    starts, start = [], ready.server.start
+    ready.server.start = lambda: starts.append(1) or start()
+    ready.script = lambda *a: Outcome("failed", "The key was refused.")
+    ready.controller.request("open Safari")
+    until(lambda: ready.mode == "failed")
+    assert not starts
+    ready.script = lambda *a: Outcome("done", "")
+    for _ in range(2):
+        ready.controller.request("open Safari")
+        until(lambda: ready.mode == "done")
+    assert len(starts) == 1 and len(ready.goals) == 3

@@ -94,8 +94,8 @@ def main() -> None:
                 seconds = model.clock.monotonic() - began
                 time.sleep(1)
                 after = desktop.observe()
-                ok = after.app == app and wanted in ("", theme())
-                failed = "" if ok else model.failed
+                failed = model.failed  # what must be in front may have been there before
+                ok = not failed and after.app == app and wanted in ("", theme())
                 rows.append({"request": request, "ok": ok, "service_failure": failed, "status": outcome.status,
                              "message": outcome.message, "asked": asked, "app": after.app, "window": after.window,
                              "theme": theme(), "seconds": round(seconds, 1)})
