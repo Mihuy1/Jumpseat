@@ -1,0 +1,36 @@
+{
+ "model": "gpt-6-luna",
+ "service": "api.openai.com (ChatGPT plan, stream diagnostic)",
+ "stopped": "",
+ "calls": {
+  "number": 2,
+  "median_seconds": 3.7,
+  "max_seconds": 4.6,
+  "tokens_in": 3146,
+  "tokens_out": 84,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "first-email",
+   "request": "Open the first email on screen",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Nordic Rail, Your ticket to Tampere”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click link 'Nordic Rail, Your ticket to Tampere, 9:41, Your trip on Friday is confirmed. Write back if anything is unclear and we w…'"
+   ],
+   "events": [
+    "action: Clicking “Nordic Rail, Your ticket to Tampere”"
+   ],
+   "seconds": 8.5
+  }
+ ]
+}

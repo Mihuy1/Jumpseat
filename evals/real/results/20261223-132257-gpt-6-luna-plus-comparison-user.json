@@ -1,0 +1,52 @@
+{
+ "model": "gpt-6-luna",
+ "service": "api.openai.com (ChatGPT plan)",
+ "stopped": "",
+ "calls": {
+  "number": 2,
+  "median_seconds": 3.66,
+  "max_seconds": 4.16,
+  "tokens_in": 2912,
+  "tokens_out": 106,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "first-video",
+   "request": "Click on the first video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 4.0
+  },
+  {
+   "id": "first-email",
+   "request": "Open the first email on screen",
+   "ok": false,
+   "wrong": "https://mail.google.com/",
+   "service_failure": "api.openai.com gave no complete answer in 20 seconds. Try again.",
+   "status": "failed",
+   "message": "api.openai.com gave no complete answer in 20 seconds. Try again.",
+   "answer": "",
+   "actions": 0,
+   "calls": 1,
+   "asked": [],
+   "did": [],
+   "events": [],
+   "seconds": 24.5
+  }
+ ]
+}

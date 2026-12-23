@@ -1,0 +1,56 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 2,
+  "median_seconds": 0.97,
+  "max_seconds": 1.02,
+  "tokens_in": 2444,
+  "tokens_out": 80,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "first-video",
+   "request": "Click on the first video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "id": "first-email",
+   "request": "Open the first email on screen",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Nordic Rail, Your ticket to Tampere”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'Nordic Rail, Your ticket to Tampere, 9:41, Your trip on Friday is confirmed. Write back if anything is unclear and we w…'"
+   ],
+   "events": [
+    "action: Clicking “Nordic Rail, Your ticket to Tampere”"
+   ],
+   "seconds": 2.0
+  }
+ ]
+}

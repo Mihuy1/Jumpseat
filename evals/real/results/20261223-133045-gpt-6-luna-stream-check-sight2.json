@@ -1,0 +1,56 @@
+{
+ "model": "gpt-6-luna",
+ "service": "api.openai.com (ChatGPT plan, stream diagnostic)",
+ "stopped": "",
+ "calls": {
+  "number": 6,
+  "median_seconds": 1.61,
+  "max_seconds": 2.11,
+  "tokens_in": 1734,
+  "tokens_out": 41,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "map-cabin",
+   "request": "open the cabin on the map",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “cabin on the trail map”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "mouse 642,434"
+   ],
+   "events": [
+    "action: Clicking what looks like “cabin on the trail map”"
+   ],
+   "seconds": 6.6
+  },
+  {
+   "id": "map-triangle",
+   "request": "click on the orange triangle",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “orange triangle”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "mouse 820,694"
+   ],
+   "events": [
+    "action: Clicking what looks like “orange triangle”"
+   ],
+   "seconds": 5.6
+  }
+ ]
+}

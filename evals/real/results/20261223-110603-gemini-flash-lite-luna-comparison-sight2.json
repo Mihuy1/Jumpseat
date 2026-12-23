@@ -1,0 +1,56 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 6,
+  "median_seconds": 0.83,
+  "max_seconds": 1.05,
+  "tokens_in": 1456,
+  "tokens_out": 45,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "map-cabin",
+   "request": "open the cabin on the map",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “cabin”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "mouse 640,436"
+   ],
+   "events": [
+    "action: Clicking what looks like “cabin”"
+   ],
+   "seconds": 3.8
+  },
+  {
+   "id": "map-triangle",
+   "request": "click on the orange triangle",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked what looks like “orange triangle”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "mouse 820,694"
+   ],
+   "events": [
+    "action: Clicking what looks like “orange triangle”"
+   ],
+   "seconds": 3.7
+  }
+ ]
+}

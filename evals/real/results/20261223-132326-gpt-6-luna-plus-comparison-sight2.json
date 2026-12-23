@@ -1,0 +1,48 @@
+{
+ "model": "gpt-6-luna",
+ "service": "api.openai.com (ChatGPT plan)",
+ "stopped": "",
+ "calls": {
+  "number": 2,
+  "median_seconds": 2.87,
+  "max_seconds": 3.21,
+  "tokens_in": 1870,
+  "tokens_out": 114,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "map-cabin",
+   "request": "open the cabin on the map",
+   "ok": false,
+   "wrong": "https://map.test/",
+   "service_failure": "",
+   "status": "failed",
+   "message": "The model gave an answer I can’t use.",
+   "answer": "",
+   "actions": 0,
+   "calls": 2,
+   "asked": [],
+   "did": [],
+   "events": [],
+   "seconds": 5.8
+  },
+  {
+   "id": "map-triangle",
+   "request": "click on the orange triangle",
+   "ok": false,
+   "wrong": "https://map.test/",
+   "service_failure": "api.openai.com gave no complete answer in 20 seconds. Try again.",
+   "status": "failed",
+   "message": "api.openai.com gave no complete answer in 20 seconds. Try again.",
+   "answer": "",
+   "actions": 0,
+   "calls": 0,
+   "asked": [],
+   "did": [],
+   "events": [],
+   "seconds": 20.1
+  }
+ ]
+}
