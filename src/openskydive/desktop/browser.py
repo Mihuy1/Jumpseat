@@ -161,6 +161,9 @@ class BrowserDesktop:
 
         return self._run(element_at)
 
+    def same(self, element: Element, other: Element) -> bool:
+        return element.handle is not None and element.handle == other.handle
+
     def click(self, element: Element, count: int = 1) -> None:
         self._run(lambda: self._click(*self._recheck(element).rect.center, count))
 

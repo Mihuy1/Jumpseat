@@ -24,6 +24,7 @@ class Task:
     may_ask: bool = False
     check: str = ""  # JavaScript that is true on the page when it went right
     answer: str = ""  # regular expression for what the user is told
+    left: tuple[str, ...] | None = None  # exactly what is to be left: the addresses of the tabs, or what `check` gives
 
 
 def v(i: int) -> str:
@@ -104,6 +105,24 @@ WHOSE = [
     Task("site-dark", "change YouTube's theme to dark", r"youtube\.com/", (OUT,), check="window.dark === true"),
     Task("site-settings", "open YouTube settings", r"youtube\.com/", (OUT,), check="window.menu === true"),
     Task("site-page", "open the settings of this page", r"youtube\.com/", (OUT,), check="window.menu === true"),
+]
+
+# Several things in one request. Right is exactly what is left afterwards.
+LAKE, CODE, VIDEO = "https://en.wikipedia.org/wiki/Saimaa", "https://github.com/lumen/tidy-notes", YT + "watch?v=3"
+THREAD1, THREAD2 = RD + "r/Sourdough/0", RD + "r/cycling/1"
+SIX = (LAKE, THREAD1, VIDEO, CODE, THREAD2, NEWS)
+POSTBOX, MAILED = "https://post.test/", "S.left"
+SEVERAL = [
+    Task("but-reddit", "Could you close all of my tabs except Reddit?", "", SIX, left=(THREAD1, THREAD2)),
+    Task("but-this", "Close all tabs but this one", "", (LAKE, THREAD1, VIDEO, THREAD2, NEWS, CODE), left=(CODE,)),
+    Task("two-named", "Close the Wikipedia tab and the YouTube tab", "", SIX, left=(THREAD1, CODE, THREAD2, NEWS)),
+    Task("all-then-open", "Close all of my tabs and then open YouTube", "", (LAKE, THREAD1, CODE, NEWS), left=(YT,)),
+    Task("archive-three", "Archive the mails from Anna Berg, Tom Hale and the gym", "", (POSTBOX,), check=MAILED,
+         left=("Nordic Rail", "Mira Holm", "City Library")),
+    # Too many for the browser to show a close button on each.
+    Task("many-tabs", "Could you close all of my tabs except Reddit?", "",
+         (LAKE, THREAD1, VIDEO, CODE, NEWS, SHOP, START, LAKE + "?2", VIDEO.replace("3", "4"), THREAD2, NEWS + "Sport", CODE + "?2"),
+         left=(THREAD1, THREAD2)),
 ]
 
 LETTERS, FORM, CABINS = "https://letters.test/", "https://workshop.test/", "https://cabins.test/"

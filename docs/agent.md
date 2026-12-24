@@ -58,6 +58,7 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 | | |
 |---|---|
 | `click(id)` | |
+| `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
 | `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
@@ -89,6 +90,47 @@ If `look` finds something called nothing like what was looked for, while the pag
 model is told to scroll. Only for cloud models, as only for them the text out of view is read.
 
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
+
+### Several in one action
+
+`click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
+(`Agent._click_all`, `agent/several.py`). It is for tabs, mails, tick boxes and the like.
+
+- **A name and a number that don't go together** click nothing at all. The model hears which and decides again.
+- **Nor does a group with a button without a name.** Alone, what the model calls it can make it a serious one, such as "Delete".
+- **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
+- **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
+  of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,
+  context, and title and details of its item, numbers included, as lists reuse their rows. Only a tab may be renamed a little: unread counts,
+  "playing".
+- **It stops** at a dialog or question that wasn't there, another window, another page (for things in a page), a thing it can't find,
+  a tab that stays, the stop key or the user's input. After a dialog the request ends as "Please check" and the dialog stays open:
+  neither code nor the model answers it. After the user's input the model decides again, as for any action.
+- **What is told** is what code saw: what was closed or clicked, and what wasn't. A tick box has to be changed. A press the app
+  didn't confirm counts when it can be seen to have worked. Also a stop, the user's input or a screen that can't be read any more
+  ends with this list. What was clicked right before that, or before a dialog, is told as clicked.
+- **Which tab was in front** is told to the model when others had to be selected, for "all but this one".
+- **It doesn't end the request by itself** while some tabs did not fit in the list: the model looks again.
+- **There is no question before closing several tabs.** The user chose to try it this way first.
+
+The last number in the list is only an integer for the service, not one of the ids: with the ids a third time, Google refused the
+whole request on a page with many things (400). Code checks the numbers.
+
+### Closing tabs
+
+The close button of each tab is listed under it ([screen-list.md](screen-list.md)).
+
+- **Which tab.** They are all called "Close", so the model says the tab's name. A single click on one goes to the tab it named in
+  full. When its words fit another tab better than the numbered one, but name none, nothing is closed and it is asked again.
+  Nor when it says one tab's whole name with the number of another that has these words too.
+- **The tab in front** gets cmd+w, so "close this tab" is one key press. Whether to ask is decided on the button first.
+  Not while several tabs are selected, as cmd+w would close them all: then the button is pressed, or the tab selected alone first.
+- **Without a button,** code selects the tab, checks that it is in front, and closes it by the button it has then, else with cmd+w
+  (`Agent._select_and_close`). It asks once. After a question it looks again before the key, and "no" ends it as stopped.
+- **Closed means** that there is one tab fewer and that one is not there, not only that its name is gone. When another window is
+  in front, the app is asked about the tab itself. A single tab that stays is told as "Tried to close", and never as done.
+- **A dialog that comes up after a tab or window was closed,** by a button, also one found by sight, or by cmd+w and the like, ends the request as "Please
+  check" and stays open, until another action has been sent. Whatever it says: leaving and losing something is the user's to answer.
 
 ### Text that is already in a field
 

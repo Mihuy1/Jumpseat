@@ -50,6 +50,7 @@ from .macos_tree import (
     Node,
     build,
     clean,
+    close_buttons,
     dialog_text,
     intersect,
     list_infos,
@@ -139,18 +140,20 @@ class MacDesktop:
         macos_read.mark_tab_lists(roots, _page_address)
         window = self._window_rect(front)
         elements, shortened, where = read_tree(roots, macos_screen.usable(window))
-        for element in elements:
-            element.handle.window_key = front.key
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         bundle = running.bundleURL() if running else None
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
+        # Areas are made without them: the list writes each under its tab.
+        closers = close_buttons(elements, where, browser=address is not Address.NONE)
+        for element in (*elements, *closers):
+            element.handle.window_key = front.key
         self._seen_window = front.key
         return Observation(
             app=str(running.localizedName() or "") if running else "",
             app_id=str(running.bundleIdentifier() or "") if running else "",
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
-            elements=elements,
+            elements=[*elements, *closers],
             window_key=front.key,
             window_rect=window,
             dialog=next((d for r in roots if (d := dialog_text(r))), ""),
@@ -435,6 +438,11 @@ class MacDesktop:
         self._last_press = None
 
     # --- pointing -------------------------------------------------------------------------------
+
+    @_pooled
+    def same(self, element: Element, other: Element) -> bool:
+        a, b = element.handle, other.handle
+        return isinstance(a, Handle) and isinstance(b, Handle) and a.ref is not None and a.ref == b.ref
 
     @_pooled
     def click(self, element: Element, count: int = 1) -> None:

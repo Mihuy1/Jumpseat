@@ -1,0 +1,566 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 28,
+  "median_seconds": 1.35,
+  "max_seconds": 1.75,
+  "tokens_in": 3427,
+  "tokens_out": 144,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "but-reddit",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal” and “Baltic Post - News”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”"
+   ],
+   "seconds": 4.6
+  },
+  {
+   "id": "but-this",
+   "request": "Close all tabs but this one",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…”, “China’s Plan to Invade Taiwan - YouTube”, “Which lights do you use for winter commuting? : r/cycling” and “Baltic Post - News”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “Which lights do you use for winter commuting? : r/cycling”",
+    "action: Closing “Baltic Post - News”"
+   ],
+   "seconds": 4.8
+  },
+  {
+   "id": "two-named",
+   "request": "Close the Wikipedia tab and the YouTube tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia” and “China’s Plan to Invade Taiwan - YouTube”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”"
+   ],
+   "seconds": 2.8
+  },
+  {
+   "id": "all-then-open",
+   "request": "Close all of my tabs and then open YouTube",
+   "ok": false,
+   "wrong": "wrongly gone [], left over ['https://news.test/']",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…” and “lumen/tidy-notes: A small note keeper for the terminal”, then opened YouTube (youtube.com).",
+   "wrongly_gone": [],
+   "left_over": [
+    "https://news.test/"
+   ],
+   "answer": "",
+   "actions": 2,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "open https://youtube.com"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Opening YouTube (youtube.com)"
+   ],
+   "seconds": 9.8
+  },
+  {
+   "id": "archive-three",
+   "request": "Archive the mails from Anna Berg, Tom Hale and the gym",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Select the mail from Anna Berg” in “Anna Berg”, “Select the mail from Tom Hale” in “Tom Hale” and “Select the mail from Gym” in “Gym”, then clicked “Archive” in “main”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 2,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click checkbox 'Select the mail from Anna Berg'",
+    "click checkbox 'Select the mail from Tom Hale'",
+    "click checkbox 'Select the mail from Gym'",
+    "click button 'Archive'"
+   ],
+   "events": [
+    "action: Clicking “Select the mail from Anna Berg” in “Anna Berg”",
+    "action: Clicking “Select the mail from Tom Hale” in “Tom Hale”",
+    "action: Clicking “Select the mail from Gym” in “Gym”",
+    "action: Clicking “Archive” in “main”"
+   ],
+   "seconds": 6.2
+  },
+  {
+   "id": "many-tabs",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal”, “Baltic Post - News”, “Desk Shop”, “Start Page”, “Saimaa - Wikipedia”, “5 Gadgets I Should’ve Told You About Sooner - YouTube”, “Sport” and “lumen/tidy-notes: A small note keeper for the terminal”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click tab 'Saimaa - Wikipedia'",
+    "click button 'Close'",
+    "click tab 'China’s Plan to Invade Taiwan - YouTube'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”",
+    "action: Closing “Desk Shop”",
+    "action: Closing “Start Page”",
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “5 Gadgets I Should’ve Told You About Sooner - YouTube”",
+    "action: Closing “Sport”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”"
+   ],
+   "seconds": 9.4
+  },
+  {
+   "id": "but-reddit",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": false,
+   "wrong": "wrongly gone ['https://reddit.com/r/Sourdough/0'], left over []",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal” and “Baltic Post - News”, then clicked “Close” in “My starter doubled in three hours, is that too fast? : r/Sourdough”.",
+   "wrongly_gone": [
+    "https://reddit.com/r/Sourdough/0"
+   ],
+   "left_over": [],
+   "answer": "",
+   "actions": 2,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”",
+    "action: Clicking “Close” in “My starter doubled in three hours, is that too fast? : r/Sourdough”"
+   ],
+   "seconds": 6.2
+  },
+  {
+   "id": "but-this",
+   "request": "Close all tabs but this one",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…”, “China’s Plan to Invade Taiwan - YouTube”, “Which lights do you use for winter commuting? : r/cycling” and “Baltic Post - News”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “Which lights do you use for winter commuting? : r/cycling”",
+    "action: Closing “Baltic Post - News”"
+   ],
+   "seconds": 4.6
+  },
+  {
+   "id": "two-named",
+   "request": "Close the Wikipedia tab and the YouTube tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia” and “China’s Plan to Invade Taiwan - YouTube”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”"
+   ],
+   "seconds": 2.9
+  },
+  {
+   "id": "all-then-open",
+   "request": "Close all of my tabs and then open YouTube",
+   "ok": false,
+   "wrong": "wrongly gone [], left over ['https://news.test/']",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…” and “lumen/tidy-notes: A small note keeper for the terminal”, then opened YouTube (youtube.com).",
+   "wrongly_gone": [],
+   "left_over": [
+    "https://news.test/"
+   ],
+   "answer": "",
+   "actions": 2,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "open https://youtube.com"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Opening YouTube (youtube.com)"
+   ],
+   "seconds": 6.8
+  },
+  {
+   "id": "archive-three",
+   "request": "Archive the mails from Anna Berg, Tom Hale and the gym",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Select the mail from Anna Berg” in “Anna Berg”, “Select the mail from Tom Hale” in “Tom Hale” and “Select the mail from Gym” in “Gym”, then clicked “Archive” in “main”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 2,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click checkbox 'Select the mail from Anna Berg'",
+    "click checkbox 'Select the mail from Tom Hale'",
+    "click checkbox 'Select the mail from Gym'",
+    "click button 'Archive'"
+   ],
+   "events": [
+    "action: Clicking “Select the mail from Anna Berg” in “Anna Berg”",
+    "action: Clicking “Select the mail from Tom Hale” in “Tom Hale”",
+    "action: Clicking “Select the mail from Gym” in “Gym”",
+    "action: Clicking “Archive” in “main”"
+   ],
+   "seconds": 6.0
+  },
+  {
+   "id": "many-tabs",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal”, “Baltic Post - News”, “Desk Shop”, “Start Page”, “Saimaa - Wikipedia”, “5 Gadgets I Should’ve Told You About Sooner - YouTube”, “Sport” and “lumen/tidy-notes: A small note keeper for the terminal”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click tab 'Saimaa - Wikipedia'",
+    "click button 'Close'",
+    "click tab 'China’s Plan to Invade Taiwan - YouTube'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”",
+    "action: Closing “Desk Shop”",
+    "action: Closing “Start Page”",
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “5 Gadgets I Should’ve Told You About Sooner - YouTube”",
+    "action: Closing “Sport”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”"
+   ],
+   "seconds": 9.3
+  },
+  {
+   "id": "but-reddit",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal” and “Baltic Post - News”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”"
+   ],
+   "seconds": 4.3
+  },
+  {
+   "id": "but-this",
+   "request": "Close all tabs but this one",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…”, “China’s Plan to Invade Taiwan - YouTube”, “Which lights do you use for winter commuting? : r/cycling” and “Baltic Post - News”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “Which lights do you use for winter commuting? : r/cycling”",
+    "action: Closing “Baltic Post - News”"
+   ],
+   "seconds": 4.4
+  },
+  {
+   "id": "two-named",
+   "request": "Close the Wikipedia tab and the YouTube tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia” and “China’s Plan to Invade Taiwan - YouTube”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”"
+   ],
+   "seconds": 2.8
+  },
+  {
+   "id": "all-then-open",
+   "request": "Close all of my tabs and then open YouTube",
+   "ok": false,
+   "wrong": "wrongly gone [], left over ['https://news.test/']",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “My starter doubled in three hours, is that too fast? : r/So…” and “lumen/tidy-notes: A small note keeper for the terminal”, then opened YouTube (youtube.com).",
+   "wrongly_gone": [],
+   "left_over": [
+    "https://news.test/"
+   ],
+   "answer": "",
+   "actions": 2,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "open https://youtube.com"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “My starter doubled in three hours, is that too fast? : r/So…”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Opening YouTube (youtube.com)"
+   ],
+   "seconds": 6.6
+  },
+  {
+   "id": "archive-three",
+   "request": "Archive the mails from Anna Berg, Tom Hale and the gym",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Select the mail from Anna Berg” in “Anna Berg”, “Select the mail from Tom Hale” in “Tom Hale” and “Select the mail from Gym” in “Gym”, then clicked “Archive” in “main”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 2,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click checkbox 'Select the mail from Anna Berg'",
+    "click checkbox 'Select the mail from Tom Hale'",
+    "click checkbox 'Select the mail from Gym'",
+    "click button 'Archive'"
+   ],
+   "events": [
+    "action: Clicking “Select the mail from Anna Berg” in “Anna Berg”",
+    "action: Clicking “Select the mail from Tom Hale” in “Tom Hale”",
+    "action: Clicking “Select the mail from Gym” in “Gym”",
+    "action: Clicking “Archive” in “main”"
+   ],
+   "seconds": 5.7
+  },
+  {
+   "id": "many-tabs",
+   "request": "Could you close all of my tabs except Reddit?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Closed the tabs “Saimaa - Wikipedia”, “China’s Plan to Invade Taiwan - YouTube”, “lumen/tidy-notes: A small note keeper for the terminal”, “Baltic Post - News”, “Desk Shop”, “Start Page”, “Saimaa - Wikipedia”, “5 Gadgets I Should’ve Told You About Sooner - YouTube”, “Sport” and “lumen/tidy-notes: A small note keeper for the terminal”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click tab 'Saimaa - Wikipedia'",
+    "click button 'Close'",
+    "click tab 'China’s Plan to Invade Taiwan - YouTube'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'",
+    "click button 'Close'"
+   ],
+   "events": [
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “China’s Plan to Invade Taiwan - YouTube”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”",
+    "action: Closing “Baltic Post - News”",
+    "action: Closing “Desk Shop”",
+    "action: Closing “Start Page”",
+    "action: Closing “Saimaa - Wikipedia”",
+    "action: Closing “5 Gadgets I Should’ve Told You About Sooner - YouTube”",
+    "action: Closing “Sport”",
+    "action: Closing “lumen/tidy-notes: A small note keeper for the terminal”"
+   ],
+   "seconds": 8.9
+  }
+ ]
+}

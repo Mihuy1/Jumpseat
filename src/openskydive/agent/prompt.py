@@ -48,7 +48,12 @@ there is.
 there but is likely further on, scroll. If it is likely folded away, or a text is cut short, open it: click "show \
 more", or if that is not in the list, which is common, use look for "show more". If you don't find it soon, say that you \
 can't see it. Never say that something does not exist just because it is not in the list, and never guess or make up \
-what a text says."""
+what a text says.
+- When the same is to be done to several things that have numbers, such as closing tabs, ticking boxes or removing \
+entries, use click_all with all of them at once, also the one in front, instead of one click after the other. For each give the title of \
+the tab, entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
+against what the user wants left. request_complete is then true, unless the user also asked for another kind of \
+step, such as opening something afterwards."""
 
 DRAWING = """
 - You can also draw on top of the window, with marks in answer. Do that when the user asks to be shown, asks where \
@@ -78,6 +83,7 @@ NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never e
 # more often that a request is complete when it isn't.
 THOUGHT = {"type": "string", "maxLength": 200}
 ANSWER = {"type": "string", "maxLength": 300}
+SHORT = {"type": "string", "maxLength": 60}
 
 
 def _object(**properties: dict) -> dict:
@@ -118,6 +124,11 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         _tool("click", element=NAME, id=id),
         _tool("type", id=id, **existing, text=TEXT, submit=submit),
     ] if ids is None or ids else []
+    if cloud and (ids is None or len(ids) > 1):  # never tried with Holo
+        # Not the list of ids once more: with it, Google refuses the whole request on a page with many.
+        # No most: an answer cut at one would leave the rest out and still call the request complete.
+        picks = {"type": "array", "minItems": 2, "items": _object(title=SHORT, id={"type": "integer"})}
+        here.insert(1, _tool("click_all", targets=picks))
     here.append(_tool("type_keys", text=NAME, submit=submit))
     if ids is None or sliders:
         here.append(_tool("set_slider", id=id if ids is None else {"enum": sorted(sliders)}, value=NAME))
@@ -235,6 +246,11 @@ def _action(call: dict[str, Any]) -> Action:
         case "click":
             said = call.get("element") or call.get("text") or ""  # some services let it name the field as typing does
             return Action(Kind.CLICK, id=int(call["id"]), text=str(said).strip())
+        case "click_all":
+            picks = tuple((int(t["id"]), str(t.get("title") or t.get("element") or "").strip()) for t in call["targets"])
+            if not picks:
+                raise ValueError("no targets")
+            return Action(Kind.CLICK_ALL, picks=picks)
         case "type":
             return Action(Kind.TYPE, id=int(call["id"]), text=str(call["text"]), submit=call["submit"] is True,
                           add={"add": True, "replace": False}.get(str(call.get("existing"))))

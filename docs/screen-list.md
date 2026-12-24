@@ -31,6 +31,21 @@ outside the web page in a browser is its toolbar or tabs. A native app's side li
 Tabs of sites the user has blocked are taken out before the list is written, from the areas, the items and the elements. The numbers of the
 others stay as they are, so one may be missing. See [agent.md](agent.md).
 
+## Close buttons of tabs
+
+Cloud only. They lie inside the tabs, so the reader adds them apart (`macos_tree.close_buttons`), and each is written under its tab:
+
+    ## tabs
+    2 tab "Saimaa - Wikipedia"
+      of 2: 12 button "Close"
+
+They come on top of the 6000 characters, so they push nothing out. A button counts when the app calls it "Close". Chrome shows
+it on every tab only while tabs are wide: in a window 1500 points wide, up to 10 tabs. From 11 on only the tab in front has one, and
+with 40 none. A browser's tab without one gets a made-up one, which code carries out by selecting the tab first. Tabs of web pages
+get none. A hidden tab's button is hidden with it, and so is that of a tab which did not fit in the list.
+
+A background tab's website is not listed: accessibility gives its name only, with no address or help text.
+
 ## Items
 
 An item has a title, details (its other texts), `open` (the element that opens it) and `parts` (its other controls).

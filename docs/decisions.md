@@ -2,6 +2,7 @@
 
 Newest at the bottom. Each entry: what was decided, why, and what would change it.
 Measurements are from a MacBook Pro M3 Pro (18-core GPU, 18 GB) on 2026-12-22 unless noted.
+What is still open is in [later.md](later.md). Entries keep their numbers, as other pages refer to them.
 
 ## 1. Not POINTS-GUI-G
 The original idea named POINTS-GUI-G for pointing. It was dropped before testing because its licence allows
@@ -150,17 +151,11 @@ The user then tried the app on their own Mac and found it quite bad, for two rea
 - It doesn't understand that a request is about the app that is open, and looks for another one.
 - It asks for confirmation far too often.
 
-Rules added failure by failure did not carry over to new apps. If work resumes, in this order:
-
-1. Commit a baseline, so that old and new can be compared on the same unseen tasks.
-2. Take the front app as the target unless another one is clearly named.
-3. Ask only before something hard to undo or that reaches others, or when it is unclear what is meant. This would
-   replace entry 12.
-4. Compare a freer approach, where the model sees the screen, or a bigger model, before adding more rules.
+Rules added failure by failure did not carry over to new apps. The rebuild followed (entry 15).
 
 ## 15. The rebuild: agreed so far
-2026-12-22, decided with the user, who answered every question. Not built yet; more is still being settled. Why it is needed:
-[research/why-the-first-try-failed.md](research/why-the-first-try-failed.md). Words: [GLOSSARY.md](../GLOSSARY.md).
+2026-12-22, decided with the user, who answered every question. Built in entry 16; the limit of 8 actions was raised in entry 32.
+Why it was needed: [research/why-the-first-try-failed.md](research/why-the-first-try-failed.md). Words: [GLOSSARY.md](../GLOSSARY.md).
 
 - **Test.** The user's 25 real requests are the main test. The rebuild counts as better at 20 of 25 or more, plus about
   10 new requests from the user that nobody building it has seen.
@@ -238,21 +233,8 @@ The right answer was read from each page before the start.
 - Real pages have longer lists: about 13 s for a whole request, 35 s at worst, against 7 s on the made-up pages.
 - Not tried: Reddit (asks for proof of being human), Safari itself, signed-in pages, the panel, voice, pausing.
 
-## 18. Where it stands
-2026-12-22. Everything since `6d9ff3f` is uncommitted. The user is about to try the app in their own browser.
-
-Next, in this order:
-
-1. Go through the logs of the user's own try (`runs/`, newest files). Look at what Holo was shown before blaming Holo.
-2. Number the items in the list ("1st, 2nd, 3rd"), so that Holo doesn't have to count.
-3. Searching on YouTube: find out why it leaves the page's search box for the address field, or sends no Return.
-4. Speed: about 3 s per model call, more on long pages. Shorter lists first.
-5. "Done" after a wrong action. The model's closing remark is thrown away, also when it says that it could not do it.
-
-Open question to the user: cookie banners. It accepts them by itself now. Proposed: reject where that is offered, otherwise ask.
-
-Left for later, as agreed: remembering the last request, email, calendar, files, Windows, a cloud or second model.
-No rules for single sites or phrases, and no tuning on the user's 24 requests or on whatever they try next.
+## 18. No rules for single sites
+2026-12-22. No rules for single sites or phrases, and no tuning on the user's 24 requests or on whatever they try next.
 
 ## 19. The user's first try of the rebuild
 2026-12-22, 12 requests by voice and keyboard in their own Safari and Chrome. Found in `runs/`, the model server's log and
@@ -306,9 +288,8 @@ Without it the median of the 9 requests that got that far would have been 7.1 s,
   like 3.8 and 3.6 Flash, was mostly overloaded. Whether paying makes it steadier is unknown.
 - `evals/real/cloud.py` runs any set with a Google model, `live.py --wide` the user's websites, `apps.py` real apps.
 
-**Decided after this:** the cloud model becomes the default and a local one stays possible, see [spec-cloud.md](spec-cloud.md). Not built yet.
-
-**Open:** cookie banners are still accepted without asking; not tried in the user's own signed-in browser.
+**Decided after this:** the cloud model becomes the default and a local one stays possible, see [spec-cloud.md](spec-cloud.md). Built in
+entries 21–27.
 
 ## 21. The cloud model is the default: first slice
 2026-12-22. First part of [spec-cloud.md](spec-cloud.md): settings, the key, one client for both, and no local server with the cloud.
@@ -328,8 +309,6 @@ Tested with a fake service and a fake `security` only, not with the real service
 - **20 s is for the whole answer.** httpx only limits the time between two pieces, so an answer that trickles in could take forever.
 - **Settings and key are read again at every try**, so Try again in the panel is enough after a correction.
 - **The local model gets the same request as before**, to the letter; a test compares it.
-
-Still to do: messages for each failure and trying again, `[never]`, `doctor` for the cloud, the evals through the settings.
 
 ## 22. A failing cloud model is explained
 2026-12-22. Second part of [spec-cloud.md](spec-cloud.md): a message for each failure, and trying again. The table is in
@@ -478,7 +457,8 @@ from a page that is not readable yet, and a picture of that could show the bank.
 - The log now says how often a call was tried, because waiting for a busy service looked like a slow model.
 
 Seen, not changed: a question ("what's 2 plus 2?") ends with "I didn't do anything", although the model knew the answer. "Right below this
-one" can't work, because earlier requests aren't remembered. A server described by its icon was chosen by name, without a look.
+one" couldn't work, because earlier requests weren't remembered (both changed in entry 30). A server described by its icon was
+chosen by name, without a look.
 
 Google's Live audio models: not now, see [research/live-audio.md](research/live-audio.md).
 
@@ -544,6 +524,8 @@ Seen, not changed:
   not have got far: 8 actions a request, a click or key per letter, and earlier screens are left out.
 - **A volume in percent**: there is no action for a slider, so it clicked the slider and pressed the right arrow once.
 - "No wordle" (a correction of "Wardle") closed the tab.
+
+Longer tasks and sliders came in entry 32.
 
 ## 32. Longer tasks and sliders
 2026-12-23. Both came from the user's second try (entry 31). How they work: [agent.md](agent.md) and "Acting" in [macos.md](macos.md).
@@ -827,3 +809,91 @@ answered before. So it isn't there.
 **Open:** the other 7 are still "done". An advert over a page, a list that only has its search box in focus, and a wrong item picked by its
 number all look like success to code.
 
+## 44. Closing several tabs in one go
+2026-12-24. "Close all of my tabs except Reddit" took 33 s, clicked tabs that only switched to them, and ended with "all closed" while
+two were open. The list had no close buttons: they lie inside the tabs.
+
+- **The close button of each tab is listed** under it, on top of the list's limit ([screen-list.md](screen-list.md)).
+- **One action for several things**, `click_all`, for tabs, mails, tick boxes and so on. Code does them one by one, finds each again,
+  stops at a dialog or any doubt, and tells what it saw ([agent.md](agent.md)).
+- **No question before closing several tabs.** The user's choice, to be tried first. What asked before still asks, each time.
+- **A single close of the tab in front is cmd+w**, decided by code, as the model started to click the button for "close this tab".
+  The question about the button comes first, as only that knows the tab's name, and with it "unsaved changes".
+- **Cloud only.** Holo's list and prompt are as before.
+
+**Chrome doesn't show all close buttons.** In a window 1500 points wide: every tab up to 10, only the front one from 11, none with 40.
+For the others code selects the tab and then closes it, about 0.9 s each. With written answers on the real test browser: 5 of 6 tabs
+closed in 3 s, 16 of 20 in 14 s, a "Leave site?" dialog stopped it and stayed open, and closing all closed the window.
+
+**A background tab's website can't be read** from accessibility, so it isn't shown. AppleScript could, but needs a new permission.
+
+**What a review of the first version changed,** the same day. Each case was reproduced first and is now a test:
+
+- **One shared word moved a single close to another tab** ("Close the current tab" closed "Current affairs - News"). The number
+  now gives way only to a tab's whole name. Words that fit another tab better, without naming one, close nothing.
+- **A list that reuses its rows got the wrong mail**, as numbers were left out when comparing: "Order 1002" was taken for 1003.
+  Only tabs are compared loosely now.
+- **A button without a name is not clicked in a group.** On its own the model calls it "Delete" and is asked about; in a group it
+  only says what the button belongs to.
+- **After closing, a new dialog ends the request,** also after a single close or cmd+w. Before, the model could agree to "Leave site?".
+- **One question, then a new look.** A tab without a button could be asked about twice, "no" was told as done, and a tab that came
+  to the front meanwhile was closed instead.
+- **The report was wrong** for a tab that only changed its title ("closed"), a last tab that stayed while another window came up
+  ("closed"), a press the app didn't confirm ("not closed"), and a stop while the next page loaded (nothing told).
+- **No limit of 30 in one group:** an answer cut there still said that the request was complete. Asked about 40 tabs, the model
+  named 39 in 2 s. A group also doesn't end the request while some tabs did not fit in the list.
+
+A suspected refusal by Google on a full list with 40 tabs did not happen: 627 ids, more than the reader lists, went through.
+
+**What a second review changed,** the same day, each with a test that failed before:
+
+- **cmd+w with several tabs selected** would have closed all of them. It is only used when one is.
+- **"Reddit" with the number of "Bread at home : Reddit"** closed the tab called just "Reddit". Now nothing is closed and it is asked again.
+- **Mails of one sender** in reused rows were told apart by their title only, so the wrong one was archived. Now by their details too.
+- **One number given with two names** lost the first without a word. Now nothing is clicked.
+- **"Leave site?" after a close button found by sight** could still be agreed to.
+- **The report was wrong** for a mail that was clicked right before a dialog or an interrupt ("not clicked"), a single tab that stayed
+  ("done"), and a screen that could not be read any more (what was closed was not told).
+- **After tabs had to be selected,** the model didn't know which one "this one" was.
+- **For ordinary requests:** the close buttons could look like scrolling, and hide a page's own "Close" from the correction by name.
+
+**Measured** with gemini-3.5-flash-lite in the test browser, made-up pages:
+
+| Request | Right | Tabs wrongly closed | Left open | Seconds |
+|---|---|---|---|---|
+| all but Reddit, 6 tabs | 8 of 10 | 2 | 0 | 4–5 |
+| all but this one, 6 tabs | 2 of 2 | 0 | 0 | 5 |
+| two named tabs | 2 of 2 | 0 | 0 | 3 |
+| all, then open YouTube, 4 tabs | 2 of 5 | 0 | 3 (the one in front) | 6–10 |
+| all but Reddit, 12 tabs | 2 of 2 | 0 | 0 | 9 |
+| archive three mails | 2 of 2 | 0 mails | 0 mails | 6 |
+
+**"All but Reddit" is not reliable.** Two of the six tabs are Reddit threads whose names say "r/…" only, and the model often keeps
+one and closes the other ("except the Reddit one"). On other rounds the same day: 3 of 10, 3 of 10 and 5 of 10, the last with the
+first version. One screen asked again and again: right 2 of 18 with the first version's prompt. So 8 of 10 was a good round.
+
+**More thinking** ("low" instead of "minimal"), one screen with these six tabs, 10 times each, taking turns: 10 right against 9, median
+1.6 against 1.1 s a call. Minimal closed a Reddit tab once. Too few to tell them apart, as minimal had a good round, so nothing was changed.
+
+After the second review, once each: all but this one, two named tabs, three mails and 12 tabs, 4 of 4.
+
+**17 requests of the user set,** without and with all of this, taking turns: 17 of 17 both, median 2.4 and 2.0 s, a call 1.16 and
+1.13 s, about 240 tokens more a call.
+
+**Tried and left out:** saying that `open` goes there "in a tab of its own, so no tab has to be opened or kept for it", for "close
+all, then open …". It is what the code does, but one screen asked again and again got all four tabs picked 1 of 14 times with it and
+0 of 14 without, and live 2 of 5 both ways. In the first version, a sentence that `request_complete` is true after the group and names
+with each pick helped; naming the tabs that were left out did not.
+
+**Open:**
+- "All but one site's" can close one of that site's tabs, and nothing is asked first.
+- "Close all, then open …" mostly keeps the front tab.
+- Only closing a tab, or cmd+w and the like, makes a new dialog end the request. Not a page's own "Close" button.
+- Mails that look exactly alike, in rows that are reused: after the first, the wrong one of them can be clicked.
+- `_moved` compares things of one name with the last of that name, so a page with many "Reply" buttons always counts as scrolled. Older
+  than this change.
+- Of several alike buttons, the last can lose the text that told it apart once the others are gone. Then it isn't clicked.
+- "Close all" also closes pinned tabs, which have no button and get cmd+w.
+- In a browser in another language, every tab is selected first and closed with cmd+w.
+- Tabs that don't fit in a full list can't be picked until others are gone.
+- Not tried: the user's own Chrome, Safari, real mail sites, Holo itself.

@@ -143,6 +143,8 @@ class Element:
     list: str = ""  # rows: opaque id of the list they are in, a key of `Observation.lists`
     handle: Any = field(default=None, repr=False, compare=False)  # opaque, backend only
     full: str = field(default="", repr=False)  # long texts of a page: all of it, where `name` is cut short
+    closes: int = 0  # a tab's close button: the id of that tab, whose name is in `context`
+    unshown: bool = False  # such a button that the browser doesn't show now: the tab has to be selected first
 
     @property
     def key(self) -> str:
@@ -301,6 +303,7 @@ class Kind(StrEnum):
     SCROLL = "scroll"
     LOOK = "look"  # find by sight, then click
     SLIDE = "slide"  # put a slider at a value
+    CLICK_ALL = "click_all"  # click several things, one after the other
     DONE = "done"
     ASK = "ask"
 
@@ -318,6 +321,7 @@ class Action:
     last: bool = field(default=False, compare=False)  # the model says that this completes the request
     marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
+    picks: tuple[tuple[int, str], ...] = ()  # click_all: each id, and what the model calls it
 
 
 @dataclass(frozen=True, slots=True)

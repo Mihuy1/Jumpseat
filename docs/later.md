@@ -1,0 +1,24 @@
+# Later
+
+What we would like to add and what is known to be wrong. One short entry each: what, why, and where to read more.
+When something is built, take it off this page and record it in [decisions.md](decisions.md).
+
+## Features
+
+- **Answer a question by voice.** When it asks before doing something, you answer in the panel. Saying yes or no
+  should work too.
+- **Say what was done, not just "Done".** It would make a wrong result easier to notice (entries 40 and 43). Not decided.
+- **More drawing:** marks that follow a scroll (now they go away), going through them with "next", and free sketches in
+  a window of their own. See [research/drawing.md](research/drawing.md).
+- **The local model doing what the cloud one does.** The list and the order: [cloud-and-local.md](cloud-and-local.md).
+- **Email, calendar and files** as features of their own. Today they work only as far as their windows and pages do.
+- **Windows.** Nothing is written yet; [windows.md](windows.md) says which parts of Windows would do each job.
+
+## Known problems
+
+- **A wrong result can be reported as done** (entry 43).
+- **"The first post", "the third post"** open the wrong thing at times (entry 41).
+- **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps
+  the front tab (entry 44).
+- **Cookie banners are accepted without asking** (entry 17; not checked again with the cloud model). Proposed: reject
+  where that is offered, otherwise ask.

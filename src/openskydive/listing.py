@@ -49,19 +49,22 @@ class _Entry:
     text: bool = False  # nothing to act on
     parts: str = ""
     part_ids: tuple[int, ...] = ()
+    close: Element | None = None  # of a tab: its close button, written under it
     full: str = ""  # a text that `line` cuts short
     note: str = ""  # what of a text can't be seen; only a cloud model is told
 
 
 def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
-    """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. What can be
-    clicked is the same with and without."""
+    """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
+    model gets them, and with them the close buttons of tabs, which come on top of `limit` too: what else can be clicked
+    is the same with and without."""
+    closers = {e.closes: e for e in obs.elements if e.closes} if more else {}
     elements = {e.id: e for e in obs.elements}
     areas = obs.areas or ()
     if areas:
         sections = [(a.name, list(a.entries)) for a in areas]
     else:
-        sections = [("", [e.id for e in obs.elements])]
+        sections = [("", [e.id for e in obs.elements if not e.closes])]
     cut = _cut(obs) if more else {}
     named = Counter(
         (e.role, e.name) for _, entries in sections for i in entries
@@ -77,6 +80,7 @@ def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
             elif e := elements.get(entry):
                 out.append(_element(e, twin=named[e.role, e.name] > 1))
                 out[-1].note = cut.get(e.id, "")
+                out[-1].close = closers.get(e.id)
         built.append((name, out))
     found, left = _fit(built, limit, more)
     beyond = _beyond(obs.column, left) if more and obs.column else ""
@@ -332,6 +336,9 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int) -> tup
                 more -= len(line) - len(entry.line)
                 entry.line = line
             entry.line += f", {entry.note}" if entry.note else ""
+            if entry.close and entry.ids:
+                entry.parts = f"  of {entry.ids[0]}: {_control(entry.close)}"
+                entry.part_ids = (entry.close.id,)
 
     ids = frozenset(
         i for _, entries in sections for e in entries for i in (*e.ids, *e.part_ids)

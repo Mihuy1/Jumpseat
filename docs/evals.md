@@ -2,7 +2,7 @@
 
 ## The user's own requests
 
-    uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, all
+    uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --reddit (lists of posts), --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
@@ -22,6 +22,11 @@ ask to "open settings and" change the appearance, and three name the site or pag
 only opening System Settings first is judged. "Change theme to dark mode" alone is left out, as it can mean either. On
 2026-12-24 "Open settings and change the appearance to dark mode" missed all 3 times with gemini-3.5-flash-lite (it used
 YouTube's Settings), and the other two Mac requests passed 3 of 3. No rule was added for it.
+
+`several` has six requests that concern several things: all tabs but one site's, all but this one, two named tabs, all and then
+a site, three mails to archive, and twelve tabs, too many for a close button each. Right is exactly what is left; what was wrongly
+closed and what was left over are counted apart (`wrongly_gone`, `left_over`). Run `--times 10` before comparing: all but Reddit's
+tabs got 3 to 8 of 10 in rounds on one day (entry 44).
 
 `long` has tasks of many steps on made-up pages: a word game with labels like the real ones and no text field, a form with 9 fields, a choice
 and a box, four pages to compare, and an archive without end where nothing can be found. A game is right when it was played to its end;

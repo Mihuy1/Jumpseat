@@ -6,8 +6,10 @@ from openskydive.desktop.macos_tree import (
     MAX_TEXTS,
     Node,
     build,
+    close_buttons,
     dialog_text,
     list_infos,
+    read_tree,
 )
 from openskydive.types import ListInfo, Rect
 
@@ -269,3 +271,32 @@ def test_a_long_text_of_a_page_is_also_kept_in_full():
     secret = node("AXTextField", 0, 20, 100, 20, subrole="AXSecureTextField", value="hunter2", web=True)
     around = node("AXGroup", 0, 20, 700, 200, text(long, y=60, web=True), secret, web=True)
     assert "hunter2" not in repr([(e.name, e.full, e.value) for e in page(around)])
+
+
+def tab(name, x, *kids, **attrs):
+    return node("AXRadioButton", x, 0, 150, 40, *kids, desc=name, subrole="AXTabButton", **attrs)
+
+
+def test_close_buttons_of_tabs():
+    strip = node(
+        "AXTabGroup", 0, 0, 800, 40,
+        tab("One", 0, node("AXButton", 120, 7, 26, 26, desc="Mute tab"), node("AXButton", 90, 7, 26, 26, desc="Close")),
+        tab("Two", 200), tab("Three", 400, node("AXButton", 520, 7, 26, 26, desc="Mute tab")),
+    )
+    elements, _, where = read_tree([window(strip)])
+    ids = [e.id for e in elements]
+    closers = close_buttons(elements, where, browser=True)
+    assert [e.id for e in elements] == ids  # nothing else is numbered differently
+    assert [(e.id, e.name, e.context, e.closes, e.unshown) for e in closers] == [
+        (4, "Close", "One", 1, False), (5, "Close", "Two", 2, True), (6, "Close", "Three", 3, True)]
+    assert closers[0].handle.point == (103, 20) and closers[1].handle.point == elements[1].handle.point
+    # Outside a browser nothing is made up: its shortcut may do something else there.
+    assert [e.context for e in close_buttons(elements, where, browser=False)] == ["One"]
+
+
+def test_tabs_of_a_web_page_get_none():
+    page = node("AXWebArea", 0, 0, 800, 600, node(
+        "AXTabGroup", 0, 0, 800, 40, tab("Docs", 0, node("AXButton", 90, 7, 26, 26, desc="Close"), web=True),
+        web=True), web=True)
+    elements, _, where = read_tree([window(page)])
+    assert close_buttons(elements, where, browser=True) == []

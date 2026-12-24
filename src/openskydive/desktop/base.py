@@ -78,6 +78,10 @@ class Desktop(Protocol):
     def element_at(self, x: float, y: float) -> Element | None:
         """What a click at this point would hit. Used to vet clicks chosen by sight."""
 
+    def same(self, element: Element, other: Element) -> bool:
+        """Whether two elements from different observations are the very same thing to the app, such as a tab that
+        has moved. False when that can't be told."""
+
     def click(self, element: Element, count: int = 1) -> None:
         """Prefer the OS's own press action; fall back to a mouse click at the centre."""
 

@@ -587,6 +587,35 @@ def build(roots: list[Node]) -> tuple[list[Element], bool]:
     return elements, shortened
 
 
+# The app's own word for it. In another language a browser's tabs are closed with its shortcut instead.
+CLOSE_NAME = re.compile(r"close\b", re.IGNORECASE)
+
+
+def close_buttons(elements: list[Element], where: dict[int, tuple[tuple[Node, ...], Node]],
+                  browser: bool) -> list[Element]:
+    """The close button of each tab of the app's own, as further elements. It lies inside the tab, and nothing
+    inside a listed control is listed. A browser hides the buttons when its tabs get narrow: then one is made up,
+    so that every tab can be picked for closing."""
+    found: list[Element] = []
+    for tab in elements:
+        if tab.role != "tab" or tab.page:
+            continue
+        node = where[tab.id][1]
+        button = next((
+            n for n in node.walk() if n is not node and n.visible and role_of(n) == "button"
+            and (n.subrole == "AXCloseButton" or CLOSE_NAME.match(name_of(n, "button")))), None)
+        if button is None and not browser:
+            continue
+        rect, handle = tab.rect, replace(tab.handle)
+        if button is not None:
+            rect = button.visible
+            handle = Handle(button.ref, button.rect or rect, rect.center, name_of(button, "button"))
+        found.append(Element(
+            id=len(elements) + len(found) + 1, role="button", name="Close", rect=rect, context=tab.name,
+            handle=handle, closes=tab.id, unshown=button is None))
+    return found
+
+
 def read_tree(
     roots: list[Node], usable: Rect | None = None,
 ) -> tuple[list[Element], bool, dict[int, tuple[tuple[Node, ...], Node]]]:

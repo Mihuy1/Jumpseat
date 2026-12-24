@@ -53,6 +53,11 @@ NEWS = ["Storm closes ferry routes across the Baltic", "Central bank holds rates
 SHOP = [("Keychron K2 keyboard", "89 €"), ("Logitech MX Master mouse", "99 €"), ("Anker USB-C hub", "39 €"),
         ("BenQ monitor light", "119 €")]
 
+THREADS = ["My starter doubled in three hours, is that too fast?", "Which lights do you use for winter commuting?"]
+POSTBOX = [("Anna Berg", "Dinner on Saturday?"), ("Tom Hale", "Invoice for November"), ("Nordic Rail", "Your ticket to Tampere"),
+           ("Gym", "Your membership renews soon"), ("Mira Holm", "Photos from the cabin weekend"),
+           ("City Library", "Two books are due next week")]
+
 STYLE = """<style>*{box-sizing:border-box}body{margin:0;font:14px Arial;color:#111}a{color:inherit;text-decoration:none}
 header{display:flex;gap:16px;align-items:center;height:56px;padding:0 20px;border-bottom:1px solid #ddd}
 .page{display:flex}nav.side{width:210px;padding:8px;flex:none}nav.side a{display:block;padding:6px 12px}
@@ -117,6 +122,10 @@ def reddit(path: str, query: dict) -> str:
            'size=40></form><a href="/submit" aria-label="Create post">Create</a><button aria-label="Open inbox">✉</button>'
            '<button aria-label="Expand user menu">●</button></header>')
     menu = side(["Home", "Popular", "News", "Explore", "Start a community", "About Reddit", "Help", "Careers"], "Primary")
+    if path.startswith("/r/"):  # as the real ones: the title names the board, not the site
+        sub, i = path.split("/")[2:4]
+        title = THREADS[int(i)]
+        return page(f"{title} : r/{sub}", top + f"<div class=page>{menu}<main><h1>{e(title)}</h1></main></div>")
     if path.startswith(("/comments/", "/recent/")):
         kind, i = path.split("/")[1:3]
         title = POSTS[int(i)][1] if kind == "comments" else RECENT[int(i)][1]
@@ -232,13 +241,32 @@ def poster(path: str, query: dict) -> str:
                 f"a.onclick=v=>{{const x=v.offsetX,y=v.offsetY;{hit}}}</script>")
 
 
+def lake(path: str, query: dict) -> str:
+    return page("Saimaa - Wikipedia", "<main><h1>Saimaa</h1><p>A lake in Finland.</p></main>")
+
+
+def code(path: str, query: dict) -> str:
+    return page("lumen/tidy-notes: A small note keeper for the terminal", "<main><h1>tidy-notes</h1><p>Readme.</p></main>")
+
+
+def postbox(path: str, query: dict) -> str:
+    """Mails with a box each and one button for the ticked ones."""
+    rows = "".join(f'<tr><td><input type=checkbox aria-label="Select the mail from {e(who)}"></td><td>{e(who)}</td>'
+                   f"<td>{e(what)}</td></tr>" for who, what in POSTBOX)
+    act = ("for(const r of [...document.querySelectorAll('tr')])if(r.querySelector('input').checked)"
+           "{S.left.splice(S.left.indexOf(r.cells[1].textContent),1);r.remove()}")
+    names = ",".join(f"'{who}'" for who, _ in POSTBOX)
+    return page("Inbox - Postbox", f'<main><h1>Inbox</h1><button onclick="{e(act)}">Archive</button><table width=100%>{rows}'
+                f"</table></main><script>window.S={{left:[{names}]}}</script>")
+
+
 def start(path: str, query: dict) -> str:
     fav = "".join(f'<a href="{u}" style="padding:20px">{n}</a>' for n, u in [
         ("YouTube", "https://www.youtube.com/"), ("Weather", "https://weather.test/"), ("News", "https://news.test/")])
     return page("Start Page", f"<main><h2>Favorites</h2><div>{fav}</div><h2>Privacy Report</h2><p>25 trackers</p></main>")
 
 
-SITES = {"youtube.com": youtube, "reddit.com": reddit, "x.com": x, "twitter.com": x, "mail.google.com": gmail,
+SITES = {"en.wikipedia.org": lake, "github.com": code, "post.test": postbox, "youtube.com": youtube, "reddit.com": reddit, "x.com": x, "twitter.com": x, "mail.google.com": gmail,
          "gmail.com": gmail, "news.test": news, "shop.test": shop, "start.test": start, "game.test": drawn, "map.test": poster, **LONG_SITES}
 
 

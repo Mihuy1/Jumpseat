@@ -251,7 +251,7 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
         around = " ".join([item.title if item else "", e.context if e else "", obs.dialog])
         if found := SERIOUS.search(around):
             return f"This may {_verb(found[0])}."
-    if label.casefold() == "close" and UNSAVED.search(obs.window):
+    if label.casefold() == "close" and (UNSAVED.search(obs.window) or e and e.closes and UNSAVED.search(e.context)):
         return "There may be unsaved changes."
     return ""
 

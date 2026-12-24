@@ -29,15 +29,17 @@ from ..types import (
     Outcome,
     Passage,
     Paused,
+    StaleTarget,
     Stopped,
     Uncertain,
     number,
 )
 from ..ui.panel_text import clean
-from . import approval, drawing, reveal
+from . import approval, drawing, reveal, several
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, background
 from .prompt import messages, not_complete, observation, parse, schema
+from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
@@ -65,6 +67,14 @@ class Did(NamedTuple):
 
 class NoReturn(Uncertain):
     """The text was typed, but the Return after it was not sent."""
+
+
+class Halt(Exception):
+    """A group of clicks may not go on: how the request ends then, and why."""
+
+    def __init__(self, status: str, why: str) -> None:
+        super().__init__(why)
+        self.status, self.why = status, why
 
 
 class Agent:
@@ -98,6 +108,7 @@ class Agent:
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._refused: tuple[Action, tuple] | None = None  # could not be done on this screen
         self._screen: Observation | None = None  # still fresh, from after the last action
+        self._closing: str | None = None  # after closing a tab or window: the dialog that was there before
         self._silent = ""  # a window whose page stayed unreadable: waited for once
         self._asked = self._denied = ""  # the question or the action it ended with
         self._marked = ""  # what was drawn, for the next request
@@ -185,6 +196,9 @@ class Agent:
         if time.monotonic() > self._deadline:
             return self._ended("unverified", "I stopped here because it took too long.")
         why = self._blocked_place(obs)
+        # Whether to leave and lose what is there is the user's to answer, whatever its words are.
+        if self._closing is not None and not why and obs.dialog and obs.dialog != self._closing:
+            return self._ended("unverified", _asks(obs.dialog))
         self._event("status", f"Looking at {obs.app}" if obs.app else "Looking")
         action = self._decide(obs, why)
         self.desktop.stop.check()
@@ -451,7 +465,11 @@ class Agent:
         seconds = round(time.monotonic() - began, 2)
         self._answer = not_complete(answer)
         target = _target(action, obs)
-        if action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
+        if action.kind == Kind.CLICK and target is not None and target.closes:
+            # By the tab's name, as all are called "Close". One that was not on the list is refused below.
+            if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
+                action, target = replace(action, id=named.id), named
+        elif action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
         elif action.kind == Kind.CLICK and (named := means_named(action.text, target, obs, shown.ids)):
@@ -460,7 +478,8 @@ class Agent:
         elif action.kind == Kind.CLICK and (whole := means_item(action.text, target, obs, shown.ids)):
             action = replace(action, id=whole.id)
             target = whole
-        secret = target is not None and target.secure
+        chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
+        secret = any(e.secure for e in (target, *chosen) if e is not None)
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
         if secret or SECRET.search(action.text):
             self._trace.conceal()
@@ -472,8 +491,14 @@ class Agent:
 
     def _perform(self, action: Action, obs: Observation) -> Outcome | None:
         """Everything that is sent to the computer goes through here."""
+        if action.kind == Kind.CLICK_ALL:
+            return self._click_all(action, obs)
         element, point, goal = _target(action, obs), None, ""
         words = phrase(action, obs, element)
+        if (action.kind == Kind.CLICK and element is not None and element.closes
+                and several.meant(action.text, element, obs, self._shown) is None):
+            raise DesktopError(f"number {element.id} closes {several.said(element, obs)}, which is not "
+                               f"{quote(action.text, several.NAME)}. Give the tab's name as it is listed")
         if action.kind == Kind.TYPE and element is None:
             _check_keys(action.text, obs)
         elif action.kind == Kind.SLIDE:
@@ -519,16 +544,224 @@ class Agent:
             return self._told("refused", why)
         if self.dry_run:
             return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
-        if question := self._question(action, obs, element):
-            began = time.monotonic()
-            allowed = self.confirm(question)
-            self._deadline += time.monotonic() - began
-            self._trace.write("question", question=question, allowed=allowed)
-            self.desktop.stop.check()
-            if not allowed:
-                self._denied = words.ask
-                return Outcome("stopped", f"You didn’t allow it: {words.ask}")
+        if (question := self._question(action, obs, element)) and not self._allowed(question):
+            self._denied = words.ask
+            return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    # --- several in one action -----------------------------------------------------------------------
+
+    def _click_all(self, action: Action, obs: Observation) -> Outcome | None:
+        """Each in turn, without asking the model again, with all the checks of a single click when its turn comes. It
+        stops when in doubt, and what is told is what code saw."""
+        picks = [(obs.by_id(i), name) for i, name in action.picks]
+        unlisted = [i for i, _ in action.picks if i not in self._shown]  # the service is not held to the list
+        wrong = (f"there is no {unlisted[0]} on the list" if unlisted
+                 else several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks]))
+        if wrong:
+            self._note(f"Nothing was clicked: {wrong}")
+            self._screen = obs
+            return None
+        targets = several.order(list({e.id: e for e, _ in picks}.values()), obs)
+        for e in targets:  # before anything is sent
+            if why := approval.blocked(Action(Kind.CLICK, id=e.id), obs, e, never=self.never):
+                return self._told("refused", why)
+        if self.dry_run:
+            first = phrase(Action(Kind.CLICK, id=targets[0].id), obs, targets[0]).ask
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {first}.")
+        self._tried.append((_step(action, None), _things(obs)))
+        names = {e.id: several.said(e, obs) for e in targets}
+        closing = all(e.closes for e in targets)
+        done: list[Element] = []  # gone or changed, as far as code saw
+        unclear: list[Element] = []
+        halt, after, current, self._pressed = None, obs, targets[0], None
+        front = next((e for e in obs.elements if several.is_tab(e) and e.selected), None)
+        # Some tabs have to be selected first, and "all but this one" may still go on after that.
+        moved = (f". {quote(front.name, several.NAME)} was in front before"
+                 if front and any(e.unshown for e in targets) and all(e.closes != front.id for e in targets) else "")
+
+        def summary() -> str:
+            left = [names[e.id] for e in targets if e not in done and e not in unclear]
+            return several.told([names[e.id] for e in done], [names[e.id] for e in unclear], left, closing)
+
+        try:
+            for current in targets:
+                if len(self._did) + len(done) + len(unclear) >= self.max_actions:
+                    raise Halt("unverified", f"I stopped after {self.max_actions} actions.")
+                if time.monotonic() > self._deadline:
+                    raise Halt("unverified", "I stopped here because it took too long.")
+                after, worked = self._one(current, obs, [*done, *unclear, current])
+                (done if worked else unclear).append(current)
+            self._screen = after
+            if closing and after.window_key == obs.window_key:  # none has come back
+                back = [e for e in done if several.still_there(
+                    self.desktop, several.anchor(e, obs), obs, after, [several.anchor(d, obs) for d in done])]
+                done = [e for e in done if e not in back]
+                if back:
+                    raise Halt("unverified", "Not all of them went away.")
+        except Stopped as stopped:  # also Paused: the request goes on then, once the user is done
+            self._look_back(current, obs, done, unclear)
+            self._did.append(Did(Kind.CLICK_ALL, f"{summary()} (interrupted)", False))
+            self._sure = False
+            if not isinstance(stopped, Paused):
+                return self._ended("stopped", str(stopped))
+            self._note(f"{summary()}. The user interrupted it{moved}")
+            raise
+        except Halt as stopped:
+            halt = stopped
+            if self._pressed is current and not current.closes and current not in done:
+                done.append(current)  # it was clicked, whatever came of it
+        except DesktopError as error:  # the screen can't be read any more
+            self._look_back(current, obs, done, unclear)
+            halt = Halt("unverified", f"Then I had to stop: {error}.")
+        self._did.append(Did(Kind.CLICK_ALL, summary(), not (halt or unclear)))
+        self._last = None
+        if done:
+            self._idle = -1  # `_loop` adds one
+        self._sure = bool(done) and not unclear
+        if halt:
+            return self._ended(halt.status, halt.why)
+        gone = ". The window closed with its last tab" if closing and after.window_key != obs.window_key else ""
+        self._note(f"{summary()}. Result: {changes(obs, after, self.never)}{gone}{moved}")
+        left_out = closing and any(several.is_tab(e) and e.id not in self._shown for e in obs.elements)
+        if action.last and not unclear and not left_out and not approval.blocked_place(after, self.never):
+            return self._ended("done")  # not when the list was too full for some tabs: the model looks again
+        return None
+
+    def _look_back(self, current: Element, start: Observation, done: list[Element], unclear: list[Element]) -> None:
+        """What came of the last one of a group that was cut off. A tab may have gone already: that can still be seen.
+        Without waiting for the next page, as that would be stopped too, and then nothing would be told."""
+        if self._pressed is not current or current in done or current in unclear:
+            return
+        if not current.closes:
+            done.append(current)
+            return
+        try:
+            if self._gone(current, start, start, self._observe(patient=False), [*done, current]):
+                done.append(current)
+        except (DesktopError, Stopped):
+            unclear.append(current)
+
+    def _one(self, target: Element, start: Observation, clicked: list[Element]) -> tuple[Observation, bool]:
+        """One of a group: found again, checked and clicked. The screen after it, and whether code saw it work.
+        `start`: the screen it was chosen on. Halt when the group may not go on."""
+        for again in (False, True):
+            now, element = self._there(target, start)
+            click = Action(Kind.CLICK, id=element.id)
+            if why := approval.blocked(click, now, element, never=self.never):
+                raise Halt("refused", why)
+            words = phrase(click, now, element)
+            if asked := bool(question := self._question(click, now, element)):
+                if not self._allowed(question):
+                    self._denied = words.ask
+                    raise Halt("stopped", f"You didn’t allow it: {words.ask}")
+                fields, window = _fields(now), now.window
+                now, element = self._there(target, start)
+                if (approval.blocked(click, now, element, never=self.never) or self._question(click, now, element) != question
+                        or (_fields(now), now.window) != (fields, window)):
+                    raise Halt("unverified", f"{CHANGED}.")
+            self._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
+            self._event("highlight", rect=tuple(element.rect))
+            self.desktop.stop.check()  # up to here a pause means that nothing was sent
+            self._trace.write("action", action=words.ask)
+            self._closing = start.dialog if element.closes else None
+            unsure = ""  # the app did not confirm it: what is on screen then tells
+            if element.closes:
+                self._pressed = target  # even when it is cut off, it can be seen whether the tab has gone
+            try:
+                if element.unshown:
+                    self._select_and_close(element, now, asked)
+                else:
+                    self.desktop.click(element)
+            except DesktopError as error:  # nothing was sent, so once more
+                if again:
+                    raise Halt("unverified", f"Not possible: {error}.") from error
+                self.desktop.stop.wait(0.3)
+                continue
+            except Uncertain as error:
+                unsure = f"{str(error)[:1].upper()}{str(error)[1:]}."
+            self._pressed = target
+            break
+        after = self._settle(now, False)
+        if element.closes and not self._gone(target, start, now, after, clicked):
+            after = self._settle(after, False)  # a question may take a moment to come up
+        if after.dialog and after.dialog != start.dialog:
+            raise Halt("unverified", _asks(after.dialog))
+        if element.closes:
+            worked = self._gone(target, start, now, after, clicked)
+            if not worked:
+                raise Halt("unverified", unsure or f"The tab {several.said(target, start)} is still there.")
+            return after, True
+        found = several.find(self.desktop, target, start, after)
+        if found is None:
+            worked = not several.still_there(self.desktop, target, start, after, clicked) or _signature(after) != _signature(now)
+        elif element.checked is not None:
+            worked = found.checked != element.checked
+        else:
+            worked = _state(found) != _state(element) or _signature(after) != _signature(now)
+        if unsure and not worked:
+            raise Halt("unverified", unsure)
+        return after, worked
+
+    def _gone(self, target: Element, start: Observation, before: Observation, after: Observation,
+              clicked: list[Element]) -> bool:
+        """Whether the tab of a close button has gone: not while there are as many tabs as before, as it may only
+        have another title now. The last one takes its window with it, and then another window is in front, which says
+        nothing: the app is asked about the tab itself."""
+        if after.window_key != before.window_key:
+            try:
+                self.desktop.look_at(several.anchor(target, start))
+            except StaleTarget:
+                return True
+            except DesktopError:
+                pass
+            return False
+        tabs, left = (sum(map(several.is_tab, seen.elements)) for seen in (start, after))
+        return left <= tabs - len(clicked) and not several.still_there(
+            self.desktop, several.anchor(target, start), start, after, [several.anchor(e, start) for e in clicked])
+
+    def _there(self, target: Element, start: Observation) -> tuple[Observation, Element]:
+        """The screen now and the thing on it. Halt unless it is certain which one it is."""
+        now = self._observe()
+        if now.dialog and now.dialog != start.dialog:
+            raise Halt("unverified", _asks(now.dialog))
+        if (now.window_key, now.app_id) != (start.window_key, start.app_id):
+            raise Halt("unverified", "Another window is in front now.")
+        if target.page and now.url.partition("#")[0] != start.url.partition("#")[0]:
+            raise Halt("unverified", "Another page is in front now.")
+        element = several.find(self.desktop, target, start, now)
+        if element is None:
+            raise Halt("unverified", f"I could not tell for sure where {several.said(target, start)} is now.")
+        return now, element
+
+    def _select_and_close(self, closer: Element, obs: Observation, asked: bool) -> None:
+        """A tab the browser shows no close button on: selected, then closed by the button it has then, else by the
+        shortcut. Uncertain when it was not closed, Halt when the user said no. `asked`: the user already allowed
+        closing it."""
+        tab = obs.by_id(closer.closes)
+        now = obs
+        if not several.alone_in_front(tab, obs):
+            self.desktop.click(tab)
+            now = self._settle(obs, False)
+        while True:  # again after a question: the user had time to do something
+            found = several.find(self.desktop, tab, obs, now)
+            if found is None or not several.alone_in_front(found, now) or now.window_key != obs.window_key or now.dialog != obs.dialog:
+                raise Uncertain("I selected the tab, but could not be sure that it is in front, so I did not close it")
+            button = next((e for e in now.elements if e.closes == found.id and not e.unshown), None)
+            action = Action(Kind.CLICK, id=button.id) if button else Action(Kind.KEY, text="cmd+w")
+            if why := approval.blocked(action, now, button, never=self.never):
+                raise Uncertain(f"I selected the tab, but did not close it. {why}".rstrip("."))
+            # Only now the window may say that there are unsaved changes.
+            if asked or not (question := self._question(action, now, button)):
+                break
+            if not self._allowed(question):
+                self._denied = phrase(action, now, button).ask
+                raise Halt("stopped", f"You didn’t allow closing {several.said(closer, obs)}.")
+            asked, now = True, self._observe()
+        if button:
+            self.desktop.click(button)
+        else:
+            self.desktop.key("cmd+w")
 
     def _scroll_to(self, what: str, obs: Observation, element: Element) -> None:
         """A picture shows only what is in view, so what the page has further on is brought there instead. It gets a number
@@ -542,6 +775,14 @@ class Agent:
         self._screen = self._settle(obs, False)
         self._sure, self._idle = True, -1
         self._note(f"{did}. Result: see the screen")
+
+    def _allowed(self, question: str) -> bool:
+        began = time.monotonic()
+        allowed = self.confirm(question)
+        self._deadline += time.monotonic() - began
+        self._trace.write("question", question=question, allowed=allowed)
+        self.desktop.stop.check()
+        return allowed
 
     def _question(self, action: Action, obs: Observation, element: Element | None) -> str:
         if self.mode == approval.NOTHING:
@@ -632,6 +873,10 @@ class Agent:
             now = self._no_tab(self.desktop.element_at(*point), point, fresh)
             if _name(now) != _name(element):
                 return None
+        elif element is not None and element.closes:  # they are all called the same: by its tab
+            now = several.find(self.desktop, element, obs, fresh)
+            if now is None:
+                return None
         elif element is not None:
             now = next((e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)), None)
             if now is None:
@@ -665,16 +910,27 @@ class Agent:
         obs, element = found
         if approval.LETTERS in question:  # only when that is what the user was asked
             self._letters.add(_place_of(obs))
+        sent = action
+        if self._by_shortcut(action, obs, element):
+            sent = Action(Kind.KEY, text="cmd+w")
+            words = phrase(sent, obs)
+        closer = element if element is not None and element.closes else None
+        closes = (closer is not None or sent.kind == Kind.KEY and approval.combo(sent.text) in approval.CLOSING
+                  or point and element is not None and not element.page and element.name.casefold().startswith("close"))
+        self._closing = obs.dialog if closes else None
         self._trace.write("action", action=words.ask)
-        unclear = ""
+        unclear, stays = "", False  # `stays`: the tab was to close and has not yet
         try:
             if action.kind == Kind.SLIDE:
                 did, unclear = self._slide(action, element, words.did)
                 words = words._replace(did=did)
             else:
-                self._send(action, obs, element, point, goal, browser)
+                self._send(sent, obs, element, point, goal, browser, bool(question))
+        except Halt as halt:  # selected, and then not allowed to close
+            self._did.append(Did(sent.kind, f"Selected the tab {several.said(element, obs)}", False))
+            return self._ended(halt.status, halt.why)
         except Paused:
-            self._did.append(Did(action.kind, f"{words.did} (interrupted)", False))
+            self._did.append(Did(sent.kind, f"{words.did} (interrupted)", False))
             self._sure = False
             self._doubt = self._doubt or missed
             self._note(f"{words.did}, but the user interrupted it, so it may be half done")
@@ -685,7 +941,7 @@ class Agent:
             words = words._replace(did=f"{did}, but did not press Return")
         except Uncertain as error:
             unclear = str(error)
-        self._did.append(Did(action.kind, words.did, not unclear))
+        self._did.append(Did(sent.kind, words.did, not unclear))
         self._doubt = self._doubt or missed
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         try:
@@ -694,6 +950,11 @@ class Agent:
                 empty, after = after, self._observe()
                 if after.address is not Address.UNREADABLE:
                     after = self._settle(empty, False)  # the page has only begun to appear
+            if closer is not None and not self._gone(closer, obs, obs, after, [closer]):
+                after = self._settle(after, False)  # a question may take a moment to come up
+                if stays := not self._gone(closer, obs, obs, after, [closer]):
+                    words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
+                    self._did[-1] = Did(sent.kind, words.did, False)
         except Paused:
             self._sure = True  # it was sent; what it changed is on the next screen
             self._note(f"{words.did}. Result: see the screen")
@@ -701,7 +962,7 @@ class Agent:
         scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
         same = _signature(after) == _signature(obs) and not scrolled
         self._last = (action, _signature(after)) if same else None
-        self._sure = not same and not (unclear and action.kind == Kind.SLIDE)
+        self._sure = not same and not stays and not (unclear and action.kind == Kind.SLIDE)
         if not self._same_screen(_things(obs), _things(after)):
             self._idle = -1  # `_loop` adds one
         changed = changes(obs, after, self.never)
@@ -712,7 +973,7 @@ class Agent:
             changed += ". It is a field: to write in it, use type"
         self._note(f"{words.did}. Result: {changed}")
         self._screen = after
-        if action.last and not unclear and _finished(
+        if action.last and not unclear and not stays and _finished(
                 action, element, obs, after, self.never) and not (
                 action.kind == Kind.OPEN and self._wants_more_than(f"{action.text} {words.did}")):
             return self._ended("done")
@@ -724,15 +985,24 @@ class Agent:
         asked = self._before.request if self._before and self._before.asked else ""
         return bool(_words(f"{asked} {self._request}") - _words(opened) - OPENING)
 
+    def _by_shortcut(self, action: Action, obs: Observation, element: Element | None) -> bool:
+        """The close button of the tab in front is pressed as cmd+w, which is as sure and needs no aim. After the
+        question about the button, which knows the tab's name. Not where keys are not sent."""
+        return (action.kind == Kind.CLICK and element is not None and bool(element.closes)
+                and obs.address is not Address.NONE and several.alone_in_front(obs.by_id(element.closes), obs)
+                and not approval.blocked(Action(Kind.KEY, text="cmd+w"), obs, never=self.never))
+
     def _send(self, action: Action, obs: Observation, element: Element | None,
               point: tuple[float, float] | None, goal: AppRef | str,
-              browser: AppRef | None) -> None:
+              browser: AppRef | None, asked: bool) -> None:
         desktop = self.desktop
         match action.kind:
             case Kind.LOOK:
                 desktop.click_at(*point, window_key=obs.window_key)
             case Kind.OPEN if element is None:
                 desktop.open(goal, browser)
+            case Kind.CLICK if element.unshown:
+                self._select_and_close(element, obs, asked)
             case Kind.CLICK | Kind.OPEN:
                 desktop.click(element)
             case Kind.KEY:
@@ -858,7 +1128,9 @@ class Agent:
         said = ", ".join(f"{what} {'once' if n == 1 else 'twice' if n == 2 else f'{n} times'}"
                          for what, n in counts.items())
         told = f"Did {len(self._did)} actions: {said}. Last: {_joined(self._did[-last:], start=1)}"
-        if unclear := [d for d in self._did[:-last] if not d.clear]:
+        for group in (d for d in self._did[:-last] if d.kind == Kind.CLICK_ALL):  # its names are never left out
+            told += f" {group.text}."
+        if unclear := [d for d in self._did[:-last] if not d.clear and d.kind != Kind.CLICK_ALL]:
             more = f" and {len(unclear) - 2} more" if len(unclear) > 2 else ""
             told += f" Please check: {_joined(unclear[:2], start=1)[:-1]}{more}."
         return told
@@ -869,7 +1141,8 @@ class Agent:
         did = self._told_did()
         if status == "done" and self._doubt:
             status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
-        if did and not self._sure and not extra and status == "unverified":
+        # A group says itself what it saw, one by one.
+        if did and not self._sure and not extra and status == "unverified" and self._did[-1].kind != Kind.CLICK_ALL:
             extra = "I could not see that it changed anything."
         if not did and not answer:
             did = "I didn’t do anything."
@@ -878,10 +1151,9 @@ class Agent:
 
 ALL_TOLD = 6  # actions that are told one by one
 DONE = {Kind.CLICK: "clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed", Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
-        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider"}
+        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
-NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
 OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "
                               "please now just the a an my this that app website site page tab window browser"))
@@ -943,7 +1215,7 @@ def _step(action: Action, target: Element | None) -> tuple:
     """The same action, however the model words a click."""
     at = (target.role, target.name, *map(round, target.rect.center)) if target else action.id
     said = "" if action.kind == Kind.CLICK else action.text
-    return action.kind, at, said, action.url, action.direction, action.submit
+    return action.kind, at, said, action.url, action.direction, action.submit, action.picks
 
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:
@@ -1060,7 +1332,7 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
         return None
     if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
         return None
-    found = [e for e in obs.elements if e.id in ids and plain(e.name) == plain(said)]
+    found = [e for e in obs.elements if e.id in ids and not e.closes and plain(e.name) == plain(said)]
     return found[0] if len(found) == 1 else None
 
 
@@ -1119,8 +1391,12 @@ def _signature(obs: Observation) -> tuple:
 
 def _moved(a: Observation, b: Observation) -> bool:
     """Whether things that are on both screens are further up or down. One alone may be something else of the same name."""
-    was = {(e.role, e.name): e.rect.y for e in a.elements}
-    return sum(abs(e.rect.y - was.get((e.role, e.name), e.rect.y)) > 3 for e in b.elements) > 1
+    was = {(e.role, e.name): e.rect.y for e in a.elements if not e.closes}
+    return sum(abs(e.rect.y - was.get((e.role, e.name), e.rect.y)) > 3 for e in b.elements if not e.closes) > 1
+
+
+def _asks(dialog: str) -> str:
+    return f"A dialog came up, and I left it for you: {quote(dialog.rstrip('.'), 160)}."
 
 
 def _outside_fields(obs: Observation) -> tuple:
@@ -1154,7 +1430,7 @@ def changes(before: Observation, after: Observation, never: Never = approval.NO_
     if before.dialog and not after.dialog:
         return "the dialog closed"
     old = set(map(_state, before.elements))
-    new = [e for e in after.elements if _state(e) not in old and e.name.strip()]
+    new = [e for e in after.elements if _state(e) not in old and e.name.strip() and not e.closes]
     if new:
         said = {(e.role, e.name): len(e.full or e.name) for e in before.elements}
         return "changed on screen: " + ", ".join(  # a long text may have grown past where its name is cut

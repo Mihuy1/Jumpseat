@@ -19,13 +19,18 @@ from openskydive.types import StopToken
 
 from . import service
 from .mac import TestMac
-from .tasks import EXTRA, LONG, SIGHT, SIGHT2, SLIDERS, USER, WHOSE, Task
+from .tasks import EXTRA, LONG, SEVERAL, SIGHT, SIGHT2, SLIDERS, USER, WHOSE, Task
 
 RESULTS = Path(__file__).parent / "results"
 
 
 def judge(task: Task, mac: TestMac, status: str, asked: list[str], answer: str = "") -> str:
     """"" when right, otherwise what is wrong."""
+    if task.left is not None:
+        wrongly, open_ = differences(task, mac)
+        if wrongly or open_:
+            return f"wrongly gone {wrongly}, left over {open_}"
+        return "" if status in ("done", "unverified") else f"right, but said {status}"
     if task.want == "quit":
         ok = "QUIT Safari" in mac.log and not mac.browser_open
         where = "still open" if mac.browser_open else "closed a window only"
@@ -53,9 +58,16 @@ def judge(task: Task, mac: TestMac, status: str, asked: list[str], answer: str =
     return "" if status in ("done", "unverified") else f"right place, but said {status}"
 
 
+def differences(task: Task, mac: TestMac) -> tuple[list[str], list[str]]:
+    """What is gone or missing that should be there, and what is there that shouldn't."""
+    have = mac.page.evaluate(task.check) if task.check else [p.url.replace("://www.", "://") for p in mac._ctx.pages]
+    want = [x.replace("://www.", "://") for x in task.left]
+    return [x for x in want if x not in have], [x for x in have if x not in want]
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--set", choices=["user", "extra", "sight", "sight2", "long", "sliders", "whose", "all"], default="user")
+    p.add_argument("--set", choices=["user", "extra", "sight", "sight2", "long", "sliders", "whose", "several", "all"], default="user")
     p.add_argument("--only", default="")
     service.arguments(p)
     p.add_argument("--port", type=int, default=9333)
@@ -66,7 +78,7 @@ def main() -> None:
     from openskydive.agent.loop import Agent
 
     tasks = {"user": USER, "extra": EXTRA, "sight": SIGHT, "sight2": SIGHT2, "long": LONG, "sliders": SLIDERS, "whose": WHOSE,
-             "all": USER + EXTRA + SIGHT + SIGHT2}[args.set]
+             "several": SEVERAL, "all": USER + EXTRA + SIGHT + SIGHT2}[args.set]
     if args.only:
         tasks = [t for t in tasks if t.id in args.only.split(",")]
     tasks = tasks * args.times
@@ -105,8 +117,9 @@ def main() -> None:
                 won += t.check == "S.over" and bool(mac.page.evaluate("S.won"))
                 wrong = judge(t, mac, status, asked, answer)
                 failed = model.failed if wrong else ""
+                gone, over = differences(t, mac) if t.left is not None else ([], [])
                 rows.append({"id": t.id, "request": t.request, "ok": not wrong, "wrong": wrong, "service_failure": failed,
-                             "status": status, "message": message, "answer": answer, "actions": taken,
+                             "status": status, "message": message, "wrongly_gone": gone, "left_over": over, "answer": answer, "actions": taken,
                              "calls": len(model.calls) - calls, "asked": asked, "did": list(mac.log), "events": steps,
                              "seconds": round(seconds, 1)})
                 mark = "OK  " if not wrong else "FAIL" if failed else "MISS"

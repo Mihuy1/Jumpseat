@@ -33,8 +33,8 @@ def hide(obs: Observation, never: Never) -> Observation:
             gone |= {i: e for i in _ids(entry) if (e := obs.by_id(i))}
     around = [e for e in gone.values() if e.role != "text"]
     gone |= {e.id: e for e in obs.elements  # its close button, or when it was used
-             if not e.page and e.role != "tab" and any(
-                 area.get(e.id) == area.get(g.id) and g.rect.contains(*e.rect.center) for g in around)}
+             if not e.page and e.role != "tab" and (e.closes in gone or any(
+                 area.get(e.id) == area.get(g.id) and g.rect.contains(*e.rect.center) for g in around))}
 
     places = tuple(dict.fromkeys([*named, *(e.rect for e in gone.values())]))
     unknown = browser and obs.tabs is None or not all(map(_usable, places))

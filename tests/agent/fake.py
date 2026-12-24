@@ -80,6 +80,9 @@ class FakeDesktop:
     def element_at(self, x, y):
         return self.under
 
+    def same(self, element, other):
+        return element.handle is not None and element.handle == other.handle
+
     def click(self, element, count=1):
         self._send("click", element.name)
 
