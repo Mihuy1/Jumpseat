@@ -750,16 +750,17 @@ to each, one try, on the same real screens with real input (`evals/real/versus.p
 
 | | OpenSkydive | Skyfall |
 |---|---|---|
-| Ended in the right place | 21 of 30 | 6 of 30 |
+| Ended in the right place | 22 of 30 | 6 of 30 |
 | System Settings | 5 of 7 | 3 of 7 |
-| Websites | 16 of 23 | 3 of 23 |
+| Websites | 17 of 23 | 3 of 23 |
 | Median time, the 5 actions both got right | 3.1 s | 1.7 s |
 
 - **Skyfall is faster, but rarely knows what "the first story" is.** Of its 24 misses most ended with a question or "nothing matches".
-- **All 9 of our misses were reported as done.** That is worse than saying no.
+- **All 8 of our misses were reported as done.** That is worse than saying no.
 - **"Dark mode" with YouTube in front** changed YouTube's theme, also after "open settings and ...". Skyfall set the icon style to dark in Settings.
 - **Reddit 0 of 3:** the link in a post instead of the post, the first instead of the third, a click by sight that did nothing.
-- **"What articles are on this page?"** ended with a click on "I agree" to cookies, and no answer.
+- **Corrected afterwards:** "What articles are on this page?" was first counted as a miss (21 of 30, 9 falsely done), because the test saved only
+  what code told, the click on "I agree" to cookies. The trace shows an answer naming headlines too. The answer was not checked against the page.
 - One miss was an advert that came between, after the right click.
 
 Limits: one try each, so single results may change; "dark mode" on YouTube worked once in a try before. Skyfall's questions were not answered; with a
@@ -793,3 +794,36 @@ Misses are still reported as done. Once "open the post" was taken as "show me", 
 
 - **No rule.** A line in the prompt fixed it, but the user wants no special rules.
 - The requests stay as the `whose` set ([evals.md](evals.md)).
+
+## 43. Doubting a click by sight
+2026-12-24. Of the 8 false "done" in entry 40, 5 ended with the action and 3 with an answer after another look. A separate call to check the
+work would have caught only 2 of them, and dropping the shortcut saves few, so neither was built.
+
+**Built: sight that clicked something else than the text it looked for is "Please check"** (`missed_words` in `loop.py`). All of these hold:
+
+- What it looked for is written on the screen, or is exactly a text of the page further on.
+- What was clicked has half of the words or fewer in its name. The click was not on the words either: a button may be called otherwise.
+
+Later steps don't take the doubt back, also not ones that may have put it right: telling that apart wasn't simple.
+
+- In the traces there are 48 clicks by sight. By name and text the rule flags 5, four different ones, all wrong: "Show more" clicked "Show all"
+  (twice), "Russians" the search field, a Reddit result Google's "Forums" filter, and the third video. The traces don't have the click
+  position, so that part is only tested on made-up screens.
+- Of the 8, it catches "Open the third video". Today's code would probably first scroll to that title (entry 41).
+
+**Tried and left out: the model says whether it is done** (`done_as_asked` in `answer`, false only lowering "done"). The last step of the 16
+requests of entry 40 that ended with an answer was replayed 3 times with and 3 times without it, on Flash-Lite:
+
+| | With the field | Without |
+|---|---|---|
+| 13 right results: answered | 38 of 39, all "true" | 39 of 39 |
+| 3 wrong results: answered | 3 of 9, all "true" | 3 of 9 |
+
+It never said false. In the other 6 replays of the wrong ones the model went on acting, with and without. Once it typed something where it had
+answered before. So it isn't there.
+
+`versus.py` now saves the answer too.
+
+**Open:** the other 7 are still "done". An advert over a page, a list that only has its search box in focus, and a wrong item picked by its
+number all look like success to code.
+

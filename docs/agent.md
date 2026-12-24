@@ -28,6 +28,8 @@ The final message is made from the actions that were taken, never from what the 
 it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
 shown apart from it, see below. "Done" means that Holo
 called it finished, before or after seeing the result, and the last action visibly changed something; otherwise it says "Please check".
+It also says so when a click by sight hit something else than the text it looked for, although that text is on the page (`missed_words`):
+half of the words or fewer in the name of what was clicked, and the click not on the words. No later step takes that back.
 The same action on an unchanged screen is not sent twice. The model hears why once; the second time the request ends.
 
 ### When a request ends by itself

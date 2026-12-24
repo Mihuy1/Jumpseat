@@ -246,7 +246,7 @@ class Ours:
             ended.set()
             self.watcher.stop()
         status = "stopped at the goal" if reached else "asked" if asked else str(outcome.status)
-        return {"status": status, "message": outcome.message[:900], "seconds": round(seconds, 1), "asked": asked, "events": did,
+        return {"status": status, "message": outcome.message[:900], "answer": outcome.answer, "seconds": round(seconds, 1), "asked": asked, "events": did,
                 "service_failure": self.model.failed, "touched": list(self.touched)}
 
     def stop(self) -> None:
@@ -383,7 +383,7 @@ def judge(test: Test, stage: Stage, want: str, result: dict) -> tuple[bool | Non
     if kind == "pane":
         return bool(app == SETTINGS and re.search(value, title)) or result["status"] == "stopped at the goal", f"{app}: {title}"
     if kind == "answer":
-        return None, result["message"]  # read by a person
+        return None, " Answer: ".join(filter(None, [result["message"], result.get("answer")]))  # read by a person
     where = stage.page().url
     ok = re.search(value, where) if kind == "url" else value.rstrip("/").casefold() in where.casefold()
     return bool(ok) and app == CHROME, f"{app}: {where}"

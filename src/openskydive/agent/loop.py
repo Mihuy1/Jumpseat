@@ -94,6 +94,7 @@ class Agent:
         self._letters: set[tuple] = set()  # where the user allowed letters without a field
         self._hint = ""  # for the next note
         self._sure = True  # the last action visibly did something
+        self._doubt = ""  # why it may not be what was asked for; nothing later takes it back
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._refused: tuple[Action, tuple] | None = None  # could not be done on this screen
         self._screen: Observation | None = None  # still fresh, from after the last action
@@ -659,6 +660,8 @@ class Agent:
             self._note(CHANGED)
             return None
         self._tried.append((_step(action, _target(action, obs)), _things(obs)))
+        # Judged by what was found by sight, before the screen is read again.
+        missed = action.kind == Kind.LOOK and missed_words(action.text, element, obs, point)
         obs, element = found
         if approval.LETTERS in question:  # only when that is what the user was asked
             self._letters.add(_place_of(obs))
@@ -673,6 +676,7 @@ class Agent:
         except Paused:
             self._did.append(Did(action.kind, f"{words.did} (interrupted)", False))
             self._sure = False
+            self._doubt = self._doubt or missed
             self._note(f"{words.did}, but the user interrupted it, so it may be half done")
             raise
         except NoReturn as error:
@@ -682,6 +686,7 @@ class Agent:
         except Uncertain as error:
             unclear = str(error)
         self._did.append(Did(action.kind, words.did, not unclear))
+        self._doubt = self._doubt or missed
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         try:
             after = self._settle(obs, action.kind == Kind.OPEN, CALM if loose else 0)
@@ -862,6 +867,8 @@ class Agent:
         """The message is made from what was done, never from what the model claims. Its answer to a
         question stays apart from that."""
         did = self._told_did()
+        if status == "done" and self._doubt:
+            status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
         if did and not self._sure and not extra and status == "unverified":
             extra = "I could not see that it changed anything."
         if not did and not answer:
@@ -1012,6 +1019,24 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     if wanted & _words(" ".join(about)):
         return False
     return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
+
+
+def missed_words(said: str, found: Element | None, obs: Observation, point: tuple[float, float]) -> str:
+    """Sight always points at something. Why it may be the wrong thing: what was looked for is written in view, or is a text
+    of the page further on, but what was clicked has half of its words or fewer in its name. "" when in doubt, and when the
+    click was on the words themselves: a button may be called otherwise than it reads."""
+    wanted = _words(said) - NOT_NAMES
+    if not wanted or found is None or not found.name.strip():
+        return ""
+    item = item_of(found, obs)
+    called = _words(" ".join([found.name, found.value or "", found.context, item.title if item else ""]))
+    if len(wanted & called) * 2 > len(wanted):
+        return ""
+    written = [e for e in obs.elements if any(h.whole for h in spans.find([e.full or e.name], said))]
+    further = obs.column is not None and any(_calls(said, p.text) for p in obs.column.passages)
+    if not (written or further) or any(e.rect.contains(*point) for e in written):
+        return ""
+    return f"I looked for {quote(said)}, but what I clicked is called something else."
 
 
 def _out_of_view(said: str, found: Element | None, obs: Observation) -> str:
