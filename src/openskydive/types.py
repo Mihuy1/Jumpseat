@@ -240,6 +240,7 @@ class Observation:
     # Whether a browser is still getting its page, or the next one while the old one still shows. None: it doesn't say.
     # "Loaded" is no promise: a script may bring the content later.
     loading: bool | None = None
+    texts: int | None = None  # pieces of text in the browser's page, as far as it was read, also out of view. None: not known
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't

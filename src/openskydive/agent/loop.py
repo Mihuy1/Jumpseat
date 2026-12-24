@@ -54,7 +54,8 @@ CALM = 0.6  # seconds without a change after keys without a field: games turn ti
 LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
 PART = 1.5  # seconds without a change after which a page that is still loading will do; real ones paused for up to 1.2
 FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9
-THIN = 15  # things on a page; with fewer it may be only its header. Google's had 10
+THIN = 15  # things in view on a page; with fewer it may be only its header. Google's had 10
+TEXTS = 100  # pieces of text in all of a loaded page; with as many it isn't only a header. Unfinished ones had up to 62, long ones 127
 
 
 class HalfTyped(Exception):
@@ -95,6 +96,8 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the request before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
+        self._trace = Trace(None)
+        self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
 
     def run(self, request: str) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
@@ -668,6 +671,7 @@ class Agent:
             self._event("highlight", rect=tuple(element.rect))
             self.desktop.stop.check()  # up to here a pause means that nothing was sent
             self._trace.write("action", action=words.ask)
+            self._sent = time.monotonic()
             self._closing = start.dialog if element.closes else None
             unsure = ""  # the app did not confirm it: what is on screen then tells
             if element.closes:
@@ -762,6 +766,7 @@ class Agent:
                 self._denied = phrase(action, now, button).ask
                 raise Halt("stopped", f"You didn’t allow closing {several.said(closer, obs)}.")
             asked, now = True, self._observe()
+        self._sent = time.monotonic()
         if button:
             self.desktop.click(button)
         else:
@@ -773,6 +778,7 @@ class Agent:
         did = f"Scrolled to {quote(what)}"
         self._event("action", f"Scrolling to {quote(what)}")
         self.desktop.stop.check()
+        self._sent = time.monotonic()
         self.desktop.reveal(element)
         self._trace.write("action", action=f"Scroll to {quote(what)}")
         self._did.append(Did(Kind.SCROLL, did))
@@ -923,6 +929,7 @@ class Agent:
                   or point and element is not None and not element.page and element.name.casefold().startswith("close"))
         self._closing = obs.dialog if closes else None
         self._trace.write("action", action=words.ask)
+        self._sent = time.monotonic()
         unclear, stays = "", False  # `stays`: the tab was to close and has not yet
         try:
             if action.kind == Kind.SLIDE:
@@ -1100,18 +1107,34 @@ class Agent:
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         start, last, old = time.monotonic(), None, _signature(before)
         since = calm_since = start  # of the last change, and of the last one that was more than a clock
+        looks, looking, said, rule = 0, 0.0, 0, ""
         while True:
             self.desktop.stop.wait(0.2)
+            began = time.monotonic()
             now = self._observe(patient=False)
             took = time.monotonic() - start
+            looks, looking, said = looks + 1, looking + time.monotonic() - began, said + bool(now.loading)
             calm = last is not None and _nearly(last, now)
             if not calm:
                 calm_since = time.monotonic()
             if last is not None and _signature(last) != _signature(now):
                 since = time.monotonic()
-            coming = took < LOADING and _coming(before, last or now, now, time.monotonic() - calm_since)
-            calm = calm and not coming and time.monotonic() - since >= still
-            if calm and (_signature(now) != old or _moved(before, now) or took > patience) or took > limit and not coming:
+            coming = _coming(before, last or now, now, time.monotonic() - calm_since) if took < LOADING else ""
+            if coming:
+                held = coming
+            elif not calm:
+                held = "changing" if last else "first look"
+            elif time.monotonic() - since < still:
+                held = "keys"
+            else:
+                held = "" if _signature(now) != old or _moved(before, now) or took > patience else "nothing new"
+            rule = held or rule
+            if not held or took > limit and not coming:
+                acting, self._sent = None if self._sent is None else round(start - self._sent, 3), None
+                if not self._blocked_place(now):
+                    self._trace.write("wait", acting=acting, seconds=round(time.monotonic() - start, 3), looks=looks,
+                                      looking=round(looking, 3), loading=None if now.loading is None else said,
+                                      things=_on_page(now), texts=now.texts, rule=rule)
                 return now
             last = now
 
@@ -1396,16 +1419,23 @@ def _signature(obs: Observation) -> tuple:
     return (obs.window_key, obs.window, obs.url, obs.dialog, *map(_state, obs.elements))
 
 
-def _coming(before: Observation, last: Observation, now: Observation, calm: float) -> bool:
-    """Whether more of a new page is to be expected. `last`: the look before this one, `calm`: seconds without a change.
+def _on_page(obs: Observation) -> int:
+    return sum(e.page for e in obs.elements)
+
+
+def _coming(before: Observation, last: Observation, now: Observation, calm: float) -> str:
+    """Why more of a new page is to be expected, or "". `last`: the look before this one, `calm`: seconds without a change.
     Never for a page that was there before, however long it goes on loading, or when the browser doesn't tell."""
     if now.loading is None:
-        return False
+        return ""
     new = bool(now.url) and now.url.partition("#")[0] != before.url.partition("#")[0]
-    thin = sum(e.page for e in now.elements) < THIN
+    small = _on_page(now) < THIN
     if now.loading or last.loading:  # what is on the list can be a moment behind "loaded"
-        return thin or calm < PART if new else not before.loading
-    return new and thin and calm < FILLING and not _was_open(before, now)
+        if not new:
+            return "" if before.loading else "no answer yet"
+        return "loading, small" if small else "loading" if calm < PART else ""
+    small = small and (now.texts is None or now.texts < TEXTS)  # only now: while it loads, a long menu may be all there is
+    return "small" if new and small and calm < FILLING and not _was_open(before, now) else ""
 
 
 def _was_open(before: Observation, now: Observation) -> bool:

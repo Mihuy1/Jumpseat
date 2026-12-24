@@ -966,3 +966,33 @@ video pages have fewer than 15 things, so they get the 1 s.
 - A click while the old page is still loading: until the new page answers, it is as before.
 - A page that is still loading when a request starts is not waited for.
 - Not tried: the user's own Chrome, Safari, Holo.
+
+## 46. A small page with a lot of text is finished
+2026-12-24. DuckDuckGo's finished front page shows 14 things, so it got the 1 s meant for headers. All measurements: [page-loading.md](research/page-loading.md).
+
+**Built:**
+- A loaded page counts as small only if it also has fewer than 100 pieces of text, out of view included. They are in the read already.
+- A `wait` line in the trace: why each wait took as long as it did. It costs well under 1 ms.
+
+**Why pieces:** the words of texts out of view aren't read, so characters can't be counted.
+
+**Why 100:** loaded but unfinished pages with fewer than 15 things in view had at most 62 pieces, finished long ones 127 or more. 133 openings of 68 pages.
+
+**Why only once loaded:** s-kaupat.fi had 189 pieces of menu and footer with 13 of 36 things in view, in 4 of 4 openings, but still said it was loading.
+Using the check there too would save nothing more.
+
+**Before and after,** the real code taking turns, twice each. Content there both ways, median seconds:
+
+| Page | Before | After |
+|---|---|---|
+| DuckDuckGo | 1.7 s | 0.6 s |
+| gov.uk, mozilla.org | 1.7 s | 0.8 s |
+| example.com, 7 texts | 1.4 s | 1.3 s |
+
+Played back on all samples: the same pages complete before and after, 57 of 63 fast and 14 of 16 at 50 Mbps. Only these three pages got quicker.
+
+**Not built: a wait that grows with the load time.** The load time doesn't predict how late the content comes. Pages that load fastest are often empty
+shells that a script fills. No formula beat the fixed 1 s.
+
+**Open:** a loaded page with a long footer whose content comes by script more than about 0.5 s later is now read too early. Made up, 0.8 s later: 3 of 3
+before, 0 of 3 after. No real page did this.

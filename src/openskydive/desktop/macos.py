@@ -144,6 +144,7 @@ class MacDesktop:
         bundle = running.bundleURL() if running else None
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
+        browser = bundle is not None and macos_apps.shows_websites(bundle)
         # Areas are made without them: the list writes each under its tab.
         closers = close_buttons(elements, where, browser=address is not Address.NONE)
         for element in (*elements, *closers):
@@ -164,7 +165,8 @@ class MacDesktop:
             url=url,
             address=address,
             addresses=addresses,
-            loading=macos_read.loading(roots) if bundle and macos_apps.shows_websites(bundle) else None,
+            loading=macos_read.loading(roots) if browser else None,
+            texts=macos_read.texts(roots) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=grouping.group(roots, elements, where),
             tabs=_tabs(front, roots),

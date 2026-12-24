@@ -136,6 +136,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   names, such as the one in the Dock.
 - `loading`: whether the browser is still getting its page, or the next one while the old one still shows. `None`: it doesn't say, and then
   nothing extra is waited for. False doesn't promise that the content is there.
+- `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
   only once for a window that stays unreadable.
 - `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
@@ -154,8 +155,19 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 `agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `result` (what
-changed), and `paused` and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
+changed), `wait`, and `paused` and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
 because traces contain whatever was on screen.
+
+`wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.
+
+| Field | What |
+|---|---|
+| `acting` | Seconds from the start of the action to the start of the wait. `null` for a second wait after the same action |
+| `seconds` | How long the wait took |
+| `looks`, `looking` | How often the window was read, and the seconds that took |
+| `loading` | In how many looks the page said it was loading. `null`: the browser doesn't say |
+| `things`, `texts` | In the page at the end: things in view, and pieces of text in all of it |
+| `rule` | What held the wait last: `first look` (nothing did, two looks are the least), `changing`, `no answer yet`, `loading, small`, `loading`, `small`, `keys` (the longer calm after keys without a field), `nothing new` |
 
 ## Events the UI depends on
 

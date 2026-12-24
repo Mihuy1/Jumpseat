@@ -1,0 +1,109 @@
+# When is a new page finished?
+
+2026-12-24. No model was asked. What was built is in [decisions.md](../decisions.md), entries 45 and 46.
+
+## The questions
+
+1. A finished page with fewer than 15 things in view waited up to 1 s for nothing. May it go ahead when the whole page holds enough text?
+2. All limits (5 s at most, 1.5 s without a change while loading, 1 s for a small loaded page) were measured on one fast connection. Should the wait grow
+   with the time the page took to load?
+
+## How it was measured
+
+Our own test browser (`evals/real`), signed out, in the background. A page is opened and the window read over and over, as the app reads it.
+The samples are then played back with different rules, so all rules see the same openings.
+
+- **Fast:** 64 pages, 115 openings, 114 usable. info.cern.ch did not open.
+- **50 Mbps, 30 ms delay,** Chrome's own network emulation: 16 pages once, and s-kaupat.fi 3 times more. Frames from other sites may not be slowed down.
+- **Aside, not used for any choice:** 10 pages at 1.5 Mbps, one or a few openings at 10 and 4 Mbps and 400 kbps. These runs were stopped.
+
+"Content there": at least 80% as many things as at the end, and at least 60% of the same ones. The end is 9 s after opening, or 14 to 25 s at 50 Mbps.
+
+**Blocked or covered:** Reddit asked to prove being human. Google (three pages), YouTube, BBC, Helsingin Sanomat and Bluesky showed a consent or welcome window
+over the page, many others a cookie bar. Nothing was clicked, so for these the window counts as the content.
+
+## Results
+
+**1. Is there much text before the content?** Openings seen with fewer than 15 things in view and the content missing:
+
+| | Openings | Most pieces of text |
+|---|---|---|
+| Still loading | 64, 38 pages | **189 (s-kaupat.fi, 4 of 4)**, 62 (Notion), 10 |
+| Loaded | 37, 21 pages | 62 (Notion), 32 (Bluesky), 28 (Hacker News search) |
+
+Finished pages with fewer than 15 things: 2 to 28 pieces, or 127 (gov.uk), 159 (mozilla.org), 251 (DuckDuckGo). So the check is safe once the page is
+loaded, and not before.
+
+**2. Quiet stretches before the content,** the longest:
+
+| | Fast | 50 Mbps |
+|---|---|---|
+| Loaded, small | 1.13 s | 0.85 s |
+| Loading, 15 things or more | 1.54 s | under 0.1 s |
+
+**3. Does the load time predict how late the content is? No.** Fast connection, by the time from the click to "loaded":
+
+| Loaded within | Openings | Content came later | By, median |
+|---|---|---|---|
+| 0.6 s | 37 | 13 | 0.66 s |
+| 0.6 to 1 s | 44 | 18 | 0.45 s |
+| 1 to 1.6 s | 20 | 7 | 0.42 s |
+| more | 13 | 6 | 0.25 s |
+
+- Rank correlation between load time and how late: -0.27 since the click, -0.31 since the page answered, -0.09 for the answer alone. At 50 Mbps: +0.06, -0.45, +0.23.
+- The same page opened twice: slower load and later content went together 11 times, the opposite 12 times.
+- The reason: what loads fastest is often an empty shell that a script fills.
+- 50 Mbps hardly differs from fast: on 11 pages, loaded after 0.94 instead of 0.77 s, content after 1.83 instead of 1.57 s. So it can't show what a bad
+  connection does.
+- Aside, at 1.5 Mbps: X was quiet for 7 s after "loaded" and Discourse too. There a longer wait would help, but no limit below 7 s.
+
+**4. Busy and progress marks** were there while content was missing, and gone afterwards, on 3 of 16 pages (Airbnb, Lego, Mastodon), always when the
+other rules waited anyway.
+
+## The ideas, played back
+
+Each page counts once. Formulas were looked at on half of the pages; the other half was kept apart.
+
+| Rule | Fast, half 1 (32) | Fast, kept apart (31) | 50 Mbps (8 and 8) |
+|---|---|---|---|
+| Today: 1 s | 30.5, 1.93 s | 26.3, 1.89 s | 8.0 and 6.0, 3.19 and 1.95 s |
+| 0.5 s | 29.5, 1.79 s | 25.5, 1.73 s | 6.3 and 5.7, 2.84 and 1.82 s |
+| 1 x load time, 0.5 to 3 s | 30.0, 1.86 s | 25.8, 1.79 s | 8.0 and 5.7, 3.24 and 1.90 s |
+| 1.5 x load time, 0.5 to 3 s | 30.5, 1.98 s | 26.3, 1.89 s | 8.0 and 6.0, 3.28 and 1.95 s |
+| 2 x load time, 1 to 3 s | 30.5, 2.02 s | 26.3, 1.94 s | 8.0 and 6.0, 3.28 and 1.95 s |
+| While loading: 1 x time so far, 1 to 3 s | 30.5, 1.93 s | 26.8, 1.91 s | 8.0 and 6.0, 3.19 and 1.95 s |
+| No cut at 5 s, end at 12 s | **31.5**, 2.00 s | 26.3, 1.89 s | 8.0 and 6.0, 3.21 and 1.95 s |
+| Marks count as loading | not recorded | not recorded | 8.0 and 6.0, 3.19 and 1.95 s |
+
+- **(a) Grow with the load time: not worth it.** Short waits on quick pages lose content, longer ones on slow pages win nothing. While loading, it
+  completes half a page of 63, but so does a fixed 2 s.
+- **(b) No cut at 5 s while loading: worth trying.** It won one page, gnu.org, whose server took 5.9 s to answer. It costs nothing on the others. The price: a page
+  that never finishes loading and shows only a header takes 12 s instead of 5.
+- **(c) Marks: no.** No effect.
+
+Most early reads have 15 things or more: a page that is half there (New York Times, Zalando, archive.org, linear.app). No rule above helps those.
+
+## Not known
+
+- Really bad connections, the user's own Chrome, Safari, signed-in pages.
+- 84 more pages with big menus (`pages2.py`) were listed but not opened, to keep the number of openings down. s-kaupat.fi shows that the kind exists.
+
+## Scripts and samples
+
+In `~/.local/share/openskydive-research/page-loading/`, outside the repo.
+
+| File | What |
+|---|---|
+| `pages.py`, `pages4.py`, `pages5.py` | The pages: fast, 50 Mbps, s-kaupat.fi again |
+| `sample.py`, `sample3.py` | Take samples. In the repo: `PYTHONPATH=. uv run python sample3.py out.jsonl times pages4 port shots-folder [kbps ms seconds]` |
+| `lib.py` | Loads samples, says when the content was there, plays a rule back |
+| `risk.py`, `g.py`, `pred.py`, `rules.py` | Questions 1, 2, 3, and the ideas |
+| `s1.jsonl`, `net50.jsonl`, `again.jsonl` | Fast, 50 Mbps, s-kaupat.fi again |
+| `aside/`, `unused/` | The stopped runs |
+
+One line per opening: `kind`, `url`, `run`, `looks`. Each look: `t` and `end` (seconds since opening, when the read began and ended), `things` (on the
+page, in view), `loading` (as `Observation.loading`), `url`, `cut`, `names` (role and name of each thing; `null`: as in the look before), `m` and `marks`.
+In `m`: `texts` (pieces of text, also out of view), `nodes`, `chars` (names of all nodes), `tchars` (texts; only those in view have words), `bottom`
+(lowest point). In `marks`, not in `s1`: how many things inside the page say they are busy, or are a progress mark, in view or out of it.
+
+The comparison with the real code: `uv run python -m evals.real.loading texts [--real]`.

@@ -20,7 +20,7 @@ from ..types import Element, Observation
 
 SECRET = re.compile(r"\bpass(word|code|phrase)|\bpin( code)?\b", re.IGNORECASE)
 HIDDEN = "<hidden>"
-FACTS = {"kind", "status", "verdict"}  # words of our own, safe in a concealed trace
+FACTS = {"kind", "status", "verdict", "rule"}  # words of our own, safe in a concealed trace
 
 
 def runs_dir() -> Path:

@@ -3,6 +3,7 @@
     uv run python -m evals.real.loading signals            # what each sign says over time, in our test browser
     uv run python -m evals.real.loading signals --real     # the same on a few real pages
     uv run python -m evals.real.loading waits [--real]     # is the content there when the agent stops waiting, and when is that
+    uv run python -m evals.real.loading texts [--real]     # the same, without and with the look at how much text the page has
 
 The pages come from a small server on this Mac, because only a real, slow answer shows how a browser loads.
 """
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import threading
 import time
@@ -31,6 +33,7 @@ HEAD = ("<!doctype html><html lang=en><title>zen - Results</title><header><a hre
 RESULTS = "<main id=c>" + "".join(f"<h3><a href='/r{i}'>Result {i} about zen</a></h3><p>What result {i} says</p>"
                                   for i in range(1, 9)) + "</main>"
 LATE = "<script>setTimeout(()=>document.body.insertAdjacentHTML('beforeend',%s),%d)</script>"
+FOOTER = "<div style='height:2000px'></div><footer>" + "".join(f"<p>Footer line {i}</p>" for i in range(150)) + "</footer>"
 FETCH = "<script>fetch('/part?s=%s').then(r=>r.text()).then(t=>document.body.insertAdjacentHTML('beforeend',t))</script>"
 RESTLESS = ("<p id=clock>0</p><div id=ad></div><script>let n=0;setInterval(()=>{clock.textContent=++n;"
             "ad.innerHTML='<a href=/ad>Advert '+(n>>2)+'</a>'.repeat(1+(n>>2)%4)},120)</script>")
@@ -41,11 +44,17 @@ START = ("<!doctype html><title>Start</title><h1>Start</h1><a id=go href='%s'>Go
 PAGES = [("at once", "/page?how=now", 0)]
 PAGES += [(f"{how} {s} s", f"/page?how={how}&s={s}", s) for how in ("answer", "fetch", "timer", "nothing") for s in (0.3, 1, 3)]
 PAGES += [("never ends, content there", "/page?how=hang", 0), ("never ends, header only", "/page?how=headonly", None),
+          ("long footer, fetch 0.3 s", "/page?how=footer&s=0.3", 0.3), ("long footer, fetch 0.8 s", "/page?how=footer&s=0.8", 0.8),
           ("clock and advert", "/page?how=restless", 0), ("clock, answer 1 s", "/page?how=restless-answer&s=1", 1)]
 REAL = ["https://www.google.com/search?q=zen+browser", "https://duckduckgo.com/?q=helsinki+weather", "https://www.youtube.com/",
         "https://en.wikipedia.org/wiki/Finland", "https://www.bbc.com/news", "https://news.ycombinator.com/",
         "https://github.com/trending", "https://www.reddit.com/r/apple/", "https://x.com/BBCWorld", "https://www.twitch.tv/",
         "https://www.nytimes.com/", "https://www.theverge.com/", "https://example.com/"]
+
+# Few things in view: long ones, short ones, and some that a script fills.
+SMALL = ["https://duckduckgo.com/", "https://www.gov.uk/", "https://www.mozilla.org/en-US/", "https://www.s-kaupat.fi/",
+         "https://hn.algolia.com/", "https://bsky.app/", "https://discord.com/login", "https://soundcloud.com/discover",
+         "https://www.notion.com/", "https://example.com/"]
 
 
 class Pages(BaseHTTPRequestHandler):
@@ -96,6 +105,8 @@ class Pages(BaseHTTPRequestHandler):
             yield HEAD + RESTLESS
             time.sleep(s)
             yield RESULTS
+        elif how == "footer":
+            yield HEAD + FOOTER + (FETCH % s).replace("document.body.insertAdjacentHTML('beforeend'", "document.querySelector('header').insertAdjacentHTML('afterend'")
         elif how == "fetch":
             yield HEAD + FETCH % s
         elif how == "timer":
@@ -180,15 +191,16 @@ def signals(mac: LoadingMac, name: str, url: str, seconds: float) -> None:
     print("  heard:", {k: v[:6] for k, v in told.items()})
 
 
-def waits(mac: LoadingMac, pages: list, times: int) -> None:
-    """Each page without and with the wait for a new page, taking turns."""
-    coming = loop._coming
+def waits(mac: LoadingMac, pages: list, times: int, texts: bool) -> None:
+    """Each page without and with the wait for a new page, or only the look at its texts, taking turns."""
+    coming, enough = loop._coming, loop.TEXTS
     for name, url, _ in pages:
         real = url.startswith("https:")
         took, had = {False: [], True: []}, {False: [], True: []}
         for i in range(2 * times):
             new = i % 4 in (1, 2)
-            loop._coming = coming if new else lambda *_: False
+            loop._coming = coming if new or texts else lambda *_: ""
+            loop.TEXTS = enough if new else math.inf
             mac.reset((mac.base + "/start?" + urlencode({"to": url}),), "Safari")
             mac.stop = StopToken()
             agent = loop.Agent(mac, SimpleNamespace(), on_event=lambda e: None, confirm=lambda q: False)
@@ -214,7 +226,7 @@ def waits(mac: LoadingMac, pages: list, times: int) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=["signals", "waits"])
+    p.add_argument("what", choices=["signals", "waits", "texts"])
     p.add_argument("--real", action="store_true")
     p.add_argument("--only", default="")
     p.add_argument("--times", type=int, default=3)
@@ -222,11 +234,11 @@ def main() -> None:
     args = p.parse_args()
     base, mac = serve(), LoadingMac(args.port, real_sites=True)
     mac.base = base
-    pages = [(u, u, 0) for u in REAL] if args.real else [(n, base + path, s) for n, path, s in PAGES]
+    pages = [(u, u, 0) for u in (SMALL if args.what == "texts" else REAL)] if args.real else [(n, base + path, s) for n, path, s in PAGES]
     pages = [p for p in pages if args.only in p[0]]
     try:
-        if args.what == "waits":
-            waits(mac, pages, args.times)
+        if args.what != "signals":
+            waits(mac, pages, args.times, args.what == "texts")
             return
         for name, url, s in pages:
             mac.reset((base + "/start?to=/x",), "Safari")

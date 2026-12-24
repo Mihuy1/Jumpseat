@@ -59,11 +59,12 @@ page with another address than before the action, or when the browser began to l
 | Asked for, no answer yet: the old page still shows | Until the new one is there |
 | Loading, fewer than 15 things on it | Until it is loaded |
 | Loading, 15 things or more | Until it is loaded, or 1.5 s without a change |
-| Loaded, fewer than 15 things: a script may still bring the content | Until 1 s without a change |
-| Loaded, 15 things or more | Not at all |
+| Loaded, fewer than 15 things in view and fewer than 100 pieces of text in the whole page: a script may still bring the content | Until 1 s without a change |
+| Loaded, more than that | Not at all |
 
 A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
-finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Measured in entry 45.
+finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Without a count of the texts, only the things in view
+decide. Measured in entries 45 and 46. Each wait leaves a line in the trace ([contracts.md](contracts.md)).
 
 ### What it knows of earlier steps
 
