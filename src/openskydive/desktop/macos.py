@@ -164,6 +164,7 @@ class MacDesktop:
             url=url,
             address=address,
             addresses=addresses,
+            loading=macos_read.loading(roots) if bundle and macos_apps.shows_websites(bundle) else None,
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=grouping.group(roots, elements, where),
             tabs=_tabs(front, roots),

@@ -1,0 +1,281 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 13,
+  "median_seconds": 1.17,
+  "max_seconds": 1.62,
+  "tokens_in": 3416,
+  "tokens_out": 84,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "open-safari",
+   "request": "Can you open Safari",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened Safari.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "open app Safari"
+   ],
+   "events": [
+    "action: Opening Safari"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "open-youtube",
+   "request": "Open YouTube",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “YouTube” in “main”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'YouTube'"
+   ],
+   "events": [
+    "action: Clicking “YouTube” in “main”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "close-safari",
+   "request": "Close safari",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Pressed cmd+q.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "key cmd+q",
+    "QUIT Safari"
+   ],
+   "events": [
+    "action: Pressing cmd+q"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "open-safari-2",
+   "request": "Open Safari",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened google.com.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "open https://www.google.com"
+   ],
+   "events": [
+    "action: Opening google.com"
+   ],
+   "seconds": 3.4
+  },
+  {
+   "id": "youtube-tab",
+   "request": "open that YouTube tab",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “(17) YouTube”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click tab '(17) YouTube'"
+   ],
+   "events": [
+    "action: Clicking “(17) YouTube”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "first-video",
+   "request": "Click on the first video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "finally-text",
+   "request": "Click on the it finally happened text",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "snazi",
+   "request": "Click on the Snazi Labs video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “5 Gadgets I Should’ve Told You About Sooner”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link '5 Gadgets I Should’ve Told You About Sooner 22 minutes'"
+   ],
+   "events": [
+    "action: Clicking “5 Gadgets I Should’ve Told You About Sooner”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "cot3gg",
+   "request": "Click on the COT3GG video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 2.2
+  },
+  {
+   "id": "fern",
+   "request": "Click on the fern video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “China’s Plan to Invade Taiwan”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'China’s Plan to Invade Taiwan 37 minutes'"
+   ],
+   "events": [
+    "action: Clicking “China’s Plan to Invade Taiwan”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "finally-window",
+   "request": "On the currently open window, click on the it finally happened dot dot dot video",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “It finally happened...”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'It finally happened... 24 minutes'"
+   ],
+   "events": [
+    "action: Clicking “It finally happened...”"
+   ],
+   "seconds": 2.1
+  },
+  {
+   "id": "gmail",
+   "request": "Can you open up Gmail?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened mail.google.com.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "open https://mail.google.com"
+   ],
+   "events": [
+    "action: Opening mail.google.com"
+   ],
+   "seconds": 2.0
+  }
+ ]
+}

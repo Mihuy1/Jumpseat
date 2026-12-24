@@ -897,3 +897,72 @@ with each pick helped; naming the tabs that were left out did not.
 - In a browser in another language, every tab is selected first and closed with cmd+w.
 - Tabs that don't fit in a full list can't be picked until others are gone.
 - Not tried: the user's own Chrome, Safari, real mail sites, Holo itself.
+
+## 45. Waiting until a new page is there
+2026-12-24. After "zen browser" and Return, the model saw only Google's header and searched for the result on a screenshot. The page had
+stood still for two looks, which counted as ready after 0.9 s. The traces have more such starts, on Gmail, YouTube and Perplexity.
+
+**What tells the truth.** Test Chromium, made-up pages with the rest 0.3, 1 or 3 s after the header, and 22 real pages:
+
+| Sign | Slow answer | No answer yet | Content by script |
+|---|---|---|---|
+| `AXLoaded`, `AXElementBusy` | Right, to within 0.1 s | Wrong: says the old page is loaded | Wrong: says loaded |
+| `AXLoadingProgress` | Right, but the steps between mean little | Wrong | Wrong |
+| `AXLoadComplete` notification | Right, same moment as `AXLoaded` | Doesn't come, which is right | Comes too early |
+| Reload button, name | Always "Reload" | Always "Reload" | Always "Reload" |
+| Reload button, tooltip | Right | **Right**, after about 0.1 s | Wrong |
+| Number of things | Stands still in between | Stands still | Stands still |
+
+A slow frame or a script fetching data on the same page sets off neither the tooltip nor `AXLoaded`, so clicks there don't wait.
+
+**Built:** `AXLoaded` and the tooltip together. The notification would need a listener and says nothing more. The rules are in
+[agent.md](agent.md).
+
+**Why these numbers.**
+- **5 s at most:** the slowest of the real pages was loaded after 3.3 s.
+- **1.5 s without a change** is enough for a page with content that goes on loading: real ones stood still for up to 1.2 s in between.
+- **1 s more for a loaded page with fewer than 15 things:** the only fixed delay, as no sign knows about scripts. X was empty for 0.9 s
+  after "loaded", Twitch had 12 of 56 things. Google's header in the trace had 10.
+
+**Before and after,** taking turns, 4 times each. Content there, and median seconds until the agent went on:
+
+| Page | Before | After |
+|---|---|---|
+| There at once | 4 of 4, 0.6 s | 4 of 4, 0.6 s |
+| Rest 0.3 s later, any way | 12 of 12, 0.8 s | 12 of 12, 0.8 s |
+| Rest 1 s later, slow answer or script | 0 of 12, 0.5 s | 12 of 12, 1.4 s |
+| No answer for 1 s / 3 s | 0 of 8, 0.5 s | 8 of 8, 1.6 s / 3.7 s |
+| Rest 3 s later, slow answer | 0 of 4, 0.5 s | 4 of 4, 3.4 s |
+| Rest 3 s later, by script | 0 of 8, 0.5 s | **0 of 8**, 1.3 s |
+| Never ends, content there | 4 of 4, 0.6 s | 4 of 4, 2.0 s |
+| Never ends, header only | 0 of 4, 0.5 s | 0 of 4, 5.2 s |
+| A clock and an advert | 4 of 4, 0.6 s | 4 of 4, 0.6 s |
+
+The two rows with "any way" and "slow answer or script" are the slow answer, the fetch and the timer together.
+
+13 real pages, twice each. Things in the first list, of those there 4 s later:
+
+| Page | Before | After |
+|---|---|---|
+| DuckDuckGo | 0 and 0 of 57, 0.8 s | 57 and 57, 1.6 s |
+| Hacker News | 3 (the old page) and 179 of 179, 1.0 s | 179 and 179, 1.4 s |
+| GitHub Trending | 3 (the old page) and 63 of 63, 0.6 s | 63 and 63, 1.0 s |
+| X | 0 and 60 of 60, 1.4 s | 60 and 60 of 62, 2.1 s |
+| Twitch | 12 and 0 of 56, 0.7 s | 55 and 56, 2.7 s |
+| New York Times | 1 of 55 and 42 of 59, 0.8 s | 44 and 44 of 60, 2.6 s |
+| Reddit | 9 and 73, 1.7 s | 74 and 73, 2.1 s |
+| example.com, 7 things | all, 0.5 s | all, 1.4 s |
+
+Google, YouTube, Wikipedia, BBC and The Verge were complete both ways, within 0.7 s of each other either way. Google showed only 17
+things there, so its results page as in the trace was not seen again.
+
+**The user set,** gemini-3.5-flash-lite, in halves taking turns, 61 calls: 24 of 24 both, median 2.1 s before and 2.7 s after. The made-up
+video pages have fewer than 15 things, so they get the 1 s.
+
+**Open:**
+- Content that a script brings more than about 1 s after "loaded" is still missed.
+- Small pages take 0.7 to 0.9 s longer.
+- In a browser in another language, a page that doesn't answer for about 1 s is still taken for the old one.
+- A click while the old page is still loading: until the new page answers, it is as before.
+- A page that is still loading when a request starts is not waited for.
+- Not tried: the user's own Chrome, Safari, Holo.

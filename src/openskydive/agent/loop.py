@@ -51,6 +51,10 @@ LONGEST_KEYS = 30  # characters typed without a field
 MOVES = 3  # scrolls to bring a marked place into view: one, and two corrections
 SEARCH = 1.5  # seconds to look through the rest of a long page for words to be shown
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
+LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
+PART = 1.5  # seconds without a change after which a page that is still loading will do; real ones paused for up to 1.2
+FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9
+THIN = 15  # things on a page; with fewer it may be only its header. Google's had 10
 
 
 class HalfTyped(Exception):
@@ -1092,19 +1096,22 @@ class Agent:
 
     def _settle(self, before: Observation, opening: bool, still: float = 0) -> Observation:
         """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
-        without any change that it takes."""
+        without any change that it takes. A new page also gets time to load."""
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         start, last, old = time.monotonic(), None, _signature(before)
-        since = start  # of the last change
+        since = calm_since = start  # of the last change, and of the last one that was more than a clock
         while True:
             self.desktop.stop.wait(0.2)
             now = self._observe(patient=False)
             took = time.monotonic() - start
             calm = last is not None and _nearly(last, now)
+            if not calm:
+                calm_since = time.monotonic()
             if last is not None and _signature(last) != _signature(now):
                 since = time.monotonic()
-            calm = calm and time.monotonic() - since >= still
-            if calm and (_signature(now) != old or _moved(before, now) or took > patience) or took > limit:
+            coming = took < LOADING and _coming(before, last or now, now, time.monotonic() - calm_since)
+            calm = calm and not coming and time.monotonic() - since >= still
+            if calm and (_signature(now) != old or _moved(before, now) or took > patience) or took > limit and not coming:
                 return now
             last = now
 
@@ -1387,6 +1394,24 @@ def _state(e: Element) -> tuple:
 
 def _signature(obs: Observation) -> tuple:
     return (obs.window_key, obs.window, obs.url, obs.dialog, *map(_state, obs.elements))
+
+
+def _coming(before: Observation, last: Observation, now: Observation, calm: float) -> bool:
+    """Whether more of a new page is to be expected. `last`: the look before this one, `calm`: seconds without a change.
+    Never for a page that was there before, however long it goes on loading, or when the browser doesn't tell."""
+    if now.loading is None:
+        return False
+    new = bool(now.url) and now.url.partition("#")[0] != before.url.partition("#")[0]
+    thin = sum(e.page for e in now.elements) < THIN
+    if now.loading or last.loading:  # what is on the list can be a moment behind "loaded"
+        return thin or calm < PART if new else not before.loading
+    return new and thin and calm < FILLING and not _was_open(before, now)
+
+
+def _was_open(before: Observation, now: Observation) -> bool:
+    """Whether the tab in front was there before, behind another. Chrome adds to the names of those behind."""
+    here = next((e.name for e in now.elements if e.role == "tab" and e.selected and not e.page), "")
+    return bool(here) and any(e.role == "tab" and not e.selected and not e.page and e.name.startswith(here) for e in before.elements)
 
 
 def _moved(a: Observation, b: Observation) -> bool:

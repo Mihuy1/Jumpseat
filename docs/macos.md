@@ -63,6 +63,14 @@ The page's address is `AXURL` of its web area. An open menu or sheet is read alo
 its page only. A browser window without a page counts as unreadable, except Safari's start page, which is known by its empty address field
 (by the field's identifier; not tried in the real Safari yet). Websites installed as apps count as browsers here.
 
+**Loading** (`Observation.loading`). Two signs, and either is enough:
+- `AXLoaded` of the page is false. It works in every language, but still describes the old page until the new one answers.
+- The reload button's tooltip begins with "Stop loading". It is there about 0.1 s after a page was asked for, but only known in English.
+  The button's name stays "Reload", so the name tells nothing.
+
+Neither knows about content that a script brings later, and the list can be up to 0.1 s behind "loaded". Only read in browsers. Checked in the test
+Chromium; Safari was not tried.
+
 **Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
 `AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
 a page beside the website, known by its address (`chrome://organizer-panel…`, `tab-search…`). Read from a test Chromium 161; Safari's tabs were not

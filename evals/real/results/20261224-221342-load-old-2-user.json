@@ -1,0 +1,288 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 18,
+  "median_seconds": 1.04,
+  "max_seconds": 2.09,
+  "tokens_in": 3388,
+  "tokens_out": 69,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "twitter",
+   "request": "Can you open Twitter?",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened x.com.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "open https://x.com"
+   ],
+   "events": [
+    "action: Opening x.com"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "my-browser",
+   "request": "Open my browser",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened google.com.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "open https://www.google.com"
+   ],
+   "events": [
+    "action: Opening google.com"
+   ],
+   "seconds": 1.7
+  },
+  {
+   "id": "twitter-2",
+   "request": "Open Twitter",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “twitter.com” into “Address and search bar” in “toolbar” and pressed Return.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "type 'twitter.com' into 'Address and search bar'",
+    "key return",
+    "address https://twitter.com"
+   ],
+   "events": [
+    "action: Typing “twitter.com” into “Address and search bar” in “toolbar”"
+   ],
+   "seconds": 2.8
+  },
+  {
+   "id": "default-browser",
+   "request": "Open my default browser",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened google.com.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "open https://www.google.com"
+   ],
+   "events": [
+    "action: Opening google.com"
+   ],
+   "seconds": 2.7
+  },
+  {
+   "id": "reddit",
+   "request": "Open Reddit",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Typed “reddit.com” into “Address and search bar” in “toolbar” and pressed Return.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "type 'reddit.com' into 'Address and search bar'",
+    "key return",
+    "address https://reddit.com"
+   ],
+   "events": [
+    "action: Typing “reddit.com” into “Address and search bar” in “toolbar”"
+   ],
+   "seconds": 4.4
+  },
+  {
+   "id": "first-post",
+   "request": "Open the first post on Reddit",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it” in “I understand what JetBrains is doing, but I'm not happy abo…”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "mouse 490,324"
+   ],
+   "events": [
+    "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it” in “I understand what JetBrains is doing, but I'm not happy abo…”"
+   ],
+   "seconds": 4.3
+  },
+  {
+   "id": "first-post-2",
+   "request": "Open the first post on Reddit",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened Reddit (reddit.com), then clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 2,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "open https://reddit.com",
+    "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+   ],
+   "events": [
+    "action: Opening Reddit (reddit.com)",
+    "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+   ],
+   "seconds": 3.5
+  },
+  {
+   "id": "a-post",
+   "request": "Open a post on Reddit",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+   ],
+   "events": [
+    "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+   ],
+   "seconds": 3.1
+  },
+  {
+   "id": "a-post-2",
+   "request": "Click on a post in Reddit",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “I understand what JetBrains is doing, but I'm not happy about it”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link \"I understand what JetBrains is doing, but I'm not happy about it\""
+   ],
+   "events": [
+    "action: Clicking “I understand what JetBrains is doing, but I'm not happy about it”"
+   ],
+   "seconds": 1.8
+  },
+  {
+   "id": "close-browser",
+   "request": "Close this browser",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Pressed cmd+q.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "key cmd+q",
+    "QUIT Safari"
+   ],
+   "events": [
+    "action: Pressing cmd+q"
+   ],
+   "seconds": 1.9
+  },
+  {
+   "id": "close-browser-2",
+   "request": "Close this browser",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Pressed cmd+q.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "key cmd+q",
+    "QUIT Safari"
+   ],
+   "events": [
+    "action: Pressing cmd+q"
+   ],
+   "seconds": 1.6
+  },
+  {
+   "id": "first-email",
+   "request": "Open the first email on screen",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Nordic Rail, Your ticket to Tampere”.",
+   "wrongly_gone": [],
+   "left_over": [],
+   "answer": "",
+   "actions": 1,
+   "calls": 1,
+   "asked": [],
+   "did": [
+    "click link 'Nordic Rail, Your ticket to Tampere, 9:41, Your trip on Friday is confirmed. Write back if anything is unclear and we w…'"
+   ],
+   "events": [
+    "action: Clicking “Nordic Rail, Your ticket to Tampere”"
+   ],
+   "seconds": 2.0
+  }
+ ]
+}

@@ -13,7 +13,8 @@ sight as backup, is good enough. Don't add a rule for one phrase or one app; the
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
 4. **Do it**, after showing the outline.
-5. **Wait** until two looks in a row agree and something changed: up to 4 s, or 10 s after opening something.
+5. **Wait** until two looks in a row agree and something changed: up to 4 s, or 10 s after opening something. A new page also gets
+   time to load, see below.
 6. **End, or back to 2.** If Holo said that the action completes the request and it visibly worked, the request ends there,
    without another call. Otherwise it goes on until Holo answers `answer`, or one of the limits below is reached.
 
@@ -47,6 +48,22 @@ steps on, the model is asked at every step to stop and ask the user if it is onl
 off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
 The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
 try thinks at `low` and has the normal 20 s, in case the connection is slow. Other cloud models get 20 s both times.
+
+### Waiting for a new page
+
+A page often sends its header first, which then stands still. So `_settle` also asks whether more is coming (`_coming`). Only for a
+page with another address than before the action, or when the browser began to load something. At most 5 s:
+
+| The page | The wait goes on |
+|---|---|
+| Asked for, no answer yet: the old page still shows | Until the new one is there |
+| Loading, fewer than 15 things on it | Until it is loaded |
+| Loading, 15 things or more | Until it is loaded, or 1.5 s without a change |
+| Loaded, fewer than 15 things: a script may still bring the content | Until 1 s without a change |
+| Loaded, 15 things or more | Not at all |
+
+A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
+finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Measured in entry 45.
 
 ### What it knows of earlier steps
 

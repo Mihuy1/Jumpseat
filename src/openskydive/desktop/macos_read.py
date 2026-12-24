@@ -399,3 +399,22 @@ def find_pages(window: Any, deadline: float) -> tuple[list[Node], bool]:
 def web_area(root: Node) -> Node | None:
     areas = [n for n in root.walk() if n.role == "AXWebArea" and n.visible]
     return max(areas, key=lambda n: n.visible.w * n.visible.h, default=None)
+
+
+STOPS = "stop loading"  # the reload button's tooltip meanwhile; its name stays "Reload"
+
+
+def loading(roots: list[Node]) -> bool | None:
+    """Whether a browser is still loading its page. None when it doesn't say. The page itself tells it in every language,
+    but not that a new one was asked for and hasn't answered yet: only the reload button does, and only in English."""
+    found = [area for root in roots if (area := web_area(root))]
+    page = max(found, key=lambda n: n.visible.w * n.visible.h, default=None)
+    waiting = [node for root in roots if root is not page for node in root.kids]
+    while waiting:
+        node = waiting.pop()
+        if node.help.casefold().startswith(STOPS):
+            return True
+        if node is not page:
+            waiting += node.kids
+    loaded = ax.get(page.ref, "AXLoaded") if page else None
+    return None if loaded is None else not loaded

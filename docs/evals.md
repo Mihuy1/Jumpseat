@@ -8,6 +8,7 @@
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
+    uv run python -m evals.real.loading waits           # slow pages, without and with the wait for them, no model; also signals, --real, --only
     uv run python -m evals.real.drawing read            # prototype: marks on the screen; then ask or sketch, see research/drawing.md
 
 `evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
