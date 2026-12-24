@@ -1,4 +1,4 @@
-"""The floating panel: a small pill that grows when there is something to say."""
+"""The floating panel: hidden, a small sign without words, or a card when there is something to read or answer."""
 from __future__ import annotations
 
 import time
@@ -9,6 +9,7 @@ from PySide6.QtCore import (
     QRect,
     QRectF,
     QSettings,
+    QSize,
     Qt,
     QTimer,
     QVariantAnimation,
@@ -17,6 +18,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QAccessible,
     QAccessibleAnnouncementEvent,
+    QCursor,
     QFont,
     QGuiApplication,
     QPainter,
@@ -26,11 +28,14 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QVBoxLayout
 
 from . import native, theme
 from .panel_text import clean, soft
+from .pen import covered
 from .state import RESULTS, Mode, PanelState, seconds_left
 from .widgets import ALLOW_GUARD, Button, Countdown, IconButton, Indicator
 
 WIDTH = 440
 MARGIN = 14  # distance kept from the screen edges and from what the agent is about to click
+BELOW_BAR = 6  # distance from the menu bar
+PILL = QSize(68, 32)
 RADIUS = 21.0
 
 
@@ -39,10 +44,8 @@ class Panel(QWidget):
     answered = Signal(bool)
     submitted = Signal(str)
     typing_requested = Signal()
-    typing_closed = Signal()
-    quit_clicked = Signal()
+    close_clicked = Signal()
     retry_clicked = Signal()
-    approval_clicked = Signal()
 
     def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
@@ -53,8 +56,12 @@ class Panel(QWidget):
         self._shown_mode: Mode | None = None
         self._confirm_since = 0.0
         self._drag: QPoint | None = None
-        self._away = False
-        self._home: tuple[float, float, bool] | None = None  # centre x, edge y, grows upwards
+        # Both: centre x, edge y, grows upwards.
+        self._home = self._saved_home()  # where the user put it. None: top centre
+        self._refuge: tuple[float, float, bool] | None = None  # off something it would cover
+        self._mouse = QPoint()  # where the mouse was when the panel appeared: on that screen
+        self._goal = QRect()  # where it is or is moving to
+        self.menu: QMenu | None = None
         self._build()
         self._morph = QVariantAnimation(self, duration=theme.FADE_MS)
         self._morph.valueChanged.connect(self.setGeometry)
@@ -68,6 +75,7 @@ class Panel(QWidget):
     def _build(self) -> None:
         self.content = QWidget(self)
         self.indicator = Indicator()
+        self.pill = Indicator(self, bars=9)
         self.title = _label(14, QFont.Weight.DemiBold)
         self.hint = _label(13)
         self.stop_button = Button("Stop")
@@ -75,16 +83,12 @@ class Panel(QWidget):
         self.stop_button.clicked.connect(self.stop_clicked)
         self.retry_button = Button("Try again")
         self.retry_button.clicked.connect(self.retry_clicked)
-        self.approve_button = Button("Approve nothing", small=True)
-        self.approve_button.setToolTip(
-            "What needs your yes first: some (sending, buying, deleting for good) or nothing")
-        self.approve_button.clicked.connect(self.approval_clicked)
         self.type_button = IconButton("keyboard", "Type a request")
         self.type_button.clicked.connect(self.typing_requested)
         self.more_button = IconButton("more", "More")
         self.more_button.clicked.connect(self._open_menu)
         self.close_button = IconButton("close", "Close")
-        self.close_button.clicked.connect(self.typing_closed)
+        self.close_button.clicked.connect(self.close_clicked)
 
         header = QHBoxLayout()
         header.setSpacing(0)
@@ -95,8 +99,8 @@ class Panel(QWidget):
         header.addWidget(self.hint)
         header.addStretch()
         header.addSpacing(10)
-        for button in (self.approve_button, self.stop_button, self.retry_button, self.type_button,
-                       self.more_button, self.close_button):
+        for button in (self.stop_button, self.retry_button, self.type_button, self.more_button,
+                       self.close_button):
             header.addWidget(button)
 
         self.heard = _label(13, wrap=True)
@@ -138,11 +142,10 @@ class Panel(QWidget):
 
     def restyle(self) -> None:
         t = self._theme = theme.current()
-        for widget in (self.indicator, self.approve_button, self.stop_button, self.retry_button,
-                       self.type_button, self.more_button, self.close_button, self.countdown, self.deny_button,
-                       self.allow_button):
+        for widget in (self.indicator, self.pill, self.stop_button, self.retry_button, self.type_button,
+                       self.more_button, self.close_button, self.countdown, self.deny_button, self.allow_button):
             widget.theme = t
-        self.indicator.still = theme.reduced_motion()
+        self.indicator.still = self.pill.still = theme.reduced_motion()
         for label, color in ((self.title, t.text), (self.hint, t.muted), (self.heard, t.muted),
                              (self.detail, t.text), (self.answer, t.text)):
             label.setStyleSheet(f"color: {theme.css(color)}")
@@ -163,9 +166,21 @@ class Panel(QWidget):
         mode = state.mode
         entering = mode is not self._shown_mode or state.deadline != before.deadline
         self._shown_mode = mode
-        idle = mode is Mode.READY or mode in RESULTS or mode is Mode.LOADING
 
         self.indicator.set_mode(mode)
+        self.pill.set_mode(mode)
+        self.pill.setAccessibleName(state.title)
+        if state.hidden:
+            self._second.stop()
+            self._keyboard_after(before)
+            self.hide()
+            return
+        if state.small:
+            self._second.stop()
+            self._fit()
+            self._appear()
+            self._keyboard_after(before)
+            return
         self.title.setText("Type a request" if state.typing else state.title)
         self.hint.setText(self._hint(state))
         self.heard.setText(f"“{soft(clean(state.heard, 160))}”")
@@ -173,21 +188,14 @@ class Panel(QWidget):
         self.answer.setText(soft(clean(state.answer, 700), 12))
 
         asked = mode is Mode.CONFIRM
-        label = f"Approve {state.approve}"
-        self.approve_button.setText(label)
-        self.approve_button.setAccessibleName(label)
-        self.approve_button.updateGeometry()
-        self.approve_button.setVisible(
-            not (state.typing or state.can_retry or asked or state.stopping or state.queued)
-            and mode not in {Mode.LISTENING, Mode.HEARING, Mode.LOADING})
         self.hint.setVisible(bool(self.hint.text()))
         self.stop_button.setVisible(state.can_stop)
         self.retry_button.setVisible(state.can_retry)
-        self.type_button.setVisible(idle and not state.typing and not state.can_retry)
-        self.more_button.setVisible(idle and not state.typing)
-        self.close_button.setVisible(state.typing)
-        self.heard.setVisible(bool(state.heard) and not state.typing)
-        # Short states say it all in the pill's one line.
+        self.type_button.setVisible(not (state.typing or state.can_retry or asked))
+        self.more_button.setVisible(not asked)
+        self.close_button.setVisible(state.typing or mode in RESULTS | {Mode.READY})
+        self.heard.setVisible(bool(state.heard) and not state.typing and not state.answer)
+        # Short states say it all in one line.
         brief = mode is Mode.READY or (mode is Mode.LOADING and not state.queued)
         detailed = bool(state.detail) and not brief
         self.detail.setVisible(detailed and not state.typing)
@@ -195,8 +203,8 @@ class Panel(QWidget):
         self.field.setVisible(state.typing)
         self.countdown.setVisible(asked)
         self.answers.setVisible(asked)
-        self.body.setVisible(asked or state.typing or bool(state.heard) or detailed
-                             or bool(state.answer))
+        self.body.setVisible(not all(w.isHidden() for w in (self.heard, self.detail, self.answer, self.field,
+                                                            self.answers)))
 
         if asked and entering:
             self._confirm_since = time.monotonic()
@@ -207,8 +215,8 @@ class Panel(QWidget):
         if asked:
             self._count_down()
         self._fit()
-        if state.typing != before.typing or (before.mode is Mode.CONFIRM and not asked):
-            self._move_keyboard(state)
+        self._appear()
+        self._keyboard_after(before)
         if entering and (asked or mode in RESULTS):
             self._announce(" ".join(filter(None, [f"{state.title}.", state.detail, state.answer])))
 
@@ -218,7 +226,6 @@ class Panel(QWidget):
             return ""
         return {
             Mode.READY: state.detail or "Hold right Option",
-            Mode.LISTENING: "Release to send",
             Mode.LOADING: "" if state.queued else state.detail,  # Stop needs the room
         }.get(state.mode, "")
 
@@ -235,7 +242,25 @@ class Panel(QWidget):
 
     # Size and place
 
+    def _appear(self) -> None:
+        if not self.isVisible():
+            self.show()
+            native.float_above(self)
+
+    def under_mouse(self) -> bool:
+        """Asked for: a window of an app that is not in front may get no hover events."""
+        return self.isVisible() and self.geometry().contains(QCursor.pos())
+
     def _fit(self) -> None:
+        if not self.isVisible():
+            self._mouse = QCursor.pos()
+        small = self._state.small or self._state.hidden
+        self.pill.setVisible(small)
+        self.content.setVisible(not small)
+        if small:
+            self.content.setFixedSize(PILL)
+            self._go_to(self._place(PILL.width(), PILL.height()))
+            return
         layout = self.content.layout()
         # isHidden, not isVisible: nothing is visible while the panel itself isn't shown yet.
         open_ = not self.body.isHidden()
@@ -246,16 +271,31 @@ class Panel(QWidget):
         self.body.updateGeometry()
         layout.invalidate()
         layout.activate()
-        width = WIDTH if open_ else layout.sizeHint().width()
+        width = self._width() if open_ else layout.sizeHint().width()
         wraps = open_ and layout.hasHeightForWidth()
         height = layout.totalHeightForWidth(width) if wraps else layout.sizeHint().height()
         if wraps and not self.answer.isHidden():
-            area = self._screen().adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
+            area = self._area()
             while height > area.height() and width < area.width():
                 width = min(area.width(), width + 100)
                 height = layout.totalHeightForWidth(width)
         self.content.setFixedSize(width, height)
-        target = self._place(width, height)
+        self._go_to(self._place(width, height))
+
+    def _width(self) -> int:
+        """As wide as the text needs on one line, up to WIDTH."""
+        if not self.field.isHidden() or not self.answers.isHidden():
+            return WIDTH
+        texts = [w for w in (self.heard, self.detail, self.answer) if not w.isHidden()]
+        outer, inner = self.content.layout(), self.body.layout().contentsMargins()
+        margins = outer.contentsMargins()
+        sides = margins.left() + margins.right()
+        longest = max(w.fontMetrics().horizontalAdvance(w.text()) for w in texts)
+        return min(WIDTH, max(outer.itemAt(0).sizeHint().width() + sides,
+                              longest + inner.left() + inner.right() + sides + 4))
+
+    def _go_to(self, target: QRect) -> None:
+        self._goal = target
         if target == self.geometry() and self._morph.state() != self._morph.State.Running:
             return
         self._morph.stop()
@@ -267,29 +307,32 @@ class Panel(QWidget):
         self._morph.start()
 
     def _screen(self) -> QRect:
-        x, y, _ = self._home or (0, 0, True)
-        screen = QGuiApplication.screenAt(QPoint(round(x), round(y))) if self._home else None
-        return (screen or QGuiApplication.primaryScreen()).availableGeometry()
+        """The usable part of the one it belongs on: where it was put, or where the mouse is."""
+        place = self._refuge or self._home
+        return self._screen_under(QPoint(round(place[0]), round(place[1])) if place else self._mouse)
+
+    def _area(self) -> QRect:
+        return self._screen().adjusted(MARGIN, BELOW_BAR, -MARGIN, -MARGIN)
 
     def _place(self, width: int, height: int) -> QRect:
-        if self._home is None:
-            self._home = self._saved_home()
-        x, edge, upwards = self._home
-        area = self._screen().adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
+        area = self._area()
+        x, edge, upwards = self._refuge or self._home or (area.center().x(), area.top(), False)
         left = min(max(area.left(), round(x - width / 2)), area.right() - width + 1)
         top = round(edge - height if upwards else edge)
         return QRect(left, min(max(area.top(), top), area.bottom() - height + 1), width, height)
 
-    def _saved_home(self) -> tuple[float, float, bool]:
-        saved = self._settings.value("panel/home") if self._settings else None
+    def _saved_home(self) -> tuple[float, float, bool] | None:
+        if self._settings is None:
+            return None
+        self._settings.remove("panel/home")  # from when it stood at the bottom, over the Dock
+        saved = self._settings.value("panel/place")
         try:
             x, y, upwards = (float(v) for v in saved)
             if QGuiApplication.screenAt(QPoint(round(x), round(y))):
                 return x, y, bool(upwards)
         except (TypeError, ValueError):
             pass
-        area = QGuiApplication.primaryScreen().availableGeometry()
-        return area.center().x(), area.bottom() - MARGIN, True
+        return None
 
     def _settle(self) -> None:
         """Where the user let go. Grows away from the nearer screen edge."""
@@ -298,42 +341,48 @@ class Panel(QWidget):
         self._home = (box.x() + box.width() / 2, box.y() + (box.height() if upwards else 0),
                       upwards)
         if self._settings:
-            self._settings.setValue("panel/home", [self._home[0], self._home[1], int(upwards)])
+            self._settings.setValue("panel/place", [self._home[0], self._home[1], int(upwards)])
 
     @staticmethod
     def _screen_under(point: QPoint) -> QRect:
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
-        return screen.availableGeometry()
+        return native.usable(screen)
 
-    def avoid(self, target: QRectF) -> None:
-        """Get out of the way at once: a click meant for the app must not land on the panel."""
-        near = target.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN).toAlignedRect()
-        if not self.geometry().intersects(near):
+    def avoid(self, *targets: QRectF) -> None:
+        """Get out of the way at once: a click meant for the app must not land on the panel, nor hide a drawing."""
+        near = [t.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN) for t in targets]
+        now = covered(QRectF(self._goal), near)
+        if self._state.hidden or not (now or covered(QRectF(self.geometry()), near)):
             return
-        if self._morph.state() == self._morph.State.Running:
-            self._morph.stop()
-        size, area = self.content.size(), self._screen_under(near.center())
-        area = area.adjusted(MARGIN, MARGIN, -MARGIN, -MARGIN)
-        right, bottom = area.right() - size.width() + 1, area.bottom() - size.height() + 1
-        middle = area.center().x() - size.width() // 2
-        for x, y in ((middle, area.top()), (middle, bottom), (area.left(), area.top()),
-                     (right, area.top()), (area.left(), bottom), (right, bottom)):
-            spot = QRect(QPoint(x, y), size)
-            if not spot.intersects(near):
-                old = self._home
-                upwards = y == bottom
-                self._home = (spot.x() + size.width() / 2,
-                              y + (size.height() if upwards else 0), upwards)
-                self._away = self._away or old
-                self.setGeometry(spot)
-                return
+        around = QRectF()
+        for t in targets:
+            around = around.united(t)
+        area = self._screen_under(around.center().toPoint()).adjusted(MARGIN, BELOW_BAR, -MARGIN, -MARGIN)
+        w, h = self._goal.width(), self._goal.height()
+        right, bottom = area.right() - w + 1, area.bottom() - h + 1
+        across, down = area.center().x() - w // 2, area.center().y() - h // 2
+        # The bottom comes last: the Dock is there.
+        spots = [self._goal, *(QRect(x, y, w, h) for x, y in (
+            (across, area.top()), (right, area.top()), (area.left(), area.top()), (right, down), (area.left(), down),
+            (right, bottom), (area.left(), bottom), (across, bottom)))]
+        spot = min(spots, key=lambda s: covered(QRectF(s), near))
+        if spot != self._goal:
+            up = spot.y() == bottom
+            self._refuge = spot.x() + w / 2, spot.y() + (h if up else 0), up
+        self._morph.stop()
+        self._goal = spot
+        self.setGeometry(spot)
 
     def go_home(self) -> None:
-        if self._away:
-            self._home, self._away = self._away, False
+        if self._refuge:
+            self._refuge = None
             self._fit()
 
     # Keyboard
+
+    def _keyboard_after(self, before: PanelState) -> None:
+        if self._state.typing != before.typing or (before.mode is Mode.CONFIRM and self._state.mode is not Mode.CONFIRM):
+            self._move_keyboard(self._state)
 
     def _move_keyboard(self, state: PanelState) -> None:
         if not self.isVisible():
@@ -361,7 +410,8 @@ class Panel(QWidget):
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key.Key_Escape:
-            (self.typing_closed if self._state.typing else self.stop_clicked).emit()
+            asked = self._state.mode is Mode.CONFIRM and not self._state.typing
+            (self.stop_clicked if asked else self.close_clicked).emit()
         elif (event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
               and self._state.mode is Mode.CONFIRM):
             pass  # Return only ever acts on a focused button, and never on Allow
@@ -369,20 +419,14 @@ class Panel(QWidget):
             super().keyPressEvent(event)
 
     def _open_menu(self) -> None:
-        menu = QMenu(self)
-        menu.addAction("Type a request", self.typing_requested.emit)
-        menu.addSeparator()
-        menu.addAction("Quit OpenSkydive", self.quit_clicked.emit)
-        menu.popup(self.more_button.mapToGlobal(QPoint(0, self.more_button.height() + 4)))
+        if self.menu:
+            self.menu.popup(self.more_button.mapToGlobal(QPoint(0, self.more_button.height() + 4)))
 
     # Window events
 
-    def showEvent(self, event) -> None:
-        super().showEvent(event)
-        native.float_above(self)
-
     def resizeEvent(self, event) -> None:
         self.content.move((self.width() - self.content.width()) // 2, 0)
+        self.pill.move((self.width() - self.pill.width()) // 2, (PILL.height() - self.pill.height()) // 2)
         native.refresh_shadow(self)
 
     def mousePressEvent(self, event) -> None:
@@ -397,7 +441,7 @@ class Panel(QWidget):
     def mouseReleaseEvent(self, event) -> None:
         if self._drag is not None:
             self._drag = None
-            self._away = False
+            self._refuge = None
             self._settle()
             self._fit()
 

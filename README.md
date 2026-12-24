@@ -17,7 +17,7 @@ Gemini, a key comes from [AI Studio](https://aistudio.google.com/apikey).
 ```sh
 uv sync
 uv run openskydive key      # asks for the key and stores it in the macOS Keychain
-uv run openskydive          # starts the floating panel
+uv run openskydive          # starts it; look for the wave in the menu bar
 ```
 
 The first start downloads the speech model. `uv run openskydive doctor` checks the permissions and speech. With the
@@ -69,14 +69,15 @@ for OpenSkydive.
 ## Use it
 
 - **Talk:** hold the right Option key, speak, let go.
-- **Type:** tap right Option twice, or click the keyboard icon.
-- **Stop:** press Esc or click Stop.
-- **Ask:** "What's this mail about?" is answered in the panel. Answers come from the model and can be wrong.
+- **Type:** tap right Option twice, or choose it in the menu.
+- **Stop:** press Esc.
+- **Menu:** the wave in the menu bar has typing, settings and quit. The panel itself shows up only when there is something to show.
+- **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
 - **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
 - **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
-- **Approve some / Approve nothing:** the switch in the panel. It is back on “some” at every start.
+- **Approve some / Approve nothing:** in the menu. It is back on “some” at every start.
 
 From a terminal:
 

@@ -28,5 +28,29 @@ offered to users in the EEA must use the paid service.
 - `evals/real/run.py`: choose the model. For daily use also: where the key is kept, a switch, not starting the local server,
   messages for no internet, empty credit and rate limits.
 
+## Answers that are cut off
+Looked into 2026-12-23, with `gemini-3.5-flash-lite` on five saved screens where it had happened, and some others.
+
+- **It is hidden thinking.** At `minimal` the model sometimes thinks for about 1,920 of the 2,000 tokens. What is left is just enough for a
+  short answer, so many of these come through after 4 s or more and nobody notices. Longer ones are cut off.
+- **How to see it:** `total_tokens - prompt_tokens - completion_tokens`. There is no field for it.
+- **It depends on the screen:** 14 of 30 calls on three screens, 0 of 12 on another. The prompt for drawing isn't needed for it.
+
+| On the three screens | Calls | Lost in thought | Cut off |
+|---|---|---|---|
+| `minimal`, as used | 30 | 14 | 4 |
+| Without `temperature` | 18 | 3 | 1 |
+| Limit of 600 tokens (two of the screens) | 9 | 6 | 5 |
+| `thinking_budget` 256 | 31 | 0 | 0 |
+| `low` (one screen) | 5 | 0 | 0 |
+
+- **Not `thinking_budget`:** outdated for Gemini 3, with occasional errors 400 according to Google.
+- **Normal answers took up to 2.5 s**, lost ones mostly over 3 s.
+- **At `low`, Flash-Lite left out the marks** on two highlight requests, once each. At `minimal` it drew both.
+- **`gemini-3.6-flash` thinks for real at `minimal`:** 1.9 s for a click, but 8.3 s and 890 tokens for a highlight, one call each. So it is not given up on
+  after 3 s.
+
+Sources: aistudio.google.com/docs (thinking, whats-new-gemini-3.5), docs.cloud.google.com/gemini-enterprise-agent-platform/models/thinking.
+
 Sources: aistudio.google.com/docs (pricing, thinking, openai, billing, terms, structured-output),
 developers.google.com/profile/help/benefits, artificialanalysis.ai/models, deepmind.google/models/gemini.

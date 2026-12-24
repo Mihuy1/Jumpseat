@@ -18,7 +18,7 @@ from pathlib import Path
 
 from openskydive.agent import loop
 from openskydive.model import key
-from openskydive.model.client import Model, ModelError, _daily
+from openskydive.model.client import Garbled, Model, ModelError, _daily
 from openskydive.model.server import ModelServer
 from openskydive.settings import ADDRESS, LOOPBACK, SettingsError, load
 
@@ -65,7 +65,7 @@ class Measured(Model):
         found = ADDRESS.fullmatch(self._url)
         return not self.host and bool(found and LOOPBACK.fullmatch(found[2]))
 
-    async def _post(self, body, stop):
+    async def _post(self, body, stop, patience=None):
         """Every message to the model goes through here."""
         if self.allowed and not self.here:
             content = body["messages"][-1]["content"]
@@ -73,7 +73,7 @@ class Measured(Model):
             if not app or app[1] not in self.allowed:
                 raise NotSent(f"{app[1] if app else 'A picture or an unknown window'} may not be sent.")
         began = time.monotonic()
-        r = await super()._post(body, stop)
+        r = await super()._post(body, stop, patience)
         took = time.monotonic() - began
         if r.status_code == 200:
             self._note(r, took)
@@ -105,11 +105,11 @@ class Measured(Model):
         finally:
             self.clock.waited += time.monotonic() - began
 
-    def _ask(self, body, stop):
+    def _ask(self, body, stop, patience=None):
         self._waits = 0
         try:
-            return super()._ask(body, stop)
-        except NotSent:
+            return super()._ask(body, stop, patience)
+        except (NotSent, Garbled):  # given up on after a few seconds, then asked again: no failure of the service
             raise
         except ModelError as error:
             self.failed = str(error)

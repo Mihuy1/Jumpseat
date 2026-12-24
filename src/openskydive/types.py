@@ -132,6 +132,7 @@ class Element:
     selected: bool = False
     checked: bool | None = None  # None: not a toggle
     editable: bool = False  # text can be put into it
+    search: bool = False  # the page or the app marks it as a place to search
     secure: bool = False  # password field: never read, never typed into
     page: bool = False  # in a web page, not in the app's own window around it
     low: float | None = None  # sliders: the ends of the range, both or neither
@@ -141,6 +142,7 @@ class Element:
     native_id: str = ""  # AXIdentifier / AutomationId when the app provides one
     list: str = ""  # rows: opaque id of the list they are in, a key of `Observation.lists`
     handle: Any = field(default=None, repr=False, compare=False)  # opaque, backend only
+    full: str = field(default="", repr=False)  # long texts of a page: all of it, where `name` is cut short
 
     @property
     def key(self) -> str:
@@ -166,6 +168,7 @@ class Item:
     details: tuple[str, ...]  # its other texts, such as channel, views, age
     open: int  # id of the element whose click opens it
     parts: tuple[int, ...] = ()  # ids of the other controls in it, such as "More actions"
+    rect: Rect | None = field(default=None, compare=False)  # of all of it
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +177,38 @@ class Area:
 
     name: str
     entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
+
+
+@dataclass(slots=True)
+class Passage:
+    """A piece of text in a column of a page, in view or not."""
+
+    text: str
+    element: Element  # to look at it again; its `rect` is what can be seen of it, which may be nothing
+    place: Rect  # where it is written, also when that is out of view
+    where: str = ""  # "": in view, "above", "below" or "folded"
+    cut: str = ""  # in view, but not all of it: "edge" or "folded"
+    heading: bool = False
+    block: int = 0  # pieces with the same number are one paragraph
+    tucked: bool = False  # out of view, and scrolling won't show it: it is in a fold that is out of view too
+
+
+@dataclass(slots=True)
+class Column:
+    """A part of a page that scrolls as one, with its text in reading order."""
+
+    view: Rect  # where it can be seen
+    passages: list[Passage] = field(default_factory=list)
+    more_above: bool = False  # not all could be read in the time
+    more_below: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Written:
+    """Where some words are."""
+
+    lines: tuple[Rect, ...]  # one for each line, also those that are out of view
+    shown: bool  # all of them can be seen
 
 
 class Address(StrEnum):
@@ -203,6 +238,8 @@ class Observation:
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
+
+    column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
 
     # Names and places of the tabs and tab groups outside the page, also those that `elements` lacks.
     # None: there may be more, because that part of the window was not read completely.
@@ -277,7 +314,34 @@ class Action:
     url: str = ""  # open: the model's guess at a web address
     direction: str = "down"  # scroll
     submit: bool = False  # type: press Return afterwards
+    add: bool | None = None  # type: keep what is in the field and add to it. None: the model didn't say
     last: bool = field(default=False, compare=False)  # the model says that this completes the request
+    marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet
+    show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
+
+
+@dataclass(frozen=True, slots=True)
+class Mark:
+    """Something drawn over the screen."""
+
+    shape: str  # circle, box, underline, arrow
+    on: Rect
+    to: Rect | None = None  # arrow: where it ends
+    label: str = ""  # the model's words
+    lines: tuple[Rect, ...] = ()  # underline: each line of the words, when there are several
+
+
+Look = tuple[Rect, str]  # where a thing is and what it says, to compare with later
+
+
+@dataclass(slots=True)
+class Drawing:
+    """Marks, and what has to stay as it is for them to fit."""
+
+    marks: list[Mark]
+    seen: list[Element]  # what is in the window, to keep labels off it
+    window: tuple[str, Rect | None, str | None]  # as `Desktop.look_at_window` gave it
+    held: list[list[tuple[Element, Look]]]  # for each marked place, things in it and how they were
 
 
 @dataclass(slots=True)
@@ -300,6 +364,7 @@ class Outcome:
     steps: int = 0
     seconds: float = 0.0
     answer: str = ""  # the model's words, only when the user asked to know something. Not to be trusted
+    drawing: Drawing | None = field(default=None, repr=False)  # to be put on the screen
 
     @property
     def only_answered(self) -> bool:

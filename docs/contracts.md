@@ -42,9 +42,13 @@ class Model:
     @classmethod
     def cloud(cls, service: Cloud, api_key: str) -> Model: ...
     host: str                           # of the cloud service, "" for a llama-server
-    def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400) -> str: ...  # JSON
+    def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
+                 thinking: str | None = None, patience: float | None = None) -> str: ...  # JSON
     def point(self, capture: Capture, target: str) -> tuple[float, float]: ...   # screen point
-    # complete raises Garbled, a ModelError, when the answer was cut off: the agent asks once more
+    # thinking: instead of the setting, for this question. Only for a cloud model set to "minimal" or "none"
+    # patience: seconds after sending, then it hangs up. The same, and only with "flash-lite" in the model's name
+    # complete raises Garbled, a ModelError, when the answer was cut off or given up on: the agent asks once more
+    # an answer at the token limit counts if it is a complete JSON object (cloud only)
     # both take stop: StopToken | None and raise Stopped; a pause doesn't interrupt them
 
 # agent/loop.py
@@ -55,7 +59,8 @@ class Agent:
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
                  max_actions: int = 40, max_seconds: float = 300,
                  never: Never = Never(),
-                 memory: Memory | None = None): ...     # the same one for every agent; None: remembers nothing
+                 memory: Memory | None = None,          # the same one for every agent; None: remembers nothing
+                 draws: bool = False): ...              # somebody puts Outcome.drawing on the screen
     def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
@@ -96,6 +101,21 @@ class InputWatcher:
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
   be read. The agent tells that value and never assumes. `share`: `to` is a part of the track, 0 to 1, for a slider without a known range.
 - `Element.low` and `high`: a slider's range, both or neither. `said`: its value as the app words it.
+
+## Places and scrolling
+
+- `Desktop.written(element, words, last=False)`: `Written(lines, shown)`, one rect per line, also out of view. `None` when it can't be told
+  exactly; never something larger.
+- `Desktop.column(element, seconds=0.25)`: `Column(view, passages, more_above, more_below)`. A `Passage` has the text, its real place and
+  whether it is in view, above, below or folded. `None` outside web pages. `Observation.column` is filled in by the agent, only for cloud models.
+- `Passage.tucked`: it is in a fold that is out of view too, known by what comes after it. Scrolling to it would scroll inside the fold.
+- `Desktop.reveal(element)`: brings it into view without the mouse. Where it lands is up to the app, so look again.
+- `Desktop.caret_to_end(element)`: in a field that has the keyboard, so that typing adds to what is there. `Action.add`: the model said to add (`True`),
+  to replace (`False`), or nothing (`None`). `Element.search`: the page or the app marks the field as one to search.
+- `Desktop.covered(element, x, y)`: whether something else, such as a bar, is over it there.
+- `Desktop.scroll(direction, element=None, by=None)`: with the wheel, in the column of `element`, at a checked point. 70% of what it shows, or `by` points.
+- `Action.show`: the user asked to be shown something. Only then, or without an answer, may the agent scroll to a mark.
+- `Mark.lines`: the lines of an underline.
 
 ## What an observation leaves out
 
@@ -171,6 +191,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | other 5xx and codes | said, not tried again |
 | no connection, or it breaks off | said, not tried again |
 | no complete answer in 20 s | said, not tried again |
+| no answer within `patience` | `Garbled`: hung up, not tried again here; the agent asks once more |
 
 The wait is read from the `Retry-After` header (seconds or a date), else from `retryDelay` in the body.
 A call is tried at most 3 times and none starts later than 25 s after the first, so it ends within 45 s. Esc ends it
@@ -178,7 +199,7 @@ at once, during a try or a wait. Only the question to the model is repeated. If 
 the model failed, `Agent.run` says what, then why it stopped.
 
 To be more patient, as the evals need on the free plan, a subclass changes `tries`, `longest_wait` and `latest_try`,
-overrides `_wait(seconds, stop)` to count the waiting, or `_post(body, stop)`, which is one try and returns the whole
+overrides `_wait(seconds, stop)` to count the waiting, or `_post(body, stop, patience)`, which is one try and returns the whole
 response with its token counts.
 
 ## The key of the cloud service

@@ -89,7 +89,7 @@ def main() -> None:
                     return t.may_ask
 
                 model.failed = ""
-                agent = Agent(mac, model, on_event=on_event, confirm=confirm,
+                agent = Agent(mac, model, on_event=on_event, confirm=confirm, draws=bool(model.host),  # as the app does
                               max_seconds=args.seconds or (300 if args.set == "long" else 60))
                 begin = model.clock.monotonic()
                 answer, calls, taken = "", len(model.calls), 0

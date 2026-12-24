@@ -199,6 +199,9 @@ class BrowserDesktop:
 
         self._run(set_text)
 
+    def caret_to_end(self, element: Element) -> None:
+        self._run(lambda: self._chord(["ControlOrMeta"], "ArrowDown"))
+
     def type_text(self, text: str) -> None:
         def type_text() -> None:
             self._require_front()

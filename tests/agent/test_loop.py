@@ -7,8 +7,21 @@ from fake import FakeDesktop, FakeModel, Watched, call, click, el, finish, go_to
 
 from openskydive.agent import loop
 from openskydive.agent.loop import Agent
+from openskydive.agent.prompt import SYSTEM, SYSTEM_CLOUD, SYSTEM_DRAWS, schema
 from openskydive.desktop import base
-from openskydive.types import Address, AppRef, DesktopError, Paused, Stopped, StopToken, Uncertain
+from openskydive.types import (
+    Address,
+    AppRef,
+    Area,
+    Column,
+    DesktopError,
+    Passage,
+    Paused,
+    Rect,
+    Stopped,
+    StopToken,
+    Uncertain,
+)
 
 LIST = screen(el(1, "link", "First video"), el(2, "button", "Like"))
 VIDEO = screen(el(1, "button", "Pause"), window="First video")
@@ -166,6 +179,75 @@ def test_a_longer_text_is_added_to_not_replaced():
     r = run(FakeDesktop(screen(el(1, "textarea", "Body", value="Dear Anna"))),
             call("type", id=1, text="hello", submit=False))
     assert r.sent == [("click", "Body"), ("type_text", "hello")]
+
+
+def typed(field, existing=None, text="dogs", submit=True, **options):
+    said = call("type", id=1, text=text, submit=submit) | ({"existing": existing} if existing else {})
+    return run(FakeDesktop(screen(field)), said, **options)
+
+
+SEARCH = [el(1, "textarea", "Etsi", value="old cats", search=True), el(1, "textarea", "Search", value="old cats")]
+
+
+@pytest.mark.parametrize("field", SEARCH)
+@pytest.mark.parametrize("existing", [None, "replace", "nonsense"])
+def test_a_new_search_replaces_the_old_one_also_in_a_larger_box(field, existing):
+    r = typed(field, existing)
+    assert r.sent == [("set_text", field.name, "dogs"), ("key", "return")] and r.asked == []
+
+
+def test_the_model_may_add_to_a_field_but_not_to_an_address():
+    r = typed(el(1, "textfield", "Title", value="Cats"), "add", " and dogs", submit=False)
+    assert r.sent == [("click", "Title"), ("type_text", " and dogs")]
+    desktop = FakeDesktop(screen(el(1, "textarea", "Body", value="Dear Anna")))
+    run(desktop, call("type", id=1, existing="add", text=" hello", submit=False))
+    assert desktop.caret == "Body"  # the click before it lands in the middle of the text
+    r = typed(el(1, "textfield", "Address and search bar", value="cats.test"), "add")
+    assert r.sent[0][0] == "set_text"
+
+
+def test_what_somebody_wrote_is_only_replaced_after_a_yes():
+    body = el(1, "textarea", "Body", value="Dear Anna")
+    r = typed(body, "replace", submit=False)
+    assert r.sent == [("set_text", "Body", "dogs")] and "replaces what is already written" in r.asked[0]
+    assert typed(body, "replace", allow=False).sent == []
+    assert typed(body, "add", submit=False).asked == [] == typed(body, "replace", "Dear Anna, hello", submit=False).asked
+
+
+def test_a_mix_of_old_and_new_text_is_never_sent():
+    desktop = FakeDesktop(screen(el(1, "textfield", "Search", value="cats")))
+
+    def mixed():
+        raise Uncertain("the old text is in it")
+
+    desktop.then = {("set_text", "Search", "dogs"): mixed}
+    r = run(desktop, call("type", id=1, text="dogs", submit=True))
+    assert r.sent == [("set_text", "Search", "dogs")] and "did not press Return" in r.model.prompts[1]
+
+
+def test_only_a_cloud_model_is_asked_what_happens_to_the_old_text():
+    assert "existing" in json.dumps(schema(cloud=True)) and "existing" not in json.dumps(schema())
+    assert "existing" in SYSTEM_CLOUD and "existing" in SYSTEM_DRAWS and '"existing"' not in SYSTEM
+
+
+# Sight
+
+def test_sight_that_finds_something_else_than_what_is_further_down_is_not_followed():
+    def seen(found, *, where="below"):
+        obs = screen(el(1, "text", "Bread in the news", page=True), areas=(Area("main content", (1,)),))
+        far = el(0, "text", "Harbour Loaf · r/baking", page=True)
+        desktop = FakeDesktop(obs)
+        desktop.under = found
+        desktop.column = lambda e, seconds=0.25: Column(Rect(0, 0, 500, 500), [Passage(far.name, far, far.rect, where)])
+        model = FakeModel(call("look", target="Harbour Loaf · r/baking"))
+        model.host = "made.up"
+        return run(desktop, model=model)
+
+    r = seen(el(0, "link", "Forums"))
+    assert r.sent == [] and "further down" in r.model.prompts[1]
+    assert "further up" in seen(el(0, "link", "Forums"), where="above").model.prompts[1]
+    for found in (None, el(0, "button", ""), el(0, "link", "Harbour Loaf")):  # it may well be what was meant
+        assert seen(found).sent == [("click_at", 50, 60)]
 
 
 def test_no_return_in_another_window():

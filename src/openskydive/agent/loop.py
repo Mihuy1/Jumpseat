@@ -10,8 +10,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
-from .. import listing
+from .. import listing, spans
 from ..desktop.base import Desktop, observe_page
+from ..desktop.grouping import main_text
 from ..model.client import Garbled, Model, ModelError
 from ..never import Never
 from ..types import (
@@ -19,6 +20,7 @@ from ..types import (
     Address,
     AppRef,
     Capture,
+    Column,
     DesktopError,
     Element,
     Event,
@@ -31,7 +33,7 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import approval
+from . import approval, drawing, reveal
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, background
 from .prompt import messages, not_complete, observation, parse, schema
@@ -41,7 +43,10 @@ from .words import Phrase, item_of, phrase, quote
 
 SAME_SPOT = 12  # points a target may drift while a question is open
 STUCK = 5  # tries in a row that changed nothing visible, then the request ends
+PATIENCE = 3.0  # seconds for a first answer; normal ones take up to 2.5, lost in thought it is 4 to 8
 LONGEST_KEYS = 30  # characters typed without a field
+MOVES = 3  # scrolls to bring a marked place into view: one, and two corrections
+SEARCH = 1.5  # seconds to look through the rest of a long page for words to be shown
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
 
 
@@ -66,7 +71,7 @@ class Agent:
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
-                 memory: Memory | None = None) -> None:
+                 memory: Memory | None = None, draws: bool = False) -> None:
         self.desktop, self.model = desktop, model
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
@@ -74,6 +79,7 @@ class Agent:
         self.runs = runs or runs_dir()
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the request before this one
+        self.draws = draws  # somebody puts `Outcome.drawing` on the screen
 
     def run(self, request: str) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
@@ -91,6 +97,8 @@ class Agent:
         self._screen: Observation | None = None  # still fresh, from after the last action
         self._silent = ""  # a window whose page stayed unreadable: waited for once
         self._asked = self._denied = ""  # the question or the action it ended with
+        self._marked = ""  # what was drawn, for the next request
+        self._unfold = False  # the model was told that what it marked is folded away
         host = getattr(self.model, "host", "")
         self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
@@ -119,7 +127,8 @@ class Agent:
         """Not the message: it may name what the user has blocked. Nothing of a refused request, as its
         words may name it too, and nothing when a password may be in it."""
         if self.memory and outcome.status != "refused" and not self._trace.concealed:
-            last = Last(self._request, self._told_did(4), outcome.status, outcome.answer, self._asked, self._denied)
+            did = " ".join(filter(None, [self._told_did(4), self._marked]))
+            last = Last(self._request, did, outcome.status, outcome.answer, self._asked, self._denied)
             self.memory.keep(last, host, self.never)
 
     def _loop(self) -> Outcome:
@@ -183,6 +192,8 @@ class Agent:
             if why:
                 return (self._ended("unverified", why, answer) if self._did
                         else Outcome("done" if answer else "refused", why, answer=answer))
+            if action.marks and self.draws and not self.dry_run:
+                return self._drawn(action, obs, answer)
             sure = self._sure if self._did else answer
             return self._ended("done" if sure else "unverified", answer=answer)
         if len(self._did) >= self.max_actions:
@@ -209,18 +220,220 @@ class Agent:
             self._refused = tried
             return None
 
+    def _drawn(self, action: Action, obs: Observation, answer: str) -> Outcome | None:
+        """Ends with marks on the screen, where things are now: the answer took a while. What was drawn is told by code
+        alone. A page is only moved when the user asked to be shown something; marks on an answer are an extra."""
+        show = action.show or not answer
+        now, found, lost = self._same_place(obs), [], 0
+        if now is not None:
+            if show:
+                now.column = self._column(now)
+            found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop)
+            if show and lost and now.column and (now.column.more_above or now.column.more_below):  # further on in a long page
+                now.column = self._column(now, seconds=SEARCH)
+                found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop)
+        if show and now is not None and self._must_open(found):
+            now = self._bring_fold(obs, now, found)
+            found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop) if now is not None else ([], 0)
+            if self._must_open(found):
+                return self._open_first(found)
+        changed = now is None
+        if show and found:
+            now, found, gone = self._bring(obs, now, found)
+            lost, changed = lost + gone, now is None
+            if now is not None and self._must_open(found):  # only now it could be seen that it is folded
+                return self._open_first(found)
+        ready = [f for f in found if f.shown]
+        made = drawing.draw(ready, now, self.desktop) if ready and now is not None else None
+        self._trace.write("drawing", marks=len(ready) if made else 0, lost=lost, changed=changed,
+                          out_of_view=len(found) - len(ready))
+        if made is None:
+            if not show:
+                return self._ended("done" if self._sure or not self._did else "unverified", answer=answer)
+            why = ("The screen changed" if changed or ready else "It is folded away on the page" if any(f.folded for f in found)
+                   else "I could not scroll to it" if found else "I could not find the place")
+            why = f"{why}, so I drew nothing."
+            return self._ended("unverified", why, answer) if self._did else Outcome("unverified", why, answer=answer)
+        told, missing = _told_marks(ready, found, lost)
+        self._marked = "Marked on the screen: " + ", ".join(quote(f.said, 60) for f in ready[:4]) + "."
+        outcome = self._ended("unverified" if missing or self._did and not self._sure else "done", told, answer)
+        if not self._did:
+            outcome.message = told
+        outcome.drawing = made
+        return outcome
+
+    def _must_open(self, found: list[drawing.Found]) -> bool:
+        return any(f.folded for f in found) and not any(f.shown for f in found) and not self._unfold
+
+    def _open_first(self, found: list[drawing.Found]) -> None:
+        self._unfold = True
+        self._note(f"Nothing was marked: {quote(next(f.said for f in found if f.folded))} is folded away. Scrolling "
+                   'doesn\'t help. Open it first: click "show more", or use look for "show more" if that is not in the list. '
+                   "Then answer with the marks again")
+
+    def _bring_fold(self, obs: Observation, now: Observation, found: list[drawing.Found]) -> Observation | None:
+        """Scrolls the page to the end of the fold that the marks are in, where "show more" is. Never to the text itself: that
+        would scroll inside the fold, and "show more" out of it."""
+        column = now.column
+        element = next(f for f in found if f.folded).places[0].parts[0].element
+        after = reveal.after_fold(element, column) if column else None
+        if after is None or reveal.end_in_view(after.place, column.view):
+            return now
+        end = drawing.Place([drawing.Part(after.element)])
+        if not drawing.measure(end, self.desktop, column):
+            return now
+        return self._bring(obs, now, [drawing.Found("box", "", [end])])[0]
+
+    def _column(self, obs: Observation, element: Element | None = None, seconds: float = 0.25) -> Column | None:
+        """The column of a page that an element is in, by default the one with the main text."""
+        element = element or main_text(obs)
+        try:
+            return self.desktop.column(element, seconds) if element is not None and element.page else None
+        except DesktopError:
+            return None
+
+    def _bring(self, obs: Observation, now: Observation, found: list[drawing.Found],
+               ) -> tuple[Observation | None, list[drawing.Found], int]:
+        """Scrolls until the marked places can be seen well. What is comfortably in view is left alone, and at the end of a
+        page being readable is enough. Returns the screen, None if it is another one now, the marks where they are then, and
+        how many are gone."""
+        lands, wheel, gone = reveal.MIDDLE, False, 0
+        for left in range(MOVES, -1, -1):
+            movable = [f for f in found if not f.folded and f.places[0].parts[0].element.page]
+            first = next((f for f in movable if not f.shown), movable[0] if movable else None)
+            if first is None:
+                break
+            column = now.column
+            if column is None or reveal.beside(first.rect, column.view):
+                column = self._column(now, first.places[0].parts[0].element)
+            if column is None:
+                break
+            together = reveal.group([f for f in movable if not reveal.beside(f.rect, column.view)], column.view)
+            if not together:
+                break
+            box, ready = reveal.box(together), all(f.shown for f in together)
+            if ready and reveal.comfortable(box, column.view):
+                break
+            far = reveal.distance(box, column.view)
+            stone = reveal.stepping_stone(far, box, column, lands)
+            if stone is None and ready or not left or not self._may_scroll(now):
+                self._part_of_it(together, column)
+                break
+            moved = self._move(together[0], stone and stone[0], far, wheel)
+            if abs(moved) < 3:
+                if wheel:
+                    self._part_of_it(together, column)
+                    break
+                wheel = True
+            elif stone and not wheel:
+                lands = min(1.0, max(0.0, (stone[1] - moved - column.view.y) / column.view.h))
+            fresh = self._same_place(obs, scrolled=True)
+            if fresh is None:
+                return None, found, gone
+            fresh.column = self._column(fresh)
+            undone = False
+            if not wheel and reveal.pushed(fresh.column):
+                fresh, undone = self._fold_back(fresh), True
+                if fresh is None:
+                    return None, found, gone
+            now, before = fresh, len(found)
+            found = [f for f in found if all(drawing.measure(p, self.desktop, now.column) for p in f.places)]
+            gone += before - len(found)
+            for place in (p for f in found for p in f.places if undone and not p.shown):
+                place.folded = True
+        return now, found, gone
+
+    def _fold_back(self, now: Observation) -> Observation | None:
+        """Undoes it when a fold was scrolled inside, because it could not be seen before that the text was in one. By asking for
+        its first text. None: another page is in front."""
+        for _ in range(MOVES):
+            top = reveal.pushed(now.column)
+            if top is None or not self._may_scroll(now):
+                break
+            self._trace.write("action", action="Scroll the folded text back to its start")
+            with suppress(DesktopError):
+                self.desktop.reveal(top)
+            self.desktop.stop.wait(0.3)
+            fresh = self._same_place(now, scrolled=True)
+            if fresh is None:
+                return None
+            fresh.column = self._column(fresh)
+            now = fresh
+        return now
+
+    def _part_of_it(self, found: list[drawing.Found], column: Column) -> None:
+        """Of something too tall for the window, what can be seen is marked."""
+        view = column.view
+        for place in (p for f in found for p in f.places if p.rect.h > reveal.FITS * view.h and not p.folded):
+            if seen := [r for r in place.lines if r.y >= view.y and r.y + r.h <= view.y + view.h]:
+                place.lines, place.shown = seen, True
+
+    def _may_scroll(self, now: Observation) -> bool:
+        """What goes for every other action."""
+        self.desktop.stop.check()
+        return not (len(self._did) >= self.max_actions or time.monotonic() > self._deadline
+                    or approval.blocked(Action(Kind.SCROLL), now, never=self.never))
+
+    def _move(self, target: drawing.Found, stone: Element | None, far: float, wheel: bool) -> float:
+        """Scrolls once, and returns by how much the target moved up. The mouse is only used when nothing else helps."""
+        part = target.places[0].parts[0]
+        words = "Scroll to it", "Scrolling to it", "Scrolled to it"
+        self._event("action", words[1])
+        self._trace.write("action", action=words[0], by=round(far), wheel=wheel)
+        self.desktop.stop.check()
+        old = target.places[0].lines[0].y
+        try:
+            if wheel:
+                self.desktop.scroll("down" if far > 0 else "up", part.element, by=abs(far))
+            else:
+                self.desktop.reveal(stone or part.element)
+            now = self._come_to_rest(part, old)
+        except Paused:
+            self._did.append(Did(Kind.SCROLL, f"{words[2]} (interrupted)", False))
+            self._note("Began to scroll to what was to be marked, but the user interrupted it")
+            raise
+        except (DesktopError, Uncertain):
+            return 0.0
+        if abs(old - now) >= 3 and not (self._did and self._did[-1].text == words[2]):
+            self._did.append(Did(Kind.SCROLL, words[2]))
+            self._sure, self._idle = True, -1
+        return old - now
+
+    def _come_to_rest(self, part: drawing.Part, old: float) -> float:
+        """Where the words are once they have stopped moving, or when nothing seems to come."""
+        start, last = time.monotonic(), None
+        while True:
+            self.desktop.stop.wait(0.07)
+            written = self.desktop.written(part.element, part.words, part.last)
+            look = None if written else self.desktop.look_at(part.element)
+            now = written.lines[0].y if written else look[0].y if look else old
+            took = time.monotonic() - start
+            if now == last and (now != old or took > 0.5) or took > 1.5:
+                return now
+            last = now
+
     def _decide(self, obs: Observation, why: str) -> Action:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
-        shown = listing.Listing("", frozenset()) if why else listing.describe(obs)
+        more = listing.MORE if getattr(self.model, "host", "") else 0  # long texts in full, for a cloud model
+        if more and not why:
+            obs.column = self._column(obs)
+        shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
+        self._shown = shown.ids
         private = bool(self.never.place(obs))
         seen = observation(obs, shown.text, why, private)
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
-        asked = messages(self._request, self._turns, seen, before), schema(shown.ids, bool(why), sliders)
         for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
+            # At "minimal" Flash-Lite sometimes gets lost in thought until it is cut off, also twice in a row. At "low"
+            # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
+            how = {"thinking": "low"} if again else {"patience": PATIENCE}
+            if again:
+                self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
+            cloud = bool(getattr(self.model, "host", ""))
             try:
-                answer = self.model.complete(*asked, stop=self.desktop.stop)
+                answer = self.model.complete(messages(self._request, self._turns, seen, before, self.draws, cloud),
+                                             schema(shown.ids, bool(why), sliders, self.draws, cloud), stop=self.desktop.stop, **how)
                 action = parse(answer)
                 break
             except (Garbled, ValueError) as error:
@@ -286,6 +499,10 @@ class Agent:
                 element = self._no_tab(element, point, seen)
             if element and element.secure:
                 self._trace.conceal()
+            if side := _out_of_view(action.text, element, obs):
+                self._note(f"{quote(action.text)} is further {side} on the page, so it was not on the picture and nothing was "
+                           "clicked. Scroll there first")
+                return None
             words = phrase(action, obs, element)
         browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
         if why := (approval.blocked(action, obs, element, goal, self.never)
@@ -369,10 +586,12 @@ class Agent:
             raise DesktopError(OFF_LIMITS)
         return alone.elements[0]
 
-    def _same_place(self, obs: Observation) -> Observation | None:
-        """The screen now, if it is still the same window and page."""
+    def _same_place(self, obs: Observation, scrolled: bool = False) -> Observation | None:
+        """The screen now, if it is still the same window and page. `scrolled`: by us, and then some pages put the chapter
+        that is in view behind the "#" of their address."""
         now = self._observe()
-        return now if _place_of(now) == _place_of(obs) and not self._blocked_place(now) else None
+        was, here = ((o if not scrolled else replace(o, url=o.url.partition("#")[0])) for o in (obs, now))
+        return now if _place_of(here) == _place_of(was) and not self._blocked_place(now) else None
 
     def _still(self, action: Action, obs: Observation, element: Element | None,
                point: tuple[float, float] | None, goal: AppRef | str,
@@ -454,14 +673,18 @@ class Agent:
             self._sure = True  # it was sent; what it changed is on the next screen
             self._note(f"{words.did}. Result: see the screen")
             raise
-        same = _signature(after) == _signature(obs)
+        scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
+        same = _signature(after) == _signature(obs) and not scrolled
         self._last = (action, _signature(after)) if same else None
         self._sure = not same and not (unclear and action.kind == Kind.SLIDE)
         if not self._same_screen(_things(obs), _things(after)):
             self._idle = -1  # `_loop` adds one
-        changed = changes(obs, after, self.never) + (f" (unclear: {unclear})" if unclear else "")
+        changed = changes(obs, after, self.never)
+        if scrolled and _signature(after) == _signature(obs):
+            changed = "it moved a little, and the same things are in view"
+        changed += (f" (unclear: {unclear})" if unclear else "")
         if action.kind == Kind.CLICK and element is not None and element.editable:
-            changed += ". It is a field: to write in it, use type, which replaces what is there"
+            changed += ". It is a field: to write in it, use type"
         self._note(f"{words.did}. Result: {changed}")
         self._screen = after
         if action.last and not unclear and _finished(
@@ -490,7 +713,7 @@ class Agent:
             case Kind.KEY:
                 desktop.key(action.text)
             case Kind.SCROLL:
-                desktop.scroll(action.direction)
+                desktop.scroll(action.direction, main_text(obs))
             case Kind.TYPE if element is None:
                 self._press_letters(action, obs)
             case Kind.TYPE:
@@ -529,18 +752,23 @@ class Agent:
             raise NoReturn(str(error)) from error
 
     def _type(self, action: Action, obs: Observation, element: Element) -> None:
-        old = element.value or ""
-        if element.role == "textarea" and old.strip() and not action.text.startswith(old):
+        if not approval.replaces(action, element):
             if not element.focused:
                 self.desktop.click(element)
                 self._has_keyboard(element, obs)
+                self.desktop.caret_to_end(element)
             try:
                 self.desktop.type_text(action.text)  # add to a longer text, never replace it
             except (Paused, Uncertain) as error:  # a second try would add it twice
                 raise HalfTyped(f"I was interrupted while adding text to {quote(element.name or 'a field')}. "
                                 "Please check what is there.") from error
         else:
-            self.desktop.set_text(element, action.text)
+            try:
+                self.desktop.set_text(element, action.text)
+            except Uncertain as error:  # what is in the field may be a mix, so it is not sent
+                if action.submit:
+                    raise NoReturn(str(error)) from error
+                raise
         if action.submit:
             try:
                 self._has_keyboard(element, obs)
@@ -581,7 +809,7 @@ class Agent:
             if last is not None and _signature(last) != _signature(now):
                 since = time.monotonic()
             calm = calm and time.monotonic() - since >= still
-            if calm and (_signature(now) != old or took > patience) or took > limit:
+            if calm and (_signature(now) != old or _moved(before, now) or took > patience) or took > limit:
                 return now
             last = now
 
@@ -660,6 +888,22 @@ def _same_field(a: Element, b: Element) -> bool:
 
 def _target(action: Action, obs: Observation) -> Element | None:
     return obs.by_id(action.id) if action.id is not None else None
+
+
+def _told_marks(ready: list[drawing.Found], found: list[drawing.Found], lost: int) -> tuple[str, bool]:
+    """What was drawn and what was not, and whether something is missing that can't be scrolled to."""
+    def more(n: int, what: str) -> str:
+        return f"{n} more {'is' if n == 1 else 'are'} {what}." if n else ""
+
+    middle = drawing.around([f.rect for f in ready]).center[1]
+    rest = [f for f in found if not f.shown]
+    folded = sum(f.folded for f in rest)
+    up = sum(f.rect.center[1] < middle for f in rest if not f.folded)
+    n = len(ready)
+    told = [f"Marked {n} thing{'s' if n > 1 else ''} on the screen.", more(up, "further up"),
+            more(len(rest) - folded - up, "further down"), more(folded, "folded away"),
+            f"Could not find the place of {lost} more." if lost else ""]
+    return " ".join(filter(None, told)), bool(lost or folded)
 
 
 def _joined(did: list[Did], start: int = 0) -> str:
@@ -750,6 +994,19 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
 
 
+def _out_of_view(said: str, found: Element | None, obs: Observation) -> str:
+    """Sight always points at something. "up" or "down" when that is called nothing like what was looked for, and the page has
+    these very words out of view."""
+    wanted = _words(said) - NOT_NAMES
+    if not wanted or found is None or not found.name.strip() or obs.column is None or (
+            wanted & _words(f"{found.name} {found.value or ''} {found.context}")):
+        return ""
+    if any(h.whole for e in obs.elements for h in spans.find([e.full or e.name], said)):
+        return ""
+    sides = {p.where for p in obs.column.passages if any(h.whole for h in spans.find([p.text], said))}
+    return "down" if "below" in sides else "up" if "above" in sides else ""
+
+
 def means_named(said: str, target: Element | None, obs: Observation, ids: frozenset[int]) -> Element | None:
     """The model says exactly what one thing on the list is called, but gives the number of something that is
     called nothing like it: the thing it says."""
@@ -788,11 +1045,17 @@ def _place(action: Action, tab: Element | None, goal: AppRef | str) -> str:
 
 
 def _state(e: Element) -> tuple:
-    return e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.focused
+    return e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.focused, e.full
 
 
 def _signature(obs: Observation) -> tuple:
     return (obs.window_key, obs.window, obs.url, obs.dialog, *map(_state, obs.elements))
+
+
+def _moved(a: Observation, b: Observation) -> bool:
+    """Whether things that are on both screens are further up or down. One alone may be something else of the same name."""
+    was = {(e.role, e.name): e.rect.y for e in a.elements}
+    return sum(abs(e.rect.y - was.get((e.role, e.name), e.rect.y)) > 3 for e in b.elements) > 1
 
 
 def _outside_fields(obs: Observation) -> tuple:
@@ -828,7 +1091,10 @@ def changes(before: Observation, after: Observation, never: Never = approval.NO_
     old = set(map(_state, before.elements))
     new = [e for e in after.elements if _state(e) not in old and e.name.strip()]
     if new:
-        return "changed on screen: " + ", ".join(_described(e) for e in new[:4])
+        said = {(e.role, e.name): len(e.full or e.name) for e in before.elements}
+        return "changed on screen: " + ", ".join(  # a long text may have grown past where its name is cut
+            _described(e) + (" is longer now" if len(e.full) > said.get((e.role, e.name), len(e.full)) else "")
+            for e in new[:4])
     return "nothing visible changed" if _signature(before) == _signature(after) else (
         "some things disappeared from the screen")
 

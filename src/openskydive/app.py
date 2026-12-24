@@ -23,11 +23,11 @@ def make_desktop() -> Any:
 
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
-               dry_run: bool = False, *, never: Never, memory: Any = None) -> Any:
+               dry_run: bool = False, *, never: Never, memory: Any = None, draws: bool = False) -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run, never=never, memory=memory)
+                 dry_run=dry_run, never=never, memory=memory, draws=draws)
 
 
 class ChosenModel:
@@ -124,7 +124,7 @@ def real_parts(dry_run: bool = False) -> Parts:
 
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
-                          memory=memory)
+                          memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
 
     return Parts(make_desktop, lambda: chosen, agent, SpokenCommands, make_recorder, make_watcher,
                  loading_text, permission_problem)
@@ -141,6 +141,8 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     from PySide6.QtCore import QSettings, Qt
     from PySide6.QtWidgets import QApplication
 
+    from .ui.menu import Menu, tray
+
     app = QApplication(sys.argv[:1])
     native.after_app()
     app.setApplicationName("OpenSkydive")
@@ -148,18 +150,21 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 
     controller = Controller(parts or real_parts(dry_run))
-    panel, ring = connect(controller, QSettings("OpenSkydive", "OpenSkydive"))
-    panel.quit_clicked.connect(app.quit)
+    panel, ring, drawing = connect(controller, QSettings("OpenSkydive", "OpenSkydive"))
+    panel.menu = Menu(controller, app.quit)
+    # A menu of its own for the icon, as macOS turns that one into a native menu.
+    icon_menu = Menu(controller, app.quit)
+    icon = tray(icon_menu)
     notifier = quit_on_signals(app)
 
-    panel.render_state(controller.state)
-    panel.show()
     controller.load()
     try:
         code = app.exec()
     finally:
         panel.hide()
+        icon.hide()
         ring.clear()
+        drawing.close()
         clean = controller.shut_down()
         lock.unlock()
         signal.set_wakeup_fd(-1)  # before the socket it points at is closed
@@ -172,26 +177,31 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     return code
 
 
-def connect(controller: Controller, settings: Any = None) -> tuple[Any, Any]:
+def connect(controller: Controller, settings: Any = None) -> tuple[Any, Any, Any]:
+    from .ui.drawing import Drawings
     from .ui.panel import Panel
     from .ui.ring import Ring
 
-    panel, ring = Panel(settings), Ring()
+    panel, ring, drawing = Panel(settings), Ring(), Drawings()
     controller.state_changed.connect(panel.render_state)
-    controller.level_changed.connect(panel.indicator.set_level)
+    controller.level_changed.connect(panel.pill.set_level)
     controller.highlight.connect(panel.avoid)
     controller.highlight.connect(ring.point_at)
     controller.highlight_cleared.connect(ring.clear)
     controller.highlight_cleared.connect(panel.go_home)
+    controller.draw.connect(lambda made: drawing.show(made, controller.desktop))
+    controller.draw.connect(lambda made: panel.avoid(*drawing.covers))
+    controller.drawing_cleared.connect(drawing.clear)
+    drawing.cleared.connect(lambda why: panel.go_home())
     controller.focus_answers.connect(panel.focus_answers)
     panel.stop_clicked.connect(controller.stop_clicked)
     panel.answered.connect(controller.answer)
     panel.submitted.connect(controller.request)
     panel.typing_requested.connect(controller.open_typing)
-    panel.typing_closed.connect(controller.close_typing)
+    panel.close_clicked.connect(controller.close)
     panel.retry_clicked.connect(controller.load)
-    panel.approval_clicked.connect(controller.switch_approval)
-    return panel, ring
+    controller.being_read = panel.under_mouse
+    return panel, ring, drawing
 
 
 def quit_on_signals(app: Any) -> Any:

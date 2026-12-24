@@ -248,3 +248,24 @@ def test_a_date_is_not_the_name_of_the_text_below_it():
         text("December 22, 2026 at 3:40 PM", 0, 0, 200), node("AXTextArea", 0, 20, 300, 200),
     )])[0]
     assert (body.role, body.name) == ("textarea", "")
+
+
+def test_a_long_text_of_a_page_is_also_kept_in_full():
+    long = "The bakery opens early and bakes bread. " * 20 + "Night shifts are paid double."
+
+    def page(*kids):
+        return build([window(node("AXWebArea", 0, 0, 800, 600, *kids, web=True))])[0]
+
+    (one,) = page(text(long, y=20, w=700, web=True))
+    assert one.name.endswith("…") and len(one.name) == 200 and one.full == long
+    (joined,) = page(node("AXGroup", 0, 20, 700, 200, text(long, y=20, web=True), web=True))  # as one paragraph
+    assert joined.name == one.name and joined.full == long
+    (cut,) = page(text("word " * 2000, y=20, w=700, web=True))
+    assert len(cut.full) <= 4000 and cut.full.endswith("…")
+    assert page(text("Short.", y=20, web=True))[0].full == ""
+    assert build([window(text(long, y=20))])[0][0].full == ""  # not a page
+    link = node("AXLink", 0, 20, 700, 40, title=long, web=True)
+    assert page(link)[0].full == "" and len(page(link)[0].name) == 120
+    secret = node("AXTextField", 0, 20, 100, 20, subrole="AXSecureTextField", value="hunter2", web=True)
+    around = node("AXGroup", 0, 20, 700, 200, text(long, y=60, web=True), secret, web=True)
+    assert "hunter2" not in repr([(e.name, e.full, e.value) for e in page(around)])

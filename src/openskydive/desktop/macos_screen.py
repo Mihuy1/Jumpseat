@@ -8,6 +8,7 @@ from typing import Any
 
 import Quartz
 import ScreenCaptureKit as SCK
+from AppKit import NSScreen
 from PIL import Image
 
 from ..types import Capture, DesktopError, Rect
@@ -38,6 +39,22 @@ def displays() -> dict[int, Rect]:
         b = Quartz.CGDisplayBounds(i)
         out[i] = Rect(b.origin.x, b.origin.y, b.size.width, b.size.height)
     return out
+
+
+def usable(area: Rect | None) -> Rect | None:
+    """What the Dock and the menu bar leave free on the display showing most of `area`."""
+    screens = list(NSScreen.screens())
+    if area is None or not screens:
+        return None
+    top = screens[0].frame().size.height  # AppKit counts from the bottom of the first display
+    found = {}
+    for i, screen in enumerate(screens):
+        whole = screen.frame().size
+        full = area.w >= whole.width and area.h >= whole.height  # there is no Dock over a full screen window
+        f = screen.frame() if full else screen.visibleFrame()
+        found[i] = Rect(f.origin.x, top - f.origin.y - f.size.height, f.size.width, f.size.height)
+    shown = {i: part.w * part.h for i, r in found.items() if (part := intersect(area, r))}
+    return found[max(shown, key=shown.get)] if shown else None
 
 
 def pick_region(area: Rect | None, screens: dict[int, Rect], main: int) -> tuple[int, Rect]:

@@ -10,14 +10,17 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 |---|---|
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
-| Tap right Option twice, or click the keyboard icon | A text field opens |
-| Press Esc or click Stop during a task | The task stops, also in the middle of the model's answer |
+| Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
+| Click the wave in the menu bar | Type, stop, try again, what needs a yes, settings, quit |
+| Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
 | Press Esc while speech is turned into text | It is thrown away |
 | Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
-| Click “Approve some” / “Approve nothing” | Switches what is asked about first, also for the running task |
-| Press Esc or click Stop while a request waits | The request is cancelled |
+| Choose “Approve some” / “Approve nothing” in the menu | Switches what is asked about first, also for the running task |
+| Press Esc, or choose Stop in the menu, while a request waits | The request is cancelled |
 | Click Allow or Don’t allow | Answers a question |
 | Tap right Option twice during a question | Moves the keyboard to the question, on Don’t allow |
+| Click the x beside a drawing, or press Esc | The drawing goes away |
+| Click the x of the panel, or press Esc | What it says goes away |
 | Drag the panel | It stays there, also after a restart |
 
 ## Voice
@@ -55,6 +58,25 @@ says nothing about accuracy with a real voice, a real microphone or a noisy room
 
 ## Panel
 
+It is hidden, and appears top centre under the menu bar of the display with the mouse. `PanelState.hidden`, `small` and `lingers` decide:
+
+| When | Shows | Goes away |
+|---|---|---|
+| Nothing to do | nothing: the window is off the screen, so it catches no clicks | |
+| Right Option is held | a small sound wave | when the key is let go |
+| Working, or getting ready again | a small turning circle; two bars while paused | when it is done |
+| Done without an answer, or stopped | a small tick or square | after 1.2 s |
+| An answer | the text, as wide as it needs | after 3 s + 1 s per 14 characters, at least 6 s |
+| Failed, or please check | the reason | after twice that, at least 10 s |
+| Approval | the question | when answered, or after its time, which means no |
+| A question of the model, a missing permission, a failed start | the text | with its x, Esc or a new request |
+| The app was started | “Getting ready”, then “Ready” | “Ready” after 6 s, or once speech is loaded; not again until the next start |
+
+A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait for the drawing it came with.
+
+`ui/menu.py` is the menu: under an icon in the menu bar and behind the three dots of the panel. If other icons push it behind the
+notch, tap right Option twice and use the three dots.
+
 `ui/state.py` holds everything the panel shows as a plain value, with functions that turn one state
 into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/controller.py` decides which
 state comes next.
@@ -65,8 +87,30 @@ and a question the user moved to with the keyboard. When either closes, the keyb
 agent continues. `ui/native.py` has the window flags.
 
 Before each action the ring appears around the target and the agent waits 0.25 s. If the panel covers the
-target it jumps to another edge first, because a click there would otherwise hit the panel. It returns
+target it jumps to another place first, the bottom last, because a click there would otherwise hit the panel. It returns
 when the task ends.
+
+Two things about macOS windows that `native.float_above` has to set right, both measured on 2026-12-23:
+
+- Qt makes every window resizable, also without a frame. macOS keeps clicks near the edge of such a window for resizing.
+- The style that keeps our app in the back doesn't reach the window server when it is set after the window was made. A private
+  method, `_setPreventsActivation:`, tells it. If a later macOS doesn't have it, it is skipped, and a click may bring our app to the front.
+
+### Drawings
+
+`ui/pen.py` paints the marks as if with a pen and `ui/drawing.py` puts them on the screen, after the request has ended: one window per
+display that lets every click through, and a small one for the x that never takes the focus. Both are under the panel, which moves to
+where it covers the least of the marks, their labels and the x.
+
+| Goes away when | Noticed by |
+|---|---|
+| another window is in front, the window moves, or its title changes (digits don't count) | a look four times a second |
+| a marked thing moves, disappears or says something else | the same look, at those things only |
+| the user scrolls in the window (our own scrolling doesn't count) | macOS tells |
+| Esc, the x, a new request, or 5 minutes | |
+
+A look takes 1 to 3 ms (measured in a test browser) and has to say the same twice in a row. Without a drawing nothing is looked at. Not
+noticed: something that appears over the marks without moving them, and a changed picture.
 
 ### Questions
 
@@ -82,26 +126,26 @@ changes nothing. The problem itself goes to the log. Tapping never needs a micro
 ### Answers
 
 The answer to a question of the user stands below what was done and starts with "Answer:". If nothing was done, the title is
-"Answer, no actions". It stays for 20 s, as it takes longer to read. The panel widens if both texts together would be too tall.
+"Answer, no actions". The request isn't repeated. The panel widens if both texts together would be too tall.
 In the terminal the answer is on a line of its own.
 
 ### Taking over
 
 `ui/takeover.py` decides what touching the mouse or keyboard means. Esc stops. Anything else pauses, except in the first
 0.7 s of a task (the Return that sent it), while a question is open (the way to the button), and in the 1.2 s after an
-answer or a click on the switch. The panel shows "Paused" at once, also while the model is still thinking.
+answer or a use of the switch. The panel shows two bars at once, also while the model is still thinking.
 
 ### Approval switch
 
-It shows the mode that is on. Every start begins with "Approve some"; nothing is saved. Clicking it during a task also ends
-the pause that the way to the panel caused. [agent.md](agent.md) says what each mode asks.
+It is in the menu, with a tick at the mode that is on. Every start begins with "Approve some"; nothing is saved. Using it
+during a task also ends the pause that the way to the menu caused. [agent.md](agent.md) says what each mode asks.
 
 ### A request that waits
 
 With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
 in the settings is shown under "Couldn’t start"; Try again reads both anew.
 
-A new request waits while the local model loads, or while the previous task is still stopping. Stop is visible all
+A new request waits while the local model loads, or while the previous task is still stopping. Stop is in the menu all
 that time, and Stop or Esc cancels it. Moving the mouse or typing doesn't, in both cases: the request hasn't
 touched anything yet, and people keep working while something loads. A newer request replaces it, as soon as
 the key is let go after speaking. It doesn't start while the user is speaking. A tap, or right Option plus a
@@ -155,6 +199,8 @@ or takes it from a pipe.
 - Not yet tried with a real microphone or a real voice.
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
 - Nobody has tried pausing and the switch on a real screen yet.
+- When a long task ended well but some steps were unclear, its message says so, but a task that is done shows only the tick. The message
+  is in the log in `runs/`, and `openskydive do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.
@@ -163,7 +209,11 @@ or takes it from a pipe.
 - Speech is English only. The talk key can't be changed.
 
 ## Checked on a real screen
-2026-12-22: started from a terminal, the panel appears bottom centre above other windows and the app
+2026-12-23, with events sent to our own windows only, no real mouse: hidden means no window on the screen; the pill is under the menu
+bar 12 ms after it was asked for; the x of the panel and of a drawing work; the user's app stays in front. Not checked: a click
+with the real mouse, typing, the menu itself, several displays, full-screen apps, and a hidden menu bar.
+
+2026-12-22: started from a terminal, the panel (then at the bottom) appears above other windows and the app
 in use stays in front. Qt activates the app at startup regardless of its accessory policy, so
 `native.after_app` forbids activation for the first 0.4 s. Ready 6 s after launch with the models already
 downloaded. Not checked: the real microphone, a held right Option key, and several displays.

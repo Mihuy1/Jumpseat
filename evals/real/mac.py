@@ -223,11 +223,23 @@ class TestMac(MacDesktop):
         self.log.append(f"slider {element.name!r} to {to:g}, is {now}")
         return now
 
-    def scroll(self, direction: str, element: Element | None = None) -> None:
-        self.log.append(f"scroll {direction}")
-        self.page.mouse.move(600, 400)
-        self.page.mouse.wheel(0, 600 if direction == "down" else -600)
+    def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
+        self.log.append(f"scroll {direction}" + (f" by {by:.0f}" if by else ""))
+        super().scroll(direction, element, by)
         self._settle()
+
+    def reveal(self, element: Element) -> None:
+        self.log.append(f"reveal {element.name[:40]!r}")
+        super().reveal(element)
+
+    def _check_point(self, x: float, y: float, pid: int) -> None:
+        if not self._web_origin().contains(x, y):  # what covers our window doesn't matter: the mouse is pretended
+            raise StaleTarget("that is outside the page")
+
+    def _wheel(self, x: float, y: float, dx: float, dy: float) -> None:
+        area = self._web_origin()
+        self.page.mouse.move(x - area.x, y - area.y)
+        self.page.mouse.wheel(dx, dy)
 
     def key(self, combo: str) -> None:
         try:

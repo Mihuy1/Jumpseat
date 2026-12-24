@@ -5,10 +5,12 @@ Every function is a no-op on other platforms and on Qt's offscreen platform.
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QRect, Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QScreen
 from PySide6.QtWidgets import QWidget
 
 FLAGS = (
@@ -18,6 +20,7 @@ FLAGS = (
     | Qt.WindowType.WindowDoesNotAcceptFocus
 )
 NONACTIVATING = 1 << 7
+RESIZABLE = 1 << 3
 STARTUP_MS = 400
 STATUS_LEVEL = 25  # above normal and floating windows, below the screen saver
 ALL_SPACES = (1 << 0) | (1 << 4) | (1 << 8)  # every space, stationary, over full screen apps
@@ -59,17 +62,43 @@ def prepare(widget: QWidget) -> None:
     widget.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
 
 
-def float_above(widget: QWidget, *, click_through: bool = False) -> None:
-    """Call after show() and after any flag change: Qt resets these when it touches the window."""
+def float_above(widget: QWidget, *, click_through: bool = False, below: bool = False) -> None:
+    """Call after show() and after any flag change: Qt resets these when it touches the window. `below`: under our
+    other windows."""
     window = _window(widget)
     if window is None:
         return
-    window.setStyleMask_(window.styleMask() | NONACTIVATING)
-    window.setLevel_(STATUS_LEVEL)
+    # Qt makes every window resizable, and macOS keeps clicks near the edge of such a window for itself: on the
+    # small x that was all of it.
+    window.setStyleMask_((window.styleMask() | NONACTIVATING) & ~RESIZABLE)
+    # Set after the window was made, that style doesn't reach the window server, and a click would bring our app to
+    # the front. Only this private method tells it.
+    if window.respondsToSelector_("_setPreventsActivation:"):
+        window._setPreventsActivation_(True)
+    window.setLevel_(STATUS_LEVEL - below)
     window.setHidesOnDeactivate_(False)
     window.setCollectionBehavior_(ALL_SPACES)
     window.setIgnoresMouseEvents_(click_through)
     window.setHasShadow_(not click_through)
+
+
+def usable(screen: QScreen) -> QRect:
+    """Without the menu bar and the Dock, and below the notch, also while the menu bar is hidden."""
+    area = screen.availableGeometry()
+    if sys.platform == "darwin" and QGuiApplication.platformName() == "cocoa":
+        from AppKit import NSScreen
+
+        whole = screen.geometry()
+        for s in NSScreen.screens():
+            frame = s.frame()
+            if (frame.origin.x, frame.size.width) == (whole.x(), whole.width()):
+                area.setTop(max(area.top(), whole.top() + round(s.safeAreaInsets().top)))
+    return area
+
+
+def open_text(path: Path) -> None:
+    """In the user's text editor."""
+    subprocess.Popen(["open", "-t", str(path)])
 
 
 def refresh_shadow(widget: QWidget) -> None:
@@ -98,8 +127,3 @@ def give_back_keyboard(widget: QWidget) -> None:
         # Leaving the screen is what makes macOS hand the keyboard back to the active app.
         window.orderOut_(None)
         window.orderFrontRegardless()
-
-
-def has_keyboard(widget: QWidget) -> bool:
-    window = _window(widget)
-    return bool(window is not None and window.isKeyWindow())

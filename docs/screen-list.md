@@ -68,6 +68,33 @@ Names are cut to 60 characters. What only says the title again is left out: a li
 title next to the name of another control ("Community - Title"). A box named by the whole item is shown without a name.
 Elsewhere in a name the title becomes "…" ("Add … to cart"), so no button or box loses its number.
 
+## Long texts
+
+A text is cut after 160 characters. For a cloud model, texts of a web page are written in full instead: up to 4000 characters each
+(`Element.full`; `name` stays cut at 200) and 8000 characters more for the whole list, given out in reading order. This comes after the
+list has been fitted, so the same things are listed with and without. Holo's list is as before. A long text partly in view is given
+whole and says "partly out of view" or "partly folded away". Still cut: names of controls, texts inside items, values of fields, and pages read with the test browser beyond 200.
+
+## Text that is not on screen
+
+Cloud only. After the list comes text of the column with the main text, without numbers, as it can't be clicked:
+
+    ## below, not on screen
+    text "Requirements"
+    (there is more)
+
+There is also `above, not on screen` and one for folded text, which tells the model to open it first. It shares the 8000 characters with the long texts,
+which come first. The nearest text comes in full; of what is further away, headings only, up to 800 characters.
+
+`desktop/macos_page.py` reads it once per decision, for at most 0.25 s, going outward from the main text. It skips other columns,
+fields, buttons and embedded pages. In blocked places nothing is read. Chrome gives the real position of such text, but a height of 0 in the
+ordinary reading; that is how it is recognised.
+
+## Readable or not
+
+For every model: a text of a page that shows less than 8 points of its height, or lies behind the Dock or the menu bar, is not listed as in view.
+Buttons, links and fields stay on the list.
+
 ## Fitting 6000 characters
 
 Left out in this order, only as far as needed:
@@ -91,5 +118,7 @@ Without areas (a backend that doesn't group) it is a plain list of elements.
 - **A headline without a heading, article or two similar neighbours** stays separate elements.
 - **A clickable card that isn't an article** and holds links is not listed as a whole, only its links.
 - **A side box** (a promotion with one heading link) can be taken for an item.
+- **Folded or scrolled away** is told apart by size: a fold taller than 40% of the page counts as scrolled, and a small box
+  that scrolls by itself as folded.
 - **What the app doesn't expose** can't be listed, such as a thumbnail link without a name. The title link opens it.
 - **A page with no landmarks** and an unusual layout can put a sidebar in `main content`.

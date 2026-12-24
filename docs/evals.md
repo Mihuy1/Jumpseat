@@ -5,6 +5,10 @@
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, all
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
+    uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
+    uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
+    uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
+    uv run python -m evals.real.drawing read            # prototype: marks on the screen; then ask or sketch, see research/drawing.md
 
 `evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
 screenshot can read (`sight` was used for fixing, `sight2` was not). The pages are made up and served without a network. They
@@ -18,6 +22,10 @@ and a box, four pages to compare, and an archive without end where nothing can b
 the games won are printed apart, as that is the model's skill. `sliders` has native, stepped, vertical and custom ones. Both
 are judged by the state of the page (`check`) or the answer. `--times 3` repeats every task. In both the page counts as having the keyboard, as after
 a click in it. `all` leaves them out.
+
+`scrolling` checks where things end up: 24 cases on made-up pages with a list and a column beside it, with written answers instead of a model.
+The page itself says where the words are, and the box has to fit them. The other column must not move. `--no-reveal` tests the way with the wheel, but the wheel is
+pretended by the test browser.
 
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.

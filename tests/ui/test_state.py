@@ -63,3 +63,26 @@ def test_an_answer_is_shown_apart_from_what_was_done():
     assert (after.title, after.detail, after.answer) == ("Done", "Clicked “Mail”.", "Answer: a ferry.")
     assert alone.lingers > s.finished(RUNNING, Outcome("done", "")).lingers
     assert s.started(alone, "next").answer == ""
+
+
+def test_what_takes_room_on_the_screen():
+    ready = s.ready(s.PanelState())
+    assert ready.hidden and not s.replace(ready, typing=True).hidden and not s.replace(ready, news=True).hidden
+    small = [s.show(ready, s.Mode.LISTENING), s.show(ready, s.Mode.HEARING), RUNNING, s.stopping(RUNNING),
+             s.reduce(RUNNING, Event("action", "Clicking")), s.reduce(RUNNING, Event("paused")),
+             s.finished(RUNNING, Outcome("done", "Clicked “Save”.", steps=1)), s.finished(RUNNING, Outcome("stopped", "esc"))]
+    assert all(state.small and not state.hidden for state in small)
+    full = [s.confirm(RUNNING, "Send it?", 0, 25), s.broken(ready, "No internet"),
+            *(s.finished(RUNNING, Outcome(status, "text")) for status in ("needs_user", "failed", "refused", "unverified")),
+            s.finished(RUNNING, Outcome("done", "", answer="4"))]
+    assert not any(state.small or state.hidden for state in full)
+
+
+def test_longer_texts_stay_longer_and_a_mere_sign_hardly():
+    def answer(length):
+        return s.finished(RUNNING, Outcome("done", "", answer="x" * length)).lingers
+
+    assert 5 <= answer(5) < answer(200) < answer(600) < 60
+    assert s.finished(RUNNING, Outcome("done", "Clicked “Save”.")).lingers < 2
+    assert s.finished(RUNNING, Outcome("failed", "No.")).lingers >= 10
+    assert s.confirm(RUNNING, "Send it?", 0, 25).lingers is None

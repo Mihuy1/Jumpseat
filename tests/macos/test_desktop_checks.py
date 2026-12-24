@@ -35,6 +35,7 @@ class World:
     OK, INVALID_ELEMENT, ACTION_UNSUPPORTED = 0, macos_ax.INVALID_ELEMENT, -25206
     SYSTEM = "system"
     rect_from = staticmethod(macos_ax.rect_from)
+    keeps_old = False  # a field that doesn't let its text be selected
 
     def __init__(self):
         self.front, self.window, self.secure = APP, 1, False
@@ -95,6 +96,11 @@ class World:
         self.send({0: "cmd+a", 51: "delete", 36: "return", 12: "cmd+q"}[key.code])
 
     def type_chunk(self, chunk, stop):
+        """Takes the place of what is selected, as in a real field."""
+        focus = self.apps[self.front].attrs.get("AXFocusedUIElement")
+        if focus and focus.attrs.get("AXValue") is not None:
+            selected = self.keeps_old is False and self.sent[-1:] == ["cmd+a"]
+            focus.attrs["AXValue"] = chunk if selected else focus.attrs["AXValue"] + chunk
         self.send(chunk)
 
     def click(self, x, y, count, stop, recheck):
@@ -169,6 +175,31 @@ def test_no_keys_when_a_dialog_of_the_app_takes_the_keyboard_after_the_click(wor
     with pytest.raises(Uncertain):
         world.desktop.set_text(field, "new")
     assert world.sent == ["click"]
+
+
+def test_old_text_that_stays_is_noticed(world):
+    field = element(AXValue="old cats")
+    focus(world, field)
+    world.keeps_old = True
+    with pytest.raises(Uncertain, match="old text"):
+        world.desktop.set_text(field, "dogs")
+    assert field.handle.ref.attrs["AXValue"] == "old catsdogs"
+
+
+def test_the_caret_goes_behind_what_is_there(world):
+    field, put = element("textarea", AXValue="Dear 👋"), []
+    world.put = lambda ref, name, value: put.append((name, value))
+    world.desktop.caret_to_end(field)
+    assert put == [("AXSelectedTextRange", (7, 0))] and world.sent == []
+
+
+@pytest.mark.parametrize("now, before, text, took", [
+    ("dogs", "cats", "dogs", True), ("catsdogs", "cats", "dogs", False), ("dogscats", "cats", "dogs", False),
+    ("1,000", "5", "1000", True), ("dogs and more", "cats", "dogs", True), ("cats", "cats", "dogs", False),
+    ("cats", "cats", "cats", True), ("cats and dogs", "cats", "cats and dogs", True), (None, "cats", "dogs", True),
+    ("••••", "", "dogs", True), ("👋", "", "👋", True)])
+def test_what_a_field_holds_is_compared_with_what_was_typed(now, before, text, took):
+    assert macos._took(now, before, text) == took
 
 
 @pytest.mark.parametrize("text", ["new", ""])

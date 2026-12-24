@@ -19,7 +19,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 
-from ..types import Area, Element, Item, Rect
+from ..types import Area, Element, Item, Observation, Rect
 from .macos_tree import (
     DIALOG_SUBROLES,
     IGNORED_ROLES,
@@ -83,6 +83,26 @@ def group(roots: list[Node], elements: list[Element], where: Where) -> tuple[Are
             areas.setdefault(place.of(item.open), []).append(item)
     order = sorted(areas, key=lambda name: ORDER.index(name) if name in ORDER else len(ORDER))
     return tuple(Area(name, tuple(areas[name])) for name in order)
+
+
+def main_text(obs: Observation) -> Element | None:
+    """A text in the column that has the most to read, such as the chosen job and not the list of jobs beside it. It stands
+    for that column when it is scrolled or read further. In front of everything, a dialog counts alone."""
+    area = next((a for a in obs.areas if a.name in ("dialog", "menu", "main content")), None)
+    if area is None:
+        return None
+    ids = {i for entry in area.entries for i in ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
+    there = [e for e in obs.elements if e.id in ids and not e.secure and not e.editable]
+    texts = [e for e in there if e.role == "text"] or there
+
+    def beside(a: Rect, b: Rect) -> bool:
+        return min(a.x + a.w, b.x + b.w) - max(a.x, b.x) < min(a.w, b.w) / 2
+
+    def said(e: Element) -> int:
+        return sum(len(o.full or o.name) for o in texts if not beside(e.rect, o.rect))
+
+    # Of texts that share a column the longest: a narrow one could be in two.
+    return max(texts, key=lambda e: (said(e), len(e.full or e.name)), default=None)
 
 
 def _shown(node: Node) -> bool:
@@ -217,7 +237,7 @@ class _Tree:
         )
         details = [*last, *list(marks)[:2], *(clean(t, MAX_PREVIEW) for t in rest)]
         parts = tuple(e.id for e in controls if e is not open_)
-        return Item(title, tuple(details), open_.id, parts)
+        return Item(title, tuple(details), open_.id, parts, row.visible)
 
     def _headings(self, root: Node) -> list[tuple[Node, tuple[Node, ...]]]:
         """Headings that open something, with their ancestors."""
@@ -404,7 +424,7 @@ class _Tree:
         if heading is None and len(controls) == 1 and not _details(texts, title):
             return None  # nothing to group
         parts = tuple(e.id for e in controls if e is not open_)
-        return Item(title, _details(texts, title), open_.id, parts)
+        return Item(title, _details(texts, title), open_.id, parts, block.visible)
 
     def _letter_height(self, element: Element) -> int:
         texts = [
@@ -432,7 +452,7 @@ class _Tree:
         else:
             return None
         details = _details(texts, title) if title else ()
-        return Item(title, details, element.id) if details else None
+        return Item(title, details, element.id, rect=element.rect) if details else None
 
 
 def _is_menu(node: Node) -> bool:

@@ -9,6 +9,7 @@ from openskydive.model import key, server
 from openskydive.model.client import Model
 from openskydive.types import Event, Outcome, Paused, StopToken
 from openskydive.ui.controller import target_of
+from openskydive.ui.menu import Menu
 
 
 def speak(world, until, seconds=1.0):
@@ -97,7 +98,7 @@ def test_the_switch_works_at_once_and_does_not_pause(ready, until):
     ready.watcher.takeover("mouse")  # on the way to the panel
     ready.controller.switch_approval()
     ready.watcher.takeover("mouse")  # the click itself, heard late
-    assert ready.agent.mode == ready.controller.state.approve == "nothing"
+    assert ready.agent.mode == ready.controller.approve == "nothing"
     until(lambda: not ready.desktop.stop.paused, 1)
     ready.controller.stop_clicked()
     until(lambda: ready.mode == "stopped")
@@ -489,3 +490,57 @@ def test_after_a_failed_request_the_model_is_loaded_again(ready, until):
         ready.controller.request("open Safari")
         until(lambda: ready.mode == "done")
     assert len(starts) == 1 and len(ready.goals) == 3
+
+
+def test_after_the_start_it_says_ready_once_and_then_hides(ready, until):
+    assert ready.controller.state.news and not ready.controller.state.hidden
+    ready.controller._linger.timeout.emit()
+    assert ready.controller.state.hidden
+    ready.controller.request("open Mail")
+    until(lambda: ready.mode == "done")
+    ready.controller._linger.timeout.emit()
+    assert ready.controller.state.hidden
+
+
+def test_an_answer_waits_for_the_mouse_and_esc_takes_it_away(ready, until):
+    ready.script = lambda *a: Outcome("done", "", answer="It is 4.")
+    ready.controller.request("what is 2 plus 2")
+    until(lambda: ready.mode == "done")
+    ready.controller.being_read = lambda: True
+    ready.controller._linger.timeout.emit()
+    assert ready.mode == "done" and ready.controller._linger.isActive()
+    ready.watcher.takeover("esc")
+    until(lambda: ready.controller.state.hidden)
+
+
+def test_a_failed_start_can_be_put_away_and_tried_from_the_menu(world, until):
+    world.server.error = RuntimeError("No internet.")
+    world.controller.load()
+    until(lambda: world.mode == "failed")
+    world.controller.close()
+    menu = Menu(world.controller, lambda: None)
+    assert world.controller.state.hidden and menu.retry.isVisible()
+    world.server.error = None
+    menu.retry.trigger()
+    until(lambda: world.mode == "ready")
+    assert not menu.retry.isVisible()
+
+
+def test_the_menu_reaches_what_the_hidden_panel_cannot(ready, until, monkeypatch, config):
+    quits, opened = [], []
+    monkeypatch.setattr("openskydive.ui.native.open_text", opened.append)
+    menu = Menu(ready.controller, lambda: quits.append(True))
+    assert menu.modes["some"].isChecked() and not menu.stop.isVisible()
+    menu.modes["nothing"].trigger()
+    menu.modes["nothing"].trigger()
+    assert ready.controller.approve == "nothing" and menu.modes["nothing"].isChecked()
+    menu.type.trigger()
+    assert ready.controller.state.typing
+    ready.script = works_until_stopped
+    ready.controller.request("tidy up")
+    assert menu.stop.isVisible() and not menu.type.isEnabled()
+    menu.stop.trigger()
+    until(lambda: ready.mode == "stopped")
+    menu.settings.trigger()
+    menu.quit.trigger()
+    assert quits and opened == [config]

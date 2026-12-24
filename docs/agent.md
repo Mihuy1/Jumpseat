@@ -43,6 +43,8 @@ There is no guess beforehand whether a request is long. The ceiling is high, and
 What changes between two looks while nothing was done, twice or more, such as a clock, doesn't count when screens are compared. From 10
 steps on, the model is asked at every step to stop and ask the user if it is only searching around. An answer that is cut
 off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
+The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
+try thinks at `low` and has the normal 20 s, in case the connection is slow. Other cloud models get 20 s both times.
 
 ### What it knows of earlier steps
 
@@ -53,13 +55,15 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 
 | | |
 |---|---|
-| `click(id)`, `type(id, text, submit)` | Longer text that is already in a multi-line field is added to, not replaced |
+| `click(id)` | |
+| `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
-| `press_keys(keys)`, `scroll(direction)` | |
+| `press_keys(keys)` | |
+| `scroll(direction)` | By 70% of what the column with the main text shows, so some of the old text stays. A small move is told as one |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
-| `ask(question)`, `answer(asked_to_know, content)` | Both end the request |
+| `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
@@ -69,7 +73,20 @@ browser's name in it (apple.com/safari) was made up and is ignored. A website op
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
 
+If `look` finds something called nothing like what was looked for, while the page has these very words further up or down, it isn't clicked, and the
+model is told to scroll. Only for cloud models, as only for them the text out of view is read.
+
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
+
+### Text that is already in a field
+
+- **A cloud model says whether to replace it or add to it** (`existing`). If it doesn't, and for Holo, which isn't asked, code decides
+  (`approval.replaces`): only a larger box that isn't there to search is added to. A box is there to search if the page or macOS marks it so
+  (`Element.search`), or its name has the word "search".
+- **An address is always replaced:** the check of blocked sites sees only the new text.
+- **Replacing what is written in a larger box asks first**, unless it is a search box or the new text begins with the old. With "nothing" it doesn't ask.
+- **Return only if the field holds what was typed.** The backend compares them. If they differ, as when old text stayed, Return isn't pressed and the model looks again.
+- **Added text goes to the end**, or to where the caret is if the field has the keyboard already.
 
 ### Letters without a field
 
@@ -98,6 +115,44 @@ code says, and they are never mixed:
 - **After actions:** what was done, then "Answer: …". Whether it is "Done" or "Please check" depends on the actions, as always.
 - **With a blocked window in front**, the reason is shown too. The model answers without having seen the window.
 
+### Drawing
+
+Asked to show, circle, underline, number or point at something, the model ends with `marks` in `answer` (`agent/drawing.py`). Only in the
+app and with a cloud model: `do`, and Holo, never get that part of the prompt.
+
+- **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
+- **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
+  may be named loosely ("main" for "main content") if just one area fits. Words that aren't on the screen are a mark without a place,
+  also with an id, unless they are what the list says of that thing. Of a table row and the link in it, the link counts.
+- **Words may go on over several texts** that follow each other in one area and column (`spans.py`), such as a heading and its lines. Never
+  across entries, columns or large gaps. Spaces, line breaks and capitals don't count.
+- **Words on the screen twice**, with no id to go by: the one more than twice as close to the other sure marks than any other. Else none.
+- **Two marks with the same words** go to two places, if there are two. The same mark twice counts once.
+- **The screen is read again first**, and the marks go where the things are then. In another window, or a blocked one, nothing is drawn.
+- **Words, not columns.** `Desktop.written` gives one place per line of the words. An underline follows the lines, other shapes go around
+  them. If the exact place isn't known, nothing is drawn: never a larger box instead.
+- **Code says what was drawn** ("Marked 2 things on the screen."), and how many places it didn't find. If nothing could be drawn, it says why
+  and the result is "Please check". An answer to a question is still shown.
+- **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then (see decisions.md, 36).
+
+### Bringing it into view
+
+The model chooses what to show. Code brings it into view (`Agent._bring`; the geometry is in `agent/reveal.py`), but only when the user asked to
+be shown something (`asked_to_show`). A plain question never moves the page.
+
+1. What is comfortably in view (from 10% to 75% of the column's height) stays where it is.
+2. Else the page scrolls until it is about 30% from the top. An app can be asked to bring a text into view, but not where to. So we ask
+   for another text, one that lies as far away as needed. This needs no mouse. The wheel is only used when that does nothing.
+3. Wait until it stands still, read again, find the words again, and see if anything covers them, such as a bar. At most three moves.
+4. At the start or end of a page, being readable is enough. When nothing moves, it stops and says so.
+
+- **Before each move:** the stop key, the limits, the same window and page, and the blocked places, as for any other action.
+- **Several marks too far apart:** those that fit together are shown, and it says how many more are further up or down.
+- **Folded text is never drawn on, and never scrolled to.** That would scroll inside the fold and push its "show more" out of sight. The page is
+  scrolled to the end of the fold instead, and the model is told once, so that it can open it. If it doesn't, the user is told that it is folded away.
+- **If a fold was scrolled inside after all**, because nothing showed before that it is one, it is scrolled back to its start.
+- **Words that weren't read:** in a long page there is one longer search, up to 1.5 s.
+
 At most 600 characters are kept (the schema allows 300, which a cloud service may ignore). It is plain text, cleaned like everything in the panel.
 It can be wrong, and a page can influence it. If a password first comes up in a reply or during an action,
 the log loses the earlier words too.
@@ -118,6 +173,14 @@ For "no, the other one", "go back", or a reply to a question of ours. Every requ
   The final message is never passed on, because it can name an entry of `[never]`.
 - **Not used** when the model is at another service than the one that got the request (or local then and cloud now), or when `[never]` changed.
 - **No check looks at it.** "Yes" after "Shall I send it?" still gets the question with Allow and Don't allow.
+
+## What is out of view
+
+Only things in view have a number. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
+of its own ([screen-list.md](screen-list.md)). It is told (`IN_VIEW` in `prompt.py`): answer only from what the list
+says about the thing asked, scroll or open "show more" if it is likely there, else say it can't be seen, and never claim that something
+doesn't exist or make it up. Holo isn't told, as it couldn't be tested. The model doesn't always follow this (decision 35). A cloud
+model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 ## What Holo is told (`prompt.py`)
 
@@ -170,7 +233,8 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 ## Pausing
 
 Mouse or keyboard input makes `stop.check()` raise `Paused`. Whatever was being sent ends the way it does for a stop. After
-2 s of quiet the loop looks and decides again; a decision made before the pause is thrown away.
+2 s of quiet the loop looks and decides again; a decision made before the pause is thrown away, and a first try
+that failed meanwhile isn't asked for again.
 
 ## Tests
 
@@ -193,4 +257,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Only the last request is known: after "A", "no, B", "go back" knows B and not A.
 - The names in it are of things that may no longer be on the screen.
 - Holo sometimes opens a website for a question it could answer itself.
+- Words that are in view and also further down, such as an entry in a table of contents and its heading: the one in view is marked,
+  unless the model says that it means the one further down.
+- Very long pages are read only as far as the time allows, so words far down may not be found.
 - Holo sees no screenshot when deciding; sight only finds something it already asked for.

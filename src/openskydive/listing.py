@@ -13,15 +13,21 @@ brackets on a single line, so a page can't write lines or areas of its own.
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from itertools import groupby
 
-from .types import Element, Item, Observation, number
+from .types import Column, Element, Item, Observation, number
 
 LIMIT = 6000  # characters
 MAX_TEXT = 160
 MAX_VALUE = 100
 MAX_PART = 60  # names of controls inside items
+MORE = 8000  # characters on top of LIMIT, for reading long texts in full; only cloud models get them
 FIRST = ("dialog", "menu", "main content")  # shortened last
+OUTLINE = 800  # characters kept for headings that are further away than what else fits
+CUT = {"edge": "partly out of view", "folded": "partly folded away"}
+BEYOND = {"above": "above, not on screen", "below": "below, not on screen", "folded": "folded, not on screen"}
+OPEN_IT = '(to show any of this, first click "show more", or use look for "show more" if it is not in the list)'
 KEEP = 5  # entries an outer area keeps as long as others have more
 
 
@@ -42,15 +48,20 @@ class _Entry:
     text: bool = False  # nothing to act on
     parts: str = ""
     part_ids: tuple[int, ...] = ()
+    full: str = ""  # a text that `line` cuts short
+    note: str = ""  # what of a text can't be seen; only a cloud model is told
 
 
-def describe(obs: Observation, limit: int = LIMIT) -> Listing:
+def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
+    """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. What can be
+    clicked is the same with and without."""
     elements = {e.id: e for e in obs.elements}
     areas = obs.areas or ()
     if areas:
         sections = [(a.name, list(a.entries)) for a in areas]
     else:
         sections = [("", [e.id for e in obs.elements])]
+    cut = _cut(obs) if more else {}
     named = Counter(
         (e.role, e.name) for _, entries in sections for i in entries
         if isinstance(i, int) and (e := elements.get(i))
@@ -64,8 +75,11 @@ def describe(obs: Observation, limit: int = LIMIT) -> Listing:
                     out.append(_item(entry, elements))
             elif e := elements.get(entry):
                 out.append(_element(e, twin=named[e.role, e.name] > 1))
+                out[-1].note = cut.get(e.id, "")
         built.append((name, out))
-    return _fit(built, limit)
+    found, left = _fit(built, limit, more)
+    beyond = _beyond(obs.column, left) if more and obs.column else ""
+    return replace(found, text=f"{found.text}\n{beyond}") if beyond else found
 
 
 # --- lines -----------------------------------------------------------------------------------------
@@ -119,7 +133,8 @@ def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT) -> str:
 def _element(e: Element, twin: bool) -> _Entry:
     if e.role == "text":
         line = f'text "{_plain(e.name)}"'
-        return _Entry(line, (), keep=_protected(e), text=True)
+        full = e.full or (e.name if len(e.name) > MAX_TEXT else "")
+        return _Entry(line, (), keep=_protected(e), text=True, full=full)
     line = _control(e)
     if twin and e.context:
         line += f' in "{_plain(e.context, 60)}"'
@@ -187,6 +202,55 @@ def _same(a: str, b: str) -> bool:
     return bool(a) and (a.startswith(b) or b.startswith(a))
 
 
+# --- out of view -----------------------------------------------------------------------------------
+
+
+def _cut(obs: Observation) -> dict[int, str]:
+    """The texts in view of which a part can't be seen, and why."""
+    cut = [p for p in obs.column.passages if p.cut] if obs.column else []
+    return {e.id: CUT[p.cut] for p in cut for e in obs.elements
+            if e.role == "text" and e.page and e.rect.contains(*p.element.rect.center)}
+
+
+def _beyond(column: Column, room: int) -> str:
+    """What a column says above and below its view and where it is folded: what is nearest, and then only headings. None of
+    it has a number, as nothing out of view can be clicked."""
+    sides: dict[str, list[tuple[str, bool]]] = {where: [] for where in BEYOND}
+    for (where, _), pieces in groupby(column.passages, key=lambda p: (p.where, p.block)):
+        if where:
+            pieces = list(pieces)
+            line = f'text "{_plain(" ".join(p.text for p in pieces), MORE)}"'
+            sides[where].append((line, pieces[0].heading))
+    waiting = {"folded": sides["folded"], "below": sides["below"], "above": sides["above"][::-1]}  # nearest first
+    kept: dict[str, list[str]] = {where: [] for where in BEYOND}
+    more = {"above": column.more_above, "below": column.more_below, "folded": False}
+    room -= 300  # for the lines around it
+    outline, turn = min(OUTLINE, room // 4), 0
+    room -= outline
+    at = dict.fromkeys(waiting, 0)
+    while open_ := [w for w, lines in waiting.items() if at[w] < len(lines)]:
+        where = open_[turn % len(open_)]
+        turn += 1
+        line, heading = waiting[where][at[where]]
+        at[where] += 1
+        if len(line) < room:
+            room -= len(line) + 1
+        elif heading and len(line) < outline:
+            room = 0
+            outline -= len(line) + 1
+        else:
+            room, more[where] = 0, True
+            continue
+        kept[where].append(line)
+    kept["above"].reverse()
+    out = []
+    for where, title in BEYOND.items():
+        if kept[where] or more[where]:
+            out += [f"## {title}", *([OPEN_IT] if where == "folded" else []), *kept[where]]
+            out += ["(there is more)"] if more[where] else []
+    return "\n".join(out)
+
+
 # --- fitting ---------------------------------------------------------------------------------------
 
 
@@ -206,8 +270,8 @@ def _render(sections: list[tuple[str, list[_Entry]]], left_out: Counter[str]) ->
     return "\n".join(lines)
 
 
-def _fit(sections: list[tuple[str, list[_Entry]]], limit: int) -> Listing:
-    """Leaves out, in this order: controls inside items, the ends of sidebars, menus bars and
+def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int) -> tuple[Listing, int]:
+    """The list, and how much of `more` is left. Leaves out, in this order: controls inside items, the ends of sidebars, menus bars and
     toolbars, then texts and entries from the end of the main content."""
     left_out: Counter[str] = Counter()
     size = len(_render(sections, left_out))
@@ -257,7 +321,15 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int) -> Listing:
                 while over() > 0 and (index := last(entries, text)) is not None:
                     drop(name, entries, index)
 
+    for _, entries in sections:  # in reading order, the main content before the sidebar and the bars
+        for entry in entries:
+            if entry.full and more > 0:
+                line = f'text "{_plain(entry.full, MAX_TEXT + more)}"'
+                more -= len(line) - len(entry.line)
+                entry.line = line
+            entry.line += f", {entry.note}" if entry.note else ""
+
     ids = frozenset(
         i for _, entries in sections for e in entries for i in (*e.ids, *e.part_ids)
     )
-    return Listing(_render(sections, left_out), ids, trimmed)
+    return Listing(_render(sections, left_out), ids, trimmed), more

@@ -15,6 +15,7 @@ from openskydive.types import (
     Observation,
     Rect,
     StopToken,
+    Written,
 )
 
 
@@ -53,6 +54,25 @@ class FakeDesktop:
     def window_key(self):
         return self.now.window_key
 
+    def look_at_window(self):
+        return self.now.window_key, self.now.window_rect, self.now.window
+
+    def look_at(self, element):
+        return element.rect, element.name
+
+    def written(self, element, words="", last=False):
+        said = " ".join((element.full or element.name).casefold().split())
+        return Written((element.rect,), True) if " ".join(words.casefold().split()) in said else None
+
+    def column(self, element, seconds=0.25):
+        return None
+
+    def covered(self, element, x, y):
+        return False
+
+    def reveal(self, element):
+        self._send("reveal", element.name)
+
     def capture(self, alone=False):
         self.captures += 1
         return Capture(Image.new("RGB", (100, 100)), (0, 0), 1)
@@ -69,6 +89,9 @@ class FakeDesktop:
     def set_text(self, element, text):
         self._send("set_text", element.name, text)
 
+    def caret_to_end(self, element):
+        self.caret = element.name
+
     def type_text(self, text):
         self._send("type_text", text)
 
@@ -82,8 +105,8 @@ class FakeDesktop:
     def key(self, combo):
         self._send("key", combo)
 
-    def scroll(self, direction, element=None):
-        self._send("scroll", direction)
+    def scroll(self, direction, element=None, by=None):
+        self._send("scroll", direction, *([round(by)] if by else []))
 
     def resolve_app(self, name):
         if name.casefold() not in self.apps:
@@ -100,11 +123,13 @@ class FakeModel:
 
     def __init__(self, *answers):
         self.answers, self.prompts, self.schemas = list(answers), [], []
+        self.how = []  # what else each question came with
 
-    def complete(self, messages, schema, stop=None):
+    def complete(self, messages, schema, stop=None, **how):
         self.messages = messages
         self.prompts.append("\n".join(m["content"] for m in messages[1:]))
         self.schemas.append(schema)
+        self.how.append(how)
         answer = self.answers.pop(0) if self.answers else finish()
         answer = dict(answer() if callable(answer) else answer)
         complete = answer.pop("request_complete", False)
@@ -121,9 +146,9 @@ class Watched(FakeModel):
         super().__init__(*answers)
         self.given, self.pictures = "", []
 
-    def complete(self, messages, schema, stop=None):
+    def complete(self, messages, schema, stop=None, **how):
         self.given += json.dumps([messages, schema], ensure_ascii=False)
-        return super().complete(messages, schema, stop)
+        return super().complete(messages, schema, stop, **how)
 
     def point(self, capture, target, stop=None):
         self.given += target

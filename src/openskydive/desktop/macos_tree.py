@@ -20,6 +20,8 @@ MAX_ELEMENTS = 600
 MAX_TEXTS = 300  # more only where controls leave room
 MAX_NAME = 120
 MAX_VALUE = 2000
+MAX_FULL = 4000  # characters of one long text of a page, see `Element.full`
+READABLE = 8  # points; of a text in a page that shows less than this, nothing can be read
 TILES = 150  # characters; what `listing` shows of a text without cutting it
 
 ROLES = {
@@ -154,15 +156,15 @@ def is_text(node: Node) -> bool:
     return node.role in TEXT_ROLES and not node.pressable
 
 
-def own_text(node: Node) -> str:
+def own_text(node: Node, limit: int = 300) -> str:
     if node.role in TEXT_ROLES:
         value = node.value if isinstance(node.value, str) else ""
-        return clean(value or node.title or node.desc, 300)
-    return clean(node.title or node.desc, 300)
+        return clean(value or node.title or node.desc, limit)
+    return clean(node.title or node.desc, limit)
 
 
 def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
-               pressable: bool = True) -> str:
+               pressable: bool = True, limit: int = 300) -> str:
     """Text shown inside a node, without repeats. `skip_controls` leaves out the buttons in a row,
     whose captions are not part of what the row is about. `pressable`: groups and texts with a press
     action are buttons too."""
@@ -174,11 +176,11 @@ def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
             return
         if skip_controls and role in ("button", "checkbox", "radio", "slider", "combobox"):
             return
-        text = own_text(n) if (n.role in TEXT_ROLES or n.role in ("AXImage", "AXLink")) else ""
+        text = own_text(n, limit) if (n.role in TEXT_ROLES or n.role in ("AXImage", "AXLink")) else ""
         if role == "textfield" and isinstance(n.value, str):
             text = clean(n.value)
         if role in ("button", "checkbox", "radio"):
-            text = own_text(n)
+            text = own_text(n, limit)
         if text:
             if text not in parts:
                 parts.append(text)
@@ -270,7 +272,8 @@ def container_name(node: Node, context: str) -> str:
 
 
 class _Builder:
-    def __init__(self, window: Node | None) -> None:
+    def __init__(self, window: Node | None, usable: Rect | None = None) -> None:
+        self.usable = usable
         self.window_title = clean(window.title) if window else ""
         self.window_rect = window.rect if window else None
         self.elements: list[Element] = []
@@ -397,14 +400,23 @@ class _Builder:
             return
         if role == "text" and len(name) < 2:
             return
+        if role == "text" and in_page(node):  # to be read it has to be seen; a control works without
+            seen = intersect(seen, self.usable) if self.usable else seen
+            if seen is None or seen.h < min(READABLE, node.rect.h if node.rect else READABLE):
+                return
         element = Element(
             id=0, role=role, name=clean(name, 200 if role == "text" else MAX_NAME), rect=seen,
             value=value_of(node, role), enabled=node.enabled, focused=node.focused,
             selected=node.selected or (role == "tab" and node.value == 1),
             checked=checked_of(node, role), editable=node.editable and not node.secure,
+            search=any(n.subrole in ("AXLandmarkSearch", "AXSearchField") for n in (*path, node)),
             secure=node.secure, page=in_page(node), low=node.low, high=node.high, said=node.said, context=context if context != name else "",
             native_id=node.identifier, list=list_id(path) if role == "row" else "",
         )
+        if role == "text" and element.page and not node.secure:
+            whole = own_text(node, MAX_FULL) if node.role in TEXT_ROLES else clean(
+                inner_text(node, limit=MAX_FULL), MAX_FULL)
+            element.full = whole if len(whole) > len(element.name) else ""
         element.handle = Handle(
             ref=node.ref, rect=node.rect or seen, point=click_point(node, role), name=element.name,
             web=node.web, press=role not in ("row", "textfield", "textarea", "text"),
@@ -576,10 +588,11 @@ def build(roots: list[Node]) -> tuple[list[Element], bool]:
 
 
 def read_tree(
-    roots: list[Node],
+    roots: list[Node], usable: Rect | None = None,
 ) -> tuple[list[Element], bool, dict[int, tuple[tuple[Node, ...], Node]]]:
-    """Like `build`, plus where each element id came from: its ancestors and its node."""
-    builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None))
+    """Like `build`, plus where each element id came from: its ancestors and its node. `usable`: the part of the
+    display that the Dock and the menu bar leave free."""
+    builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None), usable)
     for root in roots:
         builder.visit(root, (), "", None)
     elements = _label_from_neighbours(builder.elements)

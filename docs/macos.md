@@ -91,7 +91,7 @@ acting on it raises `StaleTarget`.
 - **Text** is typed, never written through `AXValue`: apps often don't notice such a change. The field is
   focused, its content selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
-  in one-line fields it becomes a space.
+  in one-line fields it becomes a space. Afterwards the field is read, and when it holds something else, such as the old text too, that is `Uncertain`.
 - **Letters without a field** (`type_keys`) are real key presses, one per character, because games look at the key. Every character must
   be on the keyboard layout, or nothing is sent.
 - **Sliders** (`set_slider`), each tried only if the one before didn't get there, with the value read after each:

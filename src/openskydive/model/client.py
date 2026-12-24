@@ -32,6 +32,8 @@ from ..types import Capture, Stopped, StopToken
 OVERVIEW_WIDTH = 1280  # px
 CLOUD_MAX_TOKENS = 2000  # thinking may count, and Google ignores the length limits in the schema
 BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy service
+HARDLY = ("none", "minimal")  # thinking settings that a second try may raise
+QUICK = "flash-lite"  # in the name of models that answer in 3 s or are lost; others may just need longer
 LONGEST_HINT = 7 * 24 * 3600  # seconds; a service that asks for more is not believed
 
 POINT_SCHEMA = {
@@ -51,7 +53,7 @@ class ModelError(Exception):
 
 
 class Garbled(ModelError):
-    """An answer came, but it never ended or makes no sense. Asking once more may help."""
+    """An answer came, but it never ended or makes no sense, or it was given up on. Asking once more may help."""
 
 
 # Keys of the servers this process has ready, by base URL, so that Model(url) is enough for them.
@@ -141,6 +143,13 @@ def _in(seconds: float) -> str:
     return f"in about {number} {unit}{'' if number == 1 else 's'}"
 
 
+def _is_object(text: str) -> bool:
+    try:
+        return isinstance(json.loads(text), dict)
+    except (ValueError, RecursionError):
+        return False
+
+
 class Model:
     """Model(url) is a llama-server. Model.cloud(...) is a service on the internet."""
 
@@ -177,9 +186,20 @@ class Model:
         return model
 
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
-                 stop: StopToken | None = None) -> str:
-        """One JSON object that fits the schema, as text. Raises Stopped as soon as `stop` is set."""
-        return self._chat(messages, max_tokens, stop, response_format=json_format("action", schema))
+                 stop: StopToken | None = None, thinking: str | None = None,
+                 patience: float | None = None) -> str:
+        """One JSON object that fits the schema, as text. Raises Stopped as soon as `stop` is set.
+        `thinking`: instead of the setting, for this question. `patience`: seconds from when the question
+        is sent, then it is given up as Garbled. Both only count for a cloud model that is set to hardly
+        think, and patience only for a QUICK one: any other may need the time."""
+        constraint: dict[str, Any] = {"response_format": json_format("action", schema)}
+        if not self.host or self._extra.get("reasoning_effort") not in HARDLY:
+            thinking = patience = None
+        if thinking:
+            constraint["reasoning_effort"] = thinking
+        if QUICK not in self._extra.get("model", ""):
+            patience = None
+        return self._chat(messages, max_tokens, stop, patience, bool(self.host), **constraint)
 
     def point(self, capture: Capture, target: str, *,
               stop: StopToken | None = None) -> tuple[float, float]:
@@ -222,27 +242,39 @@ class Model:
             raise ModelError(f"The model gave no usable position for {target!r}.") from e
         return x, y
 
-    async def _post(self, body: dict, stop: StopToken | None) -> httpx.Response:
+    async def _post(self, body: dict, stop: StopToken | None,
+                    patience: float | None = None) -> httpx.Response:
         """One try. Hanging up makes the server stop too, so that it is free for the next request."""
+        sent = math.inf  # patience starts here, so a slow connection doesn't use it up
+
+        async def note(event: str, _: Any) -> None:
+            nonlocal sent
+            if event.endswith("send_request_body.complete"):
+                sent = time.monotonic()
+
         if stop is not None and stop.stopped:
             raise Stopped(stop.reason)
         until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
         timeout = httpx.Timeout(self._timeout, connect=5)
         async with httpx.AsyncClient(**self._options, timeout=timeout) as http:
-            answer = asyncio.ensure_future(http.post(self._url + self._path, json=body))
+            answer = asyncio.ensure_future(
+                http.post(self._url + self._path, json=body, extensions={"trace": note}))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
                     if stop is not None and stop.stopped:
                         raise Stopped(stop.reason)
                     if time.monotonic() > until:
                         raise httpx.ReadTimeout("no complete answer in time")
+                    if patience is not None and time.monotonic() - sent > patience:
+                        raise Garbled("The model took too long to decide.")  # so `_ask` doesn't ask again
                 return answer.result()
             finally:
                 answer.cancel()
                 await asyncio.wait({answer})  # so that the connection is closed
 
     def _chat(self, messages: list[dict], max_tokens: int, stop: StopToken | None,
-              **constraint: Any) -> str:
+              patience: float | None = None, whole: bool = False, **constraint: Any) -> str:
+        """`whole`: an answer that ends at the limit counts if nothing is missing."""
         r = self._ask(
             {
                 "messages": messages,
@@ -252,6 +284,7 @@ class Model:
                 **constraint,
             },
             stop,
+            patience,
         )
         text = finish = None
         try:
@@ -262,11 +295,11 @@ class Model:
         if not isinstance(text, str) or not isinstance(finish, str):
             sender = self.host or "The model server"
             raise ModelError(f"{sender} sent an answer that could not be read.")
-        if finish == "length":
+        if finish == "length" and not (whole and _is_object(text)):
             raise Garbled("The model's answer was cut off because it was too long.")
         return text.strip()
 
-    def _ask(self, body: dict, stop: StopToken | None) -> httpx.Response:
+    def _ask(self, body: dict, stop: StopToken | None, patience: float | None = None) -> httpx.Response:
         """An answer with status 200. A cloud service that is busy is asked again: only the question,
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
@@ -274,7 +307,7 @@ class Model:
         for tried in itertools.count(1):
             self.tried, failed = tried, None
             try:
-                r = _run(self._post(body, stop))
+                r = _run(self._post(body, stop, patience))
             except httpx.HTTPError as error:
                 failed = self._no_answer(error)
             except httpx.InvalidURL:

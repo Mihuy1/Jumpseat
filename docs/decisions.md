@@ -587,3 +587,180 @@ was still changed after some of them:
 - **420 calls in all**, about 1.1 million tokens in and 50,000 out, roughly $0.45 at the prices in [cloud-model.md](research/cloud-model.md).
 - **Not measured:** Holo, whose prompt changed too; the long tasks and sliders with the final prompt, or often enough for a rate; the made-up screens with
   an unrelated memory; `sight`; anything on real sites or apps.
+
+## 33. The list against screenshots alone
+2026-12-23. The user asked how Flash-Lite does with screenshots alone. `evals/real/sight_only.py` runs both on the same requests,
+through the same loop, checks and clicks; only what the model is given differs. Real input in the user's Chrome, Discord and
+System Settings, one run each.
+
+| Right / seconds in all / model calls | List | Screenshots alone |
+|---|---|---|
+| Five websites | 5/5, 16.0, 6 | 5/5, 34.6, 11 |
+| Discord (2), dark mode, Chrome's security settings | 3/4, 16.5, 7 | 3/4, 32.4, 11 |
+| Gmail, open the latest mail and say what it is about | 1/1, 15.4, 4 | 1/1, 14.0, 3 |
+
+- **The list stays.** Both got the same requests right. Without Gmail, screenshots took twice as long.
+- A decision took 0.87 s (median) from the list and 1.81 s from a picture.
+- A click by position is always checked with one more call, and four times it was not done as "the screen changed" (one on
+  YouTube, three in Discord; why is not known). `look` uses the same path.
+- In Gmail the list's time includes an answer that was cut off and asked for again.
+- The list never needed its screenshot backup here.
+- **Both failed on Chrome's security settings:** they typed `chrome://settings/security` into the address field, which is refused
+  (only http and https), and a refusal ends the request.
+
+## 34. Drawing on the screen
+2026-12-23. The user liked the prototype and asked for it in the app, with drawings that go away when the screen changes and an x. How it works:
+[agent.md](agent.md) and [ui.md](ui.md); what led to it: [research/drawing.md](research/drawing.md).
+
+- **Marks are part of `answer`**, not an action: an action waits for the screen to change and would count as doing nothing.
+- **Small looks instead of reading the window again.** The user would have accepted 5 s; a look at the marked things takes 1 to 3 ms, so it
+  happens four times a second.
+- **No estimate of the width of words.** The pieces of text inside an element have their exact places. `AXBoundsForRange` works on such a piece only.
+- **Only for cloud models**, as Holo was not tried with it.
+
+**Measured** with Flash-Lite on made-up pages, with real reading and no real screen:
+
+| | Result |
+|---|---|
+| The user's requests, 24, with the drawing prompt | 24, then 23 with a slightly changed prompt; median 1.9 s (1.8 s before) |
+| Drawing and questions, 8, two rounds | all marked the right thing in the second; the first circled the sidebar instead of "History" (fixed) |
+| Text sent per call | about 450 tokens more |
+
+- **The miss was a cut-off answer, twice in a row**: hidden thinking up to the limit of 2000. "Open Reddit" repeated: 4 in 80 calls with the prompt for
+  drawing, 0 in 23 without. Too few to be sure of the rate. Handled in entry 36.
+- **It also marks when only asked a price**, against the prompt. Left so: it shows where the answer comes from.
+- **Not tried:** the overlay, the x and scrolling on a real screen, real websites, several displays, Safari.
+
+## 35. Highlighting the wrong thing, and guessing
+2026-12-23. The user tried drawing on a job site. A highlight boxed the whole page, or nothing. And the model said there was no language
+requirement when it was just below, and twice made up what a job description says.
+
+- **Words win over the area** ([agent.md](agent.md)). The model sends id 0, the words and an area; code took only the area.
+- **A doubtful mark is left out**, unless other marks in the same answer show clearly which place is meant.
+- **The model is told that the list is only what is in view.** Cloud only. Reading further and scrolling to marks were put off then, and
+  came with entry 38.
+
+**Replayed** on saved screens with Flash-Lite, one decision each, so it shows the next step and not where a request ends:
+
+| | Before | After |
+|---|---|---|
+| Language requirement not in view | 2 of 3 said there is none | 0 of 4; 3 scrolled, 1 couldn't find it |
+| "It's above", after scrolling up | 3 of 3 made it up | 1 of 4; 3 looked for more, once at the wrong button |
+| After a scroll that did nothing | 0 of 3 answered (they clicked) | 3 of 4 answered from the company's text |
+| Click, scroll, and answers that were in view | fine | the same |
+
+The last two rows of guessing are not solved. A shorter rule did worse (6 runs). One likely reason: a job description is one long text,
+and it was cut after 160 characters.
+
+**So a cloud model now gets long texts in full** ([screen-list.md](screen-list.md)). The 160 was there to fit 6000 characters, so the
+extra room comes on top and pushes nothing out. It costs at most 8000 characters, about 2000 tokens, per decision. On made-up job
+descriptions and emails with the answer after the cut, 4 of 4 answered it (cut: 0 of 4, they scrolled or clicked). Where the text didn't
+have the answer, 4 of 4 said it isn't mentioned, though there could be more out of view. Not tried on a real page. Since entry 38 the list also
+says when such a text is partly out of view or folded.
+
+## 36. Giving up early on a model lost in thought
+2026-12-23. Answers were cut off now and then: 4 to 7 s each, and two in a row ended a request. The cause is hidden thinking up to the limit
+([cloud-model.md](research/cloud-model.md)). The second try without marks (entry 34) didn't prevent it.
+
+- **3 s for the first try, then once more at `low`** with the normal time. The time starts when the question is sent, so connecting doesn't count.
+- **Only for Flash-Lite.** A bigger model may need longer for a normal answer: `gemini-3.6-flash` took 8 s for a highlight.
+- **The first try stays at `minimal`:** in two tries at `low`, Flash-Lite answered a highlight request without marks. So a retried drawing may
+  come without them.
+- **Complete JSON at the limit counts.** It was thrown away before.
+- **Not seen live yet:** giving up and then asking again is tested only against a pretend service.
+
+## 37. The panel hides, and the x works
+2026-12-23. The user: the x beside a drawing does nothing, and the panel at the bottom is in the way of the Dock.
+
+- **The x:** Qt had made its window resizable, and macOS keeps clicks near the edge of such a window for resizing. On 26 points that was
+  all of it. Measured by sending events to our own window: no point of the x answered before, all but the outermost row after. The panel's edges
+  had the same fault. Tests that call the x directly couldn't see it.
+- **Found on the way:** our windows were not marked for the window server as "don't come to the front", so a click that arrives could
+  have taken the user's app out of front. Fixed with a private method, as there is no public one for a window that Qt made.
+- **Hidden unless there is something to show,** and at the top. Times and states: [ui.md](ui.md).
+- **No list of steps while working.** The ring still shows each target. The price: a misheard request is only noticed by what happens.
+- **A menu bar icon,** as a hidden panel can't be clicked. The approval switch moved there, so the mode is no longer always in sight.
+- **A position saved before is forgotten once,** because it was at the bottom. Dragging is remembered as before.
+
+## 38. Scrolling to what is marked
+2026-12-23. The user tried again: it hardly scrolled, and the highlights were odd. The logs showed why: quotes over several lines weren't found, a
+box around a whole area was drawn instead, and marks were drawn at the very edge of the window.
+
+- **The model chooses what to show, code how.** Code scrolls, checks and draws, and says what really happened ([agent.md](agent.md)).
+- **No larger box as a way out.** The exact place, or nothing and the reason.
+- **Without the mouse if possible.** `AXScrollToVisible` in Chrome puts a text in the middle and does nothing when it is in view. By asking for a
+  text further on, the marked one ends up where we want it. The wheel is the second choice, as it needs the pointer in the right place.
+- **Only when asked to be shown something.** The model says so in a field of its own, `asked_to_show`.
+- **Cloud models get text out of view**, so that "scroll down to the requirements" is one step. Holo's list stays as it was, except that
+  slivers of text and what is behind the Dock are gone for both.
+- **Where a click would land is asked twice.** Chrome's first answer is only a guess; the right one comes about 30 ms later.
+
+**Measured** in the test browser:
+
+| | Result |
+|---|---|
+| Made-up pages, written answers, 18 cases | 18, also with the pretended wheel. Boxes within 4 points of the words |
+| Time to bring into view and draw | 0.4 to 0.6 s in all; wheel 0.7 to 1.5 s |
+| Reading the text out of view | 0.02 to 0.04 s on made-up pages; 0.2 to 0.25 s, the limit, on four real sites |
+| Length of the list on those four sites | 8400 to 11,400 characters; 2200 to 5600 without that text |
+
+**With Flash-Lite,** 16 calls on one made-up page: "scroll down to … and highlight it" took one step, a plain question was answered from text out of view
+without moving, and the three fields were right each time. "Highlight the requirements" marked only one line of them. Folded text went
+wrong: it scrolled, or tried to open it and our own check refused. That check is fixed, but only tried with written answers.
+
+**On real sites** (no model): a contents link in view with the same words was marked instead of the heading, and on two pages the words weren't found.
+**Not tried:** a signed-in site, the real mouse wheel, Safari.
+
+## 39. "Show more" that disappeared, and two searches in one
+2026-12-23. The user tried it in their own Chrome and Safari. Found in the logs, then repeated on made-up pages in the test browser.
+
+**A folded job description didn't open, and its "… more" was gone.** Nobody had clicked it. To mark a text in the fold, we asked Chrome to bring
+a text into view that was in the fold too. Chrome then scrolls inside the box, although it has no scroll bar. The button at its end goes out of
+sight, and the text stays folded. After that, `look` for "show more" could only find something else. We hadn't seen that it was a fold: when the
+fold itself is out of view, all frames are squeezed to the edge of the window.
+
+- **A fold out of view is known by what comes after it:** that begins further up than the hidden text. Its first line tells it apart from text around a caption.
+- **The page goes to the end of the fold,** where the button is, and the model is told to open it. If a fold was scrolled inside anyway, that is undone.
+- **Told also when it only turns out after scrolling.** Before, the request ended there.
+
+**A new search was added to the old one.** Google's search box is a larger text box to macOS, and in those we always added, to protect messages.
+
+- **The model now says "replace" or "add"**, and code decides when it doesn't. Details: [agent.md](agent.md).
+- **A wrong "replace" must not cost anybody a draft,** so replacing text in a larger box asks first. The user's setting "nothing" still means no question.
+- **The field is compared with what was typed** before Return.
+- **Added text went into the middle,** where the click before it had put the caret. It goes to the end now.
+
+**"Circle them" showed one circle.** The model gave three marks. By the log and the code, two went to the same word, as the nearest one was taken each
+time, and the third had words that couldn't be placed for sure. Now the same words go to another place. A mark without a number whose words are there several times still isn't drawn.
+
+**`look` clicked "Forums"** for a search result that was further down. Sight only sees what is in view, but always points at something.
+
+| Test browser, written answers | Before | After |
+|---|---|---|
+| Folds, 6 (half in view, below, above, clamped by lines, `overflow: clip`, at the end of the page) | 1 | 6 |
+| All cases of `scrolling` | – | 24 of 24 |
+| New search in a larger box that has text | mixed | replaced |
+
+**Not tested:** the real LinkedIn and Google; whether Flash-Lite fills in `existing` well (no calls were made); real key presses, as the test browser
+pretends them. **Not solved:** Safari's address field was not on the list, also after cmd+l, so the model typed into "Search Bookmarks".
+
+## 40. Compared with Skyfall
+2026-12-24. At the user's wish: [Skyfall](https://github.com/PycKamil/skyfall) 0.3.1 with its own local model against us with Flash-Lite. 30 requests
+to each, one try, on the same real screens with real input (`evals/real/versus.py`): System Settings, and nine websites in a Chrome signed in nowhere.
+
+| | OpenSkydive | Skyfall |
+|---|---|---|
+| Ended in the right place | 21 of 30 | 6 of 30 |
+| System Settings | 5 of 7 | 3 of 7 |
+| Websites | 16 of 23 | 3 of 23 |
+| Median time, the 5 actions both got right | 3.1 s | 1.7 s |
+
+- **Skyfall is faster, but rarely knows what "the first story" is.** Of its 24 misses most ended with a question or "nothing matches".
+- **All 9 of our misses were reported as done.** That is worse than saying no.
+- **"Dark mode" with YouTube in front** changed YouTube's theme, also after "open settings and ...". Skyfall set the icon style to dark in Settings.
+- **Reddit 0 of 3:** the link in a post instead of the post, the first instead of the third, a click by sight that did nothing.
+- **"What articles are on this page?"** ended with a click on "I agree" to cookies, and no answer.
+- One miss was an advert that came between, after the right click.
+
+Limits: one try each, so single results may change; "dark mode" on YouTube worked once in a try before. Skyfall's questions were not answered; with a
+yes it would have got at least one more. Its field was filled by the test, and it used the terminal's permissions.

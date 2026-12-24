@@ -1,0 +1,233 @@
+"""Whether marked places are brought into view and boxed exactly, on made-up pages with real geometry. No model: its answers
+are written here. The truth is what the page itself says about where its words are.
+
+    uv run python -m evals.real.scrolling
+    uv run python -m evals.real.scrolling --only far,quote --list     # also what a cloud model would read
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from openskydive import listing
+from openskydive.agent.loop import Agent
+from openskydive.desktop.grouping import main_text
+from openskydive.types import DesktopError, Outcome, Rect, StopToken
+
+from .mac import TestMac
+
+BAKERY = ("The bakery stands by the harbour and opens before the first ferry leaves, so mornings are busy and the smell of "
+          "rye is everywhere. ")
+CARDS = "".join(f"<li><a href='#j{i}'><h3>Baker number {i}</h3></a><p>Harbour Loaf {i}</p><p>Turku, Finland</p></li>"
+                for i in range(30))
+BODY = (f"<p>{BAKERY * 3}</p><p>{BAKERY * 5}Bring your own apron. {BAKERY * 2}</p><h2>What you will do</h2><ul>"
+        + "".join(f"<li>Task {i}: knead, shape and bake the dough of day {i} with care.</li>" for i in range(12))
+        + "</ul><h2>What we are looking for</h2><ul><li>A hygiene passport and steady hands.</li><li>Fluency in <b>Finnish</b> "
+        f"and English.</li><li>Some familiarity with old ovens.</li></ul><p>{BAKERY * 6}</p><p>{BAKERY * 4}</p>"
+        "<h2>Recruitment process</h2><p>Week 3: Phone call — the role, the pay and your questions.</p><p>Week 4: Trial shift — "
+        "bake a loaf and talk it through with us.</p><p>Week 5: Coffee with the team — your wishes and ways of working.</p>"
+        f"<p>The timeline is preliminary.</p><h2>How to apply</h2><p>Send a letter by January 13.</p><p>{BAKERY * 4}</p>")
+STYLE = """body{margin:0;font:15px/1.5 sans-serif;height:100vh;overflow:hidden}header,footer{position:fixed;left:0;right:0;z-index:5}
+header{top:0;height:56px;background:#eef}footer{bottom:0;height:48px;background:#fee}.cols{display:flex;position:absolute;
+top:56px;bottom:48px;left:0;right:0}.list{width:420px;overflow-y:auto}.det{width:640px;overflow-y:auto;padding:0 20px}
+.stick{position:sticky;top:0;background:#fff;height:50px;z-index:2}h3,p{margin:8px}#d{position:relative}
+.shut{max-height:120px;overflow:hidden}#more{position:absolute;right:0;bottom:0}"""
+
+
+def jobs(folded: bool = False, first: int = 0, last: bool = False, fold: str = "") -> str:
+    """`first`: lines before the description, so that it is further down. `last`: nothing comes after it. `fold`: how it is folded."""
+    more = ("<button aria-hidden=true tabindex=-1 id=more onclick=\"d.className='';this.remove()\">… more</button>"
+            if folded else "")
+    facts = "".join(f"<p>Fact {i}: we have baked for {i + 20} years.</p>" for i in range(25))
+    rest = "" if last else f"<h2>About the company</h2><p>{BAKERY * 2}</p>{facts}"
+    before = "<p>The harbour is an old one.</p>" * first
+    style = STYLE + (".shut{" + fold + "}" if fold else "")
+    return (f"<!doctype html><title>Baker jobs</title><style>{style}</style><header><a href=#h>Home</a> <input aria-label=Search>"
+            f"</header><main class=cols><div class=list><ul>{CARDS}</ul></div><div class=det><div class=stick><a href=#t>Senior "
+            "Baker, Harbour Loaf</a></div><h1>Senior Baker</h1><p>Harbour Loaf, Turku, Finland</p><button>Save the job</button>"
+            f"{before}<h2>About the job</h2><div id=d class={'shut' if folded else 'open'}>{BODY}{more}</div>{rest}</div></main>"
+            "<footer><p>We use cookies.</p><button>Accept all</button></footer>")
+
+
+def plain(count: int = 60) -> str:
+    """One long page that scrolls as a whole, under a bar that stays."""
+    parts = "".join(f"<h2>Chapter {i}</h2><p>In year {i} {BAKERY * 4}</p>" for i in range(count))
+    return ("<!doctype html><title>Harbour history</title><style>body{font:16px/1.5 sans-serif;margin:0 0 0 40px;width:700px}"
+            "header{position:sticky;top:0;height:60px;background:#eef}</style><header><a href=#a>Home</a></header><main>"
+            f"<h1>Harbour history</h1>{parts}<p>The very last line.</p></main>")
+
+
+# Where the page has these words, joined over its texts without spaces: the box around them.
+TRUTH = """([words, box]) => { const walk = document.createTreeWalker(document.querySelector(box), 4), all = [];
+while (walk.nextNode()) [...walk.currentNode.data].forEach((c, i) => /\\s/.test(c) || all.push([c, walk.currentNode, i]));
+const at = all.map(x => x[0]).join('').indexOf(words.replace(/\\s/g, '')); if (at < 0) return null;
+const r = document.createRange(), b = [];
+for (const [, node, i] of all.slice(at, at + words.replace(/\\s/g, '').length)) { r.setStart(node, i); r.setEnd(node, i + 1);
+b.push(r.getBoundingClientRect()) }
+return [Math.min(...b.map(x => x.left)), Math.min(...b.map(x => x.top)), Math.max(...b.map(x => x.right)),
+Math.max(...b.map(x => x.bottom))] }"""
+TOPS = "[...document.querySelectorAll('.list,.det')].map(e => Math.round(e.scrollTop)).concat(Math.round(scrollY))"
+
+
+@dataclass
+class Case:
+    name: str
+    page: str
+    words: list[str]
+    begin: str = ""  # JavaScript before the request
+    show: bool = True
+    shape: str = "box"
+    middle: bool = True  # ends up well in view; False: at an end of the page
+    marks: int = 1  # drawn
+    say: str = ""
+    opens: bool = False  # after the first try it looks for the hidden "… more"
+    check: Callable[[Outcome, TestMac], str] | None = None
+
+
+QUOTE = ("Recruitment process Week 3: Phone call — the role, the pay and your questions. Week 4: Trial shift — bake a loaf and "
+         "talk it through with us. Week 5: Coffee with the team — your wishes and ways of working.")
+PUT = ("document.querySelector('.det').scrollTop += [...document.querySelectorAll('h2')].find(h => h.textContent.startsWith("
+       "'%s')).getBoundingClientRect().top - %d")
+DOWN = "document.querySelector('.det').scrollTop = %d"
+
+
+def still(outcome: Outcome, mac: TestMac) -> str:
+    return "it scrolled" if any(line.startswith(("reveal", "scroll")) for line in mac.log) else ""
+
+
+def whole(outcome: Outcome, mac: TestMac) -> str:
+    """The box was opened by its button, and was not left scrolled inside when that was looked for."""
+    return "" if mac.page.evaluate("inside") == 0 else "the fold was scrolled inside"
+
+
+TALL = "max-height:260px;overflow:hidden"
+CLAMP = "max-height:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:9;overflow:hidden"
+CASES = [
+    Case("far", jobs(), ["Recruitment process"]),
+    Case("quote", jobs(), [QUOTE]),
+    Case("lines", jobs(), [QUOTE.replace(". ", ".\n")], shape="underline",
+         check=lambda o, m: "" if len(o.drawing.marks[0].lines) == 4 else "not a line under each"),
+    Case("bold", jobs(), ["Fluency in Finnish and English."]),
+    Case("in-paragraph", jobs(), ["Bring your own apron."]),
+    Case("up", jobs(), ["Task 3: knead, shape"], begin=DOWN % 2200),
+    Case("edge", jobs(), ["Recruitment process"], begin=PUT % ("Recr", 700)),
+    Case("under-bar", jobs(), ["How to apply"], begin=PUT % ("How to", 70)),
+    Case("in-view", jobs(), ["About the job"], check=still),
+    Case("question", jobs(), ["Recruitment process"], show=False, marks=0, say="Three weeks.", check=still),
+    Case("end", jobs(), ["Fact 24: we have baked for 44 years."], middle=False),
+    Case("folded", jobs(folded=True), ["Recruitment process"], marks=0, check=still),
+    Case("unfold", jobs(folded=True), ["Recruitment process"], opens=True),
+    Case("fold-at-edge", jobs(folded=True, first=13, fold=TALL), ["Recruitment process"], opens=True, check=whole),
+    Case("fold-below", jobs(folded=True, first=30, fold=TALL), ["Recruitment process"], opens=True, check=whole),
+    Case("fold-clamped", jobs(folded=True, first=13, fold=CLAMP), ["Recruitment process"], opens=True, check=whole),
+    Case("fold-clipped", jobs(folded=True, first=13, fold=TALL.replace("hidden", "clip")), ["Recruitment process"], opens=True),
+    Case("fold-above", jobs(folded=True, first=5, fold=TALL), ["Recruitment process"], begin=DOWN % 560, opens=True, check=whole),
+    Case("fold-last", jobs(folded=True, first=30, last=True, fold=TALL), ["Recruitment process"], opens=True, check=whole),
+    Case("after-fold", jobs(folded=True), ["Fact 14: we have baked"]),
+    Case("far-apart", jobs(), ["Task 0: knead", "Task 5: knead", "How to apply"], marks=2,
+         check=lambda o, m: "" if "1 more is further down" in o.message else o.message),
+    Case("plain", plain(), ["Chapter 30"]),
+    Case("plain-end", plain(), ["The very last line."], middle=False),
+    Case("card", jobs(), ["Baker number 20"], marks=0, check=still),  # in the list beside it, out of view: not read, so not found
+]
+
+
+class Scripted:
+    host = "made.up"
+
+    def __init__(self, case: Case, mac: TestMac) -> None:
+        self.mac, self.opens = mac, [False, True] if case.opens else []
+        self.answer = {"tool_name": "answer", "asked_to_know": bool(case.say), "content": case.say, "asked_to_show": case.show,
+                       "marks": [{"shape": case.shape, "on": {"id": 0, "words": w, "area": ""}, "to": {"id": 0, "words": ""},
+                                  "label": ""} for w in case.words]}
+
+    def complete(self, messages, schema, stop=None, **how) -> str:
+        self.seen = messages[-1]["content"]
+        look = self.opens and self.opens.pop(0)
+        call = {"tool_name": "look", "target": "show more"} if look else self.answer
+        return json.dumps({"thought": "", "tool_call": call, "request_complete": not look})
+
+    def point(self, capture, target, stop=None) -> tuple[float, float]:
+        self.mac.page.evaluate("window.inside = d.scrollTop")
+        x, y = self.mac.page.evaluate("(r => [r.x + r.width / 2, r.y + r.height / 2])(more.getBoundingClientRect())")
+        return capture.origin[0] + x, capture.origin[1] + y
+
+
+def judge(case: Case, outcome: Outcome, mac: TestMac, before: list[int]) -> str:
+    drawn = outcome.drawing.marks if outcome.drawing else []
+    if len(drawn) != case.marks:
+        return f"{len(drawn)} marks instead of {case.marks}"
+    page, box = mac._web_origin(), ".det" if "Baker jobs" in case.page else "main"
+    view = Rect(page.x, page.y + 56, page.w, page.h - 104) if box == ".det" else page
+    for mark, words in zip(drawn, case.words, strict=False):
+        x, y, right, bottom = mac.page.evaluate(TRUTH, [words, box])
+        real = page.x + x, page.y + y, page.x + right, page.y + bottom
+        got = mark.on.x, mark.on.y, mark.on.x + mark.on.w, mark.on.y + mark.on.h
+        if any(abs(a - b) > 4 for a, b in zip(real, got, strict=True)):
+            return f"drawn at {[round(v) for v in got]}, but the words are at {[round(v) for v in real]}"
+        if got[1] < view.y or got[3] > view.y + view.h:
+            return "drawn out of view"
+        if case.middle and not 0.08 <= (got[1] - view.y) / view.h <= 0.65:
+            return f"starts at {(got[1] - view.y) / view.h:.0%} of the height"
+    if mac.page.evaluate(TOPS)[0] != before[0] and box == ".det":
+        return "the other column moved"
+    return case.check(outcome, mac) if case.check else ""
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--only", default="")
+    p.add_argument("--list", action="store_true", help="print what a cloud model would read")
+    p.add_argument("--no-reveal", action="store_true", help="as if the app couldn't scroll to a text: only the pretended wheel")
+    args = p.parse_args()
+    cases = [c for c in CASES if not args.only or c.name in args.only.split(",")]
+    mac, right = TestMac(), 0
+    if args.no_reveal:
+        def refuse(element) -> None:
+            raise DesktopError("no")
+        mac.reveal = refuse
+    try:
+        mac.reset(("about:blank",), "Safari")
+        with TemporaryDirectory() as runs:
+            for case in cases:
+                mac.page.set_content(case.page)
+                mac.page.evaluate(case.begin or "0")
+                time.sleep(0.5)
+                mac.stop, mac.log = StopToken(), []
+                before, model = mac.page.evaluate(TOPS), Scripted(case, mac)
+                began = time.monotonic()
+                seen = mac.observe()
+                looked = time.monotonic()
+                mac.column(main_text(seen))
+                read = time.monotonic()
+                outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, draws=True,
+                                runs=Path(runs), max_actions=5).run("show it")
+                wrong = judge(case, outcome, mac, before)
+                right += not wrong
+                spots = [f"{m.on.y - mac._web_origin().y:.0f}" for m in outcome.drawing.marks] if outcome.drawing else []
+                print(f"{'OK  ' if not wrong else 'MISS'} {case.name:13} {outcome.seconds:4.1f}s, look {looked - began:.2f}, read "
+                      f"{read - looked:.2f}, list {len(model.seen)}; at {','.join(spots) or '-'}; {'; '.join(mac.log)[:120]} | "
+                      f"{outcome.message}{' | ' + outcome.answer if outcome.answer else ''}"
+                      + (f"\n       -> {wrong}" if wrong else ""), flush=True)
+                if args.list:
+                    seen.column = mac.column(main_text(seen))
+                    print(listing.describe(seen, more=listing.MORE).text)
+            if not args.only:  # the model's own "scroll": most of the column with the main text, and only that
+                mac.page.set_content(jobs())
+                time.sleep(0.5)
+                for way in ("down", "up"):
+                    mac.scroll(way, main_text(mac.observe()))
+                    time.sleep(0.4)
+                    print(f"scroll {way}: list and details are at {mac.page.evaluate(TOPS)[:2]}, the details show 693 points")
+    finally:
+        mac.shut()
+        print(f"== {right}/{len(cases)}")
+
+
+if __name__ == "__main__":
+    main()

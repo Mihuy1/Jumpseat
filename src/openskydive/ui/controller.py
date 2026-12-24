@@ -17,7 +17,7 @@ from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 from ..types import Event, Outcome, Stopped, StopToken
 from . import state as states
 from .confirmation import Confirmation
-from .state import Mode, PanelState
+from .state import RESULTS, Mode, PanelState
 from .takeover import PAUSE, STOP, TakeoverGate
 from .worker import Worker
 
@@ -54,7 +54,10 @@ class Controller(QObject):
     level_changed = Signal(float)
     highlight = Signal(QRectF)
     highlight_cleared = Signal()
+    draw = Signal(object)  # a Drawing
+    drawing_cleared = Signal(str)  # why
     focus_answers = Signal()
+    approval_changed = Signal()
 
     _voice_loaded = Signal(str)  # an error message, or ""
     _model_loaded = Signal(str)
@@ -88,6 +91,8 @@ class Controller(QObject):
         self._next: Request | None = None  # waits for the previous one to end, or for the model
         self._agent: Any = None
         self.approve = "some"  # on every start; deliberately not remembered
+        self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
+        self._greeted = False  # being ready was said once
         self._asked_voice = False
         self._voice_problem: str | None = None  # None: still loading
         self._model_problem = ""
@@ -97,7 +102,7 @@ class Controller(QObject):
         self._pressed_at = self._tapped_at = -10.0
 
         self._linger = QTimer(self, singleShot=True)
-        self._linger.timeout.connect(self._idle)
+        self._linger.timeout.connect(self._lingered)
         self._hold = QTimer(self, singleShot=True, interval=int(TAP * 1000))
         self._hold.timeout.connect(self._replace_question)
         for signal, slot in (
@@ -327,14 +332,23 @@ class Controller(QObject):
 
     @Slot(str)
     def _on_touched(self, source: str) -> None:
+        if source == "esc":
+            self.drawing_cleared.emit("Esc")
         # Right Option plus a letter types a special character: not meant for us.
         if self._recording and source in {"esc", "keyboard"}:
             self._hold.stop()
             self._cancel_recording()
         elif source == "esc" and self.state.mode is Mode.HEARING:
             self._cancel_recording()
+        elif source == "esc" and self.state.mode in RESULTS | {Mode.READY} and not self.state.small:
+            self.dismiss()
 
     # Typing
+
+    @property
+    def can_retry(self) -> bool:
+        """Starting failed, also when that is no longer shown."""
+        return bool(self._model_problem) and not self._loader
 
     def open_typing(self) -> None:
         if self.state.running:
@@ -342,8 +356,12 @@ class Controller(QObject):
         base = self.state if self.state.mode is Mode.LOADING else states.ready(self.state)
         self._show(replace(base, typing=True))
 
-    def close_typing(self) -> None:
-        self._show(replace(self.state, typing=False))
+    def close(self) -> None:
+        """The panel's x, or Esc while typing."""
+        if self.state.mode is Mode.LOADING:
+            self._show(replace(self.state, typing=False))
+        else:
+            self.dismiss()
 
     # Running a request
 
@@ -371,6 +389,8 @@ class Controller(QObject):
         self.desktop.stop = request.stop
         self.gate.start()
         self._next = None
+        self._greeted = True
+        self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
         self._task = threading.Thread(target=self._run, args=(request.goal,), name="agent",
                                       daemon=True)
@@ -470,10 +490,10 @@ class Controller(QObject):
         self.approve = "nothing" if self.approve == "some" else "some"
         if self._agent:
             self._agent.mode = self.approve
+        self.approval_changed.emit()
         if self._task:  # the click on our own panel is no reason to pause
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
-        self._show(self.state)
 
     @Slot(object, str)
     def _on_stop_requested(self, token: StopToken, reason: str) -> None:
@@ -513,6 +533,8 @@ class Controller(QObject):
             return
         if self.state.running:  # otherwise the user is already saying something new
             self._show(states.finished(self.state, outcome))
+            if outcome.drawing:
+                self.draw.emit(outcome.drawing)
 
     # Showing
 
@@ -528,8 +550,21 @@ class Controller(QObject):
         else:
             self._show(states.ready(self.state, hint))
 
+    def _lingered(self) -> None:
+        if not self.state.small and self.being_read():
+            self._linger.start(1000)
+            return
+        if self.state.mode is Mode.READY and self._voice_problem is not None:
+            self._greeted = True
+        self._idle()
+
+    def dismiss(self) -> None:
+        """Takes away what is shown, also what would stay. The menu can still start again after a failure."""
+        self._greeted = True
+        self._show(replace(states.ready(self.state), typing=False))
+
     def _show(self, state: PanelState) -> None:
-        state = replace(state, queued=self._next is not None, approve=self.approve)
+        state = replace(state, queued=self._next is not None, news=not self._greeted)
         if self._quitting or state == self.state:
             return
         self.state = state

@@ -4,7 +4,18 @@ from __future__ import annotations
 import time
 from typing import Protocol
 
-from ..types import Address, AppRef, Capture, Element, Observation, StopToken
+from ..types import (
+    Address,
+    AppRef,
+    Capture,
+    Column,
+    Element,
+    Look,
+    Observation,
+    Rect,
+    StopToken,
+    Written,
+)
 
 PAGE_PATIENCE = 5.0  # seconds a page gets to tell its address; GitHub took 1.5
 
@@ -35,6 +46,29 @@ class Desktop(Protocol):
     def window_key(self) -> str:
         """Identity of the front window right now. Cheap: called before every action."""
 
+    def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
+        """The front window's key, place, and title without its digits, as counts of unread mails change by
+        themselves. None when it can't be read. Cheap, and safe to call from another thread, like the next one."""
+
+    def look_at(self, element: Element) -> Look | None:
+        """Where an observed thing is now and what it says; None when it doesn't answer. StaleTarget when it is
+        gone. Never what is in a password field."""
+
+    def written(self, element: Element, words: str = "", last: bool = False) -> Written | None:
+        """Where the words of an element are written, or only these ones in it: its own rect is often a whole column.
+        `last`: of several places in it, the last. None when that can't be told exactly, never something larger."""
+
+    def column(self, element: Element, seconds: float = 0.25) -> Column | None:
+        """The column of the page that an element is in, with the text around it, the nearest first when time runs out.
+        Nothing from beside it, and nothing from fields. None outside web pages."""
+
+    def reveal(self, element: Element) -> None:
+        """Scrolls until an element is in view, without the mouse. Where it ends up is up to the app. DesktopError when
+        the app can't do that."""
+
+    def covered(self, element: Element, x: float, y: float) -> bool:
+        """Whether something fixed over the page, such as a bar, hides the element at this point."""
+
     def capture(self, alone: bool = False) -> Capture:
         """The front window (whole display if there is none), native pixels, without our overlay.
         `alone`: also without windows of other apps that cover it or show beside it. DesktopError
@@ -53,6 +87,9 @@ class Desktop(Protocol):
     def set_text(self, element: Element, text: str) -> None:
         """Focus the field and replace its content."""
 
+    def caret_to_end(self, element: Element) -> None:
+        """In a field that has the keyboard: what is typed next goes after what is there. A click lands in the middle of it."""
+
     def type_text(self, text: str) -> None:
         """Type into whatever has focus."""
 
@@ -67,7 +104,8 @@ class Desktop(Protocol):
     def key(self, combo: str) -> None:
         """e.g. "cmd+n", "return", "escape". `cmd` maps to ctrl on Windows."""
 
-    def scroll(self, direction: str, element: Element | None = None) -> None: ...
+    def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
+        """With the wheel, in the column of `element`: most of what it shows, or `by` points."""
 
     def resolve_app(self, name: str) -> AppRef:
         """The running or installed app with exactly this name, running ones first. DesktopError when

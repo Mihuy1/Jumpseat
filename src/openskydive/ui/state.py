@@ -25,6 +25,7 @@ class Mode(StrEnum):
 
 RUNNING = {Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.CONFIRM}
 RESULTS = {Mode.DONE, Mode.CHECK, Mode.FAILED, Mode.STOPPED, Mode.ASKING}
+SMALL = {Mode.LISTENING, Mode.HEARING, Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.STOPPED}  # a sign without words
 
 TITLES = {
     Mode.LOADING: "Getting ready",
@@ -42,6 +43,7 @@ TITLES = {
     Mode.STOPPED: "Stopped",
 }
 ONLY_ANSWERED = "Answer, no actions"
+READING = 14  # characters a second, unhurried
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +59,7 @@ class PanelState:
     timeout: float = 0.0
     can_retry: bool = False  # starting up failed
     queued: bool = False  # a request is waiting to start; set by the controller
-    approve: str = "some"  # what is asked about first: "some" or "nothing"; set by the controller
+    news: bool = False  # the app was just started, so getting ready and being ready are said; set by the controller
 
     @property
     def running(self) -> bool:
@@ -69,15 +71,32 @@ class PanelState:
         return self.queued or (active and not self.stopping)
 
     @property
+    def hidden(self) -> bool:
+        """Nothing is on the screen."""
+        return self.mode is Mode.READY and not (self.typing or self.news)
+
+    @property
+    def small(self) -> bool:
+        """Only a sign, no words."""
+        if self.typing:
+            return False
+        return (self.mode in SMALL or (self.mode is Mode.LOADING and not self.news)
+                or (self.mode is Mode.DONE and not self.answer))
+
+    @property
     def lingers(self) -> float | None:
-        """Seconds until a finished task gives way to Ready. None: stays."""
-        if self.can_retry:
+        """Seconds until it gives way to nothing. None: stays."""
+        if self.can_retry or self.hidden:
             return None
-        if self.answer:  # takes longer to read
-            return 20.0
-        return {Mode.DONE: 6.0, Mode.STOPPED: 4.0, Mode.CHECK: 20.0, Mode.FAILED: 20.0}.get(
-            self.mode
-        )
+        if self.small:
+            return 1.2 if self.mode in RESULTS else None
+        read = 3 + len(self.detail + self.answer) / READING
+        match self.mode:
+            case Mode.READY | Mode.DONE:
+                return max(6.0, read)
+            case Mode.CHECK | Mode.FAILED:  # comes unexpectedly, and matters
+                return max(10.0, 2 * read)
+        return None
 
 
 def show(state: PanelState, mode: Mode, detail: str = "", heard: str | None = None) -> PanelState:

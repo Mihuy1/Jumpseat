@@ -10,27 +10,28 @@ from PySide6.QtWidgets import QAbstractButton, QSizePolicy, QWidget
 from . import theme
 from .state import Mode
 
-WAITING = {Mode.LOADING, Mode.HEARING, Mode.THINKING}
+WAITING = {Mode.LOADING, Mode.HEARING, Mode.THINKING, Mode.ACTING}
+PADDING = 26  # beside the text of a button, both sides together
 ALLOW_GUARD = 0.6  # seconds in which a click meant for something else can't hit Allow
 
 
 class Indicator(QWidget):
     """One quiet sign per state. Differs in shape, not only in colour."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, bars: int = 4) -> None:
         super().__init__(parent)
-        self.setFixedSize(20, 20)
+        self.setFixedSize(round(1.6 + bars * 4.6), 20)
         self.theme = theme.DARK
         self.still = False
         self._mode = Mode.LOADING
         self._level = 0.0
-        self._bars = [0.0] * 4
+        self._bars = [0.0] * bars
         self._timer = QTimer(self, interval=33)
         self._timer.timeout.connect(self._tick)
 
     def set_mode(self, mode: Mode) -> None:
         if mode is Mode.LISTENING and self._mode is not mode:
-            self._level, self._bars = 0.0, [0.0] * 4
+            self._level, self._bars = 0.0, [0.0] * len(self._bars)
         self._mode = mode
         self._sync_timer()
         self.update()
@@ -61,6 +62,8 @@ class Indicator(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         accent, muted = self.theme.accent, self.theme.muted
         middle = QPointF(10, 10)
+        if self._mode is not Mode.LISTENING:
+            p.translate((self.width() - 20) / 2, 0)
         match self._mode:
             case Mode.LISTENING:
                 p.setPen(_pen(accent, 2.6))
@@ -68,7 +71,7 @@ class Indicator(QWidget):
                     half = 1.0 + 6.5 * level
                     x = 3.1 + i * 4.6
                     p.drawLine(QPointF(x, 10 - half), QPointF(x, 10 + half))
-            case Mode.LOADING | Mode.HEARING | Mode.THINKING:
+            case Mode.LOADING | Mode.HEARING | Mode.THINKING | Mode.ACTING:
                 track = QColor(muted)
                 track.setAlpha(70)
                 p.setPen(_pen(track, 2.2))
@@ -76,12 +79,6 @@ class Indicator(QWidget):
                 turn = 0 if self.still else time.monotonic() * 0.8 % 1
                 p.setPen(_pen(accent, 2.2))
                 p.drawArc(QRectF(3, 3, 14, 14), int((90 - turn * 360) * 16), -100 * 16)
-            case Mode.ACTING:
-                p.setPen(_pen(accent, 2.2))
-                p.drawEllipse(middle, 7, 7)
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(accent)
-                p.drawEllipse(middle, 3, 3)
             case Mode.PAUSED:
                 p.setPen(_pen(accent, 3))
                 for x in (7, 13):
@@ -116,16 +113,14 @@ class Button(QAbstractButton):
     """Text button. `primary` is the filled one. Space presses it; Return only if `on_return`,
     so that the Allow button can't be hit by a habitual Return."""
 
-    def __init__(self, text: str, *, primary: bool = False, on_return: bool = True,
-                 small: bool = False) -> None:
+    def __init__(self, text: str, *, primary: bool = False, on_return: bool = True) -> None:
         super().__init__()
         self.setText(text)
         self.setAccessibleName(text)
         self.theme = theme.DARK
         self.primary, self.on_return = primary, on_return
-        self._padding, self._height = (18, 24) if small else (26, 30)
         self.hint = ""  # a shortcut or the seconds left, set quieter than the label
-        self.setFont(theme.font(11 if small else 13, theme.QFont.Weight.Medium))
+        self.setFont(theme.font(13, theme.QFont.Weight.Medium))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
@@ -142,7 +137,7 @@ class Button(QAbstractButton):
             # Digits change every second; a fixed slot keeps the label from wobbling.
             slot = "00" if self.hint.isdigit() else self.hint
             width += 7 + self.fontMetrics().horizontalAdvance(slot)
-        return QSize(width + self._padding, self._height)
+        return QSize(width + PADDING, 30)
 
     def keyPressEvent(self, event) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -177,7 +172,7 @@ class Button(QAbstractButton):
         p.setPen(ink)
         metrics = self.fontMetrics()
         label = metrics.horizontalAdvance(self.text())
-        total = self.sizeHint().width() - self._padding
+        total = self.sizeHint().width() - PADDING
         x = (self.width() - total) / 2
         area = QRectF(x, 0, self.width(), self.height())
         left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter

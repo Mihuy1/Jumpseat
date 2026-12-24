@@ -4,8 +4,10 @@ from __future__ import annotations
 import atexit
 import functools
 import os
+import re
 import time
-from collections.abc import Callable, Iterable
+from collections import deque
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -15,19 +17,23 @@ import objc
 import Quartz
 from AppKit import NSRunningApplication
 
+from .. import spans
 from ..types import (
     Address,
     AppRef,
     Capture,
+    Column,
     DesktopError,
     Element,
+    Look,
     Observation,
     Rect,
     StaleTarget,
     StopToken,
     Uncertain,
+    Written,
 )
-from . import grouping, macos_apps, macos_input, macos_read, macos_screen
+from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen
 from . import macos_ax as ax
 from .macos_keys import (
     NAMED,
@@ -45,6 +51,7 @@ from .macos_tree import (
     build,
     clean,
     dialog_text,
+    intersect,
     list_infos,
     name_of,
     read_tree,
@@ -57,6 +64,7 @@ from .macos_tree import (
 PRESS_TIMEOUT = 0.6
 MOVED = 12  # points an element may drift and still count as the same target
 MANY_STEPS = 80  # of a slider, before the mouse is quicker
+MOST_PIECES = 80  # of an element, looked through for its words
 SLIDER_PATIENCE = 6.0  # seconds
 RETURN, DELETE = Press(NAMED["return"], 0), Press(NAMED["delete"], 0)
 
@@ -129,7 +137,8 @@ class MacDesktop:
                 roots, cut = self._read(front, deadline)
             cut |= not _web_ready(roots)
         macos_read.mark_tab_lists(roots, _page_address)
-        elements, shortened, where = read_tree(roots)
+        window = self._window_rect(front)
+        elements, shortened, where = read_tree(roots, macos_screen.usable(window))
         for element in elements:
             element.handle.window_key = front.key
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
@@ -143,7 +152,7 @@ class MacDesktop:
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
             elements=elements,
             window_key=front.key,
-            window_rect=self._window_rect(front),
+            window_rect=window,
             dialog=next((d for r in roots if (d := dialog_text(r))), ""),
             secure_input=ax.secure_input(),
             truncated=cut,
@@ -211,6 +220,78 @@ class MacDesktop:
     def window_key(self) -> str:
         return self._front().key
 
+    @_pooled
+    def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
+        front = self._front()
+        if front.window is None:
+            return front.key, self._window_rect(front), None
+        error, title = ax.read(front.window, "AXTitle")
+        return front.key, self._window_rect(front), None if error else re.sub(r"\d+", "", ax.text(title))
+
+    @_pooled
+    def look_at(self, element: Element) -> Look | None:
+        if element.secure:
+            return None
+        error, got = ax.get_many(element.handle.ref, ["AXPosition", "AXSize", "AXTitle", "AXValue", "AXDescription"])
+        if error == ax.INVALID_ELEMENT:
+            raise StaleTarget("it is gone")
+        rect = None if error else ax.rect_from(got)
+        said = "\n".join(str(got.get(n, "")) for n in ("AXTitle", "AXValue", "AXDescription"))
+        if rect and not said.strip():  # browsers keep the words of a link or a paragraph in the texts inside it
+            said = "\n".join(str(got.get("AXValue", "")) for _, got in _texts_in(element.handle.ref))
+        return rect and (rect, said)
+
+    @_pooled
+    def written(self, element: Element, words: str = "", last: bool = False) -> Written | None:
+        if element.secure or element.handle is None:
+            return None
+        pieces = [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
+                  if (rect := ax.rect_from(got))]
+        texts = [text for _, text, _ in pieces]
+        if words:
+            hits = spans.best(spans.find(texts, words))
+            parts = hits[-1 if last else 0].parts if hits else ()
+        else:
+            parts = tuple((i, 0, len(text)) for i, text in enumerate(texts) if text.strip())
+        usable = macos_screen.usable(element.rect) if element.rect.h > 0 else None
+        found, shown = [], True
+        for i, start, end in parts:
+            ref, text, seen = pieces[i]
+            lines = macos_page.lines(ref, text, start, end)
+            if lines is None:  # the app doesn't tell, so only all of it has a place
+                if (start, end) != (0, len(text)):
+                    return None
+                lines = [seen]
+            found += lines
+            free = intersect(seen, usable) if usable else seen
+            shown &= free is not None and all(_inside(line, free) for line in lines)
+        return Written(tuple(found), shown) if found else None
+
+    @_pooled
+    def column(self, element: Element, seconds: float = 0.25) -> Column | None:
+        handle = element.handle
+        if not isinstance(handle, Handle) or not element.page or element.secure:
+            return None
+        front = self._expect_window(handle.window_key)
+        return macos_page.read_column(handle.ref, front.key, seconds, macos_screen.usable(self._window_rect(front)))
+
+    @_pooled
+    def covered(self, element: Element, x: float, y: float) -> bool:
+        """What is hit there has to be the element, in it or around it. Something else counts as over it when the two have
+        only a large part of the page in common: links are often laid over the card they belong to."""
+        handle = element.handle
+        if not isinstance(handle, Handle) or not element.page:
+            return False
+        hit = _hit(self._front().app, x, y)
+        if hit is None:
+            return False
+        theirs, own = _upward(hit), _upward(handle.ref)
+        if any(r == handle.ref for r in theirs) or any(r == hit for r in own):
+            return False
+        page = next((ax.frame(r) for r in own if ax.get(r, "AXRole") == "AXWebArea"), None)
+        shared = next((ax.frame(r) for r in own if any(r == t for t in theirs)), None)
+        return bool(page and (shared is None or shared.h > page.h * macos_page.FOLD))
+
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
         if pid == os.getpid():  # our own panel is not what the user is talking about
@@ -241,10 +322,10 @@ class MacDesktop:
 
     @_pooled
     def element_at(self, x: float, y: float) -> Element | None:
-        ref = ax.at(ax.SYSTEM, x, y)
+        ref = _hit(ax.SYSTEM, x, y)
         front = self._front()
         if ref is None or ax.pid_of(ref) == os.getpid():
-            ref = ax.at(front.app, x, y)
+            ref = _hit(front.app, x, y)
         if ref is None:
             return None
         # The window tells whose it is: web content may live in a helper process.
@@ -407,29 +488,61 @@ class MacDesktop:
         macos_input.click(x, y, count, self.stop, recheck)
 
     @_pooled
-    def scroll(self, direction: str, element: Element | None = None) -> None:
+    def reveal(self, element: Element) -> None:
+        self.stop.check()
+        handle = element.handle
+        if not isinstance(handle, Handle):
+            raise DesktopError("this element cannot be scrolled to")
+        self._expect_window(handle.window_key)
+        self._sending()
+        error = ax.perform(handle.ref, "AXScrollToVisible", PRESS_TIMEOUT)
+        if error == ax.INVALID_ELEMENT:
+            raise StaleTarget("it is gone")
+        if error not in (ax.OK, ax.CANNOT_COMPLETE):  # no answer in time: it may have scrolled, which can be seen
+            raise DesktopError("the app can't scroll to it")
+
+    @_pooled
+    def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
         signs = {"down": (0, 1), "up": (0, -1), "right": (1, 0), "left": (-1, 0)}
         if direction not in signs:
             raise DesktopError(f"cannot scroll {direction!r}")
         self.stop.check()
+        area = None
         if element is not None:
-            handle = self._verify(element)
+            handle = element.handle
+            if by is None:  # for a distance that was worked out the element may be out of view
+                handle = self._verify(element)
             front = self._expect_window(handle.window_key)
-            area = self._scroll_area(handle.ref)
+            column = self.column(element, 0.1)
+            area = column.view if column else self._scroll_area(handle.ref)
         else:
             front = self._expect_window(self._seen_window)
-            area = None
         if area is None and front.window is not None:
             area = ax.frame(front.window)
         if area is None:
             raise DesktopError("there is nothing to scroll")
-        point = handle.point if element is not None else area.center
-        self._check_point(*point, front.pid)
+        point = self._free_point(area, front.pid)
         self._sending()
         dx, dy = signs[direction]
-        # Most of a page, keeping some overlap so nothing is skipped.
-        reach_x, reach_y = max(area.w * 0.7, 60), max(area.h * 0.7, 60)
-        macos_input.scroll(*point, dx * reach_x, dy * reach_y, self.stop)
+        # Most of what it shows, keeping some overlap so nothing is skipped.
+        reach_x, reach_y = (by, by) if by else (max(area.w * 0.7, 60), max(area.h * 0.7, 60))
+        self._wheel(*point, dx * reach_x, dy * reach_y)
+
+    def _free_point(self, area: Rect, pid: int) -> tuple[float, float]:
+        """A spot in the area where the wheel reaches the app, not our own panel or another window."""
+        spots = [(area.x + area.w * x, area.y + area.h * y) for y in (0.5, 0.7, 0.3) for x in (0.5, 0.25, 0.75)]
+        screen = macos_read.surfaces()
+        ours = [s.rect for s in screen if s.pid == os.getpid()]
+        for spot in sorted(spots, key=lambda p: any(r.contains(*p) for r in ours)):
+            try:
+                self._check_point(*spot, pid)
+                return spot
+            except StaleTarget as error:
+                covered = error
+        raise covered
+
+    def _wheel(self, x: float, y: float, dx: float, dy: float) -> None:
+        macos_input.scroll(x, y, dx, dy, self.stop)
 
     # --- sliders --------------------------------------------------------------------------------
 
@@ -649,6 +762,8 @@ class MacDesktop:
         # None means the app does not reveal the value, which says nothing about the typing.
         if text.strip() and not self._wait_for(lambda: ax.get(ref, "AXValue") != "", 0.5):
             raise Uncertain(f"typed into {element.name!r} but it still looks empty")
+        if not self._wait_for(lambda: _took(ax.get(ref, "AXValue"), str(before or ""), text), 0.5):
+            raise Uncertain(f"typed into {element.name!r}, but something else is in it now, maybe with the old text")
 
     def _window_after_click(self, before: str, ref: Any) -> str:
         """The click may have changed the window, but only within the app, and in a new window the
@@ -674,6 +789,14 @@ class MacDesktop:
             return False
         self._press_key(parse_combo("cmd+a", self._layout), window_key)
         return True
+
+    @_pooled
+    def caret_to_end(self, element: Element) -> None:
+        """Nothing is sent. An app that doesn't take it leaves the caret where it was."""
+        self.stop.check()
+        ref = element.handle.ref
+        if not element.secure and (value := ax.get(ref, "AXValue")):
+            ax.put(ref, "AXSelectedTextRange", ax.make_range(utf16_len(str(value)), 0))
 
     @_pooled
     def type_text(self, text: str) -> None:
@@ -862,6 +985,48 @@ def _web_ready(roots: list[Node]) -> bool:
     return bool(page and page.kids)
 
 
+def _texts_in(ref: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
+    """The pieces of text an element is written with, each with its place and words."""
+    waiting = deque([(ref, 0)])
+    for _ in range(MOST_PIECES):
+        if not waiting:
+            return
+        ref, depth = waiting.popleft()
+        got = ax.get_many(ref, ["AXRole", "AXPosition", "AXSize", "AXValue", "AXChildren"])[1]
+        if got.get("AXRole") == "AXStaticText":
+            yield ref, got
+        elif depth < 8:
+            waiting += [(kid, depth + 1) for kid in got.get("AXChildren") or []]
+
+
+def _hit(root: Any, x: float, y: float) -> Any:
+    """What is at a point. Chrome's first answer is a guess from the frames it knows; the right one comes a moment later."""
+    last = ax.at(root, x, y)
+    for _ in range(3):
+        time.sleep(0.03)
+        now = ax.at(root, x, y)
+        if now == last:
+            break
+        last = now
+    return last
+
+
+def _inside(line: Rect, seen: Rect) -> bool:
+    """Whether a line of text can be seen, up to a hair."""
+    return line.y >= seen.y - 3 and line.y + line.h <= seen.y + seen.h + 3
+
+
+def _upward(ref: Any) -> list[Any]:
+    """The element and what it is in, up to the page."""
+    out = []
+    while ref is not None and len(out) < macos_read.MAX_DEPTH:
+        out.append(ref)
+        if ax.get(ref, "AXRole") == "AXWebArea":
+            break
+        ref = ax.get(ref, "AXParent")
+    return out
+
+
 def _union(rects: list[Rect]) -> Rect | None:
     if not rects:
         return None
@@ -869,6 +1034,17 @@ def _union(rects: list[Rect]) -> Rect | None:
     return Rect(
         x, y, max(r.x + r.w for r in rects) - x, max(r.y + r.h for r in rects) - y
     )
+
+
+def _took(now: Any, before: str, text: str) -> bool:
+    """Whether a field holds what was typed instead of what was there. It may write it in its own way ("1,000") and complete it."""
+    def plain(s: str) -> str:
+        return "".join(c for c in s.casefold() if c.isalnum())
+
+    have, old, new = plain(str(now or "")), plain(before), plain(text)
+    if not have or not new:  # not told, or hidden behind dots
+        return True
+    return new in have and not (old and have.replace(new, "", 1) == old)
 
 
 def _has_focus(app: Any, ref: Any) -> bool:

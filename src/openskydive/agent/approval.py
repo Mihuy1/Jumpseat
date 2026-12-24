@@ -186,8 +186,11 @@ def question(action: Action, obs: Observation, element: Element | None = None, l
     match action.kind:
         case Kind.CLICK | Kind.LOOK | Kind.SLIDE:
             why = _by_click(element, obs, action.text)
-        case Kind.TYPE if action.submit:
-            why = _by_return(element or obs.focused, obs)
+        case Kind.TYPE:
+            why = _by_return(element or obs.focused, obs) if action.submit else ""
+            if element and element.role == "textarea" and not _is_search(element) and not _keeps(action, element) and (
+                    replaces(action, element)):
+                why = f"{why} This replaces what is already written there.".strip()
         case Kind.KEY:
             keys = combo(action.text)
             why = SERIOUS_KEYS.get(keys, "")
@@ -205,6 +208,26 @@ def question(action: Action, obs: Observation, element: Element | None = None, l
     if action.kind == Kind.KEY and obs.focused:
         said += f" in {name_of(obs.focused, obs)}"
     return f"{said} ({obs.dialog or obs.window or obs.app})? {why}"
+
+
+def replaces(action: Action, field: Element) -> bool:
+    """Whether typing takes the place of what is in the field. The model says so. If it doesn't: a larger box may hold a message
+    or a document, which is added to, unless it is there to search."""
+    if _keeps(action, field) or _is_address_field(field):  # half an address is none, and the rest was not checked
+        return True
+    if action.add is not None:
+        return not action.add
+    return field.role != "textarea" or _is_search(field)
+
+
+def _keeps(action: Action, field: Element) -> bool:
+    """Nothing is lost: there is nothing, or the new text begins with it."""
+    old = field.value or ""
+    return not old.strip() or action.text.startswith(old)
+
+
+def _is_search(e: Element) -> bool:
+    return e.search or bool(re.search(r"\bsearch\b", e.name, re.IGNORECASE)) and not MESSAGE_FIELD.search(e.name)
 
 
 def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
