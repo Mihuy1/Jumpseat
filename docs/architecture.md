@@ -1,7 +1,7 @@
 # Architecture
 
 OpenSkydive lets you say or type what you want done on your computer and does it. By default a cloud
-model decides each step; a local one can be chosen instead. Speech becomes text on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
+model decides each step; a local one can be chosen instead, with [fewer features](cloud-and-local.md). Speech becomes text on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
 
 ```
  hold hotkey + speak ─→ speech-to-text ─┐

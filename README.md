@@ -124,6 +124,6 @@ Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, 
 | `evals` | Tests with real tasks in a sandboxed browser |
 
 [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·
-[Voice and UI](docs/ui.md)
+[Voice and UI](docs/ui.md) · [Cloud and local compared](docs/cloud-and-local.md) · [Later](docs/later.md)
 
 Tests: `uv run pytest tests/ui tests/voice` needs no microphone, model or screen.
