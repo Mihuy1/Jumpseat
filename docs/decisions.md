@@ -764,3 +764,32 @@ to each, one try, on the same real screens with real input (`evals/real/versus.p
 
 Limits: one try each, so single results may change; "dark mode" on YouTube worked once in a try before. Skyfall's questions were not answered; with a
 yes it would have got at least one more. Its field was filled by the test, and it used the terminal's permissions.
+
+## 41. Opening the post that is meant
+2026-12-24. On Reddit, signed out, "open the first post" opened an outside article, "open the third post" the first one, and a post further
+down by its title ended in the search box.
+
+- **The model often names a click `text`, not `element`,** so the name was not checked against the number. Both count now.
+- **An outside address spells out the title.** A link that only repeats the title gives way to the post, and an address is listed as its site.
+- **Sight shows only what is in view.** A title that is only further down is scrolled to, and then picked by its number.
+- **Two prompt lines on posts and counting were tried and left out:** with and without them showed no clear difference.
+
+**Results.** Signed-out test browser, final code: a post by its title 10 of 10; "the first post" and "the third post" are still unreliable.
+The user's own signed-in Chrome with an adblocker, two tries per request: 10 of 10, 7 of 10 before.
+
+Drawing didn't cause it: the commit before it failed the third post too. But refusing to click by sight what is further down (entry 39),
+built the same day, made a title further down worse, and this fixes that.
+**Open:** "Community highlights" is listed as an item. A crosspost's inner post was opened once (old version, not tried with the fix).
+Misses are still reported as done. Once "open the post" was taken as "show me", and only a box was drawn.
+
+## 42. Whose settings
+2026-12-24. With YouTube in front, "open settings and change the appearance to dark mode" uses YouTube's own settings.
+
+| Test browser, YouTube in front, gemini-3.5-flash-lite | Passed |
+|---|---|
+| "change my Mac's theme to dark mode" | 3 of 3 |
+| "open System Settings and …" | 3 of 3 |
+| "open settings and …" | 0 of 3 |
+
+- **No rule.** A line in the prompt fixed it, but the user wants no special rules.
+- The requests stay as the `whose` set ([evals.md](evals.md)).

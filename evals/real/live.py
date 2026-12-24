@@ -88,17 +88,36 @@ WIDE = [
 ]
 
 
+# Lists of posts, with pinned entries, adverts and links inside each. A fourth entry is read from the page and put into the
+# request where it says {title}. Stickied posts and adverts don't count.
+RD = "https://www.reddit.com/r/apple/"
+POSTS = "[...document.querySelectorAll('shreddit-post')].filter(p=>!p.hasAttribute('stickied'))"
+POST, TITLE = POSTS + "[%d].getAttribute('permalink')", POSTS + "[%d].getAttribute('post-title')"
+# An advert looks like a post, so what is third with adverts counted is right too, when that is a post.
+THIRD = ("[" + POST % 2 + ", ...[...document.querySelectorAll('shreddit-post, shreddit-ad-post')]"
+         ".filter(p=>!p.hasAttribute('stickied')).slice(2, 3).filter(p=>p.tagName === 'SHREDDIT-POST')"
+         ".map(p=>p.getAttribute('permalink'))]")
+REDDIT = [
+    ("open the first post", RD, POST % 0),
+    ("open the third post", RD, THIRD),
+    ("open the post {title}", RD, POST % 1, TITLE % 1),
+    ("open the post {title}", RD, POST % 6, TITLE % 6),  # further down than the window shows
+    ("open the second story", SO, "document.querySelectorAll('.u-url')[1].href"),
+]
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--part", default="1/1")
     p.add_argument("--fresh", action="store_true")
     p.add_argument("--wide", action="store_true")
+    p.add_argument("--reddit", action="store_true")
     p.add_argument("--only", default="", help="words in the request, separated by commas")
     service.arguments(p)
     p.add_argument("--port", type=int, default=9555)
     args = p.parse_args()
     part, parts = map(int, args.part.split("/"))
-    tasks = WIDE if args.wide else FRESH if args.fresh else TASKS
+    tasks = REDDIT if args.reddit else WIDE if args.wide else FRESH if args.fresh else TASKS
     if args.only:
         tasks = [t for t in tasks if any(w in t[0] for w in args.only.split(","))]
     size = -(-len(tasks) // parts)
@@ -106,11 +125,18 @@ def main() -> None:
     with service.chosen(args) as model:
         mac, rows, done = TestMac(args.port, real_sites=True), [], 0
         try:
-            for request, start, truth in todo:
+            for request, start, truth, *pick in todo:
                 mac.reset((start,), "Safari")
                 time.sleep(2.5)
                 try:
+                    if start == RD and not mac.page.evaluate(POSTS + ".length"):  # a check page at the first visit
+                        mac.page.reload()
+                        time.sleep(4)
                     want = truth[1:] if truth.startswith("=") else mac.page.evaluate(truth)
+                    if pick:
+                        request = request.format(title=mac.page.evaluate(pick[0]))
+                    if want is None:
+                        raise ValueError("nothing there")
                 except Exception as error:  # noqa: BLE001  the page is not as expected
                     done += 1
                     print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
@@ -123,7 +149,9 @@ def main() -> None:
                 seconds = model.clock.monotonic() - begin
                 time.sleep(0.5)
                 where = mac.page.url
-                ok = want.rstrip("/").casefold() in where.casefold()
+                wants = want if isinstance(want, list) else [want]  # more than one place can be right
+                ok = any(w.rstrip("/").casefold() in where.casefold() for w in wants)
+                want = " or ".join(dict.fromkeys(wants))
                 failed = "" if ok else model.failed
                 done += 1
                 rows.append({"request": request, "start": start, "ok": ok, "service_failure": failed, "want": want,

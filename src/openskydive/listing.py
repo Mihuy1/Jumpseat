@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, replace
 from itertools import groupby
+from urllib.parse import urlsplit
 
 from .types import Column, Element, Item, Observation, number
 
@@ -178,6 +179,9 @@ def _part_name(e: Element, title: str, parts: list[Element]) -> str | None:
     spare = e.role == "link" and not _protected(e)
     if spare and _same(e.name, title):
         return None
+    # An address often spells out the title, and then reads like the way into the item. It leads somewhere else.
+    if e.role == "link" and e.name.startswith(("http://", "https://")) and (site := urlsplit(e.name).netloc):
+        return site.removeprefix("www.")
     name, said = e.name, title.rstrip("…")
     if len(said) < 12:
         return name

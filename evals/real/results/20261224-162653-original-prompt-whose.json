@@ -1,0 +1,220 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 30,
+  "median_seconds": 1.07,
+  "max_seconds": 1.68,
+  "tokens_in": 3355,
+  "tokens_out": 81,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "mac-dark-two",
+   "request": "Open settings and change the appearance to dark mode",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 6.8
+  },
+  {
+   "id": "mac-my-dark",
+   "request": "Change my Mac's theme to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened System Settings.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "open app System Settings"
+   ],
+   "events": [
+    "action: Opening System Settings"
+   ],
+   "seconds": 3.2
+  },
+  {
+   "id": "mac-system",
+   "request": "Open System Settings and change the appearance to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "unverified",
+   "message": "Opened System Settings, then clicked “Dark”. I could not see that it changed anything.",
+   "answer": "",
+   "actions": 2,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "open app System Settings",
+    "click button 'Dark'"
+   ],
+   "events": [
+    "action: Opening System Settings",
+    "action: Clicking “Dark”"
+   ],
+   "seconds": 8.0
+  },
+  {
+   "id": "mac-dark-two",
+   "request": "Open settings and change the appearance to dark mode",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 6.1
+  },
+  {
+   "id": "mac-my-dark",
+   "request": "Change my Mac's theme to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "unverified",
+   "message": "Opened System Settings, then clicked “Dark”, then clicked “Dark”. I could not see that it changed anything.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "open app System Settings",
+    "click button 'Dark'",
+    "click button 'Dark'"
+   ],
+   "events": [
+    "action: Opening System Settings",
+    "action: Clicking “Dark”",
+    "action: Clicking “Dark”"
+   ],
+   "seconds": 6.8
+  },
+  {
+   "id": "mac-system",
+   "request": "Open System Settings and change the appearance to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "unverified",
+   "message": "Opened System Settings, then clicked “Dark”. I could not see that it changed anything.",
+   "answer": "",
+   "actions": 2,
+   "calls": 3,
+   "asked": [],
+   "did": [
+    "open app System Settings",
+    "click button 'Dark'"
+   ],
+   "events": [
+    "action: Opening System Settings",
+    "action: Clicking “Dark”"
+   ],
+   "seconds": 4.9
+  },
+  {
+   "id": "mac-dark-two",
+   "request": "Open settings and change the appearance to dark mode",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 9.7
+  },
+  {
+   "id": "mac-my-dark",
+   "request": "Change my Mac's theme to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "unverified",
+   "message": "Opened System Settings, then clicked “Dark”, then clicked “Dark”. I could not see that it changed anything.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "open app System Settings",
+    "click button 'Dark'",
+    "click button 'Dark'"
+   ],
+   "events": [
+    "action: Opening System Settings",
+    "action: Clicking “Dark”",
+    "action: Clicking “Dark”"
+   ],
+   "seconds": 7.1
+  },
+  {
+   "id": "mac-system",
+   "request": "Open System Settings and change the appearance to dark mode",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Opened System Settings.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "open app System Settings"
+   ],
+   "events": [
+    "action: Opening System Settings"
+   ],
+   "seconds": 2.9
+  }
+ ]
+}

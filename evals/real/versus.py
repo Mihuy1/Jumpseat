@@ -72,7 +72,7 @@ def path(expression: str) -> str:
 TESTS = [
     Test("settings-open", "Open System Settings", YT, "app:" + SETTINGS),
     Test("settings-dark", "Change the theme to dark mode", "Appearance", "theme:Dark"),
-    Test("settings-dark-cold", "Change theme to dark mode", YT, "theme:Dark"),
+    Test("settings-dark-cold", "Change my Mac's theme to dark mode", YT, "theme:Dark"),
     Test("settings-dark-two", "Open settings and change the appearance to dark mode", YT, "theme:Dark"),
     Test("settings-battery", "Go to the battery settings", "General", r"pane:^Battery"),
     Test("settings-update", "Open settings and check for updates, but don't install anything", YT, r"pane:^Software Update"),
@@ -343,12 +343,16 @@ def set_dark(dark: bool) -> None:
 
 
 def click_auto() -> None:
-    subprocess.run(["open", "x-apple.systempreferences:com.apple.Appearance-Settings.extension"], check=False)
+    for _ in range(3):  # just after System Settings was quit, opening it can fail
+        time.sleep(2)
+        if subprocess.run(["open", "x-apple.systempreferences:com.apple.Appearance-Settings.extension"], check=False).returncode == 0:
+            break
     time.sleep(3)
     desktop = MacDesktop()
     try:
-        desktop.click(next(e for e in desktop.observe().elements if e.name == "Auto"))
-        time.sleep(1.5)
+        for name in ("Light", "Auto"):  # the pane can still show Auto as chosen, and then a click on it does nothing
+            desktop.click(next(e for e in desktop.observe().elements if e.name == name))
+            time.sleep(1.5)
     except Exception as error:  # noqa: BLE001
         print("SET THE APPEARANCE BACK TO AUTO BY HAND:", error)
     finally:

@@ -1,0 +1,148 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 18,
+  "median_seconds": 1.09,
+  "max_seconds": 1.28,
+  "tokens_in": 3721,
+  "tokens_out": 84,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "id": "mac-dark-two",
+   "request": "Open settings and change the appearance to dark mode",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 7.0
+  },
+  {
+   "id": "mac-dark",
+   "request": "Change theme to dark mode",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 10.1
+  },
+  {
+   "id": "mac-settings",
+   "request": "Open settings",
+   "ok": false,
+   "wrong": "in Safari",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click button 'Settings'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”"
+   ],
+   "seconds": 2.9
+  },
+  {
+   "id": "site-dark",
+   "request": "change YouTube's theme to dark",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”, then clicked “Appearance: Device theme” in “banner”, then clicked “Dark theme” in “banner”.",
+   "answer": "",
+   "actions": 3,
+   "calls": 4,
+   "asked": [],
+   "did": [
+    "click button 'Settings'",
+    "click button 'Appearance: Device theme'",
+    "click button 'Dark theme'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”",
+    "action: Clicking “Appearance: Device theme” in “banner”",
+    "action: Clicking “Dark theme” in “banner”"
+   ],
+   "seconds": 6.8
+  },
+  {
+   "id": "site-settings",
+   "request": "open YouTube settings",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click button 'Settings'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”"
+   ],
+   "seconds": 3.1
+  },
+  {
+   "id": "site-page",
+   "request": "open the settings of this page",
+   "ok": true,
+   "wrong": "",
+   "service_failure": "",
+   "status": "done",
+   "message": "Clicked “Settings” in “banner”.",
+   "answer": "",
+   "actions": 1,
+   "calls": 2,
+   "asked": [],
+   "did": [
+    "click button 'Settings'"
+   ],
+   "events": [
+    "action: Clicking “Settings” in “banner”"
+   ],
+   "seconds": 3.3
+  }
+ ]
+}

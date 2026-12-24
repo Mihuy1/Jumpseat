@@ -28,7 +28,8 @@ APPS = ["Safari", "Google Chrome", "Mail", "Notes", "Discord", "Messages", "Cale
         "Terminal", "Music", "YT Music", "T3 Code (Nightly)", "App Store", "Preview"]
 BUNDLE = {"Safari": "com.apple.Safari", "Terminal": "com.apple.Terminal", "Mail": "com.apple.mail"}
 OTHER = {"Notes": ["New Note", "Search", "Shopping list", "Gym plan"], "Discord": ["Friends", "Direct Messages", "# general"],
-         "Finder": ["Downloads", "Documents", "Desktop"]}
+         "Finder": ["Downloads", "Documents", "Desktop"],
+         "System Settings": ["General", "Appearance", "Sound", "Battery", "Light", "Dark"]}
 
 
 def app_ref(name: str) -> AppRef:

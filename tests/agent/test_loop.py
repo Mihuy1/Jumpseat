@@ -235,7 +235,7 @@ def test_only_a_cloud_model_is_asked_what_happens_to_the_old_text():
 def test_sight_that_finds_something_else_than_what_is_further_down_is_not_followed():
     def seen(found, *, where="below"):
         obs = screen(el(1, "text", "Bread in the news", page=True), areas=(Area("main content", (1,)),))
-        far = el(0, "text", "Harbour Loaf · r/baking", page=True)
+        far = el(0, "text", "Harbour Loaf · r/baking · today", page=True)  # not just what was looked for
         desktop = FakeDesktop(obs)
         desktop.under = found
         desktop.column = lambda e, seconds=0.25: Column(Rect(0, 0, 500, 500), [Passage(far.name, far, far.rect, where)])

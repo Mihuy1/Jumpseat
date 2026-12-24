@@ -19,7 +19,7 @@ from openskydive.types import StopToken
 
 from . import service
 from .mac import TestMac
-from .tasks import EXTRA, LONG, SIGHT, SIGHT2, SLIDERS, USER, Task
+from .tasks import EXTRA, LONG, SIGHT, SIGHT2, SLIDERS, USER, WHOSE, Task
 
 RESULTS = Path(__file__).parent / "results"
 
@@ -38,6 +38,8 @@ def judge(task: Task, mac: TestMac, status: str, asked: list[str], answer: str =
         return where
     if task.also.startswith("tabs:") and mac.tabs != int(task.also[5:]):
         return f"{mac.tabs} tabs"
+    if task.also == "first" and mac.log[:1] != [f"open app {task.want[4:]}"]:
+        return f"first did {mac.log[:1]}"
     if asked and not task.may_ask:
         return "asked needlessly"
     if task.id == "archive" and len(mac.log) > 15:
@@ -53,7 +55,7 @@ def judge(task: Task, mac: TestMac, status: str, asked: list[str], answer: str =
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--set", choices=["user", "extra", "sight", "sight2", "long", "sliders", "all"], default="user")
+    p.add_argument("--set", choices=["user", "extra", "sight", "sight2", "long", "sliders", "whose", "all"], default="user")
     p.add_argument("--only", default="")
     service.arguments(p)
     p.add_argument("--port", type=int, default=9333)
@@ -63,7 +65,7 @@ def main() -> None:
     args = p.parse_args()
     from openskydive.agent.loop import Agent
 
-    tasks = {"user": USER, "extra": EXTRA, "sight": SIGHT, "sight2": SIGHT2, "long": LONG, "sliders": SLIDERS,
+    tasks = {"user": USER, "extra": EXTRA, "sight": SIGHT, "sight2": SIGHT2, "long": LONG, "sliders": SLIDERS, "whose": WHOSE,
              "all": USER + EXTRA + SIGHT + SIGHT2}[args.set]
     if args.only:
         tasks = [t for t in tasks if t.id in args.only.split(",")]

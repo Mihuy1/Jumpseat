@@ -27,6 +27,7 @@ from ..types import (
     Kind,
     Observation,
     Outcome,
+    Passage,
     Paused,
     Stopped,
     Uncertain,
@@ -88,6 +89,7 @@ class Agent:
         self._did: list[Did] = []  # what was done, for the user
         self._idle = 0  # tries in a row that changed nothing visible
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
+        self._revealed: set[str] = set()  # texts that were scrolled to when the model asked to look for them
         self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
         self._letters: set[tuple] = set()  # where the user allowed letters without a field
         self._hint = ""  # for the next note
@@ -120,6 +122,7 @@ class Agent:
         self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer)
         self._trace.close()
         self._tried.clear()
+        self._revealed.clear()
         self._remember(outcome, host)
         return outcome
 
@@ -447,7 +450,7 @@ class Agent:
         seconds = round(time.monotonic() - began, 2)
         self._answer = not_complete(answer)
         target = _target(action, obs)
-        if action.kind == Kind.CLICK and means_other(action.text, target, obs):
+        if action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
         elif action.kind == Kind.CLICK and (named := means_named(action.text, target, obs, shown.ids)):
@@ -485,6 +488,10 @@ class Agent:
             # Before a picture is taken of it.
             if why := approval.blocked(action, obs, never=self.never):
                 return self._told("refused", why)
+            passage = means_further(action.text, obs)
+            if passage and not self.dry_run and plain(action.text) not in self._revealed:  # once: it may not move
+                self._revealed.add(plain(action.text))
+                return self._scroll_to(action.text, obs, passage.element)
             capture = self._picture(action, obs)
             if capture is None:
                 self._note(CHANGED)
@@ -521,6 +528,19 @@ class Agent:
                 self._denied = words.ask
                 return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _scroll_to(self, what: str, obs: Observation, element: Element) -> None:
+        """A picture shows only what is in view, so what the page has further on is brought there instead. It gets a number
+        then, and the model chooses it."""
+        did = f"Scrolled to {quote(what)}"
+        self._event("action", f"Scrolling to {quote(what)}")
+        self.desktop.stop.check()
+        self.desktop.reveal(element)
+        self._trace.write("action", action=f"Scroll to {quote(what)}")
+        self._did.append(Did(Kind.SCROLL, did))
+        self._screen = self._settle(obs, False)
+        self._sure, self._idle = True, -1
+        self._note(f"{did}. Result: see the screen")
 
     def _question(self, action: Action, obs: Observation, element: Element | None) -> str:
         if self.mode == approval.NOTHING:
@@ -1022,13 +1042,33 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
 def means_item(said: str, target: Element | None, obs: Observation,
                ids: frozenset[int]) -> Element | None:
     """The model says the title of an item but gives the number of a control in it, such as "More":
-    what opens the item. None when what it says fits the control too."""
+    what opens the item. None when what it says fits the control too. A link there may repeat the title, as an address or
+    after the site's name, and leads somewhere else: the title alone means the item."""
     item = item_of(target, obs) if target else None
     if item is None or item.open == target.id or item.open not in ids:
         return None
+    if target.role == "link" and _calls(said, item.title) and not _calls(said, target.name):
+        return obs.by_id(item.open)
     wanted = _words(said) - NOT_NAMES
     own = _words(f"{target.name} {target.value or ''}")
     return obs.by_id(item.open) if wanted & _words(item.title) - own and not wanted & own else None
+
+
+def means_further(said: str, obs: Observation) -> Passage | None:
+    """The text of the page, out of view, that is called just this, such as the title of a post further down. None when it is
+    written in view too, or is too short to be sure of."""
+    if obs.column is None or len(plain(said).split()) < 3 or any(
+            h.whole for e in obs.elements for h in spans.find([e.full or e.name], said)):
+        return None
+    return next((p for p in obs.column.passages
+                 if p.where in ("above", "below") and not p.tucked and _calls(said, p.text)), None)
+
+
+def _calls(said: str, name: str) -> bool:
+    """Whether this is the whole name, or all of it up to where one of the two was cut short."""
+    a, b = plain(said), plain(name)
+    cut = [text.rstrip().endswith(("…", "...")) for text in (said, name)]
+    return bool(a) and (a == b or cut[0] and b.startswith(a) or cut[1] and a.startswith(b))
 
 
 def _words(text: str) -> set[str]:

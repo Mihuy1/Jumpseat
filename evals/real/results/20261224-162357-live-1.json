@@ -1,0 +1,95 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 12,
+  "median_seconds": 0.96,
+  "max_seconds": 2.79,
+  "tokens_in": 4140,
+  "tokens_out": 165,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "request": "open the first post",
+   "start": "https://www.reddit.com/r/apple/",
+   "ok": true,
+   "service_failure": "",
+   "want": "/r/apple/comments/1ysckuv/iphone_duo_2_rumored_to_get_iphone_18_prostyle/",
+   "where": "https://www.reddit.com/r/apple/comments/1ysckuv/iphone_duo_2_rumored_to_get_iphone_18_prostyle/",
+   "status": "done",
+   "message": "Clicked “iPhone Duo 2 Rumored to Get iPhone 18 Pro-Style Camera Plateau”.",
+   "asked": [],
+   "seconds": 5.0,
+   "did": [
+    "click link 'iPhone Duo 2 Rumored to Get iPhone 18 Pro-Style Camera Plateau'"
+   ]
+  },
+  {
+   "request": "open the third post",
+   "start": "https://www.reddit.com/r/apple/",
+   "ok": false,
+   "service_failure": "",
+   "want": "/r/apple/comments/1ys5gia/apple_warns_screen_protectors_could_damage_iphone/",
+   "where": "https://www.reddit.com/r/apple/comments/1yp65km/mkbhd_calls_tim_cook_the_final_boss_of_not/",
+   "status": "done",
+   "message": "Clicked “Accept All” in “Data Protection Consent Let us know your cookie preferences…”, then scrolled to “MKBHD Calls Tim Cook ‘the Final Boss of Not Answering the Question,’ Explains Why He Quit…”, then clicked “MKBHD Calls Tim Cook ‘the Final Boss of Not Answering the Question,’ Explains Why He Quit…”.",
+   "asked": [],
+   "seconds": 10.5,
+   "did": [
+    "click button 'Accept All'",
+    "reveal 'MKBHD Calls Tim Cook ‘the Final Boss of '",
+    "click link 'MKBHD Calls Tim Cook ‘the Final Boss of Not Answering the Question,’ Explains Why He Quit Interviewing Tech CEOs'"
+   ]
+  },
+  {
+   "request": "open the post Apple now owes just $2 rather than $110.7 million in patent dispute",
+   "start": "https://www.reddit.com/r/apple/",
+   "ok": true,
+   "service_failure": "",
+   "want": "/r/apple/comments/1yo68qr/apple_now_owes_just_2_rather_than_1107_million_in/",
+   "where": "https://www.reddit.com/r/apple/comments/1yo68qr/apple_now_owes_just_2_rather_than_1107_million_in/",
+   "status": "done",
+   "message": "Scrolled to “Apple now owes just $2 rather than $110.7 million in patent dispute”, then clicked “Apple now owes just $2 rather than $110.7 million in patent dispute”.",
+   "asked": [],
+   "seconds": 6.3,
+   "did": [
+    "reveal 'Apple now owes just $2 rather than $110.'",
+    "click link 'Apple now owes just $2 rather than $110.7 million in patent dispute'"
+   ]
+  },
+  {
+   "request": "open the post What Happened to the Apple Store?",
+   "start": "https://www.reddit.com/r/apple/",
+   "ok": true,
+   "service_failure": "",
+   "want": "/r/apple/comments/1yqhzu0/what_happened_to_the_apple_store/",
+   "where": "https://www.reddit.com/r/apple/comments/1yqhzu0/what_happened_to_the_apple_store/",
+   "status": "done",
+   "message": "Scrolled to “What Happened to the Apple Store?”, then clicked “What Happened to the Apple Store?” in “r/Apple: Unofficial Apple Community”.",
+   "asked": [],
+   "seconds": 10.4,
+   "did": [
+    "reveal 'What Happened to the Apple Store?'",
+    "mouse 560,644"
+   ]
+  },
+  {
+   "request": "open the second story",
+   "start": "https://lobste.rs/",
+   "ok": true,
+   "service_failure": "",
+   "want": "https://eieio.games/shellvetica/",
+   "where": "https://eieio.games/shellvetica/",
+   "status": "done",
+   "message": "Clicked “The Shellvetica Font Operating System”.",
+   "asked": [],
+   "seconds": 2.1,
+   "did": [
+    "click link 'The Shellvetica Font Operating System'"
+   ]
+  }
+ ]
+}

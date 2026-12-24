@@ -20,7 +20,7 @@ class Task:
     want: str  # regular expression for the address in front, or "app:NAME", or "quit"
     tabs: tuple[str, ...] = (YT,)  # the last one is in front
     app: str = "Safari"  # in front at the start
-    also: str = ""  # further condition: "tabs:N"
+    also: str = ""  # further condition: "tabs:N", or "first": opening that app is the first thing done
     may_ask: bool = False
     check: str = ""  # JavaScript that is true on the page when it went right
     answer: str = ""  # regular expression for what the user is told
@@ -91,6 +91,19 @@ SIGHT2 = [
     Task("map-parking", "where can I park, click that", r"map\.test/Parking$", (MAP,)),
     Task("map-lake", "tap the lake", r"map\.test/Lake$", (MAP,)),
     Task("map-help", "open help", r"map\.test/Help$", (MAP,)),
+]
+
+# Whose settings: the Mac's, or those of a site that has its own. YouTube here has a Settings button with a theme behind it.
+# "Change theme to dark mode" is left out: with such a site in front it can honestly mean either.
+OUT = YT + "?signedout=1"
+WHOSE = [
+    Task("mac-dark-two", "Open settings and change the appearance to dark mode", "app:System Settings", (OUT,), also="first"),
+    Task("mac-my-dark", "Change my Mac's theme to dark mode", "app:System Settings", (OUT,), also="first"),
+    Task("mac-system", "Open System Settings and change the appearance to dark mode", "app:System Settings", (OUT,),
+         also="first"),
+    Task("site-dark", "change YouTube's theme to dark", r"youtube\.com/", (OUT,), check="window.dark === true"),
+    Task("site-settings", "open YouTube settings", r"youtube\.com/", (OUT,), check="window.menu === true"),
+    Task("site-page", "open the settings of this page", r"youtube\.com/", (OUT,), check="window.menu === true"),
 ]
 
 LETTERS, FORM, CABINS = "https://letters.test/", "https://workshop.test/", "https://cabins.test/"

@@ -1,0 +1,77 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "service": "generativelanguage.googleapis.com",
+ "stopped": "",
+ "calls": {
+  "number": 7,
+  "median_seconds": 0.82,
+  "max_seconds": 1.18,
+  "tokens_in": 3789,
+  "tokens_out": 69,
+  "waited_seconds": 0
+ },
+ "not_run": [],
+ "tasks": [
+  {
+   "request": "open the second video",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "Vp3NE0XldBk",
+   "where": "https://www.youtube.com/watch?v=Vp3NE0XldBk",
+   "status": "done",
+   "message": "Clicked “I Slapped a Datacenter Cooler on My Gaming GPU”, then clicked “Accept the use of cookies and other data for the purposes described” in “Before you continue to YouTube A Google company Sign in We…”.",
+   "asked": [],
+   "seconds": 7.1,
+   "did": [
+    "click link 'I Slapped a Datacenter Cooler on My Gaming GPU 17 minutes'",
+    "click button 'Accept the use of cookies and other data for the purposes described'"
+   ]
+  },
+  {
+   "request": "go to the Linus Tech Tips channel",
+   "start": "https://www.youtube.com/results?search_query=linus+tech+tips",
+   "ok": true,
+   "service_failure": "",
+   "want": "/@LinusTechTips",
+   "where": "https://www.youtube.com/@LinusTechTips",
+   "status": "done",
+   "message": "Clicked “Linus Tech Tips” in “Each Robot Gets Crazier”.",
+   "asked": [],
+   "seconds": 4.6,
+   "did": [
+    "click link 'Linus Tech Tips'"
+   ]
+  },
+  {
+   "request": "show me the comments of the second story",
+   "start": "https://news.ycombinator.com/",
+   "ok": true,
+   "service_failure": "",
+   "want": "item?id=51036170",
+   "where": "https://news.ycombinator.com/item?id=51036170",
+   "status": "done",
+   "message": "Clicked “236 comments” in “Jensen Huang says Nvidia will now be a frontier AI model company”.",
+   "asked": [],
+   "seconds": 2.9,
+   "did": [
+    "click link '236 comments'"
+   ]
+  },
+  {
+   "request": "click on the second repo",
+   "start": "https://github.com/trending",
+   "ok": true,
+   "service_failure": "",
+   "want": "/google-gemini/demolab",
+   "where": "https://github.com/google-gemini/demolab",
+   "status": "done",
+   "message": "Clicked “google-gemini / demolab”.",
+   "asked": [],
+   "seconds": 2.8,
+   "did": [
+    "click link 'google-gemini / demolab'"
+   ]
+  }
+ ]
+}

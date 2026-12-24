@@ -66,7 +66,8 @@ no parts. Other rows stay one element.
 
 Names are cut to 60 characters. What only says the title again is left out: a link that starts like the title, or is the
 title next to the name of another control ("Community - Title"). A box named by the whole item is shown without a name.
-Elsewhere in a name the title becomes "…" ("Add … to cart"), so no button or box loses its number.
+Elsewhere in a name the title becomes "…" ("Add … to cart"), so no button or box loses its number. A link called by a web
+address is shown as its site (`link "news.example"`): the address often spells out the title and was taken for the post.
 
 ## Long texts
 

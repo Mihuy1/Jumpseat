@@ -65,6 +65,16 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
 | `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
 
+**What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
+words under `text`, the name `type` uses, and they count the same. When the two disagree, code takes what is named: a text
+that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
+item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
+an address or the site's name before it, gives way to the title too.
+
+**Further on in the page** (cloud only). A picture shows what is in view. So when `look`, or a click, names a text of three
+words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
+code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
+
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
 "Gmail" is never Mail), a site known by name (`addresses.py`), the address Holo guessed. "My browser" is the default one.

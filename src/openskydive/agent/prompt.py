@@ -233,7 +233,8 @@ def not_complete(answer: str) -> str:
 def _action(call: dict[str, Any]) -> Action:
     match call["tool_name"]:
         case "click":
-            return Action(Kind.CLICK, id=int(call["id"]), text=str(call.get("element", "")).strip())
+            said = call.get("element") or call.get("text") or ""  # some services let it name the field as typing does
+            return Action(Kind.CLICK, id=int(call["id"]), text=str(said).strip())
         case "type":
             return Action(Kind.TYPE, id=int(call["id"]), text=str(call["text"]), submit=call["submit"] is True,
                           add={"add": True, "replace": False}.get(str(call.get("existing"))))

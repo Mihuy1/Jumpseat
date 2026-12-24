@@ -74,11 +74,19 @@ def side(names: list[str], label: str = "Guide") -> str:
     return f'<nav class=side aria-label="{label}">{links}</nav>'
 
 
+SITE_SETTINGS = (
+    '<button aria-label="Settings" onclick="window.menu=true;m.hidden=false">⚙</button><div id=m hidden>'
+    '<button onclick="t.hidden=false">Appearance: Device theme</button><button>Display language: English</button>'
+    '<div id=t hidden><button>Use device theme</button><button onclick="window.dark=true">Dark theme</button></div></div>')
+
+
 def youtube(path: str, query: dict) -> str:
     top = ('<header role=banner><button aria-label="Guide">≡</button><a href="/" aria-label="YouTube Home">YouTube</a>'
            '<form role=search action="/results"><input name=search_query role=combobox aria-label="Search" size=50>'
            '<button aria-label="Search">⌕</button></form><button aria-label="Search with your voice">🎤</button>'
            '<button>Create</button><button aria-label="Notifications">🔔</button></header>')
+    if "signedout" in query:  # as the real one without an account: settings and a theme of its own
+        top = top.replace('<button>Create</button><button aria-label="Notifications">🔔</button>', SITE_SETTINGS)
     if path == "/watch":
         i = int(query.get("v", ["0"])[0])
         who, title, _, views, _ = VIDEOS[i]
