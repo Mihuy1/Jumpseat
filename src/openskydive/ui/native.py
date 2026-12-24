@@ -113,6 +113,9 @@ def take_keyboard(widget: QWidget) -> None:
     float_above(widget)
     window = _window(widget)
     if window is not None:
+        # The window was shown while it refused the keyboard, so macOS left Qt's view out: the keys would stop at the
+        # window until a click on the view.
+        window.makeFirstResponder_(window.contentView())
         window.makeKeyWindow()
     else:
         widget.activateWindow()

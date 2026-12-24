@@ -96,6 +96,10 @@ Two things about macOS windows that `native.float_above` has to set right, both 
 - The style that keeps our app in the back doesn't reach the window server when it is set after the window was made. A private
   method, `_setPreventsActivation:`, tells it. If a later macOS doesn't have it, it is skipped, and a click may bring our app to the front.
 
+And one that `native.take_keyboard` has to, measured on 2026-12-24: a window shown while it refuses the keyboard has no view that gets
+the keys. Making it the key window is not enough. The field looks focused, but the keys stop at the window until the user clicks
+it. So Qt's view is made the first responder too.
+
 ### Drawings
 
 `ui/pen.py` paints the marks as if with a pen and `ui/drawing.py` puts them on the screen, after the request has ended: one window per
