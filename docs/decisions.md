@@ -1020,7 +1020,7 @@ Some of the time was only waiting: pretend servers took 0.5 s to close, and bloc
 ## 48. Scrolling to a place, and saying where it is
 2026-12-25. The user asked for scrolling that understands "all the way down", "half way", "a bit", and which part to scroll. Today the model
 could only say up or down, each scroll was 70% of the view, and "Scrolled down" counted as done wherever it ended. The research and the
-measurements behind this: [research/scrolling.md](research/scrolling.md). Built in four parts; this is the first.
+measurements behind this: [research/scrolling.md](research/scrolling.md). Built in four parts.
 
 **Decided for all four:**
 - Two tools: `scroll(direction, screens, id)` and `scroll_to(percent, id)`. `id` is any numbered thing in the part to scroll, 0 for the main
@@ -1044,6 +1044,17 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
 - **Nothing could be found further on:** it may be all there is. For "top" or "bottom" one move by the wheel is tried; if nothing moved, "It was
   at the bottom of the main part already" counts as done.
 - `scroll` with a number of screens goes by the wheel, by that many heights of what the part shows. Part 2 makes it exact.
+
+**Measured (part 1):**
+- `evals/real/scrolling.py --places`, 15 moves on made-up pages in the background test browser, the truth from the page itself: 15 of 15 within
+  5 points (most within 1), ends exact, the other column unmoved, the line agreeing with the page within 3 points. 1.3 to 3 s each, the whole
+  request; 3.5 s where the page animates its scrolling. All 24 cases with marks still right.
+- `evals/real/scroll_choice.py`, Flash-Lite, one question each, 12 calls: 10 of 10 requests right in effect, "go back up to the top" broken
+  once (a `scroll_to` without its percent, which the agent asks again for) and then right twice. "Two thirds" from the top came as 2 of the 3
+  screens left, which lands on 67% too. Holo was not tried.
+
+**Why the wait is longer on animating pages:** while a page animates, Chrome tells new places only about every 0.5 s. So a part counts as still
+after 0.3 s when the move showed at once, after 0.7 s when it showed later, and a move gets 1 s to show.
 
 **Built (part 2, how much and where):**
 - **`scroll` is checked too** (`scrolling.go_by`): up to half a screen by the wheel, which is exact, as a page doesn't move for a text already in
@@ -1070,26 +1081,34 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
   with 1 screen instead of a bit; "down in the dialog a little" 3 of 3 by its Close button, which works; "scroll the opening hours down" 0 of 3,
   marked instead, "scroll down in the list of opening hours" 1 of 1. The list doesn't say that a box scrolls on its own.
 
-**Measured:**
-- `evals/real/scrolling.py --places`, 15 moves on made-up pages in the background test browser, the truth from the page itself: 15 of 15 within
-  5 points (most within 1), ends exact, the other column unmoved, the line agreeing with the page within 3 points. 1.3 to 3 s each, the whole
-  request; 3.5 s where the page animates its scrolling. All 24 cases with marks still right.
-- `evals/real/scroll_choice.py`, Flash-Lite, one question each, 12 calls: 10 of 10 requests right in effect, "go back up to the top" broken
-  once (a `scroll_to` without its percent, which the agent asks again for) and then right twice. "Two thirds" from the top came as 2 of the 3
-  screens left, which lands on 67% too. Holo was not tried.
+**Built (part 3, pages that load more at the end):** `agent/feeds.py`, called by `go_to` once "the bottom" is reached.
+- It waits for the part to grow: 1 s after the move landed, 2 s once it has loaded more in this request, as it is a feed then. If the length
+  grew by a quarter of a screen or more, it goes to the end again. Less doesn't count: a long page read at its top and at its bottom differed
+  by 68 points, and once that was taken for more.
+- At most 5 moves to the end, those before the first wait too, and 10 s from the first move, waits and moves together. The waits for a part to
+  stand still stop at that limit as well.
+- Still growing at the limit is done as asked, with "Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps
+  loading more as it is scrolled, so it has no end to get to." With the old "Scrolled to the bottom" a model would go on. One that stopped
+  growing says "It loaded more on the way, then no more came: this is the end of what has loaded"; a percentage is "of what has loaded".
+- Esc and the user taking over stop it at once, while it waits too. When the tab goes to another page, the texts it reads are gone, so the
+  position can't be read and it stops there. A page that only changes its address with each load goes on, as it is the same page.
+- **Why not shorter on ordinary pages:** no sign tells a feed beforehand. Chrome showed no busy or progress element and no `aria-busy` while
+  dev.to and Bluesky loaded more, and the page doesn't say that it will. So every "to the bottom" waits: 0.8 s more, 1.2 to 1.3 s becoming 2.0
+  to 2.1 s on made-up pages. Shorter misses feeds: dev.to grew within 0.5 s, the made-up feed of 0.9 s needs the full second, Bluesky took
+  about 1.1 s. A feed slower than 1 s at first is taken to have ended.
 
-**Why the wait is longer on animating pages:** while a page animates, Chrome tells new places only about every 0.5 s. So a part counts as still
-after 0.3 s when the move showed at once, after 0.7 s when it showed later, and a move gets 1 s to show.
-
-**Open:**
-- Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
-- Pages that grow at the end (part 3), native windows (part 4).
-- A box with nothing numbered in it can't be chosen, and the model isn't told that a short box scrolls on its own.
-- With no main text and a column of its own, `scroll_to` can't be used, and `scroll` goes by the wheel in the middle of the window, which may miss
-  the column: then it says that it saw nothing change.
-- With an animating page an extra wheel move was added once, in the same direction. The real wheel moves the pointer.
-- Esc between moves stops them, but the message is only "stopped", as for every action: where it got isn't told.
-- Not tried on real sites, signed-in pages or the user's own Chrome; the research measured those ways there.
+**Measured (part 3):**
+- `evals/real/scrolling.py --feeds`, 18 made-up pages in the background test browser, the truth from the page itself: 18 of 18 as expected.
+  Feeds of 0.3 and 0.9 s that end after 3 loads: all loaded, at the very end, 6.0 to 6.4 s. Endless: 5 moves and done with the message above,
+  5.8 to 6.5 s, 8.9 s where the page animates its scrolling. The feed of 2 s: stopped after the first move, as expected. Esc 1.6 s in, while
+  waiting and between moves: stopped at once, nothing sent afterwards. One that goes to another page after two loads: stopped with "could not
+  check where it is now", nothing sent to the new page.
+- `--places` again: 15 of 15.
+- Real feeds, signed in nowhere, one opening each: dev.to 5 moves in 8 s, from 6600 to 28000 points long, said that it keeps loading. A
+  Bluesky profile: loaded more once, then nothing came within 2 s, and it grew afterwards. mastodon.social: the position couldn't be read after
+  the first move, as the site takes away posts out of view; slice 1's reading, not this.
+- Flash-Lite: told that the feed keeps loading, with "60%, 1.8 screens left below" on the screen, it ended the request 2 of 2 times
+  (`scroll_choice`, ask 11). One whole request on the endless feed: one call, `scroll_to` 100, done in 7.9 s.
 
 **Built (part 4, native windows):**
 - **Where:** a native window has a scroll bar for each scroll area, whose value is how far down it is, and the content has its whole height. So
@@ -1117,6 +1136,16 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
   which is the same part.
 - The web pages were not changed: `--places` again 15 of 15.
 
-**Open (part 4):** only AppKit's own lists and text in a test window. Not tried in real apps, SwiftUI, Catalyst or apps built like a web page
-(Slack, Discord): those may have no bar or one that can't be set, and then it is the wheel as before. Sideways is still the wheel. Fixed on
-the way: a long text area (more than the reader keeps of it) broke the reading of the whole window, because this PyObjC gives a range as a pair.
+**Fixed on the way (part 4):** a long text area (more than the reader keeps of it) broke the reading of the whole window, because this PyObjC gives a range as a pair.
+
+**Open:**
+- Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
+- A box with nothing numbered in it can't be chosen, and the model isn't told that a short box scrolls on its own.
+- With no main text and a column of its own, `scroll_to` can't be used, and `scroll` goes by the wheel in the middle of the window, which may miss
+  the column: then it says that it saw nothing change.
+- Feeds slower than 1 s at first, sites that take away what is out of view, and the 0.8 s on ordinary pages.
+- With an animating page an extra wheel move was added once, in the same direction. The real wheel moves the pointer.
+- Esc between moves stops them, but the message is only "stopped", as for every action: where it got isn't told.
+- Not tried on real sites, signed-in pages or the user's own Chrome, apart from the three public feeds; the research measured those ways there.
+- Native windows: only AppKit's own lists and text in a test window. Not tried in real apps, SwiftUI, Catalyst or apps built like a web page
+  (Slack, Discord): those may have no bar or one that can't be set, and then it is the wheel as before. Sideways is still the wheel.

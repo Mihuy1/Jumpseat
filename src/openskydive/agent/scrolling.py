@@ -5,6 +5,7 @@ The way to a place: up to MOVES moves, each by `Desktop.move` (which picks how),
 stands still. Before every move the agent checks the stop key, the window and its limits (`may`)."""
 from __future__ import annotations
 
+import math
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -12,6 +13,7 @@ from dataclasses import dataclass, field
 from ..desktop.base import Desktop
 from ..desktop.grouping import main_text
 from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget, number
+from . import feeds
 from .words import quote, to_place
 
 MOVES = 3  # one, and two corrections
@@ -32,10 +34,12 @@ class Went:
     after: Position | None  # None: it could not be read afterwards
     ways: list[str] = field(default_factory=list)  # of each move, as `Desktop.move` said
     seconds: float = 0.0
+    rounds: int = 0  # to the bottom: moves to the end when the part loaded more there (feeds.py); 0 when it didn't
+    grows: bool = False  # it still loaded more when the limit was reached: the end of what has loaded counts then
 
     @property
     def reached(self) -> bool:
-        return self.after is not None and there(self.after, self.goal, NEAR)
+        return self.after is not None and (self.grows or there(self.after, self.goal, NEAR))
 
 
 def there(now: Position, goal: float, near: float) -> bool:
@@ -144,6 +148,8 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             now = moved
             break
         now = moved
+    if goal >= 1 and now is not None:
+        now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
     went.after, went.seconds = now, time.monotonic() - began
     return went
 
@@ -175,17 +181,26 @@ def told(went: Went, element: Element | None, dialog: bool = False) -> tuple[str
         return f"It was at {goal}{of} already", ""
     if went.after is None:
         return f"Scrolled toward {goal}{of}, but could not check where it is now", "where it is can't be read now"
+    if went.grows:
+        return (f"Scrolled to the bottom{of} {times(went.rounds)}, and each time more loaded. It keeps loading more as it is "
+                "scrolled, so it has no end to get to"), ""
+    if went.reached and went.rounds:
+        return f"Scrolled to the bottom{of}. It loaded more on the way, then no more came: this is the end of what has loaded", ""
     if went.reached:
         return f"Scrolled to {goal}{of}", ""
-    at = percent(went.after)
+    at = percent(went.after) + (" of what has loaded" if went.rounds else "")
     return f"Tried to scroll to {goal}{of}, but it is at {at}", f"it is at {at}, not {goal}"
 
 
-def _still(desktop: Desktop, element: Element, main: bool, before: Position) -> Position | None:
+def times(count: int) -> str:
+    return "once" if count == 1 else f"{count} times"
+
+
+def _still(desktop: Desktop, element: Element, main: bool, before: Position, until: float = math.inf) -> Position | None:
     """The position once the part has begun to move and then stands still, or when nothing seems to come."""
     start = since = time.monotonic()
     last, still, looks = before, NOTHING, 0
-    while time.monotonic() - start < LONGEST:
+    while time.monotonic() - start < LONGEST and time.monotonic() < until:
         desktop.stop.wait(0.05)
         now, looks = desktop.position(element, main), looks + 1
         if now is None:

@@ -48,9 +48,15 @@ links in the page, a list in a dialog (by 0 and by its Close button), and a page
 asked (15%), or the end, with done just then, and nothing else moved; on the page with no main text, done only when that is true. `--port` for
 the test browser, so that several can run at once.
 
-`scroll_choice` asks the model once for each of 15 requests about scrolling, on the page with the list of jobs, the page with a box of opening hours
-and the dialog, and judges the tool it picked and its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 15 calls a
-run; `--only 1,3`, `--times 2`, `--list`, `--port`.
+`--feeds` runs "to the bottom" on 18 made-up pages: feeds that load more after 0.3, 0.9 and 2 s and then end, endless ones (also slow, animating,
+changing their address, and one that goes to another page), Esc while it waits and between moves, and ordinary pages to see what the wait costs
+(`--wait 0` for the same without it). The page says how often it loaded and where it is. `--real-feeds` does it on dev.to, mastodon.social and a
+Bluesky profile in a fresh profile, signed in nowhere, and prints the page's own numbers to judge by eye; `--only dev.to` for one.
+
+`scroll_choice` asks the model once for each of 16 requests about scrolling, on the page with the list of jobs, the page with a box of
+opening hours, the dialog and an endless feed, and judges the tool it picked and its numbers. Nothing is done. A cloud model gets the text
+out of view as in the app. The 16th comes after the agent said the feed keeps loading: right is to end, not to go to the bottom again. 16
+calls a run; `--only 1,3`, `--times 2`, `--list`, `--port`.
 
 `native_scrolling` does the same in a native window of its own (`native_window.py`): a narrow list beside a long text, two lists of the same size
 under a caption, and a dialog with a list in front. The window never comes to the front: no Dock icon, never active, it can't take the keyboard,

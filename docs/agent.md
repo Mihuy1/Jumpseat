@@ -203,6 +203,17 @@ numbered in it, such as a box of code, can't be chosen.
   "bottom" try one move by the wheel: if nothing moved, it was there already.
 - **No main text** and a box of its own that scrolls, such as a side list beside empty space: the page seems to fit, but a text out of view is
   hidden by a box at least 40% of the page high. Then the position is not known, rather than "at the bottom already".
+- **Pages that load more at the end** (`agent/feeds.py`). Once "the bottom" is reached it waits for the part to grow: 1 s after the move landed,
+  2 s once it has loaded more in this request, as it is a feed then. If it grew by a quarter of a screen or more, it goes to the end again. At
+  most 5 moves to the end, the first ones too, and 10 s from the first move, waits and moves together. Then:
+  - still growing: "Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps loading more as it is scrolled, so it
+    has no end to get to." That is done as asked, so that the model doesn't try again;
+  - it stopped growing: "Scrolled to the bottom of the main part. It loaded more on the way, then no more came: this is the end of what has
+    loaded". A percentage in a message is "of what has loaded";
+  - it never grew: "Scrolled to the bottom of the main part", as before, 0.8 s later than without the wait.
+  Esc and the user taking over stop it at once, also while it waits. Before every move the window and limits are checked; when the tab goes to
+  another page, its texts are gone, the position can't be read and it stops with "could not check where it is now". A page that only changes
+  its address, as feeds do, goes on.
 - **Native windows** (`desktop/macos_scroll.py`, `native`). The part is a scroll area: the one around the numbered thing, or for 0 the largest of
   the window, or of the dialog in front. When two are about as large (less than 1.5 times), the one with the main text in it; if neither has it,
   no line and no move. The position is the scroll bar's value times what the content is longer than the view; without a bar, where the content

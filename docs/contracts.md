@@ -169,7 +169,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 `agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
-a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers), `result` (what changed), `wait`, and `paused`
+a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
+to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
 and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
 because traces contain whatever was on screen.
 

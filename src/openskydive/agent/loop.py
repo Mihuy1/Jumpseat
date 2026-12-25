@@ -1056,7 +1056,8 @@ class Agent:
         goal = action.percent if action.percent is not None else f"{action.direction} {action.screens or 'usual'}"
         self._trace.write("scroll", goal=goal, ways=went.ways, seconds=round(went.seconds, 2),
                           before=round(went.before.share * 100, 1),
-                          after=None if went.after is None else round(went.after.share * 100, 1))
+                          after=None if went.after is None else round(went.after.share * 100, 1), rounds=went.rounds,
+                          grows=went.grows)
         return went
 
     def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:

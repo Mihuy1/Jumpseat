@@ -23,7 +23,7 @@ from openskydive.types import Observation
 
 from . import service
 from .mac import TestMac
-from .scrolling import DOWN, dialog, hours, jobs
+from .scrolling import DOWN, dialog, feed, hours, jobs
 
 
 @dataclass
@@ -32,6 +32,7 @@ class Ask:
     right: Callable[[dict, Observation], bool]
     begin: str = ""
     page: Callable[[], str] = jobs
+    turns: tuple[tuple[str, str], ...] = ()  # what the model did before in this request, and what came of it
 
 
 def to(low: float, high: float, part: Callable[[int, Observation], bool] | None = None) -> Callable[[dict, Observation], bool]:
@@ -91,6 +92,14 @@ ASKS = [
     Ask("scroll the opening hours down", by("down", 0.3, 1.5, named("Day ")), "scrollTo(0, 0)", hours),
     Ask("scroll down in the dialog a little", by("down", 0.05, 0.6, in_dialog), page=dialog),
     Ask("scroll down in the list of opening hours", by("down", 0.3, 1.5, named("Day ")), "scrollTo(0, 0)", hours),
+    # After going to the bottom of a feed that kept loading more, as the agent tells it: not again.
+    Ask("scroll all the way to the bottom", lambda call, obs: call.get("tool_name") == "answer",
+        "scrollTo(0, document.scrollingElement.scrollHeight)", lambda: feed(0.2, -1),
+        ((json.dumps({"thought": "I will scroll to the bottom of the page.", "tool_call": {"tool_name": "scroll_to",
+                                                                                         "percent": 100, "id": 0},
+                      "request_complete": False}),
+          ("Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps loading more as it is "
+          "scrolled, so it has no end to get to. Result: changed on screen: “Post 61”, “Post 62”, “Post 63”, “Post 64”")),)),
 ]
 
 
@@ -112,9 +121,11 @@ def main() -> None:
                 for i, ask in chosen:
                     if model.over:
                         break
+                    mac.page.goto("about:blank")  # a new window object for each page and its script
                     mac.page.set_content(ask.page())
+                    time.sleep(0.3)
                     mac.page.evaluate(ask.begin or "0")
-                    time.sleep(0.5)
+                    time.sleep(1.0 if ask.turns else 0.5)
                     obs = mac.observe()
                     obs.column = mac.column(main_text(obs)) if cloud else None
                     obs.position = scrolling.where(mac, obs)
@@ -124,7 +135,7 @@ def main() -> None:
                         print(seen[:900])
                     sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
                     try:
-                        answer = json.loads(model.complete(messages(ask.request, [], seen, "", cloud, cloud),
+                        answer = json.loads(model.complete(messages(ask.request, list(ask.turns), seen, "", cloud, cloud),
                                                            schema(shown.ids, False, sliders, cloud, cloud), stop=mac.stop))
                     except service.ModelError as error:
                         print(f"FAIL {i:2} {ask.request!r}: {error}", flush=True)
