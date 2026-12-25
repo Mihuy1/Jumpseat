@@ -5,6 +5,7 @@ import os
 import signal
 import socket
 import sys
+import threading
 from dataclasses import replace
 from typing import Any
 
@@ -40,6 +41,7 @@ class ChosenModel:
         self._server: Any = None
         self._server_files: Any = None
         self._settings: Settings | None = None
+        self._settings_lock = threading.Lock()
 
     @property
     def never(self) -> Never:
@@ -50,17 +52,21 @@ class ChosenModel:
 
     def reload_never(self) -> Never:
         """Re-reads `[never]` from settings so Blocked edits apply live without restarting."""
-        updated = load_settings()
-        if self._settings is None:
-            self._settings = updated
-        else:
-            self._settings = replace(self._settings, never=updated.never)
-        return self._settings.never
+        with self._settings_lock:
+            updated = load_settings()
+            if self._settings is None:
+                self._settings = updated
+            else:
+                self._settings = replace(self._settings, never=updated.never)
+            return self._settings.never
 
     def start(self) -> Any:
         from .model.client import Model
 
-        settings = self._settings = load_settings()
+        # Publish this snapshot before allowing a newer Blocked edit through. Never
+        # hold the lock over a Keychain call, download or server startup.
+        with self._settings_lock:
+            settings = self._settings = load_settings()
         if settings.use == "cloud":
             if self._server is not None:
                 self._server.stop()
@@ -199,10 +205,15 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 first_run=False,
                 on_finished=on_rerun_finished,
             )
-        onboarding_window.present()
+            native.show_interactive(onboarding_window)
+        else:
+            onboarding_window.present()
 
     def open_settings() -> None:
         nonlocal settings_window
+        if onboarding_window is not None and onboarding_window.first_run and onboarding_window.isVisible():
+            native.show_interactive(onboarding_window)
+            return
         if settings_window is None:
             settings_window = SettingsWindow(
                 actions,
@@ -210,26 +221,40 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 on_never_changed=controller.reload_never,
                 on_run_setup=open_onboarding_rerun,
             )
-        settings_window.present()
+            native.show_interactive(settings_window)
+        else:
+            settings_window.present()
 
     panel, ring, drawing = connect(controller, QSettings("OpenSkydive", "OpenSkydive"),
                                    open_settings=open_settings)
-    panel.menu = Menu(controller, app.quit, open_settings=open_settings)
+
+    def make_menu() -> Menu:
+        return Menu(controller, app.quit, open_settings=open_settings,
+                    open_log=actions.open_log, open_logs_folder=actions.open_logs)
+
+    panel.menu = make_menu()
+    panel.addAction(panel.menu.settings)
     # A menu of its own for the icon, as macOS turns that one into a native menu.
-    icon_menu = Menu(controller, app.quit, open_settings=open_settings)
-    icon = tray(icon_menu)
+    icon_menu = make_menu()
+    icon = None
+
+    def start_app(_updated: Settings | None = None) -> None:
+        nonlocal icon
+        icon = tray(icon_menu)
+        controller.load()
+
     notifier = quit_on_signals(app)
 
     if os.path.lexists(settings_path()):
-        controller.load()
+        start_app()
     else:
         onboarding_window = OnboardingWindow(
             actions,
             first_run=True,
-            on_finished=lambda _updated: controller.load(),
+            on_finished=start_app,
             on_cancelled=app.quit,
         )
-        onboarding_window.present()
+        native.show_interactive(onboarding_window)
 
     try:
         code = app.exec()
@@ -239,7 +264,8 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
         if settings_window is not None:
             settings_window.close()
         panel.hide()
-        icon.hide()
+        if icon is not None:
+            icon.hide()
         ring.clear()
         drawing.close()
         clean = controller.shut_down()

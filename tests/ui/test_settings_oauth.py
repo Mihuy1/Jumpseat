@@ -351,3 +351,25 @@ def test_openrouter_oauth_sign_in_cancel_manual_key_and_sign_out(
     assert key.read("openrouter.ai") == "sk-or-manual-456"
     QTest.mouseClick(form.remove_key_button, Qt.MouseButton.LeftButton)
     assert key.has("openrouter.ai") is False
+
+
+def test_switching_to_saved_chatgpt_session_fetches_live_list(make_window, until):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-6-luna") >= 0)
+    assert fake.list_models_calls == 1
+    form.auth_key_button.click()
+    form.auth_chatgpt_button.click()
+    until(lambda: fake.list_models_calls == 2)
+
+
+def test_unknown_browser_error_does_not_echo_url_or_token(make_window, until):
+    fake = FakeOAuthActions()
+    fake.oauth_error = RuntimeError("https://example.org/callback?token=secret")
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    form.oauth_action_button.click()
+    until(lambda: bool(form.oauth_error.text()))
+    assert "secret" not in form.oauth_error.text()

@@ -13,9 +13,8 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..settings import Cloud, SettingsError
+from ..settings import Cloud, SettingsError, read_existing
 from ..settings import load as load_settings
-from ..settings import path as settings_path
 
 SETTINGS = "System Settings > Privacy & Security > "
 SPEECH_GB = 1.0  # speech with its model, rounded up
@@ -71,15 +70,32 @@ def check_permissions() -> list[Check]:
     return checks
 
 
+def available_disk_gb() -> float | None:
+    """Free space on the volume that will hold the Hugging Face model cache."""
+    from huggingface_hub.constants import HF_HUB_CACHE
+
+    folder = Path(HF_HUB_CACHE).expanduser().absolute()
+    try:
+        while not folder.exists() and folder != folder.parent:
+            folder = folder.parent
+        return shutil.disk_usage(folder).free / 1e9
+    except OSError:
+        return None
+
+
+def active_local_model(model: str) -> str:
+    if os.environ.get("OPENSKYDIVE_MODEL_REPO"):
+        return model  # No preset size estimate for a custom repository.
+    return (os.environ.get("OPENSKYDIVE_MODEL") or model).lower()
+
+
 def local_needed_gb(model: str = "4b") -> float:
     return (7.0 if model == "9b" else 4.0) + SPEECH_GB
 
 
 def _configured_local_model() -> str:
-    if not os.path.lexists(settings_path()):
-        return "4b"
     try:
-        return load_settings().local.model
+        return read_existing().local.model
     except SettingsError:
         return "4b"
 
@@ -202,18 +218,15 @@ def check_system(use: str | None = None) -> list[Check]:
     """Permissions, speech, and memory checks without touching the network or Keychain."""
     local_model = "4b"
     if use is None:
-        if not os.path.lexists(settings_path()):
+        try:
+            loaded = read_existing()
+            use = loaded.use
+            local_model = loaded.local.model
+        except SettingsError:
             use = "cloud"
-        else:
-            try:
-                loaded = load_settings()
-                use = loaded.use
-                local_model = loaded.local.model
-            except SettingsError:
-                use = "cloud"
     elif use == "local":
         local_model = _configured_local_model()
-    needed = local_needed_gb(local_model) if use == "local" else SPEECH_GB
+    needed = local_needed_gb(active_local_model(local_model)) if use == "local" else SPEECH_GB
     return [*check_permissions(), check_speech(), check_memory(needed)]
 
 
@@ -227,7 +240,7 @@ def check_all() -> list[Check]:
         if settings.use == "cloud":
             model = [check_cloud(settings.cloud)]
         else:
-            model, needed = [check_model(), check_server()], local_needed_gb(settings.local.model)
+            model, needed = [check_model(), check_server()], local_needed_gb(active_local_model(settings.local.model))
     return [*check_permissions(), *model, check_speech(), check_memory(needed)]
 
 

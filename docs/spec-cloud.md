@@ -2,8 +2,11 @@
 2026-12-22. Built, in six slices: [decisions.md](decisions.md), entries 21–27 say how and why. Still open: the user's own try, at the
 end of "Done when".
 
-## Problem
-OpenSkydive turns a spoken or typed request into clicks and typing on the user's Mac. Today every decision is made by a local model
+This document records the original cloud rollout. For current setup, see [Onboarding and Settings](ui.md#onboarding-and-settings).
+The original requirements and measurements below describe the December 22 baseline.
+
+## Problem at the time
+OpenSkydive turns a spoken or typed request into clicks and typing on the user's Mac. Before the cloud rollout every decision was made by a local model
 (Holo 3.1 4B, through llama.cpp). It works, but:
 
 - it is slow, about 3–5 s per decision;
@@ -34,7 +37,7 @@ that a much better one can be dropped in later.
 the local model as an option; docs.
 
 **Out:** interfaces of a different kind (Anthropic's own, Google's own); choosing between models by itself, or falling back to the local
-one by itself; a settings window; cloud speech recognition (speech stays on this Mac); Windows; remembering earlier requests (the last one was added later, see entry 30 in [decisions.md](decisions.md));
+one by itself; a Settings window (added later with Onboarding); cloud speech recognition (speech stays on this Mac); Windows; remembering earlier requests (the last one was added later, see entry 30 in [decisions.md](decisions.md));
 email, calendar and file features.
 
 ## How it works
@@ -61,7 +64,8 @@ Services still differ in details, so a new one has to be tried with the tests be
 depends on that project, not on the key or the app. The key in use is from a project without billing: free, with limits. For the monthly
 credits, billing is set up on a project with the $5 prepayment, and its key replaces the old one. No change in the app.
 
-**Settings** (agreed: a small file, no settings window): `~/.config/openskydive/config.toml`, made with explanations in it at the first start.
+**Settings** now saves `~/.config/openskydive/config.toml` on **Finish setup**, **Apply** and each Blocked edit.
+The four named services are available in Onboarding and Settings. Custom URLs are available in Settings only.
 A mistake in it is reported at the start with the line, never skipped, because a block that silently doesn't work is worse than none.
 
 ```toml
@@ -73,14 +77,17 @@ model = "gemini-3.5-flash-lite"
 thinking = "minimal"
 tier = ""                    # added later, see decisions.md, entry 29
 
+[local]
+model = "4b"                 # or "9b"
+
 [never]                      # never read, sent or clicked
 apps = ["Discord"]           # the name as in the Dock, or the app's id
 sites = ["mybank.example"]   # also covers www.mybank.example and login.mybank.example
 tab_words = ["Netbank"]      # optional: also leave out tabs with these words in their name
 ```
 
-The key is
-stored with `openskydive key`, which asks for it without showing it and calls macOS's `security` tool. No new dependency.
+Onboarding and Settings save API keys in macOS Keychain and offer browser sign-in for ChatGPT and OpenRouter.
+The terminal alternative is `openskydive key`, which asks for it without showing it and calls macOS's `security` tool. No new dependency.
 
 **Blocked apps and sites.** Today `agent/approval.py` recognises password managers, terminals and system prompts by a built-in list of names:
 the app's name and id, and for a website the host in its address. It doesn't look at what a window is about, so it can't tell that something
@@ -129,7 +136,7 @@ reading by people, but say that the EEA (Finland too) gets the paid terms. Detai
 0.1–0.2 cents per request with Flash-Lite, from the measured 1.2–2.2 calls of about 2,000 tokens. The user has Google AI Pro, $10 of credit a
 month and $70 claimed on 2026-12-22. The credit needs a $5 prepayment, which has not been made: use the free plan for a few days first.
 
-## What to change
+## Original implementation plan
 - `model/client.py`: address, model name, thinking and `max_tokens` from the settings; the errors above. `evals/real/cloud.py` shows a version that works.
 - `app.py`, `ui/controller.py`: start `ModelServer` only for the local model; with a cloud model be ready at once.
 - `agent/approval.py`: the `[never]` list; `listing.py` or `desktop/`: leave out tabs of blocked sites, and cover them in
@@ -138,7 +145,7 @@ month and $70 claimed on 2026-12-22. The credit needs a $5 prepayment, which has
 - `evals/real/`: choose the service through the same settings, and drop the special client in `cloud.py`.
 - Docs: `README.md`, `architecture.md`, `ui.md` say "runs on the same machine"; that is no longer true by default.
 
-Keep: approvals and blocked places, the check right before input, Esc, the pause, the log in `runs/`. None of them depend on the model.
+Keep: approvals and blocked places, the check right before input, Esc, the pause, the log in `~/Library/Application Support/OpenSkydive/runs` on macOS (override with `OPENSKYDIVE_RUNS`). None of them depend on the model.
 
 ## Done when
 - After a normal start, no `llama-server` runs, and the first request can be made at once.
@@ -148,7 +155,7 @@ Keep: approvals and blocked places, the check right before input, Esc, the pause
 - A blocked app and a blocked site: tests show that none of their text, tab title or picture reaches the model, by every route (open, click,
   type, `look`, both approval modes), and that similar names still work. For tabs in the background: by the site's name, by `tab_words`, in
   the list and in a screenshot, and that a tab matching neither is blocked once it is in front.
-- The key is found nowhere in the project, `runs/` or the output.
+- The key is found nowhere in the project, run logs or the output.
 - The user has tried about 10 requests in their own signed-in Chrome and Gmail. That was never done with this version.
 
 ## Known problems, not part of this

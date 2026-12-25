@@ -400,3 +400,44 @@ def test_download_model_files_cancels_cleanly(monkeypatch):
         server.download_model_files(files, cancel=cancel)
     # Never moved on to the second file after cancellation.
     assert [f for f, _ in calls] == [files.model, files.model]
+
+
+def test_xet_download_reports_reconstructed_bytes_only(monkeypatch):
+    from types import SimpleNamespace
+
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+    from huggingface_hub.utils._xet_progress_reporting import XetDownloadProgressReporter
+
+    def download(repo, filename, *, local_files_only=False, tqdm_class=None):
+        if local_files_only:
+            raise LocalEntryNotFoundError("missing")
+        with XetDownloadProgressReporter(reconstruction_desc=filename, total=100,
+                                        log_level=20, tqdm_class=tqdm_class) as progress:
+            progress.update_progress(SimpleNamespace(
+                total_bytes_completed=40, total_transfer_bytes_completed=70,
+                total_bytes_completion_rate=10, total_transfer_bytes_completion_rate=15,
+                total_bytes=100,
+            ))
+        return filename
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    seen = []
+    server.download_model_files(server.PRESETS["4b"], on_progress=seen.append)
+    assert [event.done_bytes for event in seen] == [0, 40, 0, 40]
+
+
+def test_download_never_exposes_signed_urls(monkeypatch):
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    def download(repo, filename, *, local_files_only=False, **kwargs):
+        if local_files_only:
+            raise LocalEntryNotFoundError("missing")
+        raise RuntimeError("https://cdn.example/?token=secret")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    with pytest.raises(ModelError) as err:
+        server.download_model_files(server.PRESETS["4b"])
+    assert "secret" not in str(err.value)
+    assert err.value.__suppress_context__

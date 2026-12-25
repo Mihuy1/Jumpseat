@@ -1,6 +1,7 @@
 """Reusable Local model selector and cancellable downloader for Settings (#6) and Onboarding (#8)."""
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable
 
@@ -97,6 +98,7 @@ class LocalModelForm(QWidget):
         self._baseline = Local()
         self._loading = False
         self._closed = False
+        self._disk_gb: float | None = None
         self._theme = theme.current()
         self._dl_seq = 0
         self._dl_cancel: threading.Event | None = None
@@ -105,7 +107,7 @@ class LocalModelForm(QWidget):
         self._server_check: Check | None = None
         self._free_gb: float | None = None
         self._badge_kind = "neutral"
-        self._signals = _DownloadSignals(self)
+        self._signals = _DownloadSignals()
         self._signals.progress.connect(self._on_download_progress)
         self._signals.finished.connect(self._on_download_finished)
         self._build()
@@ -212,9 +214,13 @@ class LocalModelForm(QWidget):
         priv_layout = QHBoxLayout(self.privacy_card)
         priv_layout.setContentsMargins(12, 10, 12, 10)
         priv_layout.setSpacing(8)
-        self.privacy_note = QLabel(
-            "Nothing leaves your Mac when using a local model. Speech also runs on this Mac."
-        )
+        privacy = "Nothing leaves your Mac when using a local model. Speech also runs on this Mac."
+        if os.environ.get("OPENSKYDIVE_SERVER_URL"):
+            privacy = ("OPENSKYDIVE_SERVER_URL sends Requests and Current window data to the "
+                       "configured server, which may be on another computer.")
+        if os.environ.get("OPENSKYDIVE_MODEL_REPO") or os.environ.get("OPENSKYDIVE_MODEL"):
+            privacy += " An environment setting overrides the model selection at startup."
+        self.privacy_note = QLabel(privacy)
         self.privacy_note.setFont(theme.font(12))
         self.privacy_note.setWordWrap(True)
         priv_layout.addWidget(self.privacy_note, 1)
@@ -254,6 +260,8 @@ class LocalModelForm(QWidget):
         return self._downloading
 
     def refresh_status(self) -> None:
+        if self.actions.available_disk_gb is not None:
+            self._disk_gb = self.actions.available_disk_gb()
         for size in ("4b", "9b"):
             if self.actions.local_model_missing is None:
                 self._missing_by_size[size] = None
@@ -418,6 +426,11 @@ class LocalModelForm(QWidget):
             else:
                 parts.append(f"{self._free_gb:.1f} GB memory available")
 
+        if self._disk_gb is not None:
+            disk = f"{self._disk_gb:.1f} GB disk space free"
+            if missing:
+                disk += f" (~{needed:.0f} GB recommended)"
+            parts.append(disk)
         self.status_detail.setText(" · ".join(parts))
 
         if self._downloading:
@@ -428,6 +441,10 @@ class LocalModelForm(QWidget):
             self.status_badge.setText("Needs download")
             self._badge_kind = "warn"
             self.download_button.setVisible(self.actions.download_local_model is not None)
+        elif missing is None:
+            self.status_badge.setText("Status unknown")
+            self._badge_kind = "warn"
+            self.download_button.hide()
         elif low_mem or not server_ok:
             self.status_badge.setText("Low memory" if low_mem else "Needs setup")
             self._badge_kind = "warn"
@@ -481,6 +498,8 @@ class LocalModelForm(QWidget):
     def _on_download_finished(self, seq: int, ok: bool, cancelled: bool, message: str) -> None:
         if seq != self._dl_seq or self._closed:
             return
+        if self._dl_cancel is not None and self._dl_cancel.is_set():
+            ok, cancelled, message = False, True, "Download cancelled."
         self._downloading = False
         self._dl_cancel = None
         self.progress_box.hide()

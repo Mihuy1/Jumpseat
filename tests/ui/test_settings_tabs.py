@@ -90,7 +90,7 @@ def test_toolbar_exposes_all_three_tabs_and_switches_cleanly(app, make_window, u
     assert list(win.tabs.keys()) == ["model", "blocked", "system"]
     assert win.tabs["model"].text() == "Model"
     assert win.tabs["blocked"].text() == "Blocked"
-    assert win.tabs["system"].text() == "Permissions & System"
+    assert win.tabs["system"].text().replace("&&", "&") == "Permissions & System"
     assert win.current_tab() == "model"
     assert not win.footer.isHidden()
 
@@ -437,3 +437,41 @@ def test_doctor_check_system_skips_cloud_call_and_scales_memory_threshold(monkey
     assert [c.name for c in local_checks] == ["Accessibility", "Speech", "Memory"]
     assert local_checks[-1].ok is False
     assert "5 GB needed" in local_checks[-1].detail
+
+
+def test_invalid_config_cannot_erase_blocked_rules(make_window, config):
+    config.parent.mkdir()
+    original = '[never]\napps = ["Private"]\n[local]\nmodel = "bad"\n'
+    config.write_text(original)
+    win = make_window(FakeSystemActions().actions)
+    win.blocked_tab.inputs["apps"].setText("Mail")
+    win.blocked_tab.add_buttons["apps"].click()
+    assert "Line 4" in win.blocked_tab.errors["apps"].text()
+    win.use_local_button.click()
+    assert not win.apply()
+    assert config.read_text() == original
+
+
+def test_pasted_website_secrets_removed_and_external_model_preserved(make_window, config):
+    win = make_window(FakeSystemActions().actions)
+    settings.save(settings.Settings(use="local", local=settings.Local("9b")))
+    win.blocked_tab.inputs["sites"].setText("https://a:secret@bank.example/login?token=secret")
+    win.blocked_tab.add_buttons["sites"].click()
+    assert "secret" not in config.read_text()
+    assert settings.load().never.sites == ("bank.example",)
+    assert settings.load().local.model == "9b"
+    assert settings.load().use == "local"
+
+
+def test_rechecking_after_model_switch_updates_memory_hint(make_window, until):
+    fake = FakeSystemActions()
+    win = make_window(fake.actions)
+    win.select_tab("system")
+    until(lambda: win.permissions_tab.has_checked)
+    win.select_tab("model")
+    win.use_local_button.click()
+    win.local_form.card_9b.click()
+    win.apply_button.click()
+    win.select_tab("system")
+    until(lambda: fake.check_calls == 2 and win.permissions_tab.has_checked)
+    assert "8 GB" in win.permissions_tab.rows["memory"].hint_label.text()

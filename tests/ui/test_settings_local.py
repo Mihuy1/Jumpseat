@@ -233,3 +233,21 @@ def test_reloading_existing_local_config_selects_local_and_9b(config, make_windo
     assert win.section_pill.text() == "[local]"
     assert win.local_form.selected_model() == "9b"
     assert not win.apply_button.isEnabled()
+
+
+def test_disk_space_and_unknown_cache_status(make_window):
+    from dataclasses import replace
+
+    actions = replace(FakeLocalActions().actions, available_disk_gb=lambda: 2.5,
+                      local_model_missing=None)
+    win = make_window(actions)
+    win.use_local_button.click()
+    assert "2.5 GB disk space free" in win.local_form.status_detail.text()
+    assert win.local_form.status_badge.text() == "Status unknown"
+
+
+def test_external_server_changes_local_label(make_window, monkeypatch):
+    monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", "https://private.example")
+    win = make_window(FakeLocalActions().actions)
+    assert "External server" in win.use_local_button.text()
+    assert "On this Mac" not in win.use_local_button.text()

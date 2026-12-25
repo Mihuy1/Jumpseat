@@ -454,7 +454,7 @@ class Model:
             return cls.chatgpt(service, ChatGPTAuth(read_chatgpt_session()))
         from . import key
 
-        return cls.cloud(service, key.read(service.host))
+        return cls.cloud(service, key.read(service.key_account))
 
     @classmethod
     def chatgpt(cls, service: Cloud, auth: Any) -> Model:

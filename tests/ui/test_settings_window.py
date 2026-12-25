@@ -371,3 +371,74 @@ def test_couldnt_start_panel_shows_open_settings_button(app, world, until):
     panel.render_state(s.replace(s.ready(s.PanelState()), news=True))
     assert panel.settings_button.isHidden()
     panel.close()
+
+
+def test_key_only_repair_reloads_without_changing_model(config, make_window):
+    settings.save(settings.Settings())
+    fake = FakeActions()
+    applied = []
+    win = make_window(fake.actions, on_applied=lambda: applied.append(True))
+    form = win.model_form
+    form.add_key_button.click()
+    form.key_input.setText("replacement-secret")
+    win.present()
+    assert form.has_inline_edit()
+    form.save_key_button.click()
+    assert win.apply_button.isEnabled()
+    win.apply_button.click()
+    assert applied == [True]
+    assert not win.apply_button.isEnabled()
+    assert "replacement-secret" not in config.read_text()
+
+
+def test_deferred_reload_keeps_answer_and_history_ready(ready, until):
+    gate = threading.Event()
+    entered = threading.Event()
+
+    def answer(*args):
+        entered.set()
+        gate.wait(3)
+        return Outcome("done", "Answered", answer="42")
+
+    ready.script = answer
+    ready.controller.request("How many?")
+    until(entered.is_set)
+    ready.controller.reload_model()
+    gate.set()
+    until(lambda: ready.server.started == 2 and ready.controller._loader is None)
+    assert ready.controller.state.answer == "42"
+    assert not ready.controller.state.running
+
+
+def test_changing_draft_invalidates_connection_check(make_window, until, app):
+    fake = FakeActions()
+    fake.test_gate = threading.Event()
+    win = make_window(fake.actions)
+    win.test_button.click()
+    until(lambda: bool(fake.test_calls))
+    win.model_form.model_combo.setCurrentIndex(1)
+    assert win.test_button.isEnabled()
+    fake.test_gate.set()
+    for worker in threading.enumerate():
+        if worker.name == "test-cloud":
+            worker.join(1)
+    app.processEvents()
+    assert not win.test_status.text()
+
+
+def test_deleted_window_ignores_late_results(until, app):
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    fake = FakeActions()
+    fake.test_gate = threading.Event()
+    win = SettingsWindow(fake.actions)
+    win.test_button.click()
+    until(lambda: bool(fake.test_calls))
+    win.close()
+    win.deleteLater()
+    QCoreApplication.sendPostedEvents(win, QEvent.Type.DeferredDelete)
+    fake.test_gate.set()
+    for worker in threading.enumerate():
+        if worker.name == "test-cloud":
+            worker.join(1)
+    app.processEvents()

@@ -396,7 +396,7 @@ class Panel(QWidget):
             return
         if state.typing:
             self.field.setText(state.draft)
-            self.field.setCursorPosition(len(state.draft))
+            self.field.end(False)
             native.take_keyboard(self)
             self.field.setFocus(Qt.FocusReason.OtherFocusReason)
         else:

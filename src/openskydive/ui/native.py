@@ -45,7 +45,12 @@ def after_app() -> None:
 
     app = NSApplication.sharedApplication()
     app.setActivationPolicy_(2)  # prohibited
-    QTimer.singleShot(STARTUP_MS, lambda: app.setActivationPolicy_(1))
+
+    def finish_startup() -> None:
+        if not _INTERACTIVE:
+            app.setActivationPolicy_(1)
+
+    QTimer.singleShot(STARTUP_MS, finish_startup)
 
 
 def _window(widget: QWidget):

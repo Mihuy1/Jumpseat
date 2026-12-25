@@ -27,7 +27,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
 |---|---|---|
 | `types.py` | Shared vocabulary: Element, Observation, Action, StopToken | nothing |
 | `desktop/` | Reads and controls one platform behind the `Desktop` interface | the OS |
-| `settings.py` | Reads the user's settings file and reports mistakes in it | `never.py` |
+| `settings.py` | Validates settings, defines cloud services and atomically saves commented TOML | `never.py` |
 | `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
@@ -50,9 +50,11 @@ model decides each step; a local one can be chosen instead, with [fewer features
 
 `ChosenModel` in `app.py` reads the settings and returns a `Model` that is ready to use. The loop, the approvals and the
 panel don't know which one it is. Settings changes apply live via `Controller.reload_model()` (deferred while a request
-runs) and `Controller.reload_never()`.
+runs) and `Controller.reload_never()`. The latter updates Blocked rules for subsequent Requests without
+restarting the server. First-run Onboarding writes the file before starting the controller. Settings and
+Onboarding share the forms and the `SetupActions` boundary described in [ui.md](ui.md).
 
-- `use = "cloud"`: the key is read from the Keychain, and that is all. No `ModelServer` is made, and nothing is
+- `use = "cloud"`: the API key or ChatGPT session is read from Keychain. No `ModelServer` is made, and nothing is
   downloaded for it or started. A key or setting that is missing or wrong is said at once, and trying again reads both anew.
 - `use = "local"`: `ModelServer` downloads and starts `llama-server` using `[local].model` (`"4b"` or `"9b"`, unless
   overridden by `OPENSKYDIVE_MODEL` / `OPENSKYDIVE_MODEL_REPO`), or uses `OPENSKYDIVE_SERVER_URL`.

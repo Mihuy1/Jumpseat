@@ -30,7 +30,7 @@ STATUS_LABELS = {
     "unverified": "Please check",
     "failed": "Couldn’t do it",
     "stopped": "Stopped",
-    "refused": "Not allowed",
+    "refused": "Blocked",
     "needs_user": "Needs you",
 }
 TITLE_LIMIT = 42
@@ -112,6 +112,8 @@ class Menu(QMenu):
             submenu = action.menu()
             if submenu is not None:
                 submenu.deleteLater()
+            else:
+                action.deleteLater()
         self._dynamic_actions.clear()
         self._rerun_actions.clear()
         self.recent_actions.clear()

@@ -1,7 +1,7 @@
 import signal
 
 import pytest
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QTimer
 
 from openskydive import app as openskydive
@@ -28,10 +28,15 @@ def _fake_actions() -> SetupActions:
 
 
 @pytest.fixture
-def signals():
+def signals(monkeypatch, tmp_path):
+    # app.run imports QSettings at startup. Never read or remove real panel preferences.
+    prefs = QtCore.QSettings(str(tmp_path / "panel.ini"), QtCore.QSettings.Format.IniFormat)
+    monkeypatch.setattr(QtCore, "QSettings", lambda *_: prefs)
+    trays = []
+    monkeypatch.setattr("openskydive.ui.menu.tray", lambda menu: trays.append(menu) or menu)
     names = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
     before = [signal.getsignal(name) for name in names]
-    yield
+    yield trays
     signal.set_wakeup_fd(-1)
     for name, handler in zip(names, before):
         signal.signal(name, handler)
@@ -121,7 +126,14 @@ def test_first_run_without_config_opens_onboarding_and_unfinished_close_quits(
         assert len(windows) == 1
         seen["onboarding"] = windows[0]
         assert world.server.started == 0
+        assert signals == []
         assert not config.exists()
+        from openskydive.ui.menu import Menu
+
+        menus = [w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu)]
+        assert menus
+        menus[0].settings.trigger()
+        assert not any(isinstance(w, SettingsWindow) for w in set(app.topLevelWidgets()) - before_widgets)
         windows[0].close()
 
     errors, safety = _run_with_callback(app, close_unfinished)
@@ -153,7 +165,9 @@ def test_first_run_finish_writes_config_and_starts_controller(
         assert len(windows) == 1
         win = windows[0]
         assert not config.exists()
+        win.select_use("local")
         assert win.finish()
+        assert len(signals) == 1
         assert config.exists()
         until(lambda: world.server.started >= 1)
 
@@ -242,3 +256,25 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
     _assert_no_errors(errors, safety)
     assert code == 0
     assert world.server.started == 2
+
+
+def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
+    import sys
+    from types import SimpleNamespace
+    from weakref import WeakSet
+
+    scheduled, policies = [], []
+    fake_app = SimpleNamespace(setActivationPolicy_=policies.append)
+    monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(
+        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_app)))
+    monkeypatch.setattr(native, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
+    monkeypatch.setattr(native, "QTimer", SimpleNamespace(singleShot=lambda _, f: scheduled.append(f)))
+    monkeypatch.setattr(native, "_INTERACTIVE", WeakSet())
+    window = QtWidgets.QWidget()
+    native.after_app()
+    native._INTERACTIVE.add(window)
+    scheduled.pop()()
+    assert policies == [2]
+    native.leave_interactive(window)
+    assert policies == [2, 1]

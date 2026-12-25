@@ -1,6 +1,7 @@
 """The PySide6 Settings window with macOS top toolbar tabs."""
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -63,6 +64,7 @@ class SettingsWindow(QMainWindow):
         self._on_never_changed = on_never_changed
         self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
+        self._changed_hosts: set[str] = set()
         self._theme = theme.current()
         self.tabs: dict[str, QToolButton] = {}
         self._tab_order: list[str] = []
@@ -141,7 +143,8 @@ class SettingsWindow(QMainWindow):
         self.use_cloud_button.setCheckable(True)
         self.use_cloud_button.setObjectName("useSegBtn")
         self.use_cloud_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.use_local_button = QPushButton("Local (On this Mac)")
+        external = bool(os.environ.get("OPENSKYDIVE_SERVER_URL"))
+        self.use_local_button = QPushButton("Local (External server)" if external else "Local (On this Mac)")
         self.use_local_button.setCheckable(True)
         self.use_local_button.setObjectName("useSegBtn")
         self.use_local_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -158,6 +161,7 @@ class SettingsWindow(QMainWindow):
         self.model_stack = QStackedWidget()
         self.model_form = CloudModelForm(self.actions, allow_custom=True, show_advanced=True)
         self.model_form.changed.connect(self._sync_footer)
+        self.model_form.key_changed.connect(self._credential_changed)
         self.model_form.test_state_changed.connect(self._on_test_state)
         self.local_form = LocalModelForm(self.actions)
         self.local_form.changed.connect(self._sync_footer)
@@ -187,6 +191,7 @@ class SettingsWindow(QMainWindow):
         self.test_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.test_button.clicked.connect(lambda: self.model_form.test_connection())
         self.test_status = QLabel("")
+        self.test_status.setWordWrap(True)
         self.test_status.setTextFormat(Qt.TextFormat.PlainText)
         self.test_status.setFont(theme.font(11.5))
         self.apply_button = QPushButton("Apply")
@@ -223,7 +228,8 @@ class SettingsWindow(QMainWindow):
 
     def add_tab(self, key: str, label: str, widget: QWidget, icon_name: str = "") -> QToolButton:
         button = QToolButton(self.toolbar)
-        button.setText(label)
+        button.setText(label.replace("&", "&&"))
+        button.setAccessibleName(label)
         button.setCheckable(True)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -257,18 +263,13 @@ class SettingsWindow(QMainWindow):
     # Lifecycle & Actions
 
     def reload_from_disk(self) -> None:
-        file = settings.path()
-        if not file.exists():
-            loaded = settings.Settings()
+        try:
+            loaded = settings.read_existing()
             self.load_error.hide()
-        else:
-            try:
-                loaded = settings.parse(file.read_text(encoding="utf-8"))
-                self.load_error.hide()
-            except (settings.SettingsError, OSError, UnicodeDecodeError) as error:
-                loaded = settings.Settings()
-                self.load_error.setText(str(error).split("\n")[0])
-                self.load_error.show()
+        except settings.SettingsError as error:
+            loaded = settings.Settings()
+            self.load_error.setText(f"{error} Open config.toml in Permissions & System to fix it.")
+            self.load_error.show()
         self._loaded_settings = loaded
         self.model_form.load_cloud(loaded.cloud)
         self.local_form.load_local(loaded.local)
@@ -278,7 +279,9 @@ class SettingsWindow(QMainWindow):
             self.use_cloud_button.setChecked(True)
         self._apply_use_ui()
         self.blocked_tab.load_never(loaded.never)
-        self.permissions_tab.set_mode(loaded.use)
+        self.permissions_tab.set_mode(loaded.use, loaded.local.model)
+        if self.current_tab() == "system":
+            self.permissions_tab.ensure_checked()
         self._saved_message = ""
         self._sync_footer()
 
@@ -286,16 +289,24 @@ class SettingsWindow(QMainWindow):
         return "local" if self.use_local_button.isChecked() else "cloud"
 
     def apply_never(self, never: Never) -> bool:
-        updated = replace(self._loaded_settings, never=never)
+        current = settings.read_existing()
+        if current.never != self._loaded_settings.never:
+            raise settings.SettingsError("Blocked rules changed. Reopen Settings and try again.")
+        updated = replace(current, never=never)
         settings.save(updated)
-        self._loaded_settings = updated
+        self._loaded_settings = replace(self._loaded_settings, never=never)
         self.load_error.hide()
         if self._on_never_changed is not None:
             self._on_never_changed()
         return True
 
+    def _credential_changed(self, host: str) -> None:
+        self._changed_hosts.add(host)
+        self._sync_footer()
+
     def present(self) -> None:
-        self.reload_from_disk()
+        if not self.isVisible():
+            self.reload_from_disk()
         native.show_interactive(self)
 
     def apply(self) -> bool:
@@ -304,13 +315,13 @@ class SettingsWindow(QMainWindow):
             return False
         if use == "local" and self.local_form.is_downloading():
             return False
-        updated = settings.Settings(
-            use=use,
-            cloud=self.model_form.draft_cloud(),
-            never=self._loaded_settings.never,
-            local=self.local_form.draft_local(),
-        )
         try:
+            current = settings.read_existing()
+            updated = replace(
+                current, use=use,
+                cloud=self.model_form.draft_cloud() if use == "cloud" else current.cloud,
+                local=self.local_form.draft_local() if use == "local" else current.local,
+            )
             settings.save(updated)
         except settings.SettingsError as error:
             self._test_ok = False
@@ -319,9 +330,14 @@ class SettingsWindow(QMainWindow):
             return False
         self._loaded_settings = updated
         self.load_error.hide()
+        if use == "cloud":
+            self._changed_hosts.discard(updated.cloud.host)
+        self.blocked_tab.load_never(updated.never)
         self.model_form.mark_saved(updated.cloud)
         self.local_form.mark_saved(updated.local)
-        self.permissions_tab.set_mode(updated.use)
+        self.permissions_tab.set_mode(updated.use, updated.local.model)
+        self._test_message = ""
+        self._test_ok = True
         self._saved_message = "Applied"
         self._sync_footer()
         if self._on_applied is not None:
@@ -343,7 +359,7 @@ class SettingsWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:
-        self.model_form.cancel_active()
+        self.model_form.end_session()
         self.local_form.cancel_download()
         native.leave_interactive(self)
         super().closeEvent(event)
@@ -397,9 +413,14 @@ class SettingsWindow(QMainWindow):
     # Internals
 
     def _on_use_changed(self) -> None:
+        self._test_ok = True
+        self._test_message = ""
         self._apply_use_ui()
         if self.selected_use() == "local":
+            self.model_form.end_session()
             self.local_form.refresh_status()
+        else:
+            self.local_form.cancel_download()
         self._sync_footer()
 
     def _apply_use_ui(self) -> None:
@@ -432,16 +453,19 @@ class SettingsWindow(QMainWindow):
                 self._saved_message = ""
             self.test_button.hide()
             self.apply_button.setEnabled(dirty and not self.local_form.is_downloading())
-            self.test_status.setText(self._saved_message)
+            self.test_status.setText(self._saved_message if self._test_ok else self._test_message)
             c = semantic_colors(self._theme)
-            self.test_status.setStyleSheet(f"color: {c['ok']}")
+            color = c["ok"] if self._test_ok else theme.css(self._theme.accent)
+            self.test_status.setStyleSheet(f"color: {color}")
             return
         error = self.model_form.validation_error()
-        dirty = use_dirty or self.model_form.is_dirty()
+        dirty = (use_dirty or self.model_form.is_dirty()
+                 or self.model_form.current_host() in self._changed_hosts)
         if dirty:
             self._saved_message = ""
         self.test_button.show()
-        self.apply_button.setEnabled(dirty and not error)
+        editing = self.model_form.has_inline_edit() or self.model_form.is_oauth_running()
+        self.apply_button.setEnabled(dirty and not error and not editing)
         self.test_button.setEnabled(not self._test_running and not error)
         text = self._test_message or self._saved_message
         self.test_status.setText(text)

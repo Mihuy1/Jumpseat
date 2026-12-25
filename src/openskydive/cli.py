@@ -135,7 +135,7 @@ def key_command(args: argparse.Namespace) -> int:
         typed = ask_key(host)
     else:
         typed = sys.stdin.buffer.read().decode("ascii", errors="replace")
-    key.store(host, typed.strip())
+    key.store(cloud.key_account, typed.strip())
     print(f"The key for {host} is in the Keychain.")
     return 0
 
@@ -196,22 +196,22 @@ def login_command(args: argparse.Namespace) -> int:
 def logout_command(args: argparse.Namespace) -> int:
     from . import settings
     from .model import key, oauth
-    from .model.client import _provider
 
     cloud = settings.load().cloud
+    service = settings.service_for_address(cloud.address)
     explicit = args.provider
     if explicit in ("chatgpt", "openai") or (
-        explicit is None and (cloud.auth == "chatgpt" or _provider(cloud.host) == "openai")
+        explicit is None and (cloud.auth == "chatgpt" or (service and service.id == "openai"))
     ):
         removed = oauth.logout_chatgpt()
         print("Signed out of ChatGPT." if removed else "No ChatGPT sign-in was stored.")
         return 0
-    if explicit == "openrouter" or (explicit is None and _provider(cloud.host) == "openrouter"):
+    if explicit == "openrouter" or (explicit is None and service and service.id == "openrouter"):
         removed = oauth.logout_openrouter()
         print("Removed the OpenRouter key from the Keychain." if removed
               else "No OpenRouter key was stored.")
         return 0
-    removed = key.delete(cloud.host)
+    removed = key.delete(cloud.key_account)
     print(f"Removed the key for {cloud.host} from the Keychain." if removed
           else f"No key for {cloud.host} was stored.")
     return 0

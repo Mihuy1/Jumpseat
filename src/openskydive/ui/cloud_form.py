@@ -141,13 +141,16 @@ class CloudModelForm(QWidget):
         self._auth_modes: dict[str, str] = {"openai": "chatgpt", "openrouter": "oauth"}
         self._openai_auth_touched = False
         self._theme = theme.current()
-        self._test_signals = _TestSignals(self)
+        # Workers can finish after the parent window's deleteLater(). Keep the signal
+        # bridges alive with the worker; Qt disconnects deleted receivers automatically.
+        self._test_signals = _TestSignals()
         self._test_signals.finished.connect(self._on_test_finished)
-        self._oauth_signals = _OAuthSignals(self)
+        self._oauth_signals = _OAuthSignals()
         self._oauth_signals.url_ready.connect(self._on_oauth_url)
         self._oauth_signals.finished.connect(self._on_oauth_finished)
         self._oauth_signals.models_loaded.connect(self._on_chatgpt_models_loaded)
         self._build()
+        self.key_changed.connect(self._invalidate_test)
         self.restyle()
         self.load_cloud(Cloud())
 
@@ -384,7 +387,7 @@ class CloudModelForm(QWidget):
         model_head.setSpacing(14)
         model_meta = _meta(
             "Model",
-            "Vision support lets OpenSkydive click items apps don’t describe.",
+            "Vision support lets OpenSkydive click Items apps don’t describe.",
         )
         self.model_title, self.model_hint = model_meta[1], model_meta[2]
         self.model_combo = QComboBox()
@@ -516,12 +519,20 @@ class CloudModelForm(QWidget):
         service = self.current_service()
         if service is not None:
             return service.host
-        return _host_for_address(self.custom_url_input.text())
+        address = self.custom_url_input.text()
+        return "" if service_for_address(address) else _host_for_address(address)
+
+    def _key_account(self) -> str:
+        return self.draft_cloud().key_account
 
     def load_cloud(self, cloud: Cloud) -> None:
         self.cancel_oauth(show_message=False)
+        self._invalidate_test()
+        self._models_seq += 1
         self._loading = True
         try:
+            if not self.allow_custom and service_for_address(cloud.address) is None:
+                cloud = Cloud()
             self._baseline = cloud
             service = service_for_address(cloud.address)
             self._refresh_chatgpt_state()
@@ -558,14 +569,7 @@ class CloudModelForm(QWidget):
             self._loading = False
         self._update_validation()
         self.changed.emit()
-        if (
-            service is not None
-            and service.id == "openai"
-            and self._auth_modes["openai"] == "chatgpt"
-            and self._chatgpt_signed_in
-            and self.actions.list_chatgpt_models is not None
-        ):
-            self._fetch_chatgpt_models()
+        self._fetch_if_signed_in()
 
     def mark_saved(self, cloud: Cloud) -> None:
         self._baseline = cloud
@@ -612,6 +616,8 @@ class CloudModelForm(QWidget):
 
     def validation_error(self) -> str:
         draft = self.draft_cloud()
+        if self.is_custom() and (named := service_for_address(draft.address)):
+            return f"Choose {named.label} in the service list for this Base URL."
         errors = validate_cloud(draft)
         if not errors:
             return ""
@@ -623,6 +629,11 @@ class CloudModelForm(QWidget):
 
     def is_dirty(self) -> bool:
         return self.draft_cloud() != self._baseline
+
+    def connected(self) -> bool:
+        if self._oauth_running or self._oauth_signing_out or self.has_inline_edit():
+            return False
+        return self._chatgpt_signed_in if self.draft_cloud().auth == "chatgpt" else self._key_present
 
     def has_inline_edit(self) -> bool:
         return not self.key_editor.isHidden()
@@ -640,6 +651,8 @@ class CloudModelForm(QWidget):
         self.key_error.clear()
         self.key_error.hide()
         self.key_editor.hide()
+        if was_open and not self._loading:
+            self.changed.emit()
         return was_open
 
     def cancel_oauth(self, *, show_message: bool = True) -> bool:
@@ -661,7 +674,13 @@ class CloudModelForm(QWidget):
         if show_message:
             self._set_oauth_error("Sign-in cancelled.")
         self._sync_oauth_controls()
+        self.changed.emit()
         return True
+
+    def end_session(self) -> None:
+        self.cancel_active()
+        self._models_seq += 1
+        self._invalidate_test()
 
     def cancel_active(self) -> bool:
         """Cancels an active OAuth wait or inline key edit. Returns True if anything closed."""
@@ -702,6 +721,7 @@ class CloudModelForm(QWidget):
         self.copy_link_button.setEnabled(False)
         self.oauth_wait_label.setText("Waiting for browser sign-in…")
         self.oauth_wait_row.show()
+        self.changed.emit()
         self.oauth_action_button.setEnabled(False)
 
         def on_url(url: str) -> None:
@@ -716,7 +736,10 @@ class CloudModelForm(QWidget):
                     self._oauth_signals.finished.emit(seq, target, False, _first_line(error))
                 return
             if not self._closed:
-                self._oauth_signals.finished.emit(seq, target, True, result)
+                models = []
+                if target == "openai" and isinstance(result, tuple) and len(result) == 2:
+                    models = result[1]
+                self._oauth_signals.finished.emit(seq, target, True, models)
 
         threading.Thread(target=worker, name=f"oauth-{target}", daemon=True).start()
 
@@ -749,7 +772,9 @@ class CloudModelForm(QWidget):
             return
         self._oauth_seq += 1
         seq = self._oauth_seq
+        self._models_seq += 1
         self._oauth_signing_out = True
+        self.changed.emit()
         self.oauth_action_button.setEnabled(False)
         self.oauth_action_button.setText("Signing out…")
 
@@ -782,7 +807,7 @@ class CloudModelForm(QWidget):
             return
         self.add_key_button.setEnabled(True)
         try:
-            present = bool(self.actions.has_key(host))
+            present = bool(self.actions.has_key(self._key_account()))
         except Exception as error:  # noqa: BLE001 - Keychain error shown cleanly
             present = False
             self.key_status.setText(f"Could not check Keychain for {host}: {_first_line(error)}")
@@ -823,7 +848,7 @@ class CloudModelForm(QWidget):
 
     def closeEvent(self, event) -> None:
         self._closed = True
-        self.cancel_active()
+        self.end_session()
         super().closeEvent(event)
 
     def restyle(self) -> None:
@@ -1041,6 +1066,10 @@ class CloudModelForm(QWidget):
         self._populate_models(service, selected=target)
         self._on_draft_changed()
 
+    def _fetch_if_signed_in(self) -> None:
+        if self.draft_cloud().auth == "chatgpt" and self._chatgpt_signed_in:
+            self._fetch_chatgpt_models()
+
     def _fetch_chatgpt_models(self) -> None:
         list_fn = self.actions.list_chatgpt_models
         if list_fn is None:
@@ -1076,7 +1105,7 @@ class CloudModelForm(QWidget):
         elif service.id == "openrouter":
             self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
         self._sync_service_ui(service)
-        self.test_state_changed.emit(False, "", True)
+        self._fetch_if_signed_in()
         self._on_draft_changed()
 
     def _on_oauth_action_clicked(self) -> None:
@@ -1122,6 +1151,7 @@ class CloudModelForm(QWidget):
         self.copy_link_button.setText("Copy link")
         self.copy_link_button.setEnabled(False)
         if not ok:
+            self.changed.emit()
             self._set_oauth_error(str(payload) or "Sign-in did not complete.")
             self._sync_oauth_controls()
             return
@@ -1130,8 +1160,8 @@ class CloudModelForm(QWidget):
         if provider == "openai":
             self._chatgpt_signed_in = True
             models: list[tuple[str, str]] = []
-            if isinstance(payload, tuple) and len(payload) == 2 and isinstance(payload[1], list):
-                models = [(str(slug), str(label or slug)) for slug, label in payload[1] if slug]
+            if isinstance(payload, list):
+                models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
             if models:
                 self._chatgpt_models = models
                 self._apply_live_chatgpt_models(preserve_custom=False)
@@ -1186,7 +1216,7 @@ class CloudModelForm(QWidget):
             self._sync_service_ui(service)
         finally:
             self._loading = False
-        self.test_state_changed.emit(False, "", True)
+        self._fetch_if_signed_in()
         self._on_draft_changed()
 
     def _on_custom_url_changed(self) -> None:
@@ -1196,7 +1226,6 @@ class CloudModelForm(QWidget):
         if self.current_host() != self._last_key_host:
             self.cancel_inline_edit()
             self.refresh_key_status()
-        self.test_state_changed.emit(False, "", True)
         self._on_draft_changed()
 
     def _on_model_changed(self) -> None:
@@ -1211,14 +1240,23 @@ class CloudModelForm(QWidget):
     def _on_draft_changed(self) -> None:
         if self._loading:
             return
+        self._invalidate_test()
         self._update_validation()
         self.changed.emit()
+
+    def _invalidate_test(self) -> None:
+        self._test_seq += 1
+        self._testing = False
+        self.test_state_changed.emit(False, "", True)
 
     def _update_validation(self) -> None:
         if self.is_custom():
             draft = self.draft_cloud()
             errors = validate_cloud(draft)
-            if "address" in errors:
+            if service_for_address(draft.address):
+                self.custom_url_error.setText(self.validation_error())
+                self.custom_url_error.show()
+            elif "address" in errors:
                 self.custom_url_error.setText(
                     _format_validation_error("address", errors["address"], draft.address)
                 )
@@ -1249,6 +1287,7 @@ class CloudModelForm(QWidget):
         self.key_error.hide()
         self.key_input.clear()
         self.key_editor.show()
+        self.changed.emit()
         self.key_input.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _save_key(self) -> None:
@@ -1257,7 +1296,7 @@ class CloudModelForm(QWidget):
             return
         secret = self.key_input.text().strip()
         try:
-            self.actions.save_key(host, secret)
+            self.actions.save_key(self._key_account(), secret)
         except Exception as error:  # noqa: BLE001 - shown without echoing secret
             message = _first_line(error)
             if secret and secret in message:
@@ -1274,7 +1313,7 @@ class CloudModelForm(QWidget):
         if not host:
             return
         try:
-            self.actions.delete_key(host)
+            self.actions.delete_key(self._key_account())
         except Exception as error:  # noqa: BLE001 - surfaced inline
             self.key_status.setText(_first_line(error))
             return
@@ -1288,7 +1327,8 @@ class CloudModelForm(QWidget):
         result, on_done = payload
         assert isinstance(result, Check)
         self._testing = False
-        self.test_state_changed.emit(False, result.detail, result.ok)
+        detail = result.detail if result.ok or not result.fix else result.fix
+        self.test_state_changed.emit(False, detail, result.ok)
         if on_done is not None:
             on_done(result)
 
@@ -1341,4 +1381,8 @@ def _format_validation_error(field: str, raw: str, value: str) -> str:
 
 
 def _first_line(error: Exception) -> str:
-    return str(error).strip().split("\n")[0] or type(error).__name__
+    from ..model.client import ModelError
+
+    if isinstance(error, ModelError):
+        return str(error).strip().split("\n")[0] or "Couldn’t connect. Try again."
+    return "Couldn’t complete that operation. Try again."

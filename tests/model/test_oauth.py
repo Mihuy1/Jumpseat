@@ -568,3 +568,26 @@ def test_unconfirmed_revocation_still_clears_tokens(keychain, monkeypatch):
         oauth.logout_chatgpt()
     with pytest.raises(ModelError, match="login"):
         oauth.read_chatgpt_session()
+
+
+def test_cancel_after_browser_callback_preserves_existing_key(keychain, fake_openrouter_oauth,
+                                                              monkeypatch):
+    cancel = threading.Event()
+    key.store("openrouter.ai", "old-key")
+    usable = key.usable
+
+    def validate(value):
+        if value == fake_openrouter_oauth.response["key"]:
+            cancel.set()
+        return usable(value)
+
+    def browser(url):
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        httpx.get(params["callback_url"][0], params={"code": "one"}, trust_env=False)
+
+    monkeypatch.setattr(key, "usable", validate)
+    with pytest.raises(oauth.OAuthCancelledError):
+        oauth.login_openrouter(open_browser=browser, cancel_event=cancel,
+                               auth_url=f"{fake_openrouter_oauth.url}/auth",
+                               keys_url=f"{fake_openrouter_oauth.url}/api/v1/auth/keys")
+    assert key.read("openrouter.ai") == "old-key"

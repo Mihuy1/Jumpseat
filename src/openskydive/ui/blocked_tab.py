@@ -52,7 +52,7 @@ _SECTIONS: tuple[tuple[str, str, str, str], ...] = (
     (
         "tab_words",
         "Extra tab words",
-        "Hides tabs whose title doesn’t include the site address.",
+        "Hides tabs whose titles contain these words.",
         "Add word (e.g. Netbank)…",
     ),
 )
@@ -136,6 +136,9 @@ def validate_entry(section: str, raw: str, existing: tuple[str, ...]) -> tuple[s
         return "", _EMPTY_MESSAGES[section]
     if wrong := settings.SECTIONS["never"][section]([candidate]):
         return "", f"This entry {wrong}."
+    # Do not save credentials, query strings or fragments from pasted URLs.
+    if section == "sites" and any(char in candidate for char in "@?#"):
+        candidate = site_host(candidate)
     new_key = _rule_key(section, candidate)
     if any(_rule_key(section, item) == new_key for item in existing):
         return "", "Already on your blocked list."

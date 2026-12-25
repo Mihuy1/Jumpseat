@@ -400,3 +400,54 @@ def test_custom_test_connection_and_apply_live_reload_and_clears_chatgpt_auth(
         auth="",
     )
     assert parsed.cloud.host == "127.0.0.1:11434"
+
+
+@pytest.mark.parametrize("address", [
+    "http://127.999.0.1", "http://127.0.0.2", "https://[:::]", "https://a..example",
+    "https://-bad.example", "https://api.openai.com/v1",
+])
+def test_custom_invalid_or_named_address_does_not_expose_keys(address, make_window):
+    fake = FakeActions()
+    fake.keys["api.openai.com"] = "named"
+    win = make_window(fake.actions)
+    form = win.model_form
+    _select_custom(form)
+    form.custom_url_input.setText(address)
+    form.custom_model_input.setText("test")
+    assert form.validation_error()
+    assert not form.add_key_button.isEnabled()
+    assert not win.test_button.isEnabled()
+    assert not win.apply_button.isEnabled()
+
+
+def test_custom_path_on_named_host_uses_separate_account(keychain, make_window):
+    from openskydive.model.client import Model
+
+    key.store("api.openai.com", "named")
+    win = make_window(FakeActions(use_keychain=True).actions)
+    form = win.model_form
+    _select_custom(form)
+    form.custom_url_input.setText("https://api.openai.com/V1")
+    form.custom_model_input.setText("special")
+    assert "No key" in form.key_status.text()
+    form.add_key_button.click()
+    form.key_input.setText("custom")
+    form.save_key_button.click()
+    win.apply_button.click()
+    cloud = settings.load().cloud
+    assert settings.service_for_address(cloud.address) is None
+    assert key.read(cloud.key_account) == "custom"
+    assert key.read(cloud.host) == "named"
+    assert Model.open_cloud(cloud).host == cloud.host
+
+
+def test_local_apply_ignores_partial_cloud_draft(make_window):
+    original = settings.Cloud(model="unlisted")
+    settings.save(settings.Settings(cloud=original))
+    win = make_window(FakeActions().actions)
+    _select_custom(win.model_form)
+    win.model_form.custom_url_input.setText("http://unfinished")
+    win.use_local_button.click()
+    win.apply_button.click()
+    assert settings.load().use == "local"
+    assert settings.load().cloud == original

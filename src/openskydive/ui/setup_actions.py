@@ -40,7 +40,9 @@ class SetupActions:
     check_system: Callable[[], list[Check]] | None = None
     open_system_settings: Callable[[str], None] | None = None
     open_config: Callable[[Path], None] | None = None
-    open_logs: Callable[[], None] | None = None
+    open_logs: Callable[[Path], None] | None = None
+    open_log: Callable[[Path], None] | None = None
+    available_disk_gb: Callable[[], float | None] | None = None
 
 
 def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
@@ -87,4 +89,7 @@ def real_setup_actions() -> SetupActions:
         check_system=doctor.check_system,
         open_system_settings=native.open_system_settings,
         open_config=native.open_text,
+        open_log=native.open_text,
+        open_logs=native.open_folder,
+        available_disk_gb=doctor.available_disk_gb,
     )

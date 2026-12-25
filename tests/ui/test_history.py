@@ -292,6 +292,9 @@ def test_run_again_prefills_panel_without_submitting(ready, runs, monkeypatch):
         assert ready.controller.state.typing is True
         assert panel.field.text() == "Open Safari and check weather"
         assert ready.goals == []  # never auto-submitted
+        ready.controller.open_typing("Check 📬")
+        assert panel.field.text() == "Check 📬"
+        assert panel.field.cursorPosition() == 8  # Qt indexes UTF-16 code units.
 
         # Triggering Run again… on a different request while typing updates the field too.
         _write_trace(
@@ -437,3 +440,28 @@ def test_docs_mention_application_support_runs_and_menu_items():
     assert "Run again" in ui_doc
     assert "Copy answer" in ui_doc
 
+
+
+def test_history_waits_for_outcome_and_skips_links(runs, tmp_path):
+    trace = Trace(runs)
+    trace.write("request", request="May still be concealed")
+    assert read_recent(runs) == []
+    trace.conceal()
+    trace.close()
+    external = _write_trace(tmp_path, "outside", [
+        {"kind": "request", "request": "External"},
+        {"kind": "outcome", "status": "done"},
+    ])
+    (runs / "link.jsonl").symlink_to(external)
+    assert read_recent(runs) == []
+
+
+def test_empty_menu_releases_old_placeholder(ready):
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtGui import QAction
+
+    menu = Menu(ready.controller, lambda: None)
+    for _ in range(5):
+        menu.aboutToShow.emit()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert len([a for a in menu.findChildren(QAction) if a.text() == "No recent requests"]) == 1

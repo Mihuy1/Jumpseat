@@ -512,3 +512,47 @@ def test_escape_on_step_two_cancels_active_oauth_without_closing_window(
     assert win.isVisible()
     assert cancelled == []
     assert not config.exists()
+
+
+def test_missing_key_cannot_skip_connect_screen(make_onboarding, config):
+    win = make_onboarding(FakeOnboardingActions().actions)
+    win.next_button.click()
+    assert not win.next_button.isEnabled()
+    assert not win.step_buttons[3].isEnabled()
+    assert not win.finish()
+    assert not config.exists()
+
+
+def test_rerun_keeps_latest_blocked_rules_and_custom_config(make_onboarding):
+    cloud = settings.Cloud(address="https://private.example/v1", model="private-slug")
+    settings.save(settings.Settings(cloud=cloud))
+    win = make_onboarding(FakeOnboardingActions().actions, first_run=False)
+    assert win.cloud_form.draft_cloud() == settings.Cloud()
+    settings.save(settings.Settings(cloud=cloud, never=Never(apps=("Mail",))))
+    win.select_use("local")
+    assert win.finish()
+    assert settings.load().never.apps == ("Mail",)
+    assert settings.load().cloud == cloud
+
+
+def test_external_server_override_disclosed_on_both_screens(make_onboarding, monkeypatch):
+    monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", "https://private.example")
+    win = make_onboarding(FakeOnboardingActions().actions)
+    for label in (win.local_disclosure, win.local_form.privacy_note):
+        assert "OPENSKYDIVE_SERVER_URL" in label.text()
+        assert "Nothing leaves" not in label.text()
+
+
+def test_switch_to_local_aborts_pending_browser_login(make_onboarding, until):
+    fake = FakeOnboardingActions()
+    fake.oauth_gate = threading.Event()
+    win = make_onboarding(fake.actions)
+    win.next_button.click()
+    form = win.cloud_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    form.oauth_action_button.click()
+    until(fake.oauth_started.is_set)
+    win.back_button.click()
+    win.mode_local_card.click()
+    until(fake.oauth_cancelled.is_set)
+    assert not form.is_oauth_running()

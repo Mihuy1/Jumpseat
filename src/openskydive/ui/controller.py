@@ -220,6 +220,10 @@ class Controller(QObject):
             self._show(states.broken(self.state, problem))
         elif self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
             pass
+        elif self.state.mode in RESULTS and not self.state.can_retry and (
+            self.state.answer or self.state.mode in {Mode.CHECK, Mode.ASKING, Mode.FAILED}
+        ):
+            return  # Keep the last answer or problem readable across a live reload.
         elif missing := self.parts.permission_problem():
             self._show(states.show(self.state, Mode.ASKING, missing))
         else:
@@ -562,6 +566,10 @@ class Controller(QObject):
         if self._quitting:
             return
         if self._reload_pending:
+            if self.state.running and not self._next:
+                self._show(states.finished(self.state, outcome))
+                if outcome.drawing:
+                    self.draw.emit(outcome.drawing)
             self.reload_model()
             return
         if self._launch_next():

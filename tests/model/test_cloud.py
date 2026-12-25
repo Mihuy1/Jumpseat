@@ -265,3 +265,14 @@ def test_chosen_model_lifecycle_local_cloud_and_4b_9b_swap(keychain, monkeypatch
     write(config, 'use = "cloud"\n')
     assert chosen.start()._url == Cloud().address
     assert events[-1] == ("stop", None)
+
+
+def test_custom_path_key_cli_uses_same_account_as_model(keychain, config, monkeypatch):
+    key.store("openrouter.ai", "named")
+    write(config, '[cloud]\naddress = "https://openrouter.ai/other"\n')
+    pipe(monkeypatch, b"custom")
+    assert cli.main(["key"]) == 0
+    assert key.read("custom:openrouter.ai") == "custom"
+    assert cli.main(["logout"]) == 0
+    assert not key.has("custom:openrouter.ai")
+    assert key.read("openrouter.ai") == "named"

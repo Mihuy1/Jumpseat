@@ -159,7 +159,7 @@ def download_model_files(
             _index = index
 
             def __init__(self, *args, total: int | None = None, initial: int = 0, **kwargs):
-                self._total = int(total) if isinstance(total, int) and total > 0 else 0
+                self.total = int(total) if isinstance(total, int) and total > 0 else 0
                 self._done = max(0, int(initial or 0))
                 check_cancelled()
                 self._emit()
@@ -167,13 +167,23 @@ def download_model_files(
             def _emit(self) -> None:
                 if on_progress is not None:
                     on_progress(
-                        DownloadProgress(self._file, self._index, count, self._done, self._total)
+                        DownloadProgress(self._file, self._index, count, self._done, self.total)
                     )
 
             def update(self, n: int = 1) -> None:
                 check_cancelled()
                 self._done = max(0, self._done + int(n or 0))
                 self._emit()
+
+            # Xet tracks both compressed transfer and reconstructed file bytes.
+            # Only the latter should advance the file progress indicator.
+            def update_transfer(self, n: int) -> None:
+                check_cancelled()
+
+            def set_postfix_str(self, *args, **kwargs) -> None:
+                pass
+
+            set_transfer_postfix_str = set_postfix_str
 
             def close(self) -> None:
                 pass
@@ -189,10 +199,11 @@ def download_model_files(
             paths.append(hf_hub_download(files.repo, name, tqdm_class=_ProgressBar))
         except DownloadCancelled:
             raise
-        except Exception as e:
-            raise ModelError(
-                f"Could not download {name} from huggingface.co/{files.repo}: {e}"
-            ) from e
+        except Exception:  # noqa: BLE001 - Hub transports can include signed URLs
+            check_cancelled()
+            # Transport errors can contain signed download URLs.
+            raise ModelError(f"Could not download {name} from huggingface.co. Try again.") from None
+    check_cancelled()
     return paths[0], paths[1]
 
 

@@ -203,3 +203,10 @@ def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, c
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_system_memory_uses_environment_override(config, monkeypatch):
+    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
+    monkeypatch.delenv("OPENSKYDIVE_MODEL_REPO", raising=False)
+    monkeypatch.setenv("OPENSKYDIVE_MODEL", "9B")
+    assert "8 GB needed" in doctor.check_system()[-1].detail

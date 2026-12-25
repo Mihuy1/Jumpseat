@@ -76,7 +76,7 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait for the drawing it came with.
 
 `ui/menu.py` is the menu: under an icon in the menu bar and behind the three dots of the panel. If other icons push it behind the
-notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 non-concealed requests read from
+notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 completed, non-concealed Requests read from
 the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
 (when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
 opens `~/Library/Application Support/OpenSkydive/runs` (or `OPENSKYDIVE_RUNS` if set).
@@ -186,12 +186,14 @@ Settings links) go through `ui/setup_actions.py`.
 - When `config.toml` already exists, Onboarding is skipped and OpenSkydive starts normally.
 - Screen 1 (**Model**) compares **Cloud model** (disclosing that requests, current window text, and occasional
   screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory, nothing sent), and notes
-  that passwords, permission pop-ups, security settings, and Terminal stay blocked in any approval mode.
+  that passwords, permission pop-ups, security settings, and Terminal stay Blocked in any Approval mode.
+  If `OPENSKYDIVE_SERVER_URL` is set, both forms warn that the external server receives Request and Current window data.
 - Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
   only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
   cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
   models plus **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
-  **9B** selection, memory/readiness checks, and cancellable download with progress bar.
+  **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
+  Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
 - Screen 3 reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required), **Screen
   Recording** (recommended), and **Microphone** (optional) with **Open System Settings** links, **Re-check**, a quick
   usage hint, and **Finish setup** (which writes `config.toml`, closes Onboarding, and starts the running app).
@@ -201,7 +203,9 @@ Settings links) go through `ui/setup_actions.py`.
 - Top toolbar tabs: **Model**, **Blocked**, and **Permissions & System**.
 - **Model** switches between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`, `model = "4b"` or `"9b"`).
   It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
-  and a trust warning. Changes are written on **Apply** (enabled only when modified and valid).
+  and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
+  even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
+  When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.
 - **Permissions & System** (`ui/permissions_tab.py`) shows live diagnostics, **Re-check**, System Settings links,
@@ -209,14 +213,15 @@ Settings links) go through `ui/setup_actions.py`.
   existing settings if closed early and keeps the app running; finishing writes the updated file (preserving `[never]`),
   reloads live, and refreshes Settings.
 - `Controller.reload_model()` reloads settings and swaps or stops the local `ModelServer` without restarting. If a
-  request is currently running, the reload is deferred until that request finishes.
+  Request is running, the reload waits until it finishes. A completed answer stays visible during the swap.
 
 ## Threads
 
 | Thread | Does |
 |---|---|
 | main | Qt, all state |
-| `load` | starts the input watcher, then reads settings and key, or starts the local model server |
+| `load` / `reload-model` | starts the input watcher if needed, reads settings and credentials or starts the local model server |
+| setup workers | connection tests, browser sign-in, model listing, downloads and permission checks report to Qt through signals |
 | `voice` | loads speech, opens and closes the microphone, transcribes; one job at a time |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
 | input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |

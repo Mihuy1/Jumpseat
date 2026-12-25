@@ -136,7 +136,6 @@ class OnboardingWindow(QMainWindow):
         self._on_cancelled = on_cancelled
         self._theme = theme.current()
         self._step = 1
-        self._base_settings = settings.Settings()
         self._finished = False
         self._cancelled_emitted = False
         self._suppress_cancel = False
@@ -146,7 +145,7 @@ class OnboardingWindow(QMainWindow):
         self._test_running = False
         self._test_ok = True
         self._test_message = ""
-        self._check_signals = _CheckSignals(self)
+        self._check_signals = _CheckSignals()
         self._check_signals.finished.connect(self._on_checks_finished)
 
         self.setWindowTitle("OpenSkydive Setup")
@@ -231,8 +230,11 @@ class OnboardingWindow(QMainWindow):
         layout.setContentsMargins(28, 18, 28, 18)
         layout.setSpacing(16)
 
+        external = bool(os.environ.get("OPENSKYDIVE_SERVER_URL"))
         head = _heading(
             "Where should OpenSkydive think?",
+            "Choose where to send your Requests. You can change this anytime in Settings."
+            if external else
             "Choose whether your Requests are handled by a cloud service or entirely on this Mac. "
             "You can change this anytime in Settings.",
         )
@@ -252,10 +254,13 @@ class OnboardingWindow(QMainWindow):
         self.cloud_disclosure = self.mode_cloud_card.desc_label
         self.mode_local_card = _ChoiceCard(
             "Local model",
-            "On this Mac",
-            "Nothing leaves your Mac. Needs ~5 GB of disk space and 16 GB+ memory. "
-            "Works offline after a one-time download.",
-            ("Nothing sent", "One-time download"),
+            "External server" if external else "On this Mac",
+            ("Your Requests and Current window data go to the server set by OPENSKYDIVE_SERVER_URL."
+             if external else
+             "Nothing leaves your Mac. Needs ~5 GB of disk space and 16 GB+ memory. "
+             "Works offline after a one-time download."),
+            ("Server override",) if external
+            else ("Nothing sent", "One-time download"),
         )
         self.local_disclosure = self.mode_local_card.desc_label
         self._mode_group = QButtonGroup(self)
@@ -307,6 +312,7 @@ class OnboardingWindow(QMainWindow):
 
         self.cloud_form = CloudModelForm(self.actions, allow_custom=False, show_advanced=False)
         self.cloud_form.changed.connect(self._sync_footer)
+        self.cloud_form.key_changed.connect(self._sync_footer)
         self.cloud_form.test_state_changed.connect(self._on_test_state)
         c_layout.addWidget(self.cloud_form)
 
@@ -335,6 +341,8 @@ class OnboardingWindow(QMainWindow):
         l_layout.setSpacing(12)
         l_head = _heading(
             "Set up local model",
+            "OPENSKYDIVE_SERVER_URL overrides the server on this Mac."
+            if os.environ.get("OPENSKYDIVE_SERVER_URL") else
             "Runs on this Mac after a one-time download (~4–7 GB disk space). "
             "No account or API key needed.",
         )
@@ -462,6 +470,9 @@ class OnboardingWindow(QMainWindow):
         threading.Thread(target=worker, name="onboarding-check", daemon=True).start()
 
     def present(self) -> None:
+        if self.isVisible():
+            native.show_interactive(self)
+            return
         self._finished = False
         self._cancelled_emitted = False
         self._suppress_cancel = False
@@ -485,19 +496,21 @@ class OnboardingWindow(QMainWindow):
                 self.save_error.setText(err)
                 self.save_error.show()
                 return False
-            cloud = self.cloud_form.draft_cloud()
-        else:
-            if self.local_form.is_downloading():
+            if not self.cloud_form.connected():
+                self.save_error.setText("Return to Connect to sign in or save an API key.")
+                self.save_error.show()
                 return False
-            cloud = self._base_settings.cloud
+        elif self.local_form.is_downloading():
+            return False
 
-        updated = settings.Settings(
-            use=use,
-            cloud=cloud,
-            never=self._base_settings.never,
-            local=self.local_form.draft_local(),
-        )
         try:
+            current = settings.read_existing()
+            updated = settings.Settings(
+                use=use,
+                cloud=self.cloud_form.draft_cloud() if use == "cloud" else current.cloud,
+                never=current.never,
+                local=self.local_form.draft_local() if use == "local" else current.local,
+            )
             settings.save(updated)
         except settings.SettingsError as error:
             self.save_error.setText(str(error))
@@ -506,7 +519,6 @@ class OnboardingWindow(QMainWindow):
 
         self.save_error.clear()
         self.save_error.hide()
-        self._base_settings = updated
         self._finished = True
         self.cloud_form.cancel_active()
         self.local_form.cancel_download()
@@ -527,7 +539,9 @@ class OnboardingWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:
-        self.cloud_form.cancel_active()
+        self._check_seq += 1
+        self._checking = False
+        self.cloud_form.end_session()
         self.local_form.cancel_download()
         native.leave_interactive(self)
         if not self._finished and not self._cancelled_emitted and not self._suppress_cancel:
@@ -602,15 +616,10 @@ class OnboardingWindow(QMainWindow):
     # Internals
 
     def _load_existing(self) -> None:
-        file = settings.path()
-        if not os.path.lexists(file):
+        try:
+            loaded = settings.read_existing()
+        except settings.SettingsError:
             loaded = settings.Settings()
-        else:
-            try:
-                loaded = settings.parse(file.read_text(encoding="utf-8"))
-            except (settings.SettingsError, OSError, UnicodeDecodeError):
-                loaded = settings.Settings()
-        self._base_settings = loaded
         self.cloud_form.load_cloud(loaded.cloud)
         self.local_form.load_local(loaded.local)
         if loaded.use == "local":
@@ -620,6 +629,10 @@ class OnboardingWindow(QMainWindow):
         self._update_stepper_labels()
 
     def _on_use_changed(self) -> None:
+        if self.selected_use() == "local":
+            self.cloud_form.end_session()
+        else:
+            self.local_form.cancel_download()
         self._update_stepper_labels()
         if self._step == 2:
             is_local = self.selected_use() == "local"
@@ -638,6 +651,9 @@ class OnboardingWindow(QMainWindow):
             btn.style().polish(btn)
 
     def _sync_footer(self) -> None:
+        can_finish = (not self.local_form.is_downloading() if self.selected_use() == "local"
+                      else self.cloud_form.connected() and not self.cloud_form.validation_error())
+        self.step_buttons[3].setEnabled(can_finish)
         self.footer_meta.setText(f"{self._step} of 3")
         self.back_button.setVisible(self._step > 1)
         if self._step == 1:
@@ -649,11 +665,11 @@ class OnboardingWindow(QMainWindow):
                 self.next_button.setEnabled(not self.local_form.is_downloading())
             else:
                 error = self.cloud_form.validation_error()
-                self.next_button.setEnabled(not error)
+                self.next_button.setEnabled(can_finish)
                 self.test_button.setEnabled(not self._test_running and not error)
         else:
             self.next_button.setText("Finish setup")
-            self.next_button.setEnabled(True)
+            self.next_button.setEnabled(can_finish)
 
     def _go_back(self) -> None:
         if self._step > 1:
@@ -666,8 +682,6 @@ class OnboardingWindow(QMainWindow):
             self.finish()
 
     def _handle_escape(self) -> bool:
-        if self._step != 2:
-            return False
         if self.selected_use() == "cloud":
             return self.cloud_form.cancel_active()
         if self.local_form.is_downloading():

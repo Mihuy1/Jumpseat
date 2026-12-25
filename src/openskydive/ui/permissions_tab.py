@@ -19,12 +19,12 @@ from PySide6.QtWidgets import (
 from .. import settings
 from . import theme
 from .cloud_form import semantic_colors
-from .doctor import Check
+from .doctor import Check, active_local_model, local_needed_gb
 from .setup_actions import SetupActions
 
 _MEMORY_HINTS = {
     "cloud": "About 1 GB needed for speech in Cloud mode.",
-    "local": "About 5 GB needed for the local model and speech.",
+    "local": "About {needed:.0f} GB needed for the local model and speech.",
 }
 
 _PERMISSION_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
@@ -39,7 +39,7 @@ _PERMISSION_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
         "screen",
         "Screen Recording",
         "Recommended",
-        "Needed to find items apps don’t describe.",
+        "Needed to find Items apps don’t describe.",
         "screen",
     ),
     (
@@ -296,7 +296,7 @@ class PermissionsSystemTab(QWidget):
         self._closed = False
         self._check_seq = 0
         self.has_checked = False
-        self._signals = _RecheckSignals(self)
+        self._signals = _RecheckSignals()
         self._signals.finished.connect(self._on_checks_finished)
         self.rows: dict[str, PermissionRow] = {}
         self._build()
@@ -381,9 +381,15 @@ class PermissionsSystemTab(QWidget):
 
     # Public API
 
-    def set_mode(self, use: str) -> None:
+    def set_mode(self, use: str, model: str = "4b") -> None:
         self._mode = "local" if use == "local" else "cloud"
-        self.rows["memory"].set_default_hint(_MEMORY_HINTS[self._mode])
+        hint = _MEMORY_HINTS[self._mode].format(needed=local_needed_gb(active_local_model(model)))
+        self.rows["memory"].set_default_hint(hint)
+        self.has_checked = False
+        self._check_seq += 1
+        self._checking = False
+        if self.isVisible():
+            self.recheck()
         self.config_path_label.setText(settings._shown(settings.path()))
 
     def set_run_setup_handler(self, handler: Callable[[], None] | None) -> None:

@@ -3,6 +3,7 @@
 A mistake in the file is an error with its line, never skipped."""
 from __future__ import annotations
 
+import ipaddress
 import os
 import re
 import tempfile
@@ -21,7 +22,7 @@ TEMPLATE = """\
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 
-# The cloud model. Your request and the text of the window in front are sent to this address,
+# The cloud model. Your Request and the text of the Current window are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
 # Other services work too (change address, model and thinking, then run: openskydive key;
 # pick a model with vision support if you want screenshot clicking to work):
@@ -58,7 +59,7 @@ tier = ""                 # "priority": Google may answer faster when it is busy
 
 ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[\w.~/%@:+-]*)?",
                      re.IGNORECASE | re.ASCII)
-LOOPBACK = re.compile(r"localhost|127\.\d+\.\d+\.\d+|\[::1\]", re.IGNORECASE | re.ASCII)
+LOOPBACK = re.compile(r"localhost|127\.0\.0\.1|\[::1\]", re.IGNORECASE | re.ASCII)
 THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
 AUTH = ("", "key", "chatgpt")
 LOCAL_MODELS = ("4b", "9b")
@@ -76,6 +77,14 @@ class Cloud:
     thinking: str = "minimal"
     tier: str = ""
     auth: str = ""
+
+    @property
+    def key_account(self) -> str:
+        """A custom path on a named host must never inherit the named service's key."""
+        host = self.host
+        if service_for_address(self.address) is None and any(s.host == host for s in CLOUD_SERVICES):
+            return f"custom:{host}"
+        return host
 
     @property
     def host(self) -> str:
@@ -105,6 +114,17 @@ def _address(value: Any) -> str:
     found = ADDRESS.fullmatch(value) if isinstance(value, str) else None
     if not found or not 0 < int(found[3] or 443) < 65536:
         return 'must be a web address in quotes, such as "https://example.com/v1"'
+    host = found[2].lower()
+    if host.startswith("[") or re.fullmatch(r"[0-9.]+", host):
+        try:
+            ipaddress.ip_address(host.strip("[]"))
+        except ValueError:
+            return "must be a web address with a valid IP address"
+    elif len(host) > 253 or not all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in host.split(".")
+    ):
+        return "must be a web address with a valid host name"
     if found[1].lower() == "http" and not LOOPBACK.fullmatch(found[2]):
         return "must start with https://, or anyone on the way could read what is sent"
     return ""
@@ -181,11 +201,18 @@ def path() -> Path:
     return Path(os.environ.get("OPENSKYDIVE_CONFIG") or DEFAULT)
 
 
-def load() -> Settings:
+def read_existing() -> Settings:
+    """Read the current file without ever creating one during setup."""
+    if not os.path.lexists(path()):
+        return Settings()
+    return load(create=False)
+
+
+def load(*, create: bool = True) -> Settings:
     """Makes the file, with explanations in it, when there is none."""
     file = path()
     try:
-        if not os.path.lexists(file):
+        if create and not os.path.lexists(file):
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_text(TEMPLATE, encoding="utf-8")
         text = file.read_text(encoding="utf-8")
@@ -356,7 +383,9 @@ def service_by_id(service_id: str) -> CloudService | None:
 
 
 def _norm_address(address: str) -> str:
-    return address.strip().rstrip("/").lower()
+    scheme, _, rest = address.strip().rstrip("/").partition("://")
+    host, sep, tail = rest.partition("/")
+    return scheme.lower() + "://" + host.lower() + sep + tail
 
 
 def service_for_address(address: str) -> CloudService | None:
@@ -433,7 +462,7 @@ def format_toml(settings: Settings) -> str:
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         "",
-        "# The cloud model. Your request and the text of the window in front are sent to this",
+        "# The cloud model. Your Request and the text of the Current window are sent to this",
         "# address, and sometimes a picture of that window.",
         "# Keys and sign-in tokens are not kept here. Store a key in Settings or: openskydive key",
         "[cloud]",

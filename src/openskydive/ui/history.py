@@ -37,6 +37,8 @@ def read_recent(folder: Path, limit: int = DEFAULT_LIMIT) -> list[RecentRequest]
     except OSError:
         return []
     for path in paths:
+        if path.is_symlink() or not path.is_file():
+            continue
         stamp = _timestamp_of(path)
         if stamp is None:
             continue
@@ -60,7 +62,7 @@ def _timestamp_of(path: Path) -> datetime | None:
     except ValueError:
         try:
             return datetime.fromtimestamp(path.stat().st_mtime)
-        except OSError:
+        except (OSError, OverflowError, ValueError):
             return None
 
 
@@ -80,7 +82,7 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
                     continue
                 try:
                     record = json.loads(line)
-                except ValueError:
+                except (ValueError, RecursionError):
                     continue
                 if not isinstance(record, dict):
                     continue
@@ -112,7 +114,8 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
     except OSError:
         return None
 
-    if not request:
+    # A running trace can still be truncated and marked concealed by the agent.
+    if not request or not status:
         return None
     return RecentRequest(
         request=request,

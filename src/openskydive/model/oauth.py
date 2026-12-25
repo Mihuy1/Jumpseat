@@ -69,6 +69,11 @@ class OAuthCancelledError(ModelError):
     """Raised when an in-progress browser sign-in is cancelled."""
 
 
+def _check_cancelled(event: threading.Event | None) -> None:
+    if event is not None and event.is_set():
+        raise OAuthCancelledError("Sign-in was cancelled.")
+
+
 def pkce_pair() -> tuple[str, str]:
     """Returns (code_verifier, code_challenge) using PKCE S256 (RFC 7636)."""
     verifier = secrets.token_urlsafe(64)
@@ -414,6 +419,7 @@ def login_chatgpt(
     if cancel_event is not None and cancel_event.is_set():
         raise OAuthCancelledError("ChatGPT sign-in was cancelled.")
     endpoints = _discover_openai_endpoints(discovery_url)
+    _check_cancelled(cancel_event)
     authorize_url = authorize_url or endpoints["authorization_endpoint"]
     token_url = token_url or endpoints["token_endpoint"]
 
@@ -450,11 +456,13 @@ def login_chatgpt(
         url = f"{authorize_url}?{urllib.parse.urlencode(query)}"
         if on_url is not None:
             on_url(url)
+        _check_cancelled(cancel_event)
         open_browser(url)
         callback = listener.wait(timeout=timeout, cancel_event=cancel_event)
     finally:
         listener.close()
 
+    _check_cancelled(cancel_event)
     if err := callback.get("error"):
         if err == "access_denied":
             raise ModelError("ChatGPT sign-in was cancelled.")
@@ -527,11 +535,12 @@ def login_chatgpt(
         scope=granted_scope,
         subject=subject,
     )
+    models = list_chatgpt_models(session.access_token, models_url=models_url)
     with _session_lock():
+        _check_cancelled(cancel_event)
         if key.read_blob(account) != existing:
             raise ModelError("ChatGPT sign-in changed during login. Please try again.")
         _save_chatgpt_session(session, account=account)
-    models = list_chatgpt_models(session.access_token, models_url=models_url)
     return session, models
 
 
@@ -724,11 +733,13 @@ def login_openrouter(
         url = f"{auth_url}?{urllib.parse.urlencode(query)}"
         if on_url is not None:
             on_url(url)
+        _check_cancelled(cancel_event)
         open_browser(url)
         callback = listener.wait(timeout=timeout, cancel_event=cancel_event)
     finally:
         listener.close()
 
+    _check_cancelled(cancel_event)
     if callback.get("error"):
         raise ModelError("OpenRouter sign-in did not complete. Run “openskydive login openrouter” "
                          "to try again.")
@@ -760,6 +771,7 @@ def login_openrouter(
     if not isinstance(api_key, str) or not key.usable(api_key):
         raise ModelError("OpenRouter did not return a usable API key. Try again.")
 
+    _check_cancelled(cancel_event)
     key.store(host, api_key)
     return host
 
