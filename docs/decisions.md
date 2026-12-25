@@ -1090,3 +1090,33 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
 - With an animating page an extra wheel move was added once, in the same direction. The real wheel moves the pointer.
 - Esc between moves stops them, but the message is only "stopped", as for every action: where it got isn't told.
 - Not tried on real sites, signed-in pages or the user's own Chrome; the research measured those ways there.
+
+**Built (part 4, native windows):**
+- **Where:** a native window has a scroll bar for each scroll area, whose value is how far down it is, and the content has its whole height. So
+  the position is the value times what the content is longer than the view (`desktop/macos_scroll.py`, `native`). Without a bar, where the
+  content is. When the bar says it is in the middle of content that seems to fit, as in a list that only keeps what is in view, no line.
+- **Which part:** the scroll area around the numbered thing. For 0, the largest of the window, or of the dialog in front, if it is at least 1.5
+  times the next; else the one of those with the main text in it; else none, so no line and no move. Smaller than 4% of the window never counts.
+  A scroll area with a web page in it is left to the page's own reading, so a browser's sidebar never becomes its main part.
+- **Moving:** the bar is set and read back, at once and without the mouse. Only if it didn't move, the wheel. `scroll` up and down uses the same
+  bar, so the pointer stays where it is.
+- **Cheap and never hanging:** each question to the app may take 0.1 s and all of them 0.15 s; what was found in a window is kept for 1 s, for
+  the readings while a move settles. Measured in the test window: 2 to 4 ms per reading (median), at most 22 ms. While the app hangs, 0.3 s in all
+  and no line: 0.1 s is this part, the rest the check of the window in front that every action makes.
+- **Why a test window of our own, and how:** the earlier one came to the front for 8 s while the user typed. This one has no Dock icon and may
+  never be active, its window can't take the keyboard and is ordered behind all others. Five windows that closed themselves after a second
+  were watched first: none became the app in front or came in front of the user's window.
+
+**Measured (part 4):**
+- `evals/real/native_scrolling.py`, 10 whole requests with written answers in that window, the truth from the window itself: 10 of 10 right.
+  50, 25, 100 and 0% of the main text, beside a list; 2 screens down and 0.3 up; the list's end by a row's number, with the text unmoved; half
+  way in a dialog in front, with the window behind unmoved; half way by the wheel with the bar taken away; and two lists of the same size under a
+  caption, where no line was given and nothing moved. 0.5 to 1.5 s each, the whole request. Half way took two moves, as the text view grew
+  while it laid out the new place.
+- `--choice`, Flash-Lite, 4 calls on that window: all 4 right in effect. "To the bottom" came with the number of the text itself instead of 0,
+  which is the same part.
+- The web pages were not changed: `--places` again 15 of 15.
+
+**Open (part 4):** only AppKit's own lists and text in a test window. Not tried in real apps, SwiftUI, Catalyst or apps built like a web page
+(Slack, Discord): those may have no bar or one that can't be set, and then it is the wheel as before. Sideways is still the wheel. Fixed on
+the way: a long text area (more than the reader keeps of it) broke the reading of the whole window, because this PyObjC gives a range as a pair.

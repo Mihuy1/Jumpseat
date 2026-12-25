@@ -520,6 +520,7 @@ class MacDesktop:
         signs = {"down": (0, 1), "up": (0, -1), "right": (1, 0), "left": (-1, 0)}
         if direction not in signs:
             raise DesktopError(f"cannot scroll {direction!r}")
+        dx, dy = signs[direction]
         self.stop.check()
         area = None
         if element is not None:
@@ -531,13 +532,20 @@ class MacDesktop:
             area = column.view if column else self._scroll_area(handle.ref)
         else:
             front = self._expect_window(self._seen_window)
+        # A native window: by the scroll bar, so that the pointer stays where it is.
+        native = front.window if element is None else None if element.page else element.handle.ref
+        bar = macos_scroll.native(native, element is None) if dy and native is not None else None
+        if bar is not None:
+            reach = by or max(bar.view.h * 0.7, 60)
+            if self._set_bar(bar, dy * reach):
+                return
+            area = bar.view
         if area is None and front.window is not None:
             area = ax.frame(front.window)
         if area is None:
             raise DesktopError("there is nothing to scroll")
         point = self._free_point(area, front.pid)
         self._sending()
-        dx, dy = signs[direction]
         # Most of what it shows, keeping some overlap so nothing is skipped.
         reach_x, reach_y = (by, by) if by else (max(area.w * 0.7, 60), max(area.h * 0.7, 60))
         self._wheel(*point, dx * reach_x, dy * reach_y)
@@ -545,8 +553,11 @@ class MacDesktop:
     @_pooled
     def position(self, element: Element, main: bool = True) -> Position | None:
         handle = element.handle
-        if not isinstance(handle, Handle) or not element.page or self._front().key != handle.window_key:
+        if not isinstance(handle, Handle) or self._front().key != handle.window_key:
             return None
+        if not element.page:
+            bar = macos_scroll.native(handle.ref, main)
+            return bar.position() if bar else None
         found = self._part(handle, main)
         return found.position() if found else None
 
@@ -554,9 +565,11 @@ class MacDesktop:
     def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
         self.stop.check()
         handle = element.handle
-        if not isinstance(handle, Handle) or not element.page:
-            raise DesktopError("only a web page can be scrolled to a place")
+        if not isinstance(handle, Handle):
+            raise DesktopError("this can't be scrolled to a place")
         front = self._expect_window(handle.window_key)
+        if not element.page:
+            return self._move_bar(handle, far, main, wheel, front)
         found = self._part(handle, main)
         if found is None:
             raise DesktopError("there is nothing to scroll")
@@ -574,6 +587,28 @@ class MacDesktop:
         self._sending()
         self._wheel(*point, 0, far)
         return "wheel"
+
+    def _move_bar(self, handle: Handle, far: float, main: bool, wheel: bool, front: Front) -> str:
+        """A native window: by its scroll bar, else the wheel."""
+        bar = macos_scroll.native(handle.ref, main)
+        if bar is None:
+            raise DesktopError("there is nothing here that can be scrolled to a place")
+        if not wheel and self._set_bar(bar, far):
+            return "bar"
+        point = self._free_point(bar.view, front.pid)
+        self.stop.check()
+        self._sending()
+        self._wheel(*point, 0, far)
+        return "wheel"
+
+    def _set_bar(self, bar: macos_scroll.Bar, far: float) -> bool:
+        """Moves by `far` points with the scroll bar. Whether it did; nothing was sent if not."""
+        now = bar.position()
+        if now is None or now.room < END:
+            return False
+        self.stop.check()
+        self._sending()
+        return bar.set((now.above + far) / now.room)
 
     def _part(self, handle: Handle, main: bool) -> macos_scroll.Part | None:
         return macos_scroll.part(handle.ref, main, macos_screen.usable(self._window_rect(self._front())))

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 from ..desktop.base import Desktop
 from ..desktop.grouping import main_text
-from ..types import END, DesktopError, Element, Observation, Position, StaleTarget, number
+from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget, number
 from .words import quote, to_place
 
 MOVES = 3  # one, and two corrections
@@ -53,11 +53,17 @@ def in_dialog(obs: Observation) -> bool:
 
 
 def anchor(obs: Observation) -> Element | None:
-    """What stands for the main part: the main text, or anything in the page when it has none."""
+    """What stands for the main part: the main text, or anything in the page when it has none. In a native window the main
+    text, or anything in what is in front, such as a dialog: the desktop finds the main part of that."""
     found = main_text(obs)
     if found is not None and found.page:
         return found
-    return next((e for e in obs.elements if e.page and not e.secure), None)
+    page = next((e for e in obs.elements if e.page and not e.secure), None)
+    if page is not None or found is not None:
+        return page or found
+    front = obs.areas[0].entries[:1] if obs.areas and obs.areas[0].name in ("dialog", "main content") else ()
+    ids = {i for entry in front for i in ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
+    return next((e for e in obs.elements if e.id in ids and not e.secure), None)
 
 
 def where(desktop: Desktop, obs: Observation) -> Position | None:

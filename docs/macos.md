@@ -9,6 +9,7 @@
 | `macos_tree.py` | Turns that tree into the element list. Pure code, testable anywhere |
 | `grouping.py` | Groups those elements into areas and items. Pure code, see [screen-list.md](screen-list.md) |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
+| `macos_scroll.py` | How far a part is scrolled and moving it: a page by its texts, a native window by its scroll bar (decision 48) |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
 | `macos_keys.py`, `macos_apps.py` | Key names and typing pieces; finding apps by name |
 | `macos_ax.py` | Thin wrapper over the accessibility C API |

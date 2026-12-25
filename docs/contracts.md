@@ -113,14 +113,17 @@ class InputWatcher:
 - `Desktop.caret_to_end(element)`: in a field that has the keyboard, so that typing adds to what is there. `Action.add`: the model said to add (`True`),
   to replace (`False`), or nothing (`None`). `Element.search`: the page or the app marks the field as one to search.
 - `Desktop.covered(element, x, y)`: whether something else, such as a bar, is over it there.
-- `Desktop.scroll(direction, element=None, by=None)`: with the wheel, in the column of `element`, at a checked point. 70% of what it shows, or `by` points.
+- `Desktop.scroll(direction, element=None, by=None)`: in the column of `element`, 70% of what it shows, or `by` points. Up and down in a native
+  window by the scroll bar of the scroll area around `element`, or of the main one without `element`; else with the wheel, at a checked point.
 - `Desktop.position(element, main=True)`: `Position(view, above, below)` of the part `element` is in, in points, read from that part. `main`: a box
   lower than 40% of the page doesn't count, then it is the page. `main=False`: the box around `element` that scrolls, however small; in a dialog at
   most the dialog. `share` is 0 to 1, `top`, `bottom` and `fits` say whether less than 2 points are further on. `None` when it can't be told,
-  also when the page seems to fit but a box in it scrolls on its own; never a guess.
+  also when the page seems to fit but a box in it scrolls on its own; never a guess. In a native window: the scroll area around `element`, by its
+  scroll bar; with `main` the largest of the window or of the dialog in front, and of two about as large the one around `element`, else `None`.
+  `None` too when the app is slow to answer (0.15 s).
 - `Desktop.move(element, far, main=True, wheel=False)`: one move of that part by about `far` points, down when positive, to the end when it is that
-  far or further. By the text nearest the goal where it can, never one in a fold, and never in a box lower than 40% of the page; `wheel`: by the
-  wheel exactly, and half a screen past an end. Returns `"text"` or `"wheel"`.
+  far or further. In a native window by setting the scroll bar; on a page by the text nearest the goal where it can, never one in a fold, and never
+  in a box lower than 40% of the page; `wheel`: by the wheel exactly, on a page half a screen past an end. Returns `"bar"`, `"text"` or `"wheel"`.
   Where it lands is up to the app: read the position until it stands still. `DesktopError` when nothing was sent.
 - `Observation.position`: of the main part, filled in by the agent before every question, for both models.
 - `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.

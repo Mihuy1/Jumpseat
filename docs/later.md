@@ -16,9 +16,11 @@ When something is built, take it off this page and record it in [decisions.md](d
 
 ## Known problems
 
-- **Scrolling** (entry 48): pages that load more at the end and native windows are not built yet. A box with nothing numbered in it, such as a
-  box of code, can't be chosen, and nothing tells the model that a short box of links scrolls on its own: "scroll the opening hours down" was
-  answered by marking them, three times. Holo has the new scroll tools but was never tried with them.
+- **Scrolling** (entry 48): pages that load more at the end are not built yet. A box with nothing numbered in it, such as a box of code, can't
+  be chosen, and nothing tells the model that a short box of links scrolls on its own: "scroll the opening hours down" was answered by marking
+  them, three times. Holo has the new scroll tools but was never tried with them. Native windows were only tried in a test window of AppKit's own
+  lists and text: not in real apps, SwiftUI, Catalyst or apps built like a web page. Horizontal scrolling there is still the wheel. While an app
+  hangs the line costs 0.3 s, from the check of the window in front that comes before it.
 - **A wrong result can be reported as done** (entry 43).
 - **"The first post", "the third post"** open the wrong thing at times (entry 41).
 - **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps
