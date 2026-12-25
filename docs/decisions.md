@@ -1056,9 +1056,39 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
 **Why the wait is longer on animating pages:** while a page animates, Chrome tells new places only about every 0.5 s. So a part counts as still
 after 0.3 s when the move showed at once, after 0.7 s when it showed later, and a move gets 1 s to show.
 
+**Built (part 3, pages that load more at the end):** `agent/feeds.py`, called by `go_to` once "the bottom" is reached.
+- It waits for the part to grow: 1 s after the move landed, 2 s once it has loaded more in this request, as it is a feed then. If the length
+  grew by a quarter of a screen or more, it goes to the end again. Less doesn't count: a long page read at its top and at its bottom differed
+  by 68 points, and once that was taken for more.
+- At most 5 moves to the end, those before the first wait too, and 10 s from the first move, waits and moves together. The waits for a part to
+  stand still stop at that limit as well.
+- Still growing at the limit is done as asked, with "Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps
+  loading more as it is scrolled, so it has no end to get to." With the old "Scrolled to the bottom" a model would go on. One that stopped
+  growing says "It loaded more on the way, then no more came: this is the end of what has loaded"; a percentage is "of what has loaded".
+- Esc and the user taking over stop it at once, while it waits too. When the tab goes to another page, the texts it reads are gone, so the
+  position can't be read and it stops there. A page that only changes its address with each load goes on, as it is the same page.
+- **Why not shorter on ordinary pages:** no sign tells a feed beforehand. Chrome showed no busy or progress element and no `aria-busy` while
+  dev.to and Bluesky loaded more, and the page doesn't say that it will. So every "to the bottom" waits: 0.8 s more, 1.2 to 1.3 s becoming 2.0
+  to 2.1 s on made-up pages. Shorter misses feeds: dev.to grew within 0.5 s, the made-up feed of 0.9 s needs the full second, Bluesky took
+  about 1.1 s. A feed slower than 1 s at first is taken to have ended.
+
+**Measured (part 3):**
+- `evals/real/scrolling.py --feeds`, 18 made-up pages in the background test browser, the truth from the page itself: 18 of 18 as expected.
+  Feeds of 0.3 and 0.9 s that end after 3 loads: all loaded, at the very end, 6.0 to 6.4 s. Endless: 5 moves and done with the message above,
+  5.8 to 6.5 s, 8.9 s where the page animates its scrolling. The feed of 2 s: stopped after the first move, as expected. Esc 1.6 s in, while
+  waiting and between moves: stopped at once, nothing sent afterwards. One that goes to another page after two loads: stopped with "could not
+  check where it is now", nothing sent to the new page.
+- `--places` again: 15 of 15.
+- Real feeds, signed in nowhere, one opening each: dev.to 5 moves in 8 s, from 6600 to 28000 points long, said that it keeps loading. A
+  Bluesky profile: loaded more once, then nothing came within 2 s, and it grew afterwards. mastodon.social: the position couldn't be read after
+  the first move, as the site takes away posts out of view; slice 1's reading, not this.
+- Flash-Lite: told that the feed keeps loading, with "60%, 1.8 screens left below" on the screen, it ended the request 2 of 2 times
+  (`scroll_choice`, ask 11). One whole request on the endless feed: one call, `scroll_to` 100, done in 7.9 s.
+
 **Open:**
 - Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
-- Pages that grow at the end (part 3), native windows (part 4), and choosing the part by `id`, which uses the old column for now (part 2).
+- Native windows (part 4), and choosing the part by `id`, which uses the old column for now (part 2).
+- Feeds slower than 1 s at first, sites that take away what is out of view, and the 0.8 s on ordinary pages (part 3).
 - A small box chosen by `id` is not found: its column is taken for the page.
 - If the main part can't be found (no main text) and the page has a column of its own, nothing out of view is found. Then "to the bottom"
   probes with the wheel, which moves the column, and the reading can't see it.

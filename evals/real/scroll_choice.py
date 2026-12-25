@@ -23,7 +23,7 @@ from openskydive.types import Observation
 
 from . import service
 from .mac import TestMac
-from .scrolling import DOWN, jobs
+from .scrolling import DOWN, feed, jobs
 
 
 @dataclass
@@ -31,6 +31,8 @@ class Ask:
     request: str
     right: Callable[[dict, Observation], bool]
     begin: str = ""
+    page: str = ""  # instead of the page of jobs
+    turns: tuple[tuple[str, str], ...] = ()  # what the model did before in this request, and what came of it
 
 
 def to(low: float, high: float, part: Callable[[int, Observation], bool] | None = None) -> Callable[[dict, Observation], bool]:
@@ -70,6 +72,14 @@ ASKS = [
     Ask("save the job", tool("click", "Save")),
     Ask("what do they say about old ovens?", tool("answer", "oven")),
     Ask("scroll the list of jobs on the left to the end", to(100, 100, in_list)),
+    # After going to the bottom of a feed that kept loading more, as the agent tells it: not again.
+    Ask("scroll all the way to the bottom", lambda call, obs: call.get("tool_name") == "answer",
+        "scrollTo(0, document.scrollingElement.scrollHeight)", feed(0.2, -1),
+        ((json.dumps({"thought": "I will scroll to the bottom of the page.", "tool_call": {"tool_name": "scroll_to",
+                                                                                         "percent": 100, "id": 0},
+                      "request_complete": False}),
+          ("Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps loading more as it is "
+          "scrolled, so it has no end to get to. Result: changed on screen: “Post 61”, “Post 62”, “Post 63”, “Post 64”")),)),
 ]
 
 
@@ -78,10 +88,11 @@ def main() -> None:
     p.add_argument("--only", default="", help="numbers from 1, such as 1,4")
     p.add_argument("--times", type=int, default=1)
     p.add_argument("--list", action="store_true", help="print the start of what the model reads")
+    p.add_argument("--port", type=int, default=9347)
     service.arguments(p)
     args = p.parse_args()
     chosen = [(i, a) for i, a in enumerate(ASKS, 1) if not args.only or str(i) in args.only.split(",")]
-    mac, right, asked = TestMac(port=9347), 0, 0
+    mac, right, asked = TestMac(port=args.port), 0, 0
     try:
         mac.reset(("about:blank",), "Safari")
         with service.chosen(SimpleNamespace(url=args.url, model=args.model), frozenset({"Safari"})) as model:
@@ -90,9 +101,11 @@ def main() -> None:
                 for i, ask in chosen:
                     if model.over:
                         break
-                    mac.page.set_content(jobs())
+                    mac.page.goto("about:blank")  # a new window object for each page and its script
+                    mac.page.set_content(ask.page or jobs())
+                    time.sleep(0.3)
                     mac.page.evaluate(ask.begin or "0")
-                    time.sleep(0.5)
+                    time.sleep(0.5 if not ask.page else 1.0)
                     obs = mac.observe()
                     obs.column = mac.column(main_text(obs)) if cloud else None
                     obs.position = scrolling.where(mac, obs)
@@ -102,7 +115,7 @@ def main() -> None:
                         print(seen[:900])
                     sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
                     try:
-                        answer = json.loads(model.complete(messages(ask.request, [], seen, "", cloud, cloud),
+                        answer = json.loads(model.complete(messages(ask.request, list(ask.turns), seen, "", cloud, cloud),
                                                            schema(shown.ids, False, sliders, cloud, cloud), stop=mac.stop))
                     except service.ModelError as error:
                         print(f"FAIL {i:2} {ask.request!r}: {error}", flush=True)

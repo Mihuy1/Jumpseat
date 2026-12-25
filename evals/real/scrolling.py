@@ -5,16 +5,20 @@ and how far it is scrolled.
     uv run python -m evals.real.scrolling
     uv run python -m evals.real.scrolling --only far,quote --list     # also what a cloud model would read
     uv run python -m evals.real.scrolling --places                     # only "scroll to"
+    uv run python -m evals.real.scrolling --feeds [--wait 0]           # "to the bottom" on pages that load more
+    uv run python -m evals.real.scrolling --real-feeds                 # the same on two real feeds, signed in nowhere
 """
 from __future__ import annotations
 
 import argparse
 import json
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 from openskydive import listing
 from openskydive.agent.loop import Agent
@@ -222,6 +226,146 @@ def places(mac: TestMac, only: str) -> tuple[int, int]:
     return right, len(cases)
 
 
+def feed(delay: float, loads: int, address: str = "", smooth: bool = False) -> str:
+    """Posts that load 10 more `delay` seconds after the end comes into view, `loads` times; -1 without end. `address`:
+    "replace" or "push" changes the address with each load, "leave" goes to another page after the second."""
+    post = "".join(f"<p>{BAKERY * 2}</p>" for _ in range(1))
+    first = "".join(f"<article><h2>Post {i}</h2>{post}</article>" for i in range(20))
+    return ("<!doctype html><title>Harbour feed</title><style>body{font:16px/1.5 sans-serif;margin:0 0 0 40px;width:700px}"
+            + ("html{scroll-behavior:smooth}" if smooth else "") + "header{position:sticky;top:0;height:60px;background:#eef}"
+            f"</style><header><a href=#a>Home</a></header><main id=posts>{first}</main><p id=end>Loading…</p><script>"
+            f"window.loads = 0; let busy = false, n = 20; const LOADS = {loads}, WAY = '{address}';"
+            "new IntersectionObserver(es => { if (!es[0].isIntersecting || busy || LOADS >= 0 && loads >= LOADS) return;"
+            "busy = true; setTimeout(() => { for (let i = 0; i < 10; i++, n++) posts.insertAdjacentHTML('beforeend',"
+            f"`<article><h2>Post ${{n}}</h2>{post}</article>`); loads++; busy = false;"
+            "if (LOADS >= 0 && loads >= LOADS) end.textContent = 'The very last line.';"
+            "if (WAY == 'replace') history.replaceState(null, '', '?page=' + loads);"
+            "if (WAY == 'push') history.pushState(null, '', '?page=' + loads);"
+            "if (WAY == 'leave' && loads == 2) location.href = 'about:blank';"
+            f"}}, {delay * 1000:.0f}) }}).observe(end)</script>")
+
+
+@dataclass
+class Feed:
+    name: str
+    page: str
+    want: str  # "end": its real end; "early": stops before it, as it is too slow; "endless"; "stopped"; "gone"
+    loads: int = 0  # all there are
+    esc: float = 0.0  # Esc after so many seconds
+
+
+FEEDS = [
+    Feed("fast", feed(0.3, 3), "end", 3),
+    Feed("slower", feed(0.9, 3), "end", 3),
+    Feed("too-slow", feed(2.0, 3), "early", 3),
+    Feed("endless", feed(0.2, -1), "endless"),
+    Feed("endless-slow", feed(0.9, -1), "endless"),
+    Feed("endless-smooth", feed(0.2, -1, smooth=True), "endless"),
+    Feed("address", feed(0.3, -1, "replace"), "endless"),
+    Feed("pushed", feed(0.3, 3, "push"), "end", 3),
+    Feed("leaves", feed(0.3, -1, "leave"), "gone"),
+    Feed("esc-waiting", feed(5.0, -1), "stopped", esc=1.6),
+    Feed("esc-rounds", feed(0.2, -1), "stopped", esc=1.6),
+    *(Feed(f"plain-{i}", plain(), "end") for i in range(3)),
+    *(Feed(f"short-{i}", plain(3), "end") for i in range(3)),
+    Feed("jobs", jobs(), "end"),
+]
+GOT = "[scrollY, document.scrollingElement.scrollHeight - innerHeight, window.loads ?? 0, location.href]"
+
+
+def serving(page: str) -> Callable[[Any], None]:
+    return lambda route: route.fulfill(body=page, content_type="text/html; charset=utf-8")
+
+
+def feeds(mac: TestMac, only: str, wait: float | None = None, verbose: bool = False) -> tuple[int, int]:
+    """"To the bottom" on pages that load more at their end. The truth is the page's own scroll and how often it loaded."""
+    from openskydive.agent import feeds as module
+    if wait is not None:
+        module.WAIT = wait
+    right, cases = 0, [c for c in FEEDS if not only or c.name in only.split(",")]
+    with TemporaryDirectory() as runs:
+        for case in cases:
+            mac._ctx.unroute("https://feed.test/**")
+            mac._ctx.route("https://feed.test/**", serving(case.page))  # a real address, which the page may change
+            mac.page.goto("https://feed.test/posts")
+            time.sleep(0.5)
+            mac.stop, mac.log = StopToken(), []
+            model = ScriptedPlace(100)
+            if case.esc:
+                threading.Timer(case.esc, mac.stop.stop).start()
+            began = time.monotonic()
+            outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
+                            max_actions=3).run("scroll to the bottom")
+            took = time.monotonic() - began
+            moves = sum(line.startswith("move") for line in mac.log)
+            time.sleep(0.3)
+            try:
+                top, room, loaded, url = mac.page.evaluate(GOT)
+            except Exception:  # noqa: BLE001 - the page went away
+                top, room, loaded, url = 0, 0, -1, "?"
+            wrong = []
+            message = outcome.message
+            if case.want == "end":
+                if loaded != case.loads or room - top > 2:
+                    wrong.append(f"loaded {loaded} of {case.loads}, {room - top:.0f} points left below")
+                if outcome.status != "done" or "keeps loading" in message:
+                    wrong.append("not done at its end")
+            elif case.want == "early":
+                if outcome.status != "done":
+                    wrong.append("not done")
+            elif case.want == "endless":
+                if outcome.status != "done" or "keeps loading more" not in message:
+                    wrong.append("not told that it keeps loading")
+                if moves > 5 or took > 11.5:
+                    wrong.append(f"{moves} moves in {took:.1f}s")
+            elif case.want == "stopped":
+                if outcome.status != "stopped" or took > case.esc + 0.4:
+                    wrong.append(f"{outcome.status} after {took:.1f}s")
+            elif case.want == "gone" and "keeps loading" in message:
+                wrong.append("went on on another page")
+            right += not wrong
+            print(f"{'OK  ' if not wrong else 'MISS'} {case.name:14} {took:4.1f}s, {moves} moves, loaded {loaded}, "
+                  f"{room - top:.0f} below, {url.rsplit('/', 1)[-1][:16]!r} | {outcome.status}: {message}"
+                  + (f"\n       {'; '.join(mac.log)[:300]}" if verbose else "")
+                  + (f"\n       -> {', '.join(wrong)}" if wrong else ""), flush=True)
+    return right, len(cases)
+
+
+REAL_FEEDS = ["https://dev.to/", "https://mastodon.social/explore", "https://bsky.app/profile/bsky.app"]
+
+
+def real_feeds(only: str) -> None:
+    """Real public feeds, signed in nowhere: what "to the bottom" did. Judged by eye from the page's own numbers."""
+    from openskydive.agent import feeds as module
+    mac, waited, wait = TestMac(port=9343, real_sites=True), [], module._wait
+
+    def timed(*args: Any) -> Any:  # how long it took for more to come
+        began = time.monotonic()
+        got = wait(*args)
+        waited.append(f"{time.monotonic() - began:.2f}{'+' if got is not None and not got.bottom else ''}")
+        return got
+    module._wait = timed
+    try:
+        for url in REAL_FEEDS:
+            if only and not any(o in url for o in only.split(",")):
+                continue
+            mac.reset((url,), "Safari")
+            time.sleep(3)
+            before = mac.page.evaluate("[scrollY, document.scrollingElement.scrollHeight - innerHeight]")
+            mac.stop, mac.log, waited[:] = StopToken(), [], []
+            with TemporaryDirectory() as runs:
+                outcome = Agent(mac, ScriptedPlace(100), on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
+                                max_actions=3).run("scroll to the bottom")
+            time.sleep(0.3)
+            after = mac.page.evaluate("[scrollY, document.scrollingElement.scrollHeight - innerHeight]")
+            moves = sum(line.startswith("move") for line in mac.log)
+            print(f"{url}: {outcome.seconds:.1f}s, {moves} moves; could scroll {before[1]:.0f} before, {after[1]:.0f} after, "
+                  f"at {after[0]:.0f}; waits {' '.join(waited) or '-'} (+: more came) | {outcome.status}: {outcome.message}",
+                  flush=True)
+    finally:
+        mac.shut()
+
+
 class Scripted:
     host = "made.up"
 
@@ -270,9 +414,16 @@ def main() -> None:
     p.add_argument("--list", action="store_true", help="print what a cloud model would read")
     p.add_argument("--no-reveal", action="store_true", help="as if the app couldn't scroll to a text: only the pretended wheel")
     p.add_argument("--places", action="store_true", help="only the cases of scrolling to a place")
+    p.add_argument("--feeds", action="store_true", help="only \"to the bottom\" on pages that load more")
+    p.add_argument("--wait", type=float, help="with --feeds: seconds to wait for more instead of feeds.WAIT")
+    p.add_argument("--real-feeds", action="store_true", help="the same on real public feeds, signed in nowhere")
+    p.add_argument("--port", type=int, default=9333)
     args = p.parse_args()
-    cases = [c for c in CASES if not args.places and (not args.only or c.name in args.only.split(","))]
-    mac, right, total = TestMac(), 0, 0
+    if args.real_feeds:
+        real_feeds(args.only)
+        return
+    cases = [c for c in CASES if not args.places and not args.feeds and (not args.only or c.name in args.only.split(","))]
+    mac, right, total = TestMac(port=args.port), 0, 0
     if args.no_reveal:
         def refuse(element) -> None:
             raise DesktopError("no")
@@ -303,7 +454,7 @@ def main() -> None:
                 if args.list:
                     seen.column = mac.column(main_text(seen))
                     print(listing.describe(seen, more=listing.MORE).text)
-            if not args.only and not args.places:  # the model's own "scroll": most of the column with the main text, and only that
+            if not args.only and not args.places and not args.feeds:  # the model's own "scroll": most of the column with the main text, and only that
                 mac.page.set_content(jobs())
                 time.sleep(0.5)
                 for way in ("down", "up"):
@@ -311,7 +462,11 @@ def main() -> None:
                     time.sleep(0.4)
                     print(f"scroll {way}: list and details are at {mac.page.evaluate(TOPS)[:2]}, the details show 693 points")
         total = len(cases)
-        if args.places or any(c.name in args.only.split(",") for c in PLACES) or not args.only:
+        if args.feeds:
+            print("== feeds")
+            got, count = feeds(mac, args.only, args.wait, args.list)
+            right, total = right + got, total + count
+        elif args.places or any(c.name in args.only.split(",") for c in PLACES) or not args.only:
             print("== places")
             got, count = places(mac, args.only)
             right, total = right + got, total + count

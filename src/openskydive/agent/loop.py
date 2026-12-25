@@ -1047,7 +1047,8 @@ class Agent:
         went = scrolling.go_to(self.desktop, part, action.percent / 100, element is None, may)
         self._trace.write("scroll", goal=action.percent, ways=went.ways, seconds=round(went.seconds, 2),
                           before=round(went.before.share * 100, 1),
-                          after=None if went.after is None else round(went.after.share * 100, 1))
+                          after=None if went.after is None else round(went.after.share * 100, 1), rounds=went.rounds,
+                          grows=went.grows)
         return went
 
     def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:

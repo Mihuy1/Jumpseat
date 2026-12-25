@@ -16,8 +16,12 @@ When something is built, take it off this page and record it in [decisions.md](d
 
 ## Known problems
 
-- **Scrolling** (entry 48): pages that load more at the end, native windows and choosing the part by its number are not built yet. A small
-  scrolling box can't be chosen. Holo has the new scroll tools but was never tried with them.
+- **Scrolling** (entry 48): native windows and choosing the part by its number are not built yet. A small scrolling box can't be chosen. Holo
+  has the new scroll tools but was never tried with them.
+- **Feeds** (entry 48): one that takes longer than 1 s to load more at first is taken to have ended ("the end of what has loaded"). "To the
+  bottom" costs 0.8 s more on every page, as an ordinary page can't be told from a feed without waiting; Chrome showed no sign of loading on the
+  real feeds tried. On mastodon.social the position couldn't be read after the first move, as it takes away posts out of view; on a Bluesky
+  profile it stopped as at the end and the page grew afterwards. Esc says only "stopped", not how far it got.
 - **A wrong result can be reported as done** (entry 43).
 - **"The first post", "the third post"** open the wrong thing at times (entry 41).
 - **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps

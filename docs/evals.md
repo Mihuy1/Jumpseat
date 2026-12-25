@@ -42,9 +42,14 @@ pretended by the test browser.
 `--places` runs only the 15 cases of `scroll_to` on the same pages, a long page with a box of code in it, one that animates its scrolling and a short one.
 Right is within 5 points of the goal, or exactly at the end, with done just then, the other column unmoved, and the line the model saw first agreeing
 with the page within 3 points.
+`--feeds` runs "to the bottom" on 18 made-up pages: feeds that load more after 0.3, 0.9 and 2 s and then end, endless ones (also slow, animating,
+changing their address, and one that goes to another page), Esc while it waits and between moves, and ordinary pages to see what the wait costs
+(`--wait 0` for the same without it). The page says how often it loaded and where it is. `--real-feeds` does it on dev.to, mastodon.social and a
+Bluesky profile in a fresh profile, signed in nowhere, and prints the page's own numbers to judge by eye; `--only dev.to` for one.
 
-`scroll_choice` asks the model once for each of 10 requests about scrolling on the page with the list of jobs, and judges the tool it picked and
-its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 10 calls a run; `--only 1,3`, `--times 2`, `--list`.
+`scroll_choice` asks the model once for each of 11 requests about scrolling on the page with the list of jobs, and judges the tool it picked and
+its numbers. Nothing is done. A cloud model gets the text out of view as in the app. The 11th is on an endless feed after the agent said it
+keeps loading: right is to end, not to go to the bottom again. 11 calls a run; `--only 1,3`, `--times 2`, `--list`, `--port`.
 
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.
