@@ -33,7 +33,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text; the microphone itself is in a helper process | audio |
-| `ui/` | Floating panel, menu bar icon, highlight ring, drawings, hotkeys | events from the agent |
+| `ui/` | Onboarding, Settings, floating panel, menu bar icon, highlight ring, drawings, hotkeys | events from the agent |
 | `evals/` | Pointing and full-task tests in a sandboxed browser | everything |
 
 `agent/` never imports an operating system API, so moving to Windows means writing
@@ -49,11 +49,13 @@ model decides each step; a local one can be chosen instead, with [fewer features
 ## Cloud or local
 
 `ChosenModel` in `app.py` reads the settings and returns a `Model` that is ready to use. The loop, the approvals and the
-panel don't know which one it is.
+panel don't know which one it is. Settings changes apply live via `Controller.reload_model()` (deferred while a request
+runs) and `Controller.reload_never()`.
 
 - `use = "cloud"`: the key is read from the Keychain, and that is all. No `ModelServer` is made, and nothing is
   downloaded for it or started. A key or setting that is missing or wrong is said at once, and trying again reads both anew.
-- `use = "local"`: `ModelServer` downloads and starts `llama-server`, or uses `OPENSKYDIVE_SERVER_URL`.
+- `use = "local"`: `ModelServer` downloads and starts `llama-server` using `[local].model` (`"4b"` or `"9b"`, unless
+  overridden by `OPENSKYDIVE_MODEL` / `OPENSKYDIVE_MODEL_REPO`), or uses `OPENSKYDIVE_SERVER_URL`.
 
 There is no switch from one to the other by itself.
 

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ..settings import Cloud, SettingsError
 from ..settings import load as load_settings
+from ..settings import path as settings_path
 
 SETTINGS = "System Settings > Privacy & Security > "
 SPEECH_GB = 1.0  # speech with its model, rounded up
@@ -75,6 +76,8 @@ def local_needed_gb(model: str = "4b") -> float:
 
 
 def _configured_local_model() -> str:
+    if not os.path.lexists(settings_path()):
+        return "4b"
     try:
         return load_settings().local.model
     except SettingsError:
@@ -199,12 +202,15 @@ def check_system(use: str | None = None) -> list[Check]:
     """Permissions, speech, and memory checks without touching the network or Keychain."""
     local_model = "4b"
     if use is None:
-        try:
-            loaded = load_settings()
-            use = loaded.use
-            local_model = loaded.local.model
-        except SettingsError:
+        if not os.path.lexists(settings_path()):
             use = "cloud"
+        else:
+            try:
+                loaded = load_settings()
+                use = loaded.use
+                local_model = loaded.local.model
+            except SettingsError:
+                use = "cloud"
     elif use == "local":
         local_model = _configured_local_model()
     needed = local_needed_gb(local_model) if use == "local" else SPEECH_GB

@@ -11,6 +11,7 @@ from typing import Any
 from .never import Never
 from .settings import Settings, SettingsError
 from .settings import load as load_settings
+from .settings import path as settings_path
 from .ui.controller import Controller, Parts
 from .ui.terminal import UserError
 
@@ -157,7 +158,8 @@ def real_parts(dry_run: bool = False) -> Parts:
                  loading_text, permission_problem)
 
 
-def run(parts: Parts | None = None, dry_run: bool = False) -> int:
+def run(parts: Parts | None = None, dry_run: bool = False, *,
+        setup_actions: Any = None) -> int:
     from .ui import native, single
 
     lock = single.acquire()
@@ -169,6 +171,7 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     from PySide6.QtWidgets import QApplication
 
     from .ui.menu import Menu, tray
+    from .ui.onboarding import OnboardingWindow
     from .ui.settings_window import SettingsWindow
     from .ui.setup_actions import real_setup_actions
 
@@ -178,16 +181,34 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     app.setQuitOnLastWindowClosed(False)
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 
+    actions = setup_actions if setup_actions is not None else real_setup_actions()
     controller = Controller(parts or real_parts(dry_run))
     settings_window: SettingsWindow | None = None
+    onboarding_window: OnboardingWindow | None = None
+
+    def on_rerun_finished(_updated: Settings) -> None:
+        controller.reload_model()
+        if settings_window is not None:
+            settings_window.reload_from_disk()
+
+    def open_onboarding_rerun() -> None:
+        nonlocal onboarding_window
+        if onboarding_window is None or onboarding_window.first_run:
+            onboarding_window = OnboardingWindow(
+                actions,
+                first_run=False,
+                on_finished=on_rerun_finished,
+            )
+        onboarding_window.present()
 
     def open_settings() -> None:
         nonlocal settings_window
         if settings_window is None:
             settings_window = SettingsWindow(
-                real_setup_actions(),
+                actions,
                 on_applied=controller.reload_model,
                 on_never_changed=controller.reload_never,
+                on_run_setup=open_onboarding_rerun,
             )
         settings_window.present()
 
@@ -199,10 +220,22 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     icon = tray(icon_menu)
     notifier = quit_on_signals(app)
 
-    controller.load()
+    if os.path.lexists(settings_path()):
+        controller.load()
+    else:
+        onboarding_window = OnboardingWindow(
+            actions,
+            first_run=True,
+            on_finished=lambda _updated: controller.load(),
+            on_cancelled=app.quit,
+        )
+        onboarding_window.present()
+
     try:
         code = app.exec()
     finally:
+        if onboarding_window is not None:
+            onboarding_window.dismiss_silently()
         if settings_window is not None:
             settings_window.close()
         panel.hide()

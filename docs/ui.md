@@ -12,6 +12,7 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
 | Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
+| Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
 | Press Esc while speech is turned into text | It is thrown away |
 | Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
@@ -167,6 +168,49 @@ System font, one accent colour, light and dark follow the system. Each state has
 its text, so colour carries nothing alone. The panel changes size in 170 ms, or at once when Reduce motion
 is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; look at them after a change.
 
+## Onboarding and Settings
+
+Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
+interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a
+regular macOS app; closing the last one returns it to accessory background mode (`native.leave_interactive`). Both
+support `⌘W` to close and `Esc` to cancel an active browser sign-in wait, inline key edit, or local model download.
+All external side effects (Keychain, connection tests, browser OAuth, local downloads, system checks, and System
+Settings links) go through `ui/setup_actions.py`.
+
+### First-run Onboarding
+
+- When `config.toml` does not exist yet at startup, `app.py` opens Onboarding instead of calling `settings.load()`
+  (which would silently write a default file and fail for a missing key). `doctor.check_system()` also skips creating
+  `config.toml` when none exists.
+- Closing an unfinished first-run Onboarding window quits OpenSkydive cleanly without creating `config.toml`.
+- When `config.toml` already exists, Onboarding is skipped and OpenSkydive starts normally.
+- Screen 1 (**Model**) compares **Cloud model** (disclosing that requests, current window text, and occasional
+  screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory, nothing sent), and notes
+  that passwords, permission pop-ups, security settings, and Terminal stay blocked in any approval mode.
+- Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
+  only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
+  cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
+  models plus **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
+  **9B** selection, memory/readiness checks, and cancellable download with progress bar.
+- Screen 3 reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required), **Screen
+  Recording** (recommended), and **Microphone** (optional) with **Open System Settings** links, **Re-check**, a quick
+  usage hint, and **Finish setup** (which writes `config.toml`, closes Onboarding, and starts the running app).
+
+### Settings window and live reload
+
+- Top toolbar tabs: **Model**, **Blocked**, and **Permissions & System**.
+- **Model** switches between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`, `model = "4b"` or `"9b"`).
+  It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
+  and a trust warning. Changes are written on **Apply** (enabled only when modified and valid).
+- **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
+  `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.
+- **Permissions & System** (`ui/permissions_tab.py`) shows live diagnostics, **Re-check**, System Settings links,
+  **Open config.toml in text editor**, and **Run setup again…**. Re-entering Onboarding from Settings preserves
+  existing settings if closed early and keeps the app running; finishing writes the updated file (preserving `[never]`),
+  reloads live, and refreshes Settings.
+- `Controller.reload_model()` reloads settings and swaps or stops the local `ModelServer` without restarting. If a
+  request is currently running, the reload is deferred until that request finishes.
+
 ## Threads
 
 | Thread | Does |
@@ -211,7 +255,8 @@ or takes it from a pipe.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.
-- The first download shows no percentage.
+- The first headless/automatic download shows no percentage; downloads started inside Onboarding or Settings show
+  progress and can be cancelled.
 - `kill -9` on the app leaves the model server running.
 - Speech is English only. The talk key can't be changed.
 

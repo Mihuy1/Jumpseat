@@ -11,36 +11,62 @@ can undo, and stay at the computer while it works. macOS on Apple silicon only; 
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/), about 1 GB of disk space, and a key for the cloud model. For the default, Google's
-Gemini, a key comes from [AI Studio](https://aistudio.google.com/apikey).
+You need [uv](https://docs.astral.sh/uv/) and about 1 GB of disk space. Starting OpenSkydive without an existing
+configuration file opens guided setup (**Onboarding**) automatically so you can choose a cloud service (Gemini, OpenAI,
+OpenRouter, or Cerebras) or a local model on your Mac (`4b` or `9b`), sign in or save an API key in macOS Keychain,
+and check permissions.
 
 ```sh
 uv sync
-uv run openskydive key      # asks for the key and stores it in the macOS Keychain
-uv run openskydive          # starts it; look for the wave in the menu bar
+uv run openskydive          # opens Onboarding on first run; later, look for the wave in the menu bar
 ```
+
+If you prefer the terminal, you can still store a cloud key with `uv run openskydive key` (for Google's Gemini, a key
+comes from [AI Studio](https://aistudio.google.com/apikey)) or sign in with `uv run openskydive login`.
 
 The first start downloads the speech model. `uv run openskydive doctor` checks the permissions and speech. With the
 cloud model it also tries your key and the model with one tiny call, with nothing from the screen in it.
 
 ## Settings
 
-`~/.config/openskydive/config.toml` is made at the first start, with explanations in it. Restart OpenSkydive after a
-change. A mistake in it is reported with its line.
+`~/.config/openskydive/config.toml` is the single source of truth for your configuration and never stores API keys or
+sign-in tokens. It is written only when you click **Finish setup** in Onboarding (closing an unfinished first-run setup
+window quits cleanly without creating the file).
 
-- **Another cloud model or service:** change `model`, `thinking`, or `address` for OpenAI (`https://api.openai.com/v1`),
-  OpenRouter (`https://openrouter.ai/api/v1`), Cerebras (`https://api.cerebras.ai/v1`), or another OpenAI-style service.
-  Choose a model with vision support for screenshot clicking. Each service has its own key: run `openskydive key` again
-  after changing the address.
-- **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, you can sign in through your browser.
+After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across three tabs, with live reload
+so you do not need to restart OpenSkydive:
+
+- **Model**: switch between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`), manage per-host API keys in
+  macOS Keychain, sign in with ChatGPT or OpenRouter in your browser, pick a tested model (or **"Other model…"** with a
+  caution note), run **Test connection**, and apply changes with **Apply**. If a request is running when you apply, the
+  model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
+  which requires `https://` except on loopback addresses.
+- **Blocked** (`[never]`): view always-blocked protections and edit your own blocked apps, websites, and extra tab
+  words. Changes validate inline and save immediately.
+- **Permissions & System**: check live permissions, speech, and memory status, click **Re-check**, jump to System
+  Settings, **Run setup again…** (closing early keeps your existing settings and leaves OpenSkydive running), or open
+  `config.toml` directly.
+
+If an existing `config.toml` is missing credentials or fails to start, the failed-start panel includes **Open Settings**
+alongside **Try again**. A mistake in `config.toml` is reported with its line.
+
+- **Another cloud model or service:** in Settings or `config.toml`, change `model`, `thinking`, or `address` for
+  OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Cerebras
+  (`https://api.cerebras.ai/v1`), or another OpenAI-compatible service. Choose a model with vision support for
+  screenshot clicking. Each host keeps its own key in macOS Keychain.
+- **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, sign in through your browser in Onboarding,
+  Settings, or from the terminal.
   - For your ChatGPT plan: set `address = "https://api.openai.com/v1"`, `auth = "chatgpt"`, and a supported `model`
-    under `[cloud]`, then run `openskydive login`.
-  - For OpenRouter: set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run `openskydive login openrouter`
-    (stores a key for `openrouter.ai` in the Keychain).
+    under `[cloud]` (or pick it in Onboarding/Settings), then run `openskydive login`.
+  - For OpenRouter: set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run
+    `openskydive login openrouter` (stores a key for `openrouter.ai` in the Keychain).
   - Run `openskydive logout` to remove tokens or the OpenRouter key from the Keychain.
     ChatGPT logout also requests remote revocation and keeps the registration for the next sign-in.
-- **A model on your Mac:** set `use = "local"`. That needs about 5 GB of disk space and preferably 16 GB of memory or
-  more. The first start downloads the model; after that no internet connection is needed.
+- **A model on your Mac:** choose **Local** in Onboarding or Settings, or set `use = "local"` and `[local]` with
+  `model = "4b"` (default, ~4 GB download) or `"9b"` (~7 GB download). That needs about 5 GB of disk space (more for
+  `9b`) and preferably 16 GB of memory or more. Onboarding and Settings show readiness checks and a cancellable download
+  progress bar; after the download no internet connection is needed. `OPENSKYDIVE_MODEL` and `OPENSKYDIVE_MODEL_REPO`
+  still override `[local]` when set.
 
 - **Apps and websites it must stay out of**, such as your bank: list them under `[never]`.
 
@@ -130,7 +156,7 @@ Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, 
 | `src/openskydive/desktop` | Reads and controls the computer |
 | `src/openskydive/model` | Talks to the model, runs the local one, keeps the key |
 | `src/openskydive/voice` | Turns speech into text |
-| `src/openskydive/ui` | Panel, outline, terminal, doctor |
+| `src/openskydive/ui` | Onboarding, Settings, panel, menu bar, outline, terminal, doctor |
 | `evals` | Tests with real tasks in a sandboxed browser |
 
 [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·

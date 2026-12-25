@@ -1,0 +1,514 @@
+"""Offscreen QTest tests for the 3-screen Onboarding flow and Settings re-entry."""
+from __future__ import annotations
+
+import threading
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtTest import QTest
+
+from openskydive import settings
+from openskydive.model.server import DownloadCancelled, DownloadProgress
+from openskydive.never import Never
+from openskydive.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL
+from openskydive.ui.doctor import Check
+from openskydive.ui.onboarding import OnboardingWindow
+from openskydive.ui.settings_window import SettingsWindow
+from openskydive.ui.setup_actions import SetupActions
+
+
+class FakeOnboardingActions:
+    """In-memory SetupActions seam covering Cloud, OAuth, Local, and Permissions."""
+
+    def __init__(self) -> None:
+        self.keys: dict[str, str] = {}
+        self.chatgpt_signed_in = False
+        self.chatgpt_models = [("gpt-5.4", "GPT-5.4"), ("gpt-5.4-mini", "GPT-5.4 Mini")]
+        self.test_calls: list[settings.Cloud] = []
+        self.test_result = Check("Model", True, "answers")
+        self.oauth_started = threading.Event()
+        self.oauth_cancelled = threading.Event()
+        self.oauth_gate: threading.Event | None = None
+        self.oauth_url = "https://auth.example.test/authorize?state=abc"
+        self.oauth_calls: list[str] = []
+        self.missing: dict[str, list[str]] = {
+            "4b": ["Holo-3.1-4B.Q4_K_M.gguf", "Holo-3.1-4B.mmproj-f16.gguf"],
+            "9b": ["Holo-3.1-9B.Q4_K_M.gguf", "Holo-3.1-9B.mmproj-f16.gguf"],
+        }
+        self.free_gb: float | None = 18.4
+        self.server_check = Check("Model server", True, "version: b13584")
+        self.download_calls: list[str] = []
+        self.download_started = threading.Event()
+        self.download_gate: threading.Event | None = None
+        self.checks = [
+            Check("Accessibility", False, "not allowed", "Turn on Terminal in Accessibility."),
+            Check("Screen recording", True, "allowed", required=False),
+            Check("Microphone", True, "macOS will ask the first time you talk"),
+        ]
+        self.check_calls = 0
+        self.opened_panes: list[str] = []
+        self.actions = SetupActions(
+            has_key=lambda host: host in self.keys,
+            save_key=self._save_key,
+            delete_key=lambda host: self.keys.pop(host, None) is not None,
+            test_cloud=self._test_cloud,
+            has_chatgpt_session=lambda: self.chatgpt_signed_in,
+            login_chatgpt=self._login_chatgpt,
+            logout_chatgpt=self._logout_chatgpt,
+            list_chatgpt_models=lambda: list(self.chatgpt_models),
+            login_openrouter=self._login_openrouter,
+            logout_openrouter=lambda: self.keys.pop("openrouter.ai", None) is not None,
+            local_model_missing=lambda size: list(self.missing.get(size, [])),
+            check_local_server=lambda: self.server_check,
+            available_memory_gb=lambda: self.free_gb,
+            download_local_model=self._download,
+            check_system=self._check_system,
+            open_system_settings=lambda pane: self.opened_panes.append(pane),
+        )
+
+    def _save_key(self, host: str, value: str) -> None:
+        from openskydive.model import key
+        from openskydive.model.client import ModelError
+
+        if not key.usable(value):
+            raise ModelError("This is not a key.")
+        self.keys[host] = value
+
+    def _test_cloud(self, cloud: settings.Cloud) -> Check:
+        self.test_calls.append(cloud)
+        return self.test_result
+
+    def _login_chatgpt(self, *, on_url=None, cancel_event=None):
+        self.oauth_calls.append("chatgpt")
+        self.oauth_started.set()
+        if on_url is not None:
+            on_url(self.oauth_url)
+        if self.oauth_gate is not None:
+            while not self.oauth_gate.wait(0.01):
+                if cancel_event is not None and cancel_event.is_set():
+                    self.oauth_cancelled.set()
+                    raise RuntimeError("Sign-in cancelled.")
+        if cancel_event is not None and cancel_event.is_set():
+            self.oauth_cancelled.set()
+            raise RuntimeError("Sign-in cancelled.")
+        self.chatgpt_signed_in = True
+        return object(), list(self.chatgpt_models)
+
+    def _logout_chatgpt(self) -> bool:
+        self.chatgpt_signed_in = False
+        return True
+
+    def _login_openrouter(self, *, on_url=None, cancel_event=None):
+        self.oauth_calls.append("openrouter")
+        self.oauth_started.set()
+        if on_url is not None:
+            on_url(self.oauth_url)
+        if self.oauth_gate is not None:
+            while not self.oauth_gate.wait(0.01):
+                if cancel_event is not None and cancel_event.is_set():
+                    self.oauth_cancelled.set()
+                    raise RuntimeError("Sign-in cancelled.")
+        self.keys["openrouter.ai"] = "sk-or-scoped-123"
+        return "sk-or-scoped-123"
+
+    def _download(self, size: str, on_progress, cancel: threading.Event):
+        self.download_calls.append(size)
+        self.download_started.set()
+        filename = f"Holo-3.1-{size.upper()}.Q4_K_M.gguf"
+        if on_progress is not None:
+            on_progress(DownloadProgress(filename, 1, 2, 40, 100))
+        if self.download_gate is not None:
+            while not self.download_gate.wait(0.01):
+                if cancel is not None and cancel.is_set():
+                    raise DownloadCancelled("Download cancelled.")
+        if cancel is not None and cancel.is_set():
+            raise DownloadCancelled("Download cancelled.")
+        if on_progress is not None:
+            on_progress(DownloadProgress(filename, 1, 2, 100, 100))
+        self.missing[size] = []
+        return f"/cache/{filename}", f"/cache/Holo-3.1-{size.upper()}.mmproj-f16.gguf"
+
+    def _check_system(self) -> list[Check]:
+        self.check_calls += 1
+        return list(self.checks)
+
+
+@pytest.fixture
+def make_onboarding(app, config):
+    windows: list[OnboardingWindow] = []
+
+    def create(
+        actions: SetupActions,
+        *,
+        first_run: bool = True,
+        on_finished=None,
+        on_cancelled=None,
+    ) -> OnboardingWindow:
+        win = OnboardingWindow(
+            actions,
+            first_run=first_run,
+            on_finished=on_finished,
+            on_cancelled=on_cancelled,
+        )
+        win.show()
+        app.processEvents()
+        windows.append(win)
+        return win
+
+    yield create
+    for win in windows:
+        win.close()
+        win.deleteLater()
+    app.processEvents()
+
+
+def test_step_one_disclosures_and_no_config_written_until_finish(app, config, make_onboarding):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(fake.actions, first_run=True)
+
+    assert win.current_step() == 1
+    assert win.selected_use() == "cloud"
+    assert not config.exists()
+    assert win.back_button.isHidden()
+    assert win.next_button.text() == "Continue"
+
+    # Plain disclosures for Cloud, Local, and always-blocked protections.
+    cloud_text = win.mode_cloud_card.text() + " " + win.cloud_disclosure.text()
+    local_text = win.mode_local_card.text() + " " + win.local_disclosure.text()
+    assert "Request" in cloud_text
+    assert "Current window" in cloud_text
+    assert "5 GB" in local_text
+    assert "16 GB" in local_text
+    assert "Blocked" in win.blocked_note.text()
+    assert "Approval mode" in win.blocked_note.text()
+
+    # Switching to Local updates selection and step 2 label without writing config.
+    QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert win.selected_use() == "local"
+    assert "Local" in win.step_buttons[2].text()
+    assert not config.exists()
+
+
+def test_cloud_onboarding_excludes_custom_supports_key_other_model_and_test(
+    app, config, make_onboarding, until
+):
+    fake = FakeOnboardingActions()
+    finished: list[settings.Settings] = []
+    cancelled: list[bool] = []
+    win = make_onboarding(
+        fake.actions,
+        first_run=True,
+        on_finished=finished.append,
+        on_cancelled=lambda: cancelled.append(True),
+    )
+
+    # Go to Step 2 (Cloud).
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert win.current_step() == 2
+
+    cf = win.cloud_form
+    assert not cf.allow_custom
+    service_ids = [cf.service_combo.itemData(i) for i in range(cf.service_combo.count())]
+    assert service_ids == ["gemini", "openai", "openrouter", "cerebras"]
+    assert CUSTOM_SERVICE not in service_ids
+
+    # Enter an API key (stored in fake Keychain, never config.toml).
+    QTest.mouseClick(cf.add_key_button, Qt.MouseButton.LeftButton)
+    cf.key_input.setText("AIza-secret-onboarding-key")
+    QTest.mouseClick(cf.save_key_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert fake.keys["generativelanguage.googleapis.com"] == "AIza-secret-onboarding-key"
+
+    # Choose "Other model…" and verify caution note + validation guard.
+    cf.model_combo.setCurrentIndex(cf.model_combo.findData(OTHER_MODEL))
+    app.processEvents()
+    assert not cf.other_box.isHidden()
+    assert "Untested model" in cf.other_caution.text()
+    assert not win.next_button.isEnabled()
+
+    cf.other_input.setText("gemini-custom-preview")
+    app.processEvents()
+    assert win.next_button.isEnabled()
+
+    # Inline Test connection check.
+    QTest.mouseClick(win.test_button, Qt.MouseButton.LeftButton)
+    until(lambda: len(fake.test_calls) == 1 and win.test_status.text() == "answers")
+    assert fake.test_calls[0].model == "gemini-custom-preview"
+
+    # Continue to Step 3 (Permissions).
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
+    assert win.current_step() == 3
+    assert win.next_button.text() == "Finish setup"
+    assert not config.exists()
+
+    # Open System Settings button works for Accessibility.
+    QTest.mouseClick(win.permissions_list.rows["accessibility"].open_button,
+                     Qt.MouseButton.LeftButton)
+    assert fake.opened_panes == ["accessibility"]
+
+    # Finish setup writes config.toml without secrets, closes cleanly, does not cancel.
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert config.exists()
+    text = config.read_text(encoding="utf-8")
+    assert "AIza-secret-onboarding-key" not in text
+    saved = settings.parse(text)
+    assert saved.use == "cloud"
+    assert saved.cloud.model == "gemini-custom-preview"
+    assert len(finished) == 1
+    assert cancelled == []
+    assert not win.isVisible()
+
+
+def test_cloud_onboarding_oauth_waiting_copy_cancel_and_live_chatgpt_models(
+    app, config, make_onboarding, until
+):
+    fake = FakeOnboardingActions()
+    fake.oauth_gate = threading.Event()
+    win = make_onboarding(fake.actions, first_run=True)
+
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    cf = win.cloud_form
+
+    # Switch to OpenAI (defaults to Sign in with ChatGPT).
+    cf.service_combo.setCurrentIndex(cf.service_combo.findData("openai"))
+    app.processEvents()
+    assert not cf.oauth_row.isHidden()
+
+    # Start OAuth, verify inline wait state, Copy link, and Cancel.
+    QTest.mouseClick(cf.oauth_action_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.oauth_started.is_set() and cf.copy_link_button.isEnabled())
+    assert not cf.oauth_wait_row.isHidden()
+
+    QTest.mouseClick(cf.copy_link_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert QGuiApplication.clipboard().text() == fake.oauth_url
+
+    QTest.mouseClick(cf.oauth_cancel_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.oauth_cancelled.is_set())
+    assert cf.oauth_wait_row.isHidden()
+    assert "cancelled" in cf.oauth_error.text().lower()
+
+    # Complete ChatGPT sign-in and verify live model list populates.
+    fake.oauth_gate.set()
+    QTest.mouseClick(cf.oauth_action_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.chatgpt_signed_in and not cf.is_oauth_running())
+    model_ids = [
+        cf.model_combo.itemData(i)
+        for i in range(cf.model_combo.count())
+        if cf.model_combo.itemData(i) not in (None, OTHER_MODEL)
+    ]
+    assert model_ids == ["gpt-5.4", "gpt-5.4-mini"]
+
+    # Also verify OpenRouter browser sign-in button is present.
+    cf.service_combo.setCurrentIndex(cf.service_combo.findData("openrouter"))
+    app.processEvents()
+    assert "OpenRouter" in cf.oauth_action_button.text()
+
+    # Go back to OpenAI and finish setup -> writes auth = "chatgpt" with OpenAI's default model.
+    cf.service_combo.setCurrentIndex(cf.service_combo.findData("openai"))
+    app.processEvents()
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls >= 1)
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved.use == "cloud"
+    assert saved.cloud.address == "https://api.openai.com/v1"
+    assert saved.cloud.auth == "chatgpt"
+    assert saved.cloud.model == "gpt-5.4-mini"
+
+
+def test_local_onboarding_select_9b_download_cancel_and_finish(
+    app, config, make_onboarding, until
+):
+    fake = FakeOnboardingActions()
+    fake.download_gate = threading.Event()
+    win = make_onboarding(fake.actions, first_run=True)
+
+    QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert win.current_step() == 2
+
+    lf = win.local_form
+    assert not lf.isHidden()
+    assert "18.4 GB" in lf.status_detail.text()
+
+    # Select Holo 3.1 9B.
+    QTest.mouseClick(lf.card_9b, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert lf.selected_model() == "9b"
+
+    # Start download, verify progress bar and Cancel.
+    QTest.mouseClick(lf.download_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.download_started.is_set() and not lf.progress_box.isHidden())
+    until(lambda: lf.progress_bar.value() == 40)
+    assert not win.next_button.isEnabled()
+
+    QTest.mouseClick(lf.cancel_download_button, Qt.MouseButton.LeftButton)
+    until(lambda: not lf.is_downloading())
+    assert "cancelled" in lf.download_message.text().lower()
+    assert win.next_button.isEnabled()
+
+    # Complete download, continue to Permissions, Finish setup writes [local].
+    fake.download_gate.set()
+    QTest.mouseClick(lf.download_button, Qt.MouseButton.LeftButton)
+    until(lambda: not lf.is_downloading() and fake.missing["9b"] == [])
+    assert not config.exists()
+
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
+    assert win.current_step() == 3
+    assert "right Option" in win.usage_hint.text()
+
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved.use == "local"
+    assert saved.local.model == "9b"
+
+
+def test_permissions_screen_live_status_and_recheck(app, config, make_onboarding, until):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(fake.actions, first_run=True)
+
+    win.go_to_step(3)
+    until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
+    rows = win.permissions_list.rows
+    assert rows["accessibility"].status_badge.text() == "Not allowed"
+    assert rows["screen"].status_badge.text() == "Allowed"
+    assert rows["microphone"].status_badge.text() == "Will ask on first use"
+
+    # Simulate granting Accessibility and clicking Re-check.
+    fake.checks[0] = Check("Accessibility", True, "allowed")
+    QTest.mouseClick(win.recheck_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 2 and win.recheck_button.isEnabled())
+    assert rows["accessibility"].status_badge.text() == "Allowed"
+
+    # Open System Settings links for Screen Recording and Microphone.
+    QTest.mouseClick(rows["screen"].open_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(rows["microphone"].open_button, Qt.MouseButton.LeftButton)
+    assert fake.opened_panes == ["screen", "microphone"]
+
+
+def test_closing_unfinished_first_run_emits_cancelled_without_creating_config(
+    app, config, make_onboarding
+):
+    fake = FakeOnboardingActions()
+    cancelled: list[bool] = []
+    win = make_onboarding(
+        fake.actions,
+        first_run=True,
+        on_cancelled=lambda: cancelled.append(True),
+    )
+
+    QTest.keyClick(win, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
+    app.processEvents()
+    assert not win.isVisible()
+    assert cancelled == [True]
+    assert not config.exists()
+
+
+def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_finish(
+    app, config, make_onboarding
+):
+    original = settings.Settings(
+        use="cloud",
+        cloud=settings.Cloud(
+            address="https://api.cerebras.ai/v1",
+            model="qwen-3-32b",
+            thinking="low",
+        ),
+        never=Never(apps=("Discord",), sites=("mybank.example",)),
+    )
+    settings.save(original)
+    before_text = config.read_text(encoding="utf-8")
+
+    fake = FakeOnboardingActions()
+    reloaded: list[bool] = []
+    win_onboard: list[OnboardingWindow] = []
+
+    def open_rerun():
+        w = make_onboarding(
+            fake.actions,
+            first_run=False,
+            on_finished=lambda _: reloaded.append(True),
+        )
+        win_onboard.append(w)
+
+    settings_win = SettingsWindow(fake.actions, on_run_setup=open_rerun)
+    settings_win.show()
+    app.processEvents()
+    try:
+        settings_win.select_tab("system")
+        app.processEvents()
+        QTest.mouseClick(settings_win.permissions_tab.run_setup_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        assert len(win_onboard) == 1
+
+        # Closing early leaves config untouched and does not reload.
+        first = win_onboard[0]
+        first.select_use("local")
+        first.close()
+        app.processEvents()
+        assert config.read_text(encoding="utf-8") == before_text
+        assert reloaded == []
+
+        # Re-open, switch to local, finish -> saves [local] and preserves [never].
+        QTest.mouseClick(settings_win.permissions_tab.run_setup_button, Qt.MouseButton.LeftButton)
+        app.processEvents()
+        second = win_onboard[1]
+        second.select_use("local")
+        second.finish()
+        app.processEvents()
+        saved = settings.parse(config.read_text(encoding="utf-8"))
+        assert saved.use == "local"
+        assert saved.never.apps == ("Discord",)
+        assert saved.never.sites == ("mybank.example",)
+        assert reloaded == [True]
+    finally:
+        settings_win.close()
+        settings_win.deleteLater()
+        app.processEvents()
+
+
+def test_restyle_light_and_dark_keeps_onboarding_valid(app, config, make_onboarding):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(fake.actions, first_run=True)
+    win.restyle()
+    win.go_to_step(2)
+    win.restyle()
+    win.go_to_step(3)
+    win.restyle()
+    assert win.isVisible()
+
+
+def test_escape_on_step_two_cancels_active_oauth_without_closing_window(
+    app, config, make_onboarding, until
+):
+    fake = FakeOnboardingActions()
+    fake.oauth_gate = threading.Event()
+    cancelled: list[bool] = []
+    win = make_onboarding(
+        fake.actions,
+        first_run=True,
+        on_cancelled=lambda: cancelled.append(True),
+    )
+
+    win.go_to_step(2)
+    win.cloud_form.service_combo.setCurrentIndex(win.cloud_form.service_combo.findData("openai"))
+    app.processEvents()
+    QTest.mouseClick(win.cloud_form.oauth_action_button, Qt.MouseButton.LeftButton)
+    until(lambda: fake.oauth_started.is_set() and win.cloud_form.is_oauth_running())
+
+    QTest.keyClick(win, Qt.Key.Key_Escape)
+    until(lambda: fake.oauth_cancelled.is_set())
+    assert win.isVisible()
+    assert cancelled == []
+    assert not config.exists()

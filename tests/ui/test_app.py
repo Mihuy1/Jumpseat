@@ -5,7 +5,26 @@ from PySide6 import QtWidgets
 from PySide6.QtCore import QTimer
 
 from openskydive import app as openskydive
+from openskydive import settings
 from openskydive.ui import native, single
+from openskydive.ui.doctor import Check
+from openskydive.ui.onboarding import OnboardingWindow
+from openskydive.ui.settings_window import SettingsWindow
+from openskydive.ui.setup_actions import SetupActions
+
+
+def _fake_actions() -> SetupActions:
+    return SetupActions(
+        has_key=lambda host: False,
+        save_key=lambda host, value: None,
+        delete_key=lambda host: False,
+        test_cloud=lambda cloud: Check("Model", True, "answers"),
+        local_model_missing=lambda size: [],
+        check_local_server=lambda: Check("Model server", True, "ok"),
+        available_memory_gb=lambda: 16.0,
+        check_system=lambda: [Check("Accessibility", True, "allowed")],
+        open_system_settings=lambda pane: None,
+    )
 
 
 @pytest.fixture
@@ -30,7 +49,7 @@ def test_signals_are_not_written_to_a_closed_socket_after_quitting(
     monkeypatch.setattr(native, "before_app", lambda: None)
     monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
     QTimer.singleShot(0, app.quit)
-    assert openskydive.run(world.controller.parts) == 0
+    assert openskydive.run(world.controller.parts, setup_actions=_fake_actions()) == 0
     assert lock.wakeup != -1  # still listening while shutting down
     assert signal.set_wakeup_fd(-1) == -1
 
@@ -46,3 +65,180 @@ def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, mo
     never = parts.agent(None, None, None, None, "some").never
     assert (never.apps, never.sites) == (("Discord",), ("mybank.example",))
     assert never.file == str(config)
+
+
+def _run_with_callback(app, callback, *, timeout_ms: int = 5000):
+    errors: list[BaseException] = []
+    finished = False
+
+    def invoke():
+        nonlocal finished
+        try:
+            callback()
+            finished = True
+        except BaseException as exc:  # noqa: BLE001 - captured and re-raised after app.quit()
+            errors.append(exc)
+        finally:
+            app.quit()
+
+    def on_timeout():
+        if not finished and not errors:
+            errors.append(TimeoutError(f"Qt event loop callback did not finish within {timeout_ms} ms"))
+        app.quit()
+
+    safety = QTimer()
+    safety.setSingleShot(True)
+    safety.timeout.connect(on_timeout)
+    safety.start(timeout_ms)
+    QTimer.singleShot(0, invoke)
+    return errors, safety
+
+
+def _assert_no_errors(errors: list[BaseException], safety: QTimer) -> None:
+    safety.stop()
+    if errors:
+        raise errors[0]
+
+
+def test_first_run_without_config_opens_onboarding_and_unfinished_close_quits(
+        world, app, config, signals, monkeypatch):
+    class Lock:
+        def unlock(self):
+            pass
+
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+    seen = {}
+
+    def close_unfinished():
+        windows = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(windows) == 1
+        seen["onboarding"] = windows[0]
+        assert world.server.started == 0
+        assert not config.exists()
+        windows[0].close()
+
+    errors, safety = _run_with_callback(app, close_unfinished)
+    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert "onboarding" in seen
+    assert world.server.started == 0
+    assert not config.exists()
+
+
+def test_first_run_finish_writes_config_and_starts_controller(
+        world, app, config, signals, monkeypatch, until):
+    class Lock:
+        def unlock(self):
+            pass
+
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+
+    def complete_and_quit():
+        windows = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(windows) == 1
+        win = windows[0]
+        assert not config.exists()
+        assert win.finish()
+        assert config.exists()
+        until(lambda: world.server.started >= 1)
+
+    errors, safety = _run_with_callback(app, complete_and_quit)
+    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert config.exists()
+    assert world.server.started >= 1
+
+
+def test_existing_config_skips_onboarding_and_settings_can_reenter(
+        world, app, config, signals, monkeypatch, until):
+    class Lock:
+        def unlock(self):
+            pass
+
+    settings.save(settings.Settings())
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+
+    def check_and_reenter():
+        onboard = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert onboard == []
+        until(lambda: world.server.started == 1)
+
+        # Open Settings -> Permissions & System -> Run setup again…
+        settings_wins = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, SettingsWindow)
+        ]
+        assert settings_wins == []
+        # Trigger via the tray menu's Settings action.
+        from openskydive.ui.menu import Menu
+
+        menus = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, Menu)
+        ]
+        assert menus
+        menus[0].settings.trigger()
+        app.processEvents()
+        settings_win = next(
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, SettingsWindow)
+        )
+        settings_win.select_tab("system")
+        settings_win.permissions_tab.run_setup_button.click()
+        app.processEvents()
+
+        rerun = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(rerun) == 1
+        assert not rerun[0].first_run
+
+        # Early close must NOT quit the app and must NOT alter config.
+        before = config.read_text(encoding="utf-8")
+        rerun[0].close()
+        app.processEvents()
+        assert config.read_text(encoding="utf-8") == before
+        assert not app.closingDown()
+
+        # Re-open and finish -> saves and reloads controller live.
+        settings_win.permissions_tab.run_setup_button.click()
+        app.processEvents()
+        rerun2 = next(
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        )
+        rerun2.select_use("local")
+        assert rerun2.finish()
+        until(lambda: world.server.started == 2)
+        assert settings.parse(config.read_text(encoding="utf-8")).use == "local"
+        assert settings_win.selected_use() == "local"
+
+    errors, safety = _run_with_callback(app, check_and_reenter)
+    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert world.server.started == 2
