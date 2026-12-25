@@ -5,6 +5,7 @@ import os
 import signal
 import socket
 import sys
+from dataclasses import replace
 from typing import Any
 
 from .never import Never
@@ -44,6 +45,15 @@ class ChosenModel:
         """What the user blocked, from the same reading of the settings as the model."""
         if self._settings is None:
             raise RuntimeError("the settings have not been read yet")
+        return self._settings.never
+
+    def reload_never(self) -> Never:
+        """Re-reads `[never]` from settings so Blocked edits apply live without restarting."""
+        updated = load_settings()
+        if self._settings is None:
+            self._settings = updated
+        else:
+            self._settings = replace(self._settings, never=updated.never)
         return self._settings.never
 
     def start(self) -> Any:
@@ -177,6 +187,7 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
             settings_window = SettingsWindow(
                 real_setup_actions(),
                 on_applied=controller.reload_model,
+                on_never_changed=controller.reload_never,
             )
         settings_window.present()
 

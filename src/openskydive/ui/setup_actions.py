@@ -66,6 +66,7 @@ def real_setup_actions() -> SetupActions:
         check_local_server=doctor.check_server,
         available_memory_gb=doctor.available_gb,
         download_local_model=_download_local,
-        check_system=doctor.check_all,
+        check_system=doctor.check_system,
+        open_system_settings=native.open_system_settings,
         open_config=native.open_text,
     )

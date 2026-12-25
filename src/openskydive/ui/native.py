@@ -97,6 +97,14 @@ def usable(screen: QScreen) -> QRect:
     return area
 
 
+PRIVACY_PANES = {
+    "accessibility": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
+    "screen": "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+    "microphone": "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone",
+    "privacy": "x-apple.systempreferences:com.apple.preference.security?Privacy",
+}
+
+
 def open_text(path: Path) -> None:
     """In the user's text editor."""
     subprocess.Popen(["open", "-t", str(path)])
@@ -106,6 +114,14 @@ def open_folder(path: Path) -> None:
     """In Finder (creating the folder if it does not exist yet)."""
     path.mkdir(parents=True, exist_ok=True)
     subprocess.Popen(["open", str(path)])
+
+
+def open_system_settings(pane: str = "privacy") -> None:
+    """Opens the matching macOS System Settings › Privacy & Security pane."""
+    if sys.platform != "darwin":
+        return
+    url = PRIVACY_PANES.get(pane, PRIVACY_PANES["privacy"])
+    subprocess.Popen(["open", url])
 
 
 def refresh_shadow(widget: QWidget) -> None:

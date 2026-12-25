@@ -195,6 +195,22 @@ def parse_vm_stat(text: str) -> float | None:
     return usable * int(size[1]) / 1e9
 
 
+def check_system(use: str | None = None) -> list[Check]:
+    """Permissions, speech, and memory checks without touching the network or Keychain."""
+    local_model = "4b"
+    if use is None:
+        try:
+            loaded = load_settings()
+            use = loaded.use
+            local_model = loaded.local.model
+        except SettingsError:
+            use = "cloud"
+    elif use == "local":
+        local_model = _configured_local_model()
+    needed = local_needed_gb(local_model) if use == "local" else SPEECH_GB
+    return [*check_permissions(), check_speech(), check_memory(needed)]
+
+
 def check_all() -> list[Check]:
     needed = SPEECH_GB
     try:

@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -31,9 +32,12 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from ..never import Never
 from . import native, theme
+from .blocked_tab import BlockedTab
 from .cloud_form import CloudModelForm, semantic_colors
 from .local_form import LocalModelForm
+from .permissions_tab import PermissionsSystemTab
 from .setup_actions import SetupActions
 
 WIDTH = 620
@@ -42,16 +46,22 @@ WIDTH = 620
 class SettingsWindow(QMainWindow):
     """Interactive macOS-styled Settings window. Add tabs cleanly via `add_tab()`."""
 
+    run_setup_requested = Signal()
+
     def __init__(
         self,
         actions: SetupActions,
         *,
         on_applied: Callable[[], None] | None = None,
+        on_never_changed: Callable[[], None] | None = None,
+        on_run_setup: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.actions = actions
         self._on_applied = on_applied
+        self._on_never_changed = on_never_changed
+        self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
         self._theme = theme.current()
         self.tabs: dict[str, QToolButton] = {}
@@ -190,7 +200,15 @@ class SettingsWindow(QMainWindow):
         layout.addWidget(self.footer)
 
         self.setCentralWidget(root)
+        self.blocked_tab = BlockedTab(save_never=self.apply_never)
+        self.permissions_tab = PermissionsSystemTab(
+            self.actions,
+            on_run_setup=self._on_run_setup,
+        )
+        self.permissions_tab.run_setup_requested.connect(self.run_setup_requested.emit)
         self.add_tab("model", "Model", model_page, icon_name="sparkle")
+        self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
+        self.add_tab("system", "Permissions & System", self.permissions_tab, icon_name="gear")
         self.select_tab("model")
 
     def _build_shortcuts(self) -> None:
@@ -229,6 +247,8 @@ class SettingsWindow(QMainWindow):
         self.tabs[key].setChecked(True)
         self.footer.setVisible(key == "model")
         self._update_tab_icons()
+        if key == "system":
+            self.permissions_tab.ensure_checked()
 
     def current_tab(self) -> str:
         index = self.stack.currentIndex()
@@ -257,11 +277,22 @@ class SettingsWindow(QMainWindow):
         else:
             self.use_cloud_button.setChecked(True)
         self._apply_use_ui()
+        self.blocked_tab.load_never(loaded.never)
+        self.permissions_tab.set_mode(loaded.use)
         self._saved_message = ""
         self._sync_footer()
 
     def selected_use(self) -> str:
         return "local" if self.use_local_button.isChecked() else "cloud"
+
+    def apply_never(self, never: Never) -> bool:
+        updated = replace(self._loaded_settings, never=never)
+        settings.save(updated)
+        self._loaded_settings = updated
+        self.load_error.hide()
+        if self._on_never_changed is not None:
+            self._on_never_changed()
+        return True
 
     def present(self) -> None:
         self.reload_from_disk()
@@ -290,6 +321,7 @@ class SettingsWindow(QMainWindow):
         self.load_error.hide()
         self.model_form.mark_saved(updated.cloud)
         self.local_form.mark_saved(updated.local)
+        self.permissions_tab.set_mode(updated.use)
         self._saved_message = "Applied"
         self._sync_footer()
         if self._on_applied is not None:
@@ -357,6 +389,8 @@ class SettingsWindow(QMainWindow):
         self.load_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.model_form.restyle()
         self.local_form.restyle()
+        self.blocked_tab.restyle(t)
+        self.permissions_tab.restyle(t)
         self._update_tab_icons()
         self._sync_footer()
 
