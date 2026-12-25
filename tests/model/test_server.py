@@ -322,3 +322,81 @@ def test_an_interrupted_start_leaves_no_server(own, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         s.start()
     assert not running(json.loads(own.seen.read_text())["pid"])
+
+
+def test_configured_model_files_respects_env_overrides(monkeypatch):
+    assert server.configured_model_files(None) == server.PRESETS["4b"]
+    assert server.configured_model_files("9b") == server.PRESETS["9b"]
+
+    monkeypatch.setenv("OPENSKYDIVE_MODEL", "4b")
+    assert server.configured_model_files("9b") == server.PRESETS["4b"]
+
+    monkeypatch.setenv("OPENSKYDIVE_MODEL_REPO", "org/custom-gguf")
+    monkeypatch.setenv("OPENSKYDIVE_MODEL_FILE", "custom.gguf")
+    monkeypatch.setenv("OPENSKYDIVE_MMPROJ_FILE", "custom-mmproj.gguf")
+    assert server.configured_model_files("9b") == server.ModelFiles(
+        "org/custom-gguf", "custom.gguf", "custom-mmproj.gguf"
+    )
+
+
+def test_download_model_files_reports_progress_and_handles_cached(tmp_path, monkeypatch):
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    files = server.PRESETS["4b"]
+    cached_mmproj = tmp_path / files.mmproj
+    cached_mmproj.write_bytes(b"x" * 12)
+    downloaded_model = tmp_path / files.model
+
+    def fake_hf_download(repo, filename, *, local_files_only=False, tqdm_class=None):
+        if filename == files.mmproj:
+            return str(cached_mmproj)
+        if local_files_only:
+            raise LocalEntryNotFoundError("not cached")
+        assert tqdm_class is not None
+        bar = tqdm_class(total=100, initial=0, desc=filename, unit="B", unit_scale=True)
+        with bar:
+            bar.update(40)
+            bar.update(-40)  # server ignored Range header rollback
+            bar.update(50)
+            bar.update(50)
+        downloaded_model.write_bytes(b"y" * 100)
+        return str(downloaded_model)
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_hf_download)
+    seen = []
+    paths = server.download_model_files(files, on_progress=seen.append)
+    assert paths == (str(downloaded_model), str(cached_mmproj))
+    model_events = [e for e in seen if e.file == files.model]
+    assert [e.done_bytes for e in model_events] == [0, 40, 0, 50, 100]
+    assert model_events[-1].fraction == pytest.approx(1.0)
+    assert model_events[-1].index == 1 and model_events[-1].count == 2
+    mmproj_events = [e for e in seen if e.file == files.mmproj]
+    assert mmproj_events[-1].done_bytes == 12 and mmproj_events[-1].total_bytes == 12
+    assert mmproj_events[-1].index == 2 and mmproj_events[-1].count == 2
+
+
+def test_download_model_files_cancels_cleanly(monkeypatch):
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    files = server.PRESETS["9b"]
+    cancel = threading.Event()
+    calls = []
+
+    def fake_hf_download(repo, filename, *, local_files_only=False, tqdm_class=None):
+        calls.append((filename, local_files_only))
+        if local_files_only:
+            raise LocalEntryNotFoundError("not cached")
+        bar = tqdm_class(total=100, initial=0, desc=filename, unit="B", unit_scale=True)
+        with bar:
+            bar.update(25)
+            cancel.set()
+            bar.update(25)
+        raise AssertionError("download did not stop on cancel")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_hf_download)
+    with pytest.raises(server.DownloadCancelled):
+        server.download_model_files(files, cancel=cancel)
+    # Never moved on to the second file after cancellation.
+    assert [f for f, _ in calls] == [files.model, files.model]

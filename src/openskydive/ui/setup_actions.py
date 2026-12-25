@@ -33,6 +33,10 @@ class SetupActions:
     list_chatgpt_models: Callable[[], list[tuple[str, str]]] | None = None
     login_openrouter: Callable[..., Any] | None = None
     logout_openrouter: Callable[[], bool] | None = None
+    local_model_missing: Callable[[str], list[str]] | None = None
+    check_local_server: Callable[[], Check] | None = None
+    available_memory_gb: Callable[[], float | None] | None = None
+    download_local_model: Callable[..., tuple[str, str]] | None = None
     check_system: Callable[[], list[Check]] | None = None
     open_system_settings: Callable[[str], None] | None = None
     open_config: Callable[[Path], None] | None = None
@@ -44,11 +48,24 @@ def real_setup_actions() -> SetupActions:
     from ..model import key
     from . import doctor, native
 
+    def _download_local(
+        model: str,
+        on_progress: Callable[[Any], None] | None = None,
+        cancel: Any = None,
+    ) -> tuple[str, str]:
+        from ..model.server import download_model_files, model_files
+
+        return download_model_files(model_files(model), on_progress=on_progress, cancel=cancel)
+
     return SetupActions(
         has_key=key.has,
         save_key=key.store,
         delete_key=key.delete,
         test_cloud=doctor.check_cloud,
+        local_model_missing=doctor.missing_model_files,
+        check_local_server=doctor.check_server,
+        available_memory_gb=doctor.available_gb,
+        download_local_model=_download_local,
         check_system=doctor.check_all,
         open_config=native.open_text,
     )

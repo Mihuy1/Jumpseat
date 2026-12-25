@@ -37,6 +37,10 @@ tier = ""                 # "priority": Google may answer faster when it is busy
                           # else about 1.8 times the price.
 # auth = "key"            # "key" (default) or "chatgpt" (Sign in with ChatGPT on https://api.openai.com/v1)
 
+# The local model on this Mac. Used when use = "local".
+# [local]
+# model = "4b"            # "4b" (default, ~4 GB) or "9b" (~7 GB)
+
 # Apps and websites OpenSkydive must stay out of, such as your bank. It doesn't open them, click or
 # type in them, and what they show is not sent to the model. Take away the # in front of a line to
 # use it, and put your own between the quotes, with a comma between two.
@@ -57,6 +61,7 @@ ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[
 LOOPBACK = re.compile(r"localhost|127\.\d+\.\d+\.\d+|\[::1\]", re.IGNORECASE | re.ASCII)
 THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
 AUTH = ("", "key", "chatgpt")
+LOCAL_MODELS = ("4b", "9b")
 OPENAI_ADDRESS = "https://api.openai.com/v1"
 
 
@@ -80,10 +85,16 @@ class Cloud:
 
 
 @dataclass(frozen=True, slots=True)
+class Local:
+    model: str = "4b"
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     use: str = "cloud"
     cloud: Cloud = field(default_factory=Cloud)
     never: Never = field(default_factory=Never)
+    local: Local = field(default_factory=Local)
 
 
 def _use(value: Any) -> str:
@@ -115,6 +126,10 @@ def _tier(value: Any) -> str:
 
 def _auth(value: Any) -> str:
     return "" if value in AUTH else 'must be "key", "chatgpt", or ""'
+
+
+def _local_model(value: Any) -> str:
+    return "" if value in LOCAL_MODELS else 'must be "4b" or "9b"'
 
 
 def _texts(value: Any) -> bool:
@@ -157,6 +172,7 @@ TOP: Checks = {"use": _use}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
               "auth": _auth},
+    "local": {"model": _local_model},
     "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
 }
 
@@ -207,7 +223,8 @@ def parse(text: str) -> Settings:
         raise _mistake(_line(text, "cloud", where),
                        f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
-    return Settings(data.get("use", "cloud"), cloud, Never(**never, file=_shown(path())))
+    local = Local(**data.get("local", {}))
+    return Settings(data.get("use", "cloud"), cloud, Never(**never, file=_shown(path())), local)
 
 
 def _is_openai_address(address: str) -> bool:
@@ -369,6 +386,14 @@ def validate_cloud(cloud: Cloud) -> dict[str, str]:
     return errors
 
 
+def validate_local(local: Local) -> dict[str, str]:
+    """Field -> user-facing error message for a Local draft. Empty dict means valid."""
+    errors: dict[str, str] = {}
+    if wrong := SECTIONS["local"]["model"](local.model):
+        errors["model"] = f"model {wrong}"
+    return errors
+
+
 def _toml_str(value: str) -> str:
     out = ['"']
     for ch in value:
@@ -421,6 +446,13 @@ def format_toml(settings: Settings) -> str:
         lines.append(f"auth = {_toml_str(cloud.auth)}  # \"key\" or \"chatgpt\"")
     else:
         lines.append('# auth = "key"  # "key" (default) or "chatgpt" (Sign in with ChatGPT)')
+    local = settings.local
+    lines.extend([
+        "",
+        '# The local model on this Mac. Used when use = "local".',
+        "[local]",
+        f'model = {_toml_str(local.model)}  # "4b" (~4 GB, default) or "9b" (~7 GB)',
+    ])
     lines.extend([
         "",
         "# Apps and websites OpenSkydive must stay out of, such as your bank.",

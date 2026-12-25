@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from .. import settings
 from . import native, theme
 from .cloud_form import CloudModelForm, semantic_colors
+from .local_form import LocalModelForm
 from .setup_actions import SetupActions
 
 WIDTH = 620
@@ -120,10 +121,40 @@ class SettingsWindow(QMainWindow):
         header.addWidget(self.section_pill, 0, Qt.AlignmentFlag.AlignTop)
         page_layout.addLayout(header)
 
+        # Top Cloud | Local (On this Mac) switch
+        self.use_switch = QFrame()
+        self.use_switch.setObjectName("useSwitch")
+        switch_layout = QHBoxLayout(self.use_switch)
+        switch_layout.setContentsMargins(3, 3, 3, 3)
+        switch_layout.setSpacing(2)
+        self.use_cloud_button = QPushButton("Cloud")
+        self.use_cloud_button.setCheckable(True)
+        self.use_cloud_button.setObjectName("useSegBtn")
+        self.use_cloud_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.use_local_button = QPushButton("Local (On this Mac)")
+        self.use_local_button.setCheckable(True)
+        self.use_local_button.setObjectName("useSegBtn")
+        self.use_local_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._use_group = QButtonGroup(self)
+        self._use_group.setExclusive(True)
+        self._use_group.addButton(self.use_cloud_button, 0)
+        self._use_group.addButton(self.use_local_button, 1)
+        self.use_cloud_button.setChecked(True)
+        self._use_group.idClicked.connect(lambda _: self._on_use_changed())
+        switch_layout.addWidget(self.use_cloud_button, 1)
+        switch_layout.addWidget(self.use_local_button, 1)
+        page_layout.addWidget(self.use_switch)
+
+        self.model_stack = QStackedWidget()
         self.model_form = CloudModelForm(self.actions, allow_custom=False, show_advanced=True)
         self.model_form.changed.connect(self._sync_footer)
         self.model_form.test_state_changed.connect(self._on_test_state)
-        page_layout.addWidget(self.model_form)
+        self.local_form = LocalModelForm(self.actions)
+        self.local_form.changed.connect(self._sync_footer)
+        self.local_form.download_state_changed.connect(lambda _: self._sync_footer())
+        self.model_stack.addWidget(self.model_form)
+        self.model_stack.addWidget(self.local_form)
+        page_layout.addWidget(self.model_stack)
 
         self.load_error = QLabel("")
         self.load_error.setTextFormat(Qt.TextFormat.PlainText)
@@ -220,20 +251,33 @@ class SettingsWindow(QMainWindow):
                 self.load_error.show()
         self._loaded_settings = loaded
         self.model_form.load_cloud(loaded.cloud)
+        self.local_form.load_local(loaded.local)
+        if loaded.use == "local":
+            self.use_local_button.setChecked(True)
+        else:
+            self.use_cloud_button.setChecked(True)
+        self._apply_use_ui()
         self._saved_message = ""
         self._sync_footer()
+
+    def selected_use(self) -> str:
+        return "local" if self.use_local_button.isChecked() else "cloud"
 
     def present(self) -> None:
         self.reload_from_disk()
         native.show_interactive(self)
 
     def apply(self) -> bool:
-        if self.model_form.validation_error():
+        use = self.selected_use()
+        if use == "cloud" and self.model_form.validation_error():
+            return False
+        if use == "local" and self.local_form.is_downloading():
             return False
         updated = settings.Settings(
-            use="cloud",
+            use=use,
             cloud=self.model_form.draft_cloud(),
             never=self._loaded_settings.never,
+            local=self.local_form.draft_local(),
         )
         try:
             settings.save(updated)
@@ -245,6 +289,7 @@ class SettingsWindow(QMainWindow):
         self._loaded_settings = updated
         self.load_error.hide()
         self.model_form.mark_saved(updated.cloud)
+        self.local_form.mark_saved(updated.local)
         self._saved_message = "Applied"
         self._sync_footer()
         if self._on_applied is not None:
@@ -256,17 +301,18 @@ class SettingsWindow(QMainWindow):
             self.close()
             event.accept()
             return
-        if (
-            event.key() == Qt.Key.Key_Escape
-            and self.current_tab() == "model"
-            and self.model_form.cancel_inline_edit()
-        ):
-            event.accept()
-            return
+        if event.key() == Qt.Key.Key_Escape and self.current_tab() == "model":
+            if self.selected_use() == "cloud" and self.model_form.cancel_inline_edit():
+                event.accept()
+                return
+            if self.selected_use() == "local" and self.local_form.cancel_download():
+                event.accept()
+                return
         super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:
         self.model_form.cancel_inline_edit()
+        self.local_form.cancel_download()
         native.leave_interactive(self)
         super().closeEvent(event)
 
@@ -286,6 +332,13 @@ class SettingsWindow(QMainWindow):
             f" border-color: {theme.css(t.border)}; color: {theme.css(t.text)}; }}"
             f"QLabel#codePill {{ background: {theme.css(t.raised)}; color: {theme.css(t.muted)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 5px; padding: 2px 6px; }}"
+            f"QFrame#useSwitch {{ background: {theme.css(t.raised)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 9px; }}"
+            f"QPushButton#useSegBtn {{ background: transparent; color: {theme.css(t.muted)};"
+            f" border: 0; border-radius: 6px; padding: 5px 12px; font-size: 12.5px;"
+            f" font-weight: 500; }}"
+            f"QPushButton#useSegBtn:checked {{ background: {theme.css(t.surface)};"
+            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)}; }}"
             f"QFrame#footerBar {{ background: {c['toolbar_bg']};"
             f" border-top: 1px solid {theme.css(t.border)}; }}"
             f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
@@ -303,14 +356,30 @@ class SettingsWindow(QMainWindow):
         self.model_desc.setStyleSheet(f"color: {theme.css(t.muted)}")
         self.load_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.model_form.restyle()
+        self.local_form.restyle()
         self._update_tab_icons()
         self._sync_footer()
 
     # Internals
 
+    def _on_use_changed(self) -> None:
+        self._apply_use_ui()
+        if self.selected_use() == "local":
+            self.local_form.refresh_status()
+        self._sync_footer()
+
+    def _apply_use_ui(self) -> None:
+        is_local = self.selected_use() == "local"
+        self.model_stack.setCurrentIndex(1 if is_local else 0)
+        self.section_pill.setText("[local]" if is_local else "[cloud]")
+
     def _handle_escape(self) -> None:
-        if self.current_tab() == "model" and self.model_form.has_inline_edit():
+        if self.current_tab() != "model":
+            return
+        if self.selected_use() == "cloud" and self.model_form.has_inline_edit():
             self.model_form.cancel_inline_edit()
+        elif self.selected_use() == "local" and self.local_form.is_downloading():
+            self.local_form.cancel_download()
 
     def _on_test_state(self, running: bool, message: str, ok: bool) -> None:
         self._test_running = running
@@ -321,10 +390,23 @@ class SettingsWindow(QMainWindow):
         self._sync_footer()
 
     def _sync_footer(self) -> None:
+        is_local = self.selected_use() == "local"
+        use_dirty = self.selected_use() != self._loaded_settings.use
+        if is_local:
+            dirty = use_dirty or self.local_form.is_dirty()
+            if dirty:
+                self._saved_message = ""
+            self.test_button.hide()
+            self.apply_button.setEnabled(dirty and not self.local_form.is_downloading())
+            self.test_status.setText(self._saved_message)
+            c = semantic_colors(self._theme)
+            self.test_status.setStyleSheet(f"color: {c['ok']}")
+            return
         error = self.model_form.validation_error()
-        dirty = self.model_form.is_dirty()
+        dirty = use_dirty or self.model_form.is_dirty()
         if dirty:
             self._saved_message = ""
+        self.test_button.show()
         self.apply_button.setEnabled(dirty and not error)
         self.test_button.setEnabled(not self._test_running and not error)
         text = self._test_message or self._saved_message

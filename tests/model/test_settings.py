@@ -6,6 +6,7 @@ from openskydive.never import Never
 from openskydive.settings import (
     CLOUD_SERVICES,
     Cloud,
+    Local,
     Settings,
     SettingsError,
     format_toml,
@@ -15,6 +16,7 @@ from openskydive.settings import (
     service_by_id,
     service_for_address,
     validate_cloud,
+    validate_local,
 )
 
 
@@ -188,3 +190,32 @@ def test_key_has_checks_existence_without_exposing_secret(keychain):
     assert key.has("api.openai.com") is False
     assert key.delete(host) is True
     assert key.has(host) is False
+
+
+def test_local_section_defaults_parsing_and_validation(config):
+    assert parse('use = "local"\n').local == Local(model="4b")
+    assert parse('use = "local"\n[local]\nmodel = "4b"\n').local == Local(model="4b")
+    assert parse('use = "local"\n[local]\nmodel = "9b"\n').local == Local(model="9b")
+    assert validate_local(Local("4b")) == {}
+    assert validate_local(Local("9b")) == {}
+    assert "model" in validate_local(Local("7b"))
+
+    with pytest.raises(SettingsError, match=r'Line 2 .*model must be "4b" or "9b"'):
+        parse('[local]\nmodel = "7b"\n')
+    with pytest.raises(SettingsError, match=r'Line 2 .*model must be "4b" or "9b"'):
+        parse('[local]\nmodel = "4B"\n')
+    with pytest.raises(SettingsError, match="Line 2 .*no setting 'size' in \\[local\\]"):
+        parse('[local]\nsize = "9b"\n')
+    with pytest.raises(SettingsError, match="Line 1 .*must be a section"):
+        parse('local = "9b"\n')
+
+
+def test_local_section_round_trips_in_canonical_toml(config):
+    target = Settings(use="local", local=Local(model="9b"))
+    text = format_toml(target)
+    assert "[local]" in text
+    assert 'model = "9b"' in text
+    assert parse(text) == target
+    save(target)
+    assert load().use == "local"
+    assert load().local == Local(model="9b")

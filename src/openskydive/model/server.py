@@ -31,6 +31,7 @@ import tempfile
 import threading
 import time
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -70,6 +71,25 @@ class ModelFiles:
     mmproj: str
 
 
+class DownloadCancelled(ModelError):
+    """The user cancelled a local model download."""
+
+
+@dataclass(frozen=True, slots=True)
+class DownloadProgress:
+    file: str
+    index: int
+    count: int
+    done_bytes: int
+    total_bytes: int
+
+    @property
+    def fraction(self) -> float | None:
+        if self.total_bytes <= 0:
+            return None
+        return min(1.0, max(0.0, self.done_bytes / self.total_bytes))
+
+
 PRESETS = {
     size: ModelFiles(
         f"mradermacher/Holo-3.1-{size.upper()}-GGUF",
@@ -91,6 +111,89 @@ def model_files(name: str | None = None) -> ModelFiles:
     if name not in PRESETS:
         raise ModelError(f"Unknown model {name!r}. Choose one of: {', '.join(PRESETS)}.")
     return PRESETS[name]
+
+
+def configured_model_files(config_model: str | None = None) -> ModelFiles:
+    """Resolves model files with OPENSKYDIVE_MODEL* env overrides beating config.toml [local]."""
+    env = os.environ
+    if env.get("OPENSKYDIVE_MODEL_REPO") or env.get("OPENSKYDIVE_MODEL"):
+        return model_files()
+    return model_files(config_model)
+
+
+def download_model_files(
+    files: ModelFiles,
+    *,
+    on_progress: Callable[[DownloadProgress], None] | None = None,
+    cancel: threading.Event | None = None,
+) -> tuple[str, str]:
+    """Downloads missing model and vision files with real byte progress and clean cancellation."""
+    from huggingface_hub import hf_hub_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    def check_cancelled() -> None:
+        if cancel is not None and cancel.is_set():
+            raise DownloadCancelled("Download cancelled.")
+
+    names = (files.model, files.mmproj)
+    count = len(names)
+    paths: list[str] = []
+    for index, name in enumerate(names, start=1):
+        check_cancelled()
+        try:
+            cached = hf_hub_download(files.repo, name, local_files_only=True)
+        except LocalEntryNotFoundError:
+            pass  # not cached yet
+        else:
+            if on_progress is not None:
+                try:
+                    size = Path(cached).stat().st_size
+                except OSError:
+                    size = 0
+                on_progress(DownloadProgress(name, index, count, size, size))
+            paths.append(cached)
+            continue
+
+        class _ProgressBar:
+            _file = name
+            _index = index
+
+            def __init__(self, *args, total: int | None = None, initial: int = 0, **kwargs):
+                self._total = int(total) if isinstance(total, int) and total > 0 else 0
+                self._done = max(0, int(initial or 0))
+                check_cancelled()
+                self._emit()
+
+            def _emit(self) -> None:
+                if on_progress is not None:
+                    on_progress(
+                        DownloadProgress(self._file, self._index, count, self._done, self._total)
+                    )
+
+            def update(self, n: int = 1) -> None:
+                check_cancelled()
+                self._done = max(0, self._done + int(n or 0))
+                self._emit()
+
+            def close(self) -> None:
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+                return False
+
+        try:
+            paths.append(hf_hub_download(files.repo, name, tqdm_class=_ProgressBar))
+        except DownloadCancelled:
+            raise
+        except Exception as e:
+            raise ModelError(
+                f"Could not download {name} from huggingface.co/{files.repo}: {e}"
+            ) from e
+    return paths[0], paths[1]
 
 
 def cache_dir() -> Path:
@@ -206,23 +309,7 @@ class ModelServer:
         )
 
     def _download_model(self) -> tuple[str, str]:
-        from huggingface_hub import hf_hub_download
-        from huggingface_hub.errors import LocalEntryNotFoundError
-
-        paths = []
-        for name in (self.files.model, self.files.mmproj):
-            try:
-                paths.append(hf_hub_download(self.files.repo, name, local_files_only=True))
-                continue
-            except LocalEntryNotFoundError:
-                pass  # not cached yet
-            try:
-                paths.append(hf_hub_download(self.files.repo, name))
-            except Exception as e:
-                raise ModelError(
-                    f"Could not download {name} from huggingface.co/{self.files.repo}: {e}"
-                ) from e
-        return paths[0], paths[1]
+        return download_model_files(self.files, cancel=self._stopped)
 
     def _launch(self, binary: Path, model: str, mmproj: str, port: int) -> None:
         command = [

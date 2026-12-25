@@ -36,6 +36,7 @@ class ChosenModel:
 
     def __init__(self) -> None:
         self._server: Any = None
+        self._server_files: Any = None
         self._settings: Settings | None = None
 
     @property
@@ -53,16 +54,31 @@ class ChosenModel:
             if self._server is not None:
                 self._server.stop()
                 self._server = None
+                self._server_files = None
             return Model.open_cloud(settings.cloud)
-        if self._server is None:
-            from .model.server import ModelServer
+        from .model import server
 
-            self._server = ModelServer()
+        env_override = bool(
+            os.environ.get("OPENSKYDIVE_MODEL_REPO") or os.environ.get("OPENSKYDIVE_MODEL")
+        )
+        wanted = server.configured_model_files(settings.local.model)
+        if self._server is not None and self._server_files != wanted:
+            self._server.stop()
+            self._server = None
+            self._server_files = None
+        if self._server is None:
+            if env_override or settings.local.model == "4b":
+                self._server = server.ModelServer()
+            else:
+                self._server = server.ModelServer(settings.local.model)
+            self._server_files = wanted
         return Model(self._server.start())
 
     def stop(self) -> None:
-        if self._server:
+        if self._server is not None:
             self._server.stop()
+            self._server = None
+            self._server_files = None
 
 
 def make_watcher(on_ptt: Any, on_takeover: Any) -> Any:

@@ -70,19 +70,34 @@ def check_permissions() -> list[Check]:
     return checks
 
 
-def missing_model_files() -> list[str]:
-    from ..model.server import model_files
+def local_needed_gb(model: str = "4b") -> float:
+    return (7.0 if model == "9b" else 4.0) + SPEECH_GB
+
+
+def _configured_local_model() -> str:
+    try:
+        return load_settings().local.model
+    except SettingsError:
+        return "4b"
+
+
+def missing_model_files(model: str | None = None) -> list[str]:
+    from ..model.server import configured_model_files, model_files
     from ..voice.native import cached
 
-    files = model_files()
+    files = (
+        model_files(model)
+        if model is not None
+        else configured_model_files(_configured_local_model())
+    )
     return [name for name in (files.model, files.mmproj) if not cached((files.repo, name))]
 
 
-def check_model() -> Check:
+def check_model(model: str | None = None) -> Check:
     from ..model.client import ModelError
 
     try:
-        missing = missing_model_files()
+        missing = missing_model_files(model)
     except ModelError as error:
         return Check("Model", False, "settings are wrong", str(error))
     if missing:
@@ -190,7 +205,7 @@ def check_all() -> list[Check]:
         if settings.use == "cloud":
             model = [check_cloud(settings.cloud)]
         else:
-            model, needed = [check_model(), check_server()], NEEDED_GB
+            model, needed = [check_model(), check_server()], local_needed_gb(settings.local.model)
     return [*check_permissions(), *model, check_speech(), check_memory(needed)]
 
 

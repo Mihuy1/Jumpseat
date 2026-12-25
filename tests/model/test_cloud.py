@@ -210,3 +210,58 @@ def test_local_uses_a_server_and_never_the_keychain(keychain, monkeypatch, confi
     assert chosen.start()._url == "http://127.0.0.1:1"
     chosen.stop()
     assert calls == ["start", "stop"] and not keychain.calls()
+
+
+def test_chosen_model_lifecycle_local_cloud_and_4b_9b_swap(keychain, monkeypatch, config):
+    key.store(GOOGLE, KEY)
+    events = []
+
+    class FakeServer:
+        def __init__(self, model=None):
+            self.model = model
+            events.append(("init", model))
+
+        def start(self):
+            events.append(("start", self.model))
+            return f"http://127.0.0.1:{9000 if self.model == '9b' else 4000}"
+
+        def stop(self):
+            events.append(("stop", self.model))
+
+    monkeypatch.setattr(server, "ModelServer", FakeServer)
+    chosen = app.ChosenModel()
+
+    # Start in Cloud -> no local server.
+    write(config, 'use = "cloud"\n')
+    assert chosen.start()._url == Cloud().address
+    assert events == []
+
+    # Cloud -> Local (4b default) -> starts local server.
+    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events == [("init", None), ("start", None)]
+
+    # Same 4b again -> reuses existing server.
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events == [("init", None), ("start", None), ("start", None)]
+
+    # 4b -> 9b -> stops old server and starts new 9b server.
+    write(config, 'use = "local"\n[local]\nmodel = "9b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:9000"
+    assert events[-3:] == [("stop", None), ("init", "9b"), ("start", "9b")]
+
+    # 9b -> 4b -> stops 9b server and starts 4b server.
+    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events[-3:] == [("stop", "9b"), ("init", None), ("start", None)]
+
+    # OPENSKYDIVE_MODEL env overrides config [local].model.
+    monkeypatch.setenv("OPENSKYDIVE_MODEL", "9b")
+    assert chosen.start()._url == "http://127.0.0.1:4000"  # env requested 9b, swapped!
+    assert events[-3:] == [("stop", None), ("init", None), ("start", None)]
+    monkeypatch.delenv("OPENSKYDIVE_MODEL")
+
+    # Local -> Cloud -> stops local server cleanly.
+    write(config, 'use = "cloud"\n')
+    assert chosen.start()._url == Cloud().address
+    assert events[-1] == ("stop", None)

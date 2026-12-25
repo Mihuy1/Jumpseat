@@ -115,6 +115,24 @@ def test_local_is_checked_as_before_and_nothing_is_sent(service, keychain, monke
     assert not service.requests and not keychain.calls()
 
 
+def test_local_9b_needs_more_memory_and_checks_9b_files(monkeypatch, config):
+    write(config, 'use = "local"\n[local]\nmodel = "9b"\n')
+    seen_models = []
+    monkeypatch.setattr(
+        "openskydive.voice.native.cached",
+        lambda pair: seen_models.append(pair) or False,
+    )
+    monkeypatch.setattr(doctor, "check_server",
+                        lambda: doctor.Check("Model server", True, "version: 1"))
+    checks = doctor.check_all()
+    assert checks[-1].ok is False
+    assert "about 8 GB needed" in checks[-1].detail
+    assert all("9B" in name for _, name in seen_models)
+    assert doctor.local_needed_gb("4b") == 5.0
+    assert doctor.local_needed_gb("9b") == 8.0
+    assert len(doctor.missing_model_files("4b")) == 2
+
+
 def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, config,
                                                            monkeypatch, capsys):
     import time
