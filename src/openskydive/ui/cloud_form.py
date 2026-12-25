@@ -5,7 +5,7 @@ import threading
 from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Qt, Signal, Slot
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -97,8 +97,14 @@ class _TestSignals(QObject):
     finished = Signal(int, object)
 
 
+class _OAuthSignals(QObject):
+    url_ready = Signal(int, str)
+    finished = Signal(int, str, bool, object)
+    models_loaded = Signal(int, object)
+
+
 class CloudModelForm(QWidget):
-    """Cloud service, Keychain key editor, tested-model picker, thinking, and Gemini speed tier."""
+    """Cloud service, auth (API key or browser OAuth), model picker, thinking, and speed tier."""
 
     changed = Signal()
     key_changed = Signal(str)
@@ -123,9 +129,24 @@ class CloudModelForm(QWidget):
         self._testing = False
         self._key_present = False
         self._last_key_host = ""
+        self._oauth_seq = 0
+        self._oauth_running = False
+        self._oauth_provider = ""
+        self._oauth_cancel: threading.Event | None = None
+        self._oauth_url = ""
+        self._oauth_signing_out = False
+        self._chatgpt_signed_in = False
+        self._chatgpt_models: list[tuple[str, str]] = []
+        self._models_seq = 0
+        self._auth_modes: dict[str, str] = {"openai": "chatgpt", "openrouter": "oauth"}
+        self._openai_auth_touched = False
         self._theme = theme.current()
         self._test_signals = _TestSignals(self)
         self._test_signals.finished.connect(self._on_test_finished)
+        self._oauth_signals = _OAuthSignals(self)
+        self._oauth_signals.url_ready.connect(self._on_oauth_url)
+        self._oauth_signals.finished.connect(self._on_oauth_finished)
+        self._oauth_signals.models_loaded.connect(self._on_chatgpt_models_loaded)
         self._build()
         self.restyle()
         self.load_cloud(Cloud())
@@ -203,6 +224,98 @@ class CloudModelForm(QWidget):
         self.custom_url_divider.hide()
         card_layout.addWidget(self.custom_url_row)
         card_layout.addWidget(self.custom_url_divider)
+
+        # Auth mode row (shown for services supporting browser sign-in: OpenAI & OpenRouter)
+        self.auth_mode_row = QWidget()
+        auth_layout = QHBoxLayout(self.auth_mode_row)
+        auth_layout.setContentsMargins(14, 10, 14, 10)
+        auth_layout.setSpacing(14)
+        auth_meta = _meta("Credentials", "Choose how to connect to this service.")
+        self.auth_mode_title, self.auth_mode_hint = auth_meta[1], auth_meta[2]
+        self.auth_mode_frame = QFrame()
+        self.auth_mode_frame.setObjectName("segmented")
+        auth_seg = QHBoxLayout(self.auth_mode_frame)
+        auth_seg.setContentsMargins(2, 2, 2, 2)
+        auth_seg.setSpacing(2)
+        self.auth_chatgpt_button = QPushButton("Sign in with ChatGPT")
+        self.auth_chatgpt_button.setCheckable(True)
+        self.auth_chatgpt_button.setObjectName("segBtn")
+        self.auth_chatgpt_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.auth_oauth_button = QPushButton("Sign in")
+        self.auth_oauth_button.setCheckable(True)
+        self.auth_oauth_button.setObjectName("segBtn")
+        self.auth_oauth_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.auth_key_button = QPushButton("API key")
+        self.auth_key_button.setCheckable(True)
+        self.auth_key_button.setObjectName("segBtn")
+        self.auth_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._auth_group = QButtonGroup(self)
+        self._auth_group.setExclusive(True)
+        self._auth_group.addButton(self.auth_chatgpt_button, 0)
+        self._auth_group.addButton(self.auth_oauth_button, 1)
+        self._auth_group.addButton(self.auth_key_button, 2)
+        self._auth_group.idClicked.connect(self._on_auth_mode_clicked)
+        auth_seg.addWidget(self.auth_chatgpt_button)
+        auth_seg.addWidget(self.auth_oauth_button)
+        auth_seg.addWidget(self.auth_key_button)
+        auth_layout.addLayout(auth_meta[0], 1)
+        auth_layout.addWidget(self.auth_mode_frame)
+        self.auth_mode_row.hide()
+        self.auth_mode_divider = _divider()
+        self.auth_mode_divider.hide()
+        card_layout.addWidget(self.auth_mode_row)
+        card_layout.addWidget(self.auth_mode_divider)
+
+        # Browser sign-in row (OpenAI ChatGPT & OpenRouter OAuth PKCE)
+        self.oauth_row = QWidget()
+        oauth_outer = QVBoxLayout(self.oauth_row)
+        oauth_outer.setContentsMargins(14, 11, 14, 11)
+        oauth_outer.setSpacing(8)
+        oauth_head = QHBoxLayout()
+        oauth_head.setSpacing(10)
+        self.oauth_status = QLabel("Not signed in")
+        self.oauth_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_status.setWordWrap(True)
+        self.oauth_status.setFont(theme.font(12))
+        self.oauth_action_button = QPushButton("Sign in with ChatGPT")
+        self.oauth_action_button.setObjectName("accentBtn")
+        self.oauth_action_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.oauth_action_button.clicked.connect(self._on_oauth_action_clicked)
+        oauth_head.addWidget(self.oauth_status, 1)
+        oauth_head.addWidget(self.oauth_action_button)
+        oauth_outer.addLayout(oauth_head)
+
+        self.oauth_wait_row = QFrame()
+        self.oauth_wait_row.setObjectName("otherBox")
+        wait_layout = QHBoxLayout(self.oauth_wait_row)
+        wait_layout.setContentsMargins(10, 8, 10, 8)
+        wait_layout.setSpacing(8)
+        self.oauth_wait_label = QLabel("Waiting for browser sign-in…")
+        self.oauth_wait_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_wait_label.setFont(theme.font(12))
+        self.copy_link_button = QPushButton("Copy link")
+        self.copy_link_button.setObjectName("secondaryBtn")
+        self.copy_link_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.copy_link_button.setEnabled(False)
+        self.copy_link_button.clicked.connect(self.copy_oauth_link)
+        self.oauth_cancel_button = QPushButton("Cancel")
+        self.oauth_cancel_button.setObjectName("secondaryBtn")
+        self.oauth_cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.oauth_cancel_button.clicked.connect(self.cancel_oauth)
+        wait_layout.addWidget(self.oauth_wait_label, 1)
+        wait_layout.addWidget(self.copy_link_button)
+        wait_layout.addWidget(self.oauth_cancel_button)
+        self.oauth_wait_row.hide()
+        oauth_outer.addWidget(self.oauth_wait_row)
+
+        self.oauth_error = QLabel("")
+        self.oauth_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_error.setWordWrap(True)
+        self.oauth_error.setFont(theme.font(11.5))
+        self.oauth_error.hide()
+        oauth_outer.addWidget(self.oauth_error)
+        self.oauth_row.hide()
+        card_layout.addWidget(self.oauth_row)
 
         # Credentials row (per-host macOS Keychain)
         self.key_row = QWidget()
@@ -406,10 +519,13 @@ class CloudModelForm(QWidget):
         return _host_for_address(self.custom_url_input.text())
 
     def load_cloud(self, cloud: Cloud) -> None:
+        self.cancel_oauth(show_message=False)
         self._loading = True
         try:
             self._baseline = cloud
             service = service_for_address(cloud.address)
+            self._refresh_chatgpt_state()
+            self._openai_auth_touched = False
             if service is None and self.allow_custom:
                 self.service_combo.setCurrentIndex(self.service_combo.findData(CUSTOM_SERVICE))
                 self.custom_url_input.setText(cloud.address)
@@ -417,11 +533,16 @@ class CloudModelForm(QWidget):
                 think_idx = self.thinking_combo.findData(cloud.thinking)
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 self.standard_tier_button.setChecked(True)
-                self._sync_service_ui(None)
                 self._update_custom_trust_warning()
             else:
                 service = service or CLOUD_SERVICES[0]
                 self.service_combo.setCurrentIndex(self.service_combo.findData(service.id))
+                if service.id == "openai":
+                    self._auth_modes["openai"] = "chatgpt" if cloud.auth == "chatgpt" else "key"
+                    if not self._chatgpt_signed_in:
+                        self._chatgpt_models = []
+                elif service.id == "openrouter":
+                    self._auth_modes["openrouter"] = "oauth"
                 self._populate_models(service, selected=cloud.model)
                 think_idx = self.thinking_combo.findData(cloud.thinking)
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
@@ -429,16 +550,26 @@ class CloudModelForm(QWidget):
                     self.priority_tier_button.setChecked(True)
                 else:
                     self.standard_tier_button.setChecked(True)
-                self._sync_service_ui(service)
+            self._set_oauth_error("")
             self.cancel_inline_edit()
             self.refresh_key_status()
+            self._sync_service_ui(service)
         finally:
             self._loading = False
         self._update_validation()
         self.changed.emit()
+        if (
+            service is not None
+            and service.id == "openai"
+            and self._auth_modes["openai"] == "chatgpt"
+            and self._chatgpt_signed_in
+            and self.actions.list_chatgpt_models is not None
+        ):
+            self._fetch_chatgpt_models()
 
     def mark_saved(self, cloud: Cloud) -> None:
         self._baseline = cloud
+        self._openai_auth_touched = False
         self.changed.emit()
 
     def draft_cloud(self) -> Cloud:
@@ -458,8 +589,19 @@ class CloudModelForm(QWidget):
         else:
             model_name = str(selected_model or service.default_model)
         tier = "priority" if (service.has_tier and self.priority_tier_button.isChecked()) else ""
-        # Preserve auth only when still on the baseline service (OAuth editing arrives in #4).
-        auth = self._baseline.auth if service_for_address(self._baseline.address) == service else ""
+        if service.id == "openai":
+            if self._auth_modes["openai"] == "chatgpt":
+                auth = "chatgpt"
+            elif (
+                service_for_address(self._baseline.address) == service
+                and self._baseline.auth == ""
+                and not self._openai_auth_touched
+            ):
+                auth = ""
+            else:
+                auth = "key"
+        else:
+            auth = ""
         return Cloud(
             address=service.address,
             model=model_name,
@@ -485,6 +627,12 @@ class CloudModelForm(QWidget):
     def has_inline_edit(self) -> bool:
         return not self.key_editor.isHidden()
 
+    def is_oauth_running(self) -> bool:
+        return self._oauth_running
+
+    def oauth_url(self) -> str:
+        return self._oauth_url
+
     def cancel_inline_edit(self) -> bool:
         """Closes inline key entry and wipes any typed secret. Returns True if it was open."""
         was_open = not self.key_editor.isHidden()
@@ -493,6 +641,133 @@ class CloudModelForm(QWidget):
         self.key_error.hide()
         self.key_editor.hide()
         return was_open
+
+    def cancel_oauth(self, *, show_message: bool = True) -> bool:
+        """Aborts an in-progress browser sign-in immediately. Returns True if one was active."""
+        if not self._oauth_running:
+            return False
+        cancel_event = self._oauth_cancel
+        self._oauth_seq += 1
+        self._oauth_running = False
+        self._oauth_cancel = None
+        self._oauth_url = ""
+        self._oauth_provider = ""
+        if cancel_event is not None:
+            cancel_event.set()
+        self.oauth_wait_row.hide()
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        self.oauth_action_button.setEnabled(True)
+        if show_message:
+            self._set_oauth_error("Sign-in cancelled.")
+        self._sync_oauth_controls()
+        return True
+
+    def cancel_active(self) -> bool:
+        """Cancels an active OAuth wait or inline key edit. Returns True if anything closed."""
+        return self.cancel_oauth() or self.cancel_inline_edit()
+
+    def copy_oauth_link(self) -> bool:
+        """Copies the current browser sign-in URL to the clipboard."""
+        if not self._oauth_url:
+            return False
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(self._oauth_url)
+        self.copy_link_button.setText("Copied")
+        return True
+
+    def start_oauth(self, provider: str | None = None) -> None:
+        if self._oauth_running or self._oauth_signing_out:
+            return
+        service = self.current_service()
+        target = provider or (service.id if service is not None else "")
+        if target not in ("openai", "openrouter"):
+            return
+        login_fn = (
+            self.actions.login_chatgpt if target == "openai" else self.actions.login_openrouter
+        )
+        if login_fn is None:
+            self._set_oauth_error("Browser sign-in isn’t available here.")
+            return
+        self._oauth_seq += 1
+        seq = self._oauth_seq
+        cancel_event = threading.Event()
+        self._oauth_running = True
+        self._oauth_provider = target
+        self._oauth_cancel = cancel_event
+        self._oauth_url = ""
+        self._set_oauth_error("")
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        self.oauth_wait_label.setText("Waiting for browser sign-in…")
+        self.oauth_wait_row.show()
+        self.oauth_action_button.setEnabled(False)
+
+        def on_url(url: str) -> None:
+            if not self._closed:
+                self._oauth_signals.url_ready.emit(seq, url)
+
+        def worker() -> None:
+            try:
+                result = login_fn(on_url=on_url, cancel_event=cancel_event)
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                if not self._closed:
+                    self._oauth_signals.finished.emit(seq, target, False, _first_line(error))
+                return
+            if not self._closed:
+                self._oauth_signals.finished.emit(seq, target, True, result)
+
+        threading.Thread(target=worker, name=f"oauth-{target}", daemon=True).start()
+
+    def sign_out_oauth(self, provider: str | None = None) -> None:
+        if self._oauth_running or self._oauth_signing_out:
+            return
+        service = self.current_service()
+        target = provider or (service.id if service is not None else "")
+        if target not in ("openai", "openrouter"):
+            return
+        if target == "openrouter":
+            logout_fn = self.actions.logout_openrouter
+            try:
+                if logout_fn is not None:
+                    logout_fn()
+                else:
+                    self.actions.delete_key("openrouter.ai")
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                self._set_oauth_error(_first_line(error))
+            else:
+                self._set_oauth_error("")
+            self.refresh_key_status()
+            self._sync_oauth_controls()
+            self.key_changed.emit("openrouter.ai")
+            return
+
+        logout_fn = self.actions.logout_chatgpt
+        if logout_fn is None:
+            self._set_oauth_error("Sign-out isn’t available here.")
+            return
+        self._oauth_seq += 1
+        seq = self._oauth_seq
+        self._oauth_signing_out = True
+        self.oauth_action_button.setEnabled(False)
+        self.oauth_action_button.setText("Signing out…")
+
+        def worker() -> None:
+            err = ""
+            try:
+                logout_fn()
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                err = _first_line(error)
+            if not self._closed:
+                self._oauth_signals.finished.emit(seq, "logout_chatgpt", not err, err)
+
+        threading.Thread(target=worker, name="oauth-logout-chatgpt", daemon=True).start()
+
+    def refresh_oauth_status(self) -> None:
+        self._refresh_chatgpt_state()
+        self.refresh_key_status()
+        self._sync_oauth_controls()
 
     def refresh_key_status(self) -> None:
         host = self.current_host()
@@ -540,9 +815,15 @@ class CloudModelForm(QWidget):
 
         threading.Thread(target=worker, name="test-cloud", daemon=True).start()
 
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape and self.cancel_active():
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
     def closeEvent(self, event) -> None:
         self._closed = True
-        self.cancel_inline_edit()
+        self.cancel_active()
         super().closeEvent(event)
 
     def restyle(self) -> None:
@@ -569,6 +850,8 @@ class CloudModelForm(QWidget):
             f"QPushButton#accentBtn {{ background: {theme.css(t.accent)};"
             f" color: {theme.css(t.on_accent)}; border: 1px solid transparent;"
             f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 600; }}"
+            f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
+            f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
             f"QPushButton#quietBtn {{ background: transparent; color: {theme.css(t.muted)};"
             f" border: 1px solid transparent; border-radius: 7px; padding: 4px 8px; }}"
             f"QPushButton#quietBtn:hover {{ background: {theme.css(t.hover)};"
@@ -580,32 +863,56 @@ class CloudModelForm(QWidget):
             f"QPushButton#segBtn:checked {{ background: {theme.css(t.surface)};"
             f" color: {theme.css(t.text)}; font-weight: 600; }}"
         )
-        for title in (self.service_title, self.custom_url_title, self.key_title, self.model_title,
-                      self.thinking_title, self.tier_title, self.other_label):
+        for title in (self.service_title, self.custom_url_title, self.auth_mode_title,
+                      self.key_title, self.model_title, self.thinking_title, self.tier_title,
+                      self.other_label, self.oauth_wait_label):
             title.setStyleSheet(f"color: {theme.css(t.text)}")
-        for hint in (self.service_hint, self.custom_url_hint, self.model_hint,
+        for hint in (self.service_hint, self.custom_url_hint, self.auth_mode_hint, self.model_hint,
                      self.thinking_hint, self.tier_hint):
             hint.setStyleSheet(f"color: {theme.css(t.muted)}")
         self.custom_url_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.key_error.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self.oauth_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.validation_label.setStyleSheet(f"color: {theme.css(t.accent)}")
         self._apply_key_status_style()
+        self._apply_oauth_status_style()
 
     def _apply_key_status_style(self) -> None:
         c = semantic_colors(self._theme)
         color = c["ok"] if self._key_present else c["warn"]
         self.key_status.setStyleSheet(f"color: {color}")
 
+    def _apply_oauth_status_style(self) -> None:
+        c = semantic_colors(self._theme)
+        service = self.current_service()
+        signed_in = (
+            self._chatgpt_signed_in
+            if (service is not None and service.id == "openai")
+            else self._key_present
+        )
+        color = c["ok"] if signed_in else theme.css(self._theme.muted)
+        self.oauth_status.setStyleSheet(f"color: {color}")
+
     # Internal slots
+
+    def _model_choices(self, service: CloudService) -> tuple[tuple[str, str], ...]:
+        if (
+            service.id == "openai"
+            and self._auth_modes["openai"] == "chatgpt"
+            and self._chatgpt_models
+        ):
+            return tuple(self._chatgpt_models)
+        return tuple((m.id, m.label) for m in service.tested_models)
 
     def _populate_models(self, service: CloudService, *, selected: str) -> None:
         was_loading = self._loading
         self._loading = True
         try:
             self.model_combo.clear()
-            known_ids = {m.id for m in service.tested_models}
-            for item in service.tested_models:
-                self.model_combo.addItem(item.label, item.id)
+            choices = self._model_choices(service)
+            known_ids = {slug for slug, _ in choices}
+            for slug, label in choices:
+                self.model_combo.addItem(label, slug)
             self.model_combo.insertSeparator(self.model_combo.count())
             self.model_combo.addItem("Other model…", OTHER_MODEL)
             if selected in known_ids:
@@ -643,27 +950,240 @@ class CloudModelForm(QWidget):
             self.tier_divider.setVisible(show_tier)
             self.tier_row.setVisible(show_tier)
 
-    def _on_service_changed(self) -> None:
+        has_oauth = service is not None and service.id in ("openai", "openrouter")
+        self.auth_mode_row.setVisible(has_oauth)
+        self.auth_mode_divider.setVisible(has_oauth)
+        if service is not None and service.id == "openai":
+            self.auth_chatgpt_button.show()
+            self.auth_oauth_button.hide()
+            mode = self._auth_modes["openai"]
+            self.auth_chatgpt_button.setChecked(mode == "chatgpt")
+            self.auth_key_button.setChecked(mode == "key")
+            use_oauth = mode == "chatgpt"
+        elif service is not None and service.id == "openrouter":
+            self.auth_chatgpt_button.hide()
+            self.auth_oauth_button.show()
+            mode = self._auth_modes["openrouter"]
+            self.auth_oauth_button.setChecked(mode == "oauth")
+            self.auth_key_button.setChecked(mode == "key")
+            use_oauth = mode == "oauth"
+        else:
+            self.auth_chatgpt_button.hide()
+            self.auth_oauth_button.hide()
+            use_oauth = False
+
+        self.oauth_row.setVisible(use_oauth)
+        self.key_row.setVisible(not use_oauth)
+        if use_oauth:
+            self.cancel_inline_edit()
+        self._sync_oauth_controls()
+
+    def _sync_oauth_controls(self) -> None:
+        service = self.current_service()
+        if service is not None and service.id == "openai":
+            signed_in = self._chatgpt_signed_in
+            self.oauth_status.setText(
+                "Signed in with ChatGPT" if signed_in else "Not signed in with ChatGPT"
+            )
+            action_text = "Sign out" if signed_in else "Sign in with ChatGPT"
+        elif service is not None and service.id == "openrouter":
+            signed_in = self._key_present
+            self.oauth_status.setText(
+                "Signed in with OpenRouter"
+                if signed_in
+                else "Sign in to create a scoped key for OpenSkydive."
+            )
+            action_text = "Sign out" if signed_in else "Sign in with OpenRouter"
+        else:
+            signed_in = False
+            action_text = "Sign in"
+        if not self._oauth_signing_out:
+            self.oauth_action_button.setText(action_text)
+        self.oauth_action_button.setObjectName("secondaryBtn" if signed_in else "accentBtn")
+        self.oauth_action_button.style().unpolish(self.oauth_action_button)
+        self.oauth_action_button.style().polish(self.oauth_action_button)
+        self.oauth_action_button.setEnabled(
+            not self._oauth_running and not self._oauth_signing_out
+        )
+        self._apply_oauth_status_style()
+
+    def _refresh_chatgpt_state(self) -> None:
+        try:
+            self._chatgpt_signed_in = bool(self.actions.has_chatgpt_session())
+        except Exception:  # noqa: BLE001 - treat unreadable Keychain as signed out
+            self._chatgpt_signed_in = False
+
+    def _set_oauth_error(self, message: str) -> None:
+        self.oauth_error.setText(message)
+        self.oauth_error.setVisible(bool(message))
+
+    def _current_model_id(self) -> str:
+        if self.model_combo.currentData() == OTHER_MODEL:
+            return self.other_input.text().strip()
+        return str(self.model_combo.currentData() or "")
+
+    def _apply_live_chatgpt_models(self, *, preserve_custom: bool) -> None:
+        service = self.current_service()
+        if (
+            service is None
+            or service.id != "openai"
+            or self._auth_modes["openai"] != "chatgpt"
+            or not self._chatgpt_models
+        ):
+            return
+        current = self._current_model_id()
+        known_ids = {slug for slug, _ in self._chatgpt_models}
+        was_other = self.model_combo.currentData() == OTHER_MODEL
+        if current in known_ids or ((preserve_custom or was_other) and current):
+            target = current
+        else:
+            target = self._chatgpt_models[0][0]
+        self._populate_models(service, selected=target)
+        self._on_draft_changed()
+
+    def _fetch_chatgpt_models(self) -> None:
+        list_fn = self.actions.list_chatgpt_models
+        if list_fn is None:
+            return
+        self._models_seq += 1
+        seq = self._models_seq
+
+        def worker() -> None:
+            try:
+                models = list_fn()
+            except Exception:  # noqa: BLE001 - fall back to tested models
+                models = []
+            if not self._closed:
+                self._oauth_signals.models_loaded.emit(seq, models)
+
+        threading.Thread(target=worker, name="chatgpt-models", daemon=True).start()
+
+    def _on_auth_mode_clicked(self, button_id: int) -> None:
         if self._loading:
             return
         service = self.current_service()
+        if service is None:
+            return
+        self.cancel_oauth(show_message=False)
+        self._set_oauth_error("")
+        if service.id == "openai":
+            new_mode = "chatgpt" if button_id == 0 else "key"
+            if self._auth_modes["openai"] != new_mode:
+                self._auth_modes["openai"] = new_mode
+                self._openai_auth_touched = True
+                selected = self._current_model_id() or service.default_model
+                self._populate_models(service, selected=selected)
+        elif service.id == "openrouter":
+            self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
+        self._sync_service_ui(service)
+        self.test_state_changed.emit(False, "", True)
+        self._on_draft_changed()
+
+    def _on_oauth_action_clicked(self) -> None:
+        service = self.current_service()
+        if service is None:
+            return
+        signed_in = self._chatgpt_signed_in if service.id == "openai" else self._key_present
+        if signed_in:
+            self.sign_out_oauth(service.id)
+        else:
+            self.start_oauth(service.id)
+
+    @Slot(int, str)
+    def _on_oauth_url(self, seq: int, url: str) -> None:
+        if seq != self._oauth_seq or self._closed or not self._oauth_running:
+            return
+        self._oauth_url = url
+        self.copy_link_button.setEnabled(bool(url))
+
+    @Slot(int, str, bool, object)
+    def _on_oauth_finished(self, seq: int, provider: str, ok: bool, payload: object) -> None:
+        if seq != self._oauth_seq or self._closed:
+            return
+        if provider == "logout_chatgpt":
+            self._oauth_signing_out = False
+            self._refresh_chatgpt_state()
+            self._chatgpt_models = []
+            service = self.current_service()
+            if service is not None and service.id == "openai":
+                self._populate_models(
+                    service, selected=self._current_model_id() or service.default_model
+                )
+            self._set_oauth_error("" if ok else str(payload))
+            self._sync_oauth_controls()
+            self.key_changed.emit("api.openai.com")
+            return
+
+        self._oauth_running = False
+        self._oauth_cancel = None
+        self._oauth_url = ""
+        self._oauth_provider = ""
+        self.oauth_wait_row.hide()
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        if not ok:
+            self._set_oauth_error(str(payload) or "Sign-in did not complete.")
+            self._sync_oauth_controls()
+            return
+
+        self._set_oauth_error("")
+        if provider == "openai":
+            self._chatgpt_signed_in = True
+            models: list[tuple[str, str]] = []
+            if isinstance(payload, tuple) and len(payload) == 2 and isinstance(payload[1], list):
+                models = [(str(slug), str(label or slug)) for slug, label in payload[1] if slug]
+            if models:
+                self._chatgpt_models = models
+                self._apply_live_chatgpt_models(preserve_custom=False)
+            self._sync_oauth_controls()
+            self.key_changed.emit("api.openai.com")
+        else:
+            self.refresh_key_status()
+            self._sync_oauth_controls()
+            self.key_changed.emit("openrouter.ai")
+
+    @Slot(int, object)
+    def _on_chatgpt_models_loaded(self, seq: int, payload: object) -> None:
+        if seq != self._models_seq or self._closed or not isinstance(payload, list):
+            return
+        models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
+        if models:
+            self._chatgpt_models = models
+            self._apply_live_chatgpt_models(preserve_custom=True)
+
+    def _on_service_changed(self) -> None:
+        if self._loading:
+            return
+        self.cancel_oauth(show_message=False)
+        self._set_oauth_error("")
+        service = self.current_service()
         self._loading = True
         try:
+            self._refresh_chatgpt_state()
+            self.refresh_key_status()
             if service is None:
                 think_idx = self.thinking_combo.findData("")
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 self.standard_tier_button.setChecked(True)
-                self._sync_service_ui(None)
                 self._update_custom_trust_warning()
             else:
+                if service.id == "openai":
+                    if self._chatgpt_signed_in:
+                        self._auth_modes["openai"] = "chatgpt"
+                    elif self._key_present:
+                        self._auth_modes["openai"] = "key"
+                    else:
+                        self._auth_modes["openai"] = "chatgpt"
+                    self._openai_auth_touched = True
+                elif service.id == "openrouter":
+                    self._auth_modes["openrouter"] = "oauth"
                 self._populate_models(service, selected=service.default_model)
                 think_idx = self.thinking_combo.findData(service.default_thinking)
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 if not service.has_tier:
                     self.standard_tier_button.setChecked(True)
-                self._sync_service_ui(service)
             self.cancel_inline_edit()
-            self.refresh_key_status()
+            self._sync_service_ui(service)
         finally:
             self._loading = False
         self.test_state_changed.emit(False, "", True)

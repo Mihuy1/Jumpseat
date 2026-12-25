@@ -334,7 +334,7 @@ class SettingsWindow(QMainWindow):
             event.accept()
             return
         if event.key() == Qt.Key.Key_Escape and self.current_tab() == "model":
-            if self.selected_use() == "cloud" and self.model_form.cancel_inline_edit():
+            if self.selected_use() == "cloud" and self.model_form.cancel_active():
                 event.accept()
                 return
             if self.selected_use() == "local" and self.local_form.cancel_download():
@@ -343,7 +343,7 @@ class SettingsWindow(QMainWindow):
         super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:
-        self.model_form.cancel_inline_edit()
+        self.model_form.cancel_active()
         self.local_form.cancel_download()
         native.leave_interactive(self)
         super().closeEvent(event)
@@ -410,8 +410,8 @@ class SettingsWindow(QMainWindow):
     def _handle_escape(self) -> None:
         if self.current_tab() != "model":
             return
-        if self.selected_use() == "cloud" and self.model_form.has_inline_edit():
-            self.model_form.cancel_inline_edit()
+        if self.selected_use() == "cloud":
+            self.model_form.cancel_active()
         elif self.selected_use() == "local" and self.local_form.is_downloading():
             self.local_form.cancel_download()
 
