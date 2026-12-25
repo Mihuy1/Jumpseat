@@ -11,16 +11,16 @@ from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit
 
-from openskydive import settings
-from openskydive.model import key
-from openskydive.types import Outcome
-from openskydive.ui import state as s
-from openskydive.ui.cloud_form import OTHER_MODEL
-from openskydive.ui.doctor import Check
-from openskydive.ui.menu import Menu
-from openskydive.ui.panel import Panel
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import settings
+from jumpseat.model import key
+from jumpseat.types import Outcome
+from jumpseat.ui import state as s
+from jumpseat.ui.cloud_form import OTHER_MODEL
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.menu import Menu
+from jumpseat.ui.panel import Panel
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeActions:
@@ -47,7 +47,7 @@ class FakeActions:
             )
 
     def _save_key(self, host: str, value: str) -> None:
-        from openskydive.model.client import ModelError
+        from jumpseat.model.client import ModelError
 
         if not key.usable(value):
             raise ModelError("This is not a key.")
@@ -504,7 +504,7 @@ def test_opening_settings_again_brings_it_back_from_the_dock(config, make_window
 
 
 def test_settings_model_layout_is_unclipped_and_controls_stay_compact(config, make_window, app):
-    from openskydive.ui import theme
+    from jumpseat.ui import theme
 
     win = make_window(FakeActions().actions)
     app.processEvents()
@@ -529,6 +529,6 @@ def test_settings_model_layout_is_unclipped_and_controls_stay_compact(config, ma
     finally:
         combo.hidePopup()
 
-    # Window palette and icon are harmonized with the OpenSkydive theme.
+    # Window palette and icon are harmonized with the Jumpseat theme.
     assert not win.windowIcon().isNull()
     assert win.palette().color(win.backgroundRole()) == theme.current().surface

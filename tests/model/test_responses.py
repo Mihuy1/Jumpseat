@@ -10,16 +10,16 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from openskydive.agent import prompt
-from openskydive.model import key, oauth
-from openskydive.model.client import (
+from jumpseat.agent import prompt
+from jumpseat.model import key, oauth
+from jumpseat.model.client import (
     CHATGPT_USAGE_LIMIT_CODE,
     Garbled,
     Model,
     ModelError,
 )
-from openskydive.settings import Cloud
-from openskydive.types import Capture, Stopped, StopToken
+from jumpseat.settings import Cloud
+from jumpseat.types import Capture, Stopped, StopToken
 
 ACCESS_TOKEN = "jwt-secret-access-token-123"
 REFRESH_TOKEN = "jwt-secret-refresh-token-456"
@@ -376,7 +376,7 @@ def test_proactive_refresh_and_401_retry_once(sse_service, keychain):
     sse_service.token_requests.clear()
     sse_service.replies = [(401, {}, {"error": {"message": "still invalid"}})]
     failing_model = chatgpt_model(sse_service, keychain)
-    with pytest.raises(ModelError, match="openskydive login") as caught:
+    with pytest.raises(ModelError, match="jumpseat login") as caught:
         failing_model.complete(MESSAGES, {"type": "object"})
     assert len(sse_service.token_requests) == 1
     assert len(sse_service.requests) == 2

@@ -15,12 +15,12 @@ from typing import Any
 from PIL import Image
 from playwright.sync_api import Page, sync_playwright
 
-from openskydive.desktop import macos as macos_module
-from openskydive.desktop import macos_apps, macos_read
-from openskydive.desktop import macos_ax as ax
-from openskydive.desktop.macos import MacDesktop
-from openskydive.desktop.macos_keys import parse_combo
-from openskydive.types import AppRef, Capture, DesktopError, Element, Observation, Rect, StaleTarget
+from jumpseat.desktop import macos as macos_module
+from jumpseat.desktop import macos_apps, macos_read
+from jumpseat.desktop import macos_ax as ax
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.desktop.macos_keys import parse_combo
+from jumpseat.types import AppRef, Capture, DesktopError, Element, Observation, Rect, StaleTarget
 
 from . import pages
 
@@ -46,7 +46,7 @@ class TestMac(MacDesktop):
         self._real = real_sites
         self._load = "domcontentloaded" if real_sites else "load"
         self.front_app, self.browser_open, self.log = "Safari", True, []
-        self._dir = tempfile.TemporaryDirectory(prefix="openskydive-eval-")
+        self._dir = tempfile.TemporaryDirectory(prefix="jumpseat-eval-")
         self._play = sync_playwright().start()
         exe = Path(self._play.chromium.executable_path)
         subprocess.run(

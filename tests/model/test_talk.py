@@ -25,9 +25,9 @@ from test_requests import World, essence
 
 from fake import run  # isort: skip
 
-from openskydive.agent.loop import Agent
-from openskydive.agent.memory import Last, Memory
-from openskydive.never import Never
+from jumpseat.agent.loop import Agent
+from jumpseat.agent.memory import Last, Memory
+from jumpseat.never import Never
 
 MAIL_OPEN = (
     browser("Ferry tickets - Postbox", "https://postbox.example/1")

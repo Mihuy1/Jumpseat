@@ -1,7 +1,7 @@
 """A model that fails in the middle of a request: the user hears what was done until then."""
 from fake import FakeDesktop, click, el, run, screen
 
-from openskydive.model.client import ModelError
+from jumpseat.model.client import ModelError
 
 BUSY = "example.com is busy. Try again in a moment."
 LIST = screen(el(1, "button", "Pause"), window="List")

@@ -19,11 +19,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from openskydive.agent import loop
-from openskydive.agent.trace import Trace
-from openskydive.desktop import macos_ax as ax
-from openskydive.desktop import macos_read
-from openskydive.types import Address, Observation, StopToken
+from jumpseat.agent import loop
+from jumpseat.agent.trace import Trace
+from jumpseat.desktop import macos_ax as ax
+from jumpseat.desktop import macos_read
+from jumpseat.types import Address, Observation, StopToken
 
 from .mac import TestMac
 

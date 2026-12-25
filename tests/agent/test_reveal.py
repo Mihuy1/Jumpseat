@@ -5,9 +5,9 @@ import pytest
 from fake import FakeDesktop, FakeModel, call, el, run, screen
 from test_drawing import mark, shows
 
-from openskydive import listing
-from openskydive.never import Never
-from openskydive.types import Area, Column, DesktopError, Passage, Position, Rect, Written
+from jumpseat import listing
+from jumpseat.never import Never
+from jumpseat.types import Area, Column, DesktopError, Passage, Position, Rect, Written
 
 LINE, VIEW = 20, Rect(400, 100, 500, 600)
 TEXTS = [f"Paragraph {i} about bread." for i in range(100)]

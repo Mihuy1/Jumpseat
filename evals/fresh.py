@@ -5,7 +5,7 @@ import re
 from evals.judge import Has, Text
 from evals.oracle import SOLUTIONS
 from evals.tasks import ANY, Task, both, change, delay, script
-from openskydive.desktop.browser import APPS
+from jumpseat.desktop.browser import APPS
 
 APPS.update({"Checklist": "checklist.html", "Address Book": "contacts.html"})
 

@@ -2,8 +2,8 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from openskydive.voice.stt import CHUNK, Transcriber
-from openskydive.voice.vad import PAD, SpeechTrimmer
+from jumpseat.voice.stt import CHUNK, Transcriber
+from jumpseat.voice.vad import PAD, SpeechTrimmer
 
 
 def transcriber(answer):

@@ -1,4 +1,4 @@
-# OpenSkydive
+# Jumpseat
 
 An assistant that does what its user says or types on their own computer. These are the words used when talking about it.
 

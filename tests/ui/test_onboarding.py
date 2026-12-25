@@ -8,14 +8,14 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 
-from openskydive import settings
-from openskydive.model.server import DownloadCancelled, DownloadProgress
-from openskydive.never import Never
-from openskydive.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL
-from openskydive.ui.doctor import Check
-from openskydive.ui.onboarding import OnboardingWindow
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import settings
+from jumpseat.model.server import DownloadCancelled, DownloadProgress
+from jumpseat.never import Never
+from jumpseat.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.onboarding import OnboardingWindow
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeOnboardingActions:
@@ -68,8 +68,8 @@ class FakeOnboardingActions:
         )
 
     def _save_key(self, host: str, value: str) -> None:
-        from openskydive.model import key
-        from openskydive.model.client import ModelError
+        from jumpseat.model import key
+        from jumpseat.model.client import ModelError
 
         if not key.usable(value):
             raise ModelError("This is not a key.")
@@ -559,10 +559,10 @@ def test_rerun_keeps_latest_blocked_rules_and_custom_config(make_onboarding):
 
 
 def test_external_server_override_disclosed_on_both_screens(make_onboarding, monkeypatch):
-    monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", "https://private.example")
+    monkeypatch.setenv("JUMPSEAT_SERVER_URL", "https://private.example")
     win = make_onboarding(FakeOnboardingActions().actions)
     for label in (win.local_disclosure, win.local_form.privacy_note):
-        assert "OPENSKYDIVE_SERVER_URL" in label.text()
+        assert "JUMPSEAT_SERVER_URL" in label.text()
         assert "Nothing leaves" not in label.text()
 
 

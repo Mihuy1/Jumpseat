@@ -35,7 +35,7 @@ otherwise be typed into fields.
   turning it off can hang for good. After 1 s without an answer that process is replaced. What was said is kept.
 - Nobody spoke: the trimmed clip is empty and the speech model never sees it.
 - A press shorter than 0.25 s is a tap, not speech.
-- Recording ends by itself after 60 s. Longer files given to `openskydive listen` are cut in pauses.
+- Recording ends by itself after 60 s. Longer files given to `jumpseat listen` are cut in pauses.
 - The microphone opens when the key goes down, not before. The first syllable can be lost if a device
   is slow to open.
 - ggml prints to stderr while the library is being imported, before its log callback can be set. Only
@@ -79,7 +79,7 @@ A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait f
 notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 completed, non-concealed Requests read from
 the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
 (when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
-opens `~/Library/Application Support/OpenSkydive/runs` (or `OPENSKYDIVE_RUNS` if set).
+opens `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS` if set).
 
 `ui/state.py` holds everything the panel shows as a plain value, with functions that turn one state
 into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/controller.py` decides which
@@ -183,12 +183,12 @@ Settings links) go through `ui/setup_actions.py`.
 - When `config.toml` does not exist yet at startup, `app.py` opens Onboarding instead of calling `settings.load()`
   (which would silently write a default file and fail for a missing key). `doctor.check_system()` also skips creating
   `config.toml` when none exists.
-- Closing an unfinished first-run Onboarding window quits OpenSkydive cleanly without creating `config.toml`.
-- When `config.toml` already exists, Onboarding is skipped and OpenSkydive starts normally.
+- Closing an unfinished first-run Onboarding window quits Jumpseat cleanly without creating `config.toml`.
+- When `config.toml` already exists, Onboarding is skipped and Jumpseat starts normally.
 - Screen 1 (**Model**) compares **Cloud model** (disclosing that requests, current window text, and occasional
   screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory, nothing sent), and notes
   that passwords, permission pop-ups, security settings, and Terminal stay Blocked in any Approval mode.
-  If `OPENSKYDIVE_SERVER_URL` is set, both forms warn that the external server receives Request and Current window data.
+  If `JUMPSEAT_SERVER_URL` is set, both forms warn that the external server receives Request and Current window data.
 - Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
   only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
   cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
@@ -241,14 +241,14 @@ starts only after the end was handled.
 
 Quitting, Ctrl-C and `kill` take the same path: stop token, server, watcher, threads. If a thread is still
 stuck after 4 s the process leaves anyway, with the server already stopped. A lock file allows one
-OpenSkydive at a time, the app and `openskydive do` together.
+Jumpseat at a time, the app and `jumpseat do` together.
 
 ## Command line
 
 `cli.py` imports nothing heavy until a command runs. `ui/terminal.py` runs one request with the same stop rules; only
 the whole word `yes` allows. `ui/doctor.py` shows no window of its own and never downloads. With the cloud model it
 reads the key, for which macOS may ask to unlock the Keychain, and makes one tiny call to the service; the local model,
-its server and its memory are not checked. `openskydive key` asks for the key of the cloud service without showing it,
+its server and its memory are not checked. `jumpseat key` asks for the key of the cloud service without showing it,
 or takes it from a pipe.
 
 ## Known limits
@@ -260,7 +260,7 @@ or takes it from a pipe.
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
 - Nobody has tried pausing and the switch on a real screen yet.
 - When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
-  is in the log in `~/Library/Application Support/OpenSkydive/runs` (or `OPENSKYDIVE_RUNS`), and `openskydive do` prints it.
+  is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.

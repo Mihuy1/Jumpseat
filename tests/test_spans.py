@@ -1,6 +1,6 @@
 import pytest
 
-from openskydive.spans import best, find
+from jumpseat.spans import best, find
 
 
 def said(texts, words):

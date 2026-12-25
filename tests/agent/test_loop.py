@@ -3,8 +3,8 @@ import time
 import pytest
 from fake import FakeDesktop, FakeModel, Watched, call, click, el, finish, go_to, last, run, screen
 
-from openskydive.agent.loop import Agent
-from openskydive.types import (
+from jumpseat.agent.loop import Agent
+from jumpseat.types import (
     Address,
     AppRef,
     Area,

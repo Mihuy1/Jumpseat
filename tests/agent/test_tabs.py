@@ -4,10 +4,10 @@ from dataclasses import replace
 import pytest
 from fake import FakeDesktop, Watched, call, click, finish, go_to, last, run
 
-from openskydive.agent.loop import changes
-from openskydive.agent.tabs import hide
-from openskydive.never import Never
-from openskydive.types import Address, Area, Capture, Element, Image, Item, Observation, Rect
+from jumpseat.agent.loop import changes
+from jumpseat.agent.tabs import hide
+from jumpseat.never import Never
+from jumpseat.types import Address, Area, Capture, Element, Image, Item, Observation, Rect
 
 NEVER = Never(sites=("login.mybank.example",), file="~/config.toml", tab_words=("Netbank", "OP"))
 SECRET = ("mybank", "my bank", "netbank")

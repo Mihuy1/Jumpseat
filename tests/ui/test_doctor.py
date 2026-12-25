@@ -1,4 +1,4 @@
-"""`openskydive doctor` against a fake service on this machine and a fake Keychain."""
+"""`jumpseat doctor` against a fake service on this machine and a fake Keychain."""
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openskydive import cli
-from openskydive.model import key, server
-from openskydive.settings import Cloud
-from openskydive.ui import doctor
+from jumpseat import cli
+from jumpseat.model import key, server
+from jumpseat.settings import Cloud
+from jumpseat.ui import doctor
 
 KEY = "AIza-secret_123"
 
@@ -119,7 +119,7 @@ def test_local_9b_needs_more_memory_and_checks_9b_files(monkeypatch, config):
     write(config, 'use = "local"\n[local]\nmodel = "9b"\n')
     seen_models = []
     monkeypatch.setattr(
-        "openskydive.voice.native.cached",
+        "jumpseat.voice.native.cached",
         lambda pair: seen_models.append(pair) or False,
     )
     monkeypatch.setattr(doctor, "check_server",
@@ -137,14 +137,14 @@ def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, c
                                                            monkeypatch, capsys):
     import time
 
-    from openskydive.model import oauth
-    from openskydive.model.client import Model
+    from jumpseat.model import oauth
+    from jumpseat.model.client import Model
 
     write(config, '[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
 
-    # Missing sign-in reports FIX with openskydive login.
+    # Missing sign-in reports FIX with jumpseat login.
     code, out = run(capsys)
-    assert code == 1 and "openskydive login" in out
+    assert code == 1 and "jumpseat login" in out
 
     # With a stored session, doctor sends one tiny Responses API SSE call.
     received = []
@@ -207,6 +207,6 @@ def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, c
 
 def test_system_memory_uses_environment_override(config, monkeypatch):
     write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
-    monkeypatch.delenv("OPENSKYDIVE_MODEL_REPO", raising=False)
-    monkeypatch.setenv("OPENSKYDIVE_MODEL", "9B")
+    monkeypatch.delenv("JUMPSEAT_MODEL_REPO", raising=False)
+    monkeypatch.setenv("JUMPSEAT_MODEL", "9B")
     assert "8 GB needed" in doctor.check_system()[-1].detail

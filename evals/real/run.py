@@ -15,7 +15,7 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
-from openskydive.types import StopToken
+from jumpseat.types import StopToken
 
 from . import service
 from .mac import TestMac
@@ -75,7 +75,7 @@ def main() -> None:
     p.add_argument("--seconds", type=float, default=0, help="limit for one request; without it 60, and the app's own for the long ones")
     p.add_argument("--times", type=int, default=1, help="how often each request is run")
     args = p.parse_args()
-    from openskydive.agent.loop import Agent
+    from jumpseat.agent.loop import Agent
 
     tasks = {"user": USER, "extra": EXTRA, "sight": SIGHT, "sight2": SIGHT2, "long": LONG, "sliders": SLIDERS, "whose": WHOSE,
              "several": SEVERAL, "all": USER + EXTRA + SIGHT + SIGHT2}[args.set]

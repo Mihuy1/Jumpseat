@@ -2,8 +2,8 @@
 from fake import FakeDesktop, call, el, run, screen
 from test_drawing import mark
 
-from openskydive import listing
-from openskydive.types import Area, Item
+from jumpseat import listing
+from jumpseat.types import Area, Item
 
 LONG = "We are a small bakery by the harbour. " * 8 + "You need a hygiene passport."
 CUT = LONG[:199] + "…"

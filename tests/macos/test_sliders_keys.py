@@ -11,9 +11,9 @@ if sys.platform != "darwin":
 
 from test_desktop_checks import APP, OTHER, SPOT, Ref, element, focus, world  # noqa: F401
 
-from openskydive.desktop import macos, macos_read
-from openskydive.desktop.macos_tree import Handle
-from openskydive.types import (
+from jumpseat.desktop import macos, macos_read
+from jumpseat.desktop.macos_tree import Handle
+from jumpseat.types import (
     DesktopError,
     Element,
     Rect,

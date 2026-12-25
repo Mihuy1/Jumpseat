@@ -140,7 +140,7 @@ Wayland separates global shortcuts from raw input observation:
 
 ## Overlays and capture exclusion
 
-OpenSkydive draws click-through highlights and marks (`Mark`) over the screen and excludes its own
+Jumpseat draws click-through highlights and marks (`Mark`) over the screen and excludes its own
 overlay from `capture()` (and hides other windows for `capture(alone=True)`).
 
 - **KDE Plasma 6 (KWin):**
@@ -187,7 +187,7 @@ overlay from `capture()` (and hides other windows for `capture(alone=True)`).
 - **No OS-level secure-input flag.** Password safety depends entirely on `ROLE_PASSWORD_TEXT` and
   refusing input whenever the focused element cannot be read.
 - **Sandboxed apps (Flatpak / Snap).** Verify that target Flatpak apps expose AT-SPI2 cleanly and
-  that OpenSkydive itself runs unsandboxed on the host if it needs `evdev` or compositor hooks.
+  that Jumpseat itself runs unsandboxed on the host if it needs `evdev` or compositor hooks.
 
 ## First Linux test
 

@@ -4,12 +4,12 @@ from dataclasses import replace
 import pytest
 from fake import FakeDesktop, FakeModel, call, click, el, finish, last, run, screen
 
-from openskydive import listing
-from openskydive.agent.loop import _moved, means_named
-from openskydive.agent.prompt import parse
-from openskydive.agent.tabs import hide
-from openskydive.never import Never
-from openskydive.types import (
+from jumpseat import listing
+from jumpseat.agent.loop import _moved, means_named
+from jumpseat.agent.prompt import parse
+from jumpseat.agent.tabs import hide
+from jumpseat.never import Never
+from jumpseat.types import (
     Address,
     Area,
     DesktopError,

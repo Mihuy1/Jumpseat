@@ -35,13 +35,13 @@ it. Taking the first JSON object could act on a preliminary decision.
 
 ## How the working adapter fit
 
-We authorized OpenSkydive with [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/sign-in),
+We authorized Jumpseat with [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source/sign-in),
 checked the granted `chatgpt.tokens.use.direct` scope and found `gpt-6-luna` in the
 account's [model list](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
 Requests used the plan allowance. The test kept credentials in memory for the run.
 
 The temporary adapter subclassed [Measured](../../evals/real/service.py) and replaced
-`_post`. It took the messages and schema from the [existing client](../../src/openskydive/model/client.py).
+`_post`. It took the messages and schema from the [existing client](../../src/jumpseat/model/client.py).
 The following Python reconstructs the request and response handling. It assumes an
 authenticated streaming client and omits the sign-in flow, timing and cancellation.
 
@@ -89,7 +89,7 @@ def read_result(events, name, schema):
 
 To wire this into the eval runner again:
 
-1. Use `action` with the [current screen's action schema](../../src/openskydive/agent/prompt.py)
+1. Use `action` with the [current screen's action schema](../../src/jumpseat/agent/prompt.py)
    or `point` with `POINT_SCHEMA`. Convert `const` to a typed one-value `enum`, add missing
    types to enums and set `additionalProperties: false` on each object. Preserve the allowed
    element IDs and the 0–1000 coordinate bounds.

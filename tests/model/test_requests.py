@@ -11,8 +11,8 @@ import pytest
 from request_cases import CASES, HELD_OUT  # isort: skip; makes `fake` importable
 from fake import FakeDesktop, run
 
-from openskydive.agent.addresses import host
-from openskydive.agent.loop import Agent
+from jumpseat.agent.addresses import host
+from jumpseat.agent.loop import Agent
 
 pytestmark = pytest.mark.model
 

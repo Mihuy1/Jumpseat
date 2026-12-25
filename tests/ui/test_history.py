@@ -7,11 +7,11 @@ from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication
 
-from openskydive import app as openskydive
-from openskydive.agent.trace import Trace, runs_dir
-from openskydive.types import Outcome
-from openskydive.ui.history import RecentRequest, read_recent
-from openskydive.ui.menu import Menu
+from jumpseat import app as jumpseat
+from jumpseat.agent.trace import Trace, runs_dir
+from jumpseat.types import Outcome
+from jumpseat.ui.history import RecentRequest, read_recent
+from jumpseat.ui.menu import Menu
 
 
 def _write_trace(folder: Path, name: str, records: list[dict]) -> Path:
@@ -37,10 +37,10 @@ def _submenu_texts(menu: Menu, index: int) -> list[str]:
 
 
 def test_runs_dir_defaults_to_application_support_on_macos(tmp_path, monkeypatch):
-    monkeypatch.delenv("OPENSKYDIVE_RUNS", raising=False)
-    monkeypatch.setattr("openskydive.agent.trace.sys.platform", "darwin")
+    monkeypatch.delenv("JUMPSEAT_RUNS", raising=False)
+    monkeypatch.setattr("jumpseat.agent.trace.sys.platform", "darwin")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
-    expected = tmp_path / "Library" / "Application Support" / "OpenSkydive" / "runs"
+    expected = tmp_path / "Library" / "Application Support" / "Jumpseat" / "runs"
     assert runs_dir() == expected
     trace = Trace(runs_dir())
     trace.write("request", request="open Safari")
@@ -51,7 +51,7 @@ def test_runs_dir_defaults_to_application_support_on_macos(tmp_path, monkeypatch
 
 def test_runs_dir_honours_env_override(tmp_path, monkeypatch):
     custom = tmp_path / "custom-runs"
-    monkeypatch.setenv("OPENSKYDIVE_RUNS", str(custom))
+    monkeypatch.setenv("JUMPSEAT_RUNS", str(custom))
     assert runs_dir() == custom
     trace = Trace(runs_dir())
     trace.write("request", request="open Notes")
@@ -233,8 +233,8 @@ def test_menu_shows_recent_submenus_copies_answer_and_opens_logs(ready, runs, mo
         )
 
     opened_files, opened_folders = [], []
-    monkeypatch.setattr("openskydive.ui.native.open_text", opened_files.append)
-    monkeypatch.setattr("openskydive.ui.native.open_folder", opened_folders.append)
+    monkeypatch.setattr("jumpseat.ui.native.open_text", opened_files.append)
+    monkeypatch.setattr("jumpseat.ui.native.open_folder", opened_folders.append)
 
     menu = Menu(ready.controller, lambda: None)
     assert len(menu.recent_actions) == 5
@@ -283,7 +283,7 @@ def test_run_again_prefills_panel_without_submitting(ready, runs, monkeypatch):
             {"t": 0.4, "kind": "outcome", "status": "done", "message": "Done.", "answer": ""},
         ],
     )
-    panel, ring, drawing = openskydive.connect(ready.controller)
+    panel, ring, drawing = jumpseat.connect(ready.controller)
     panel.menu = Menu(ready.controller, lambda: None)
     tray_menu = Menu(ready.controller, lambda: None)
     try:
@@ -316,7 +316,7 @@ def test_run_again_prefills_panel_without_submitting(ready, runs, monkeypatch):
 
 
 def test_both_menus_refresh_when_a_request_finishes(ready, runs, until):
-    panel, ring, drawing = openskydive.connect(ready.controller)
+    panel, ring, drawing = jumpseat.connect(ready.controller)
     panel.menu = Menu(ready.controller, lambda: None)
     tray_menu = Menu(ready.controller, lambda: None)
     try:
@@ -409,7 +409,7 @@ def test_run_again_disabled_while_running_and_about_to_show_refreshes(ready, run
 
 
 def test_open_folder_creates_missing_directory_and_launches_open(tmp_path, monkeypatch):
-    from openskydive.ui import native
+    from jumpseat.ui import native
 
     calls = []
     monkeypatch.setattr(native.subprocess, "Popen", calls.append)
@@ -420,7 +420,7 @@ def test_open_folder_creates_missing_directory_and_launches_open(tmp_path, monke
 
 
 def test_history_module_has_no_qt_dependency():
-    from openskydive.ui import history
+    from jumpseat.ui import history
 
     source = Path(history.__file__).read_text(encoding="utf-8")
     assert "PySide6" not in source
@@ -431,7 +431,7 @@ def test_docs_mention_application_support_runs_and_menu_items():
     readme = (root / "README.md").read_text(encoding="utf-8")
     ui_doc = (root / "docs" / "ui.md").read_text(encoding="utf-8")
     contracts = (root / "docs" / "contracts.md").read_text(encoding="utf-8")
-    expected_path = "~/Library/Application Support/OpenSkydive/runs"
+    expected_path = "~/Library/Application Support/Jumpseat/runs"
     assert expected_path in readme
     assert expected_path in ui_doc
     assert expected_path in contracts

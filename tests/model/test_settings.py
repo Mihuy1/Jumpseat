@@ -1,10 +1,10 @@
 
 import pytest
 
-from openskydive import settings
-from openskydive.model import key
-from openskydive.never import Never
-from openskydive.settings import (
+from jumpseat import settings
+from jumpseat.model import key
+from jumpseat.never import Never
+from jumpseat.settings import (
     CLOUD_SERVICES,
     Cloud,
     Local,
@@ -158,7 +158,7 @@ def test_validate_cloud_reports_field_errors():
 ])
 def test_format_toml_and_save_round_trip(config, target):
     text = format_toml(target)
-    assert "# Settings of OpenSkydive." in text
+    assert "# Settings of Jumpseat." in text
     assert "# Keys and sign-in tokens are not kept here." in text
     parsed = parse(text)
     assert parsed.use == target.use
@@ -226,6 +226,6 @@ def test_save_keeps_a_symlinked_file_a_symlink(tmp_path, monkeypatch):
     real, link = tmp_path / "dotfiles.toml", tmp_path / "config.toml"
     real.write_text(settings.TEMPLATE, encoding="utf-8")
     link.symlink_to(real)
-    monkeypatch.setenv("OPENSKYDIVE_CONFIG", str(link))
+    monkeypatch.setenv("JUMPSEAT_CONFIG", str(link))
     settings.save(settings.Settings(use="local"))
     assert link.is_symlink() and 'use = "local"' in real.read_text(encoding="utf-8")

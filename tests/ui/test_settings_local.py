@@ -8,12 +8,12 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
-from openskydive import settings
-from openskydive.model.server import DownloadCancelled, DownloadProgress
-from openskydive.types import Outcome
-from openskydive.ui.doctor import Check
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import settings
+from jumpseat.model.server import DownloadCancelled, DownloadProgress
+from jumpseat.types import Outcome
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeLocalActions:
@@ -244,7 +244,7 @@ def test_disk_space_and_unknown_cache_status(make_window):
 
 
 def test_external_server_changes_local_label(make_window, monkeypatch):
-    monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", "https://private.example")
+    monkeypatch.setenv("JUMPSEAT_SERVER_URL", "https://private.example")
     win = make_window(FakeLocalActions().actions)
     assert "External server" in win.use_local_button.text()
     assert "On this Mac" not in win.use_local_button.text()

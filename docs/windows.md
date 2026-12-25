@@ -2,7 +2,7 @@
 
 **Status — proposed, untested on Windows.** Microsoft UI Automation (UIA) is the Windows counterpart
 to macOS Accessibility. Use it through Python’s `comtypes` to read the foreground window and operate
-controls. Keep the existing [Desktop interface](../src/openskydive/desktop/base.py), agent loop and
+controls. Keep the existing [Desktop interface](../src/jumpseat/desktop/base.py), agent loop and
 [screen grouping](screen-list.md). Win32 handles input and hotkeys. Screenshots remain a fallback
 for apps that expose little through UIA, such as custom canvases.
 

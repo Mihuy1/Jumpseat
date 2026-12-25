@@ -6,7 +6,7 @@ This document records the original cloud rollout. For current setup, see [Onboar
 The original requirements and measurements below describe the December 22 baseline.
 
 ## Problem at the time
-OpenSkydive turns a spoken or typed request into clicks and typing on the user's Mac. Before the cloud rollout every decision was made by a local model
+Jumpseat turns a spoken or typed request into clicks and typing on the user's Mac. Before the cloud rollout every decision was made by a local model
 (Holo 3.1 4B, through llama.cpp). It works, but:
 
 - it is slow, about 3–5 s per decision;
@@ -15,7 +15,7 @@ OpenSkydive turns a spoken or typed request into clicks and typing on the user's
   Holo also changed a system colour nobody asked about.
 
 ## Goal
-OpenSkydive uses a cloud model by default. Which model and which service is a setting, not code. A local model stays possible, so
+Jumpseat uses a cloud model by default. Which model and which service is a setting, not code. A local model stays possible, so
 that a much better one can be dropped in later.
 
 ## User stories
@@ -33,7 +33,7 @@ that a much better one can be dropped in later.
 9. **I can name apps and websites it must stay out of**, such as my bank, in the same settings.
 
 ## Scope
-**In:** services with an OpenAI-style interface; Gemini 3.5 Flash-Lite as the default; the key; the user's own list of blocked apps and sites; error messages; `openskydive doctor`; keeping
+**In:** services with an OpenAI-style interface; Gemini 3.5 Flash-Lite as the default; the key; the user's own list of blocked apps and sites; error messages; `jumpseat doctor`; keeping
 the local model as an option; docs.
 
 **Out:** interfaces of a different kind (Anthropic's own, Google's own); choosing between models by itself, or falling back to the local
@@ -64,7 +64,7 @@ Services still differ in details, so a new one has to be tried with the tests be
 depends on that project, not on the key or the app. The key in use is from a project without billing: free, with limits. For the monthly
 credits, billing is set up on a project with the $5 prepayment, and its key replaces the old one. No change in the app.
 
-**Settings** now saves `~/.config/openskydive/config.toml` on **Finish setup**, **Apply** and each Blocked edit.
+**Settings** now saves `~/.config/jumpseat/config.toml` on **Finish setup**, **Apply** and each Blocked edit.
 The four named services are available in Onboarding and Settings. Custom URLs are available in Settings only.
 A mistake in it is reported at the start with the line, never skipped, because a block that silently doesn't work is worse than none.
 
@@ -87,7 +87,7 @@ tab_words = ["Netbank"]      # optional: also leave out tabs with these words in
 ```
 
 Onboarding and Settings save API keys in macOS Keychain and offer browser sign-in for ChatGPT and OpenRouter.
-The terminal alternative is `openskydive key`, which asks for it without showing it and calls macOS's `security` tool. No new dependency.
+The terminal alternative is `jumpseat key`, which asks for it without showing it and calls macOS's `security` tool. No new dependency.
 
 **Blocked apps and sites.** Today `agent/approval.py` recognises password managers, terminals and system prompts by a built-in list of names:
 the app's name and id, and for a website the host in its address. It doesn't look at what a window is about, so it can't tell that something
@@ -141,11 +141,11 @@ month and $70 claimed on 2026-12-22. The credit needs a $5 prepayment, which has
 - `app.py`, `ui/controller.py`: start `ModelServer` only for the local model; with a cloud model be ready at once.
 - `agent/approval.py`: the `[never]` list; `listing.py` or `desktop/`: leave out tabs of blocked sites, and cover them in
   screenshots.
-- `cli.py`: `openskydive key`. `ui/doctor.py`: for the cloud, check the key with one tiny call and skip the local model, server and 4 GB checks.
+- `cli.py`: `jumpseat key`. `ui/doctor.py`: for the cloud, check the key with one tiny call and skip the local model, server and 4 GB checks.
 - `evals/real/`: choose the service through the same settings, and drop the special client in `cloud.py`.
 - Docs: `README.md`, `architecture.md`, `ui.md` say "runs on the same machine"; that is no longer true by default.
 
-Keep: approvals and blocked places, the check right before input, Esc, the pause, the log in `~/Library/Application Support/OpenSkydive/runs` on macOS (override with `OPENSKYDIVE_RUNS`). None of them depend on the model.
+Keep: approvals and blocked places, the check right before input, Esc, the pause, the log in `~/Library/Application Support/Jumpseat/runs` on macOS (override with `JUMPSEAT_RUNS`). None of them depend on the model.
 
 ## Done when
 - After a normal start, no `llama-server` runs, and the first request can be made at once.

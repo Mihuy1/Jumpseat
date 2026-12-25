@@ -9,13 +9,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 
-from openskydive import settings
-from openskydive.model import key, oauth
-from openskydive.model.client import ModelError
-from openskydive.ui.cloud_form import OTHER_MODEL
-from openskydive.ui.doctor import Check
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import settings
+from jumpseat.model import key, oauth
+from jumpseat.model.client import ModelError
+from jumpseat.ui.cloud_form import OTHER_MODEL
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeOAuthActions:

@@ -71,7 +71,7 @@ starts in Calculator and works in Discord and System Settings. Run one test at a
 
 ### The model
 
-As the app: `~/.config/openskydive/config.toml` says which, and the key comes from the Keychain (`openskydive key`). With a cloud
+As the app: `~/.config/jumpseat/config.toml` says which, and the key comes from the Keychain (`jumpseat key`). With a cloud
 model, what is on the screen of the test is sent to that service. `apps` sends only windows of Calculator, Discord and System
 Settings, and no pictures, so a task that needs a look at the screen fails there.
 

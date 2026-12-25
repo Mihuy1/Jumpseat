@@ -2,7 +2,7 @@ import json
 
 from evals import run
 from evals.tasks import by_id
-from openskydive.types import Event, Outcome
+from jumpseat.types import Event, Outcome
 
 
 def test_confirmations_limits_and_report(browser):

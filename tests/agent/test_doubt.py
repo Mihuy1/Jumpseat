@@ -2,7 +2,7 @@
 import pytest
 from fake import FakeDesktop, FakeModel, call, el, finish, run, screen
 
-from openskydive.types import Area, Column, Passage, Rect
+from jumpseat.types import Area, Column, Passage, Rect
 
 TITLE = "Seven easy bread ideas"
 OTHER = "Five old bread tricks you will use"  # shares a word, as the wrong video did

@@ -3,9 +3,9 @@ import time
 
 import pytest
 
-from openskydive.types import Event, Outcome, Paused, StopToken
-from openskydive.ui.controller import target_of
-from openskydive.ui.menu import Menu
+from jumpseat.types import Event, Outcome, Paused, StopToken
+from jumpseat.ui.controller import target_of
+from jumpseat.ui.menu import Menu
 
 
 def speak(world, until, seconds=1.0):
@@ -401,7 +401,7 @@ def test_after_a_failed_request_the_model_is_loaded_again(ready, until):
 
 def test_the_menu_reaches_what_the_hidden_panel_cannot(ready, until, monkeypatch, config):
     quits, opened = [], []
-    monkeypatch.setattr("openskydive.ui.native.open_text", opened.append)
+    monkeypatch.setattr("jumpseat.ui.native.open_text", opened.append)
     menu = Menu(ready.controller, lambda: quits.append(True))
     assert menu.modes["some"].isChecked() and not menu.stop.isVisible()
     menu.modes["nothing"].trigger()

@@ -1,4 +1,4 @@
-"""OpenSkydive against Skyfall (github.com/PycKamil/skyfall), on the same real screens with real input. Only when the user asked
+"""Jumpseat against Skyfall (github.com/PycKamil/skyfall), on the same real screens with real input. Only when the user asked
 for it and isn't using the Mac. Drawing is left out.
 
     uv run python -m evals.real.versus --check                # can both be driven?
@@ -27,12 +27,12 @@ from pathlib import Path
 import Quartz
 from playwright.sync_api import sync_playwright
 
-from openskydive.agent.loop import Agent
-from openskydive.desktop import macos_ax as ax
-from openskydive.desktop import macos_read
-from openskydive.desktop.hotkeys_macos import InputWatcher
-from openskydive.desktop.macos import MacDesktop
-from openskydive.types import StopToken
+from jumpseat.agent.loop import Agent
+from jumpseat.desktop import macos_ax as ax
+from jumpseat.desktop import macos_read
+from jumpseat.desktop.hotkeys_macos import InputWatcher
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.types import StopToken
 
 from . import service
 from .apps import idle, settings, theme
@@ -214,7 +214,7 @@ class Skyfall:
 
 
 class Ours:
-    name = "OpenSkydive"
+    name = "Jumpseat"
 
     def __init__(self, model) -> None:
         self.model, self.desktop, self.touched = model, MacDesktop(), []
@@ -259,7 +259,7 @@ class Stage:
     def __init__(self, port: int = 9444) -> None:
         if subprocess.run(["pgrep", "-x", CHROME], capture_output=True, check=False).stdout:
             raise SystemExit("Close Google Chrome first: the test needs one of its own.")
-        self._dir = tempfile.TemporaryDirectory(prefix="openskydive-versus-")
+        self._dir = tempfile.TemporaryDirectory(prefix="jumpseat-versus-")
         subprocess.run(["open", "-n", "-a", CHROME, "--args", f"--remote-debugging-port={port}", f"--user-data-dir={self._dir.name}",
                         "--no-first-run", "--no-default-browser-check", "--disable-features=Translate", "--lang=en-GB",
                         "--window-size=1500,940", "about:blank"], check=True)
@@ -395,7 +395,7 @@ def main() -> None:
     p.add_argument("--only", default="", help="ids, or beginnings of ids, separated by commas")
     p.add_argument("--about", default="{}", help="JSON: a title on the page to how the test describes it")
     p.add_argument("--prepare", action="store_true", help="only print what the pages show")
-    p.add_argument("--agents", default="both", help="OpenSkydive: only ours, Skyfall need not be installed")
+    p.add_argument("--agents", default="both", help="Jumpseat: only ours, Skyfall need not be installed")
     args = p.parse_args()
     if not args.prepare and (quiet := idle()) < 60:
         raise SystemExit(f"Someone is using the Mac (last input {quiet:.0f} s ago).")
@@ -408,7 +408,7 @@ def main() -> None:
     with service.chosen(args) as model:
         stage = Stage()
         agents = [] if args.prepare else [
-            make() for name, make in (("OpenSkydive", lambda: Ours(model)), ("Skyfall", Skyfall)) if args.agents in ("both", name)]
+            make() for name, make in (("Jumpseat", lambda: Ours(model)), ("Skyfall", Skyfall)) if args.agents in ("both", name)]
         light()
         plain = settings()
         for agent in agents:

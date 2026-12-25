@@ -1,7 +1,7 @@
 """Which tool the model picks for a scrolling request, and with what, on a made-up page in the background test browser. One
 question per request, nothing is done: the screen is read as the agent reads it, with the line on where the main part is.
 
-    OPENSKYDIVE_CONFIG=... uv run python -m evals.real.scroll_choice           # the model of the settings
+    JUMPSEAT_CONFIG=... uv run python -m evals.real.scroll_choice           # the model of the settings
     uv run python -m evals.real.scroll_choice --only 1,2 --times 2
 
 A cloud model gets what the app gives it: the text out of view, drawing, and `existing` in type.
@@ -15,11 +15,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from types import SimpleNamespace
 
-from openskydive import listing
-from openskydive.agent import scrolling
-from openskydive.agent.prompt import messages, observation, schema
-from openskydive.desktop.grouping import main_text
-from openskydive.types import Observation
+from jumpseat import listing
+from jumpseat.agent import scrolling
+from jumpseat.agent.prompt import messages, observation, schema
+from jumpseat.desktop.grouping import main_text
+from jumpseat.types import Observation
 
 from . import service
 from .mac import TestMac

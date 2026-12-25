@@ -6,12 +6,12 @@ import time
 import pytest
 from fake import FakeDesktop, el, screen
 
-from openskydive.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent
-from openskydive.agent.trace import Trace
-from openskydive.desktop import macos_read
-from openskydive.desktop.macos_tree import Node
-from openskydive.never import Never
-from openskydive.types import Address, Paused, Rect, Stopped
+from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent
+from jumpseat.agent.trace import Trace
+from jumpseat.desktop import macos_read
+from jumpseat.desktop.macos_tree import Node
+from jumpseat.never import Never
+from jumpseat.types import Address, Paused, Rect, Stopped
 
 pytestmark = pytest.mark.real_wait
 NEW = "https://site.test/results"

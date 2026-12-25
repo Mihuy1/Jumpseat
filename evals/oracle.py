@@ -5,7 +5,7 @@ The one exception: for the canvas player it reads the hit boxes the judge can se
 import re
 import time
 
-from openskydive.types import DesktopError, Outcome, StaleTarget
+from jumpseat.types import DesktopError, Outcome, StaleTarget
 
 
 class Hand:

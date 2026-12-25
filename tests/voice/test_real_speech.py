@@ -1,6 +1,6 @@
 """The real speech model on synthetic voices. Off by default: it needs macOS and 1 GB.
 
-    OPENSKYDIVE_REAL_SPEECH=1 uv run pytest tests/voice/test_real_speech.py
+    JUMPSEAT_REAL_SPEECH=1 uv run pytest tests/voice/test_real_speech.py
 """
 import os
 import re
@@ -9,12 +9,12 @@ import subprocess
 import numpy as np
 import pytest
 
-from openskydive.voice.audio import read_wav
-from openskydive.voice.stt import Transcriber
-from openskydive.voice.vad import SpeechTrimmer
+from jumpseat.voice.audio import read_wav
+from jumpseat.voice.stt import Transcriber
+from jumpseat.voice.vad import SpeechTrimmer
 
-pytestmark = pytest.mark.skipif(not os.environ.get("OPENSKYDIVE_REAL_SPEECH"),
-                                reason="set OPENSKYDIVE_REAL_SPEECH=1")
+pytestmark = pytest.mark.skipif(not os.environ.get("JUMPSEAT_REAL_SPEECH"),
+                                reason="set JUMPSEAT_REAL_SPEECH=1")
 
 
 @pytest.fixture(scope="module")

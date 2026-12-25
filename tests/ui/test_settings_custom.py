@@ -8,12 +8,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit
 
-from openskydive import settings
-from openskydive.model import key
-from openskydive.ui.cloud_form import CUSTOM_LABEL, CUSTOM_SERVICE, CloudModelForm
-from openskydive.ui.doctor import Check
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import settings
+from jumpseat.model import key
+from jumpseat.ui.cloud_form import CUSTOM_LABEL, CUSTOM_SERVICE, CloudModelForm
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeActions:
@@ -40,7 +40,7 @@ class FakeActions:
             )
 
     def _save_key(self, host: str, value: str) -> None:
-        from openskydive.model.client import ModelError
+        from jumpseat.model.client import ModelError
 
         if not key.usable(value):
             raise ModelError("This is not a key.")
@@ -421,7 +421,7 @@ def test_custom_invalid_or_named_address_does_not_expose_keys(address, make_wind
 
 
 def test_custom_path_on_named_host_uses_separate_account(keychain, make_window):
-    from openskydive.model.client import Model
+    from jumpseat.model.client import Model
 
     key.store("api.openai.com", "named")
     win = make_window(FakeActions(use_keychain=True).actions)

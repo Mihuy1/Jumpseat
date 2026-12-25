@@ -12,7 +12,7 @@ Only Settings offers Custom OpenAI-compatible cloud servers. Local uses `[local]
 unless a model environment override is set. Both forms show local memory, cache and disk checks and offer
 a cancellable download. **Apply** waits for any running Request before changing models. Blocked rules and
 recent Requests work with either choice. The Local column assumes the built-in server. Setting
-`OPENSKYDIVE_SERVER_URL` sends data to the chosen server, which can run on a different computer.
+`JUMPSEAT_SERVER_URL` sends data to the chosen server, which can run on a different computer.
 
 ## Only with a cloud model
 

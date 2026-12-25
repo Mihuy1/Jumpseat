@@ -4,13 +4,13 @@ import pytest
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QTimer
 
-from openskydive import app as openskydive
-from openskydive import settings
-from openskydive.ui import native, single
-from openskydive.ui.doctor import Check
-from openskydive.ui.onboarding import OnboardingWindow
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import app as jumpseat
+from jumpseat import settings
+from jumpseat.ui import native, single
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.onboarding import OnboardingWindow
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 def _fake_actions() -> SetupActions:
@@ -33,7 +33,7 @@ def signals(monkeypatch, tmp_path):
     prefs = QtCore.QSettings(str(tmp_path / "panel.ini"), QtCore.QSettings.Format.IniFormat)
     monkeypatch.setattr(QtCore, "QSettings", lambda *_: prefs)
     trays = []
-    monkeypatch.setattr("openskydive.ui.menu.tray", lambda menu: trays.append(menu) or menu)
+    monkeypatch.setattr("jumpseat.ui.menu.tray", lambda menu: trays.append(menu) or menu)
     names = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
     before = [signal.getsignal(name) for name in names]
     yield trays
@@ -54,16 +54,16 @@ def test_signals_are_not_written_to_a_closed_socket_after_quitting(
     monkeypatch.setattr(native, "before_app", lambda: None)
     monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
     QTimer.singleShot(0, app.quit)
-    assert openskydive.run(world.controller.parts, setup_actions=_fake_actions()) == 0
+    assert jumpseat.run(world.controller.parts, setup_actions=_fake_actions()) == 0
     assert lock.wakeup != -1  # still listening while shutting down
     assert signal.set_wakeup_fd(-1) == -1
 
 
 def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
-    monkeypatch.setattr("openskydive.model.key.read", lambda host: "k")
+    monkeypatch.setattr("jumpseat.model.key.read", lambda host: "k")
     config.parent.mkdir()
     config.write_text('[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
-    parts = openskydive.real_parts()
+    parts = jumpseat.real_parts()
     with pytest.raises(RuntimeError):  # never an agent that doesn't know the list
         parts.agent(None, None, None, None, "some")
     parts.server().start()
@@ -128,7 +128,7 @@ def test_first_run_without_config_opens_onboarding_and_unfinished_close_quits(
         assert world.server.started == 0
         assert signals == []
         assert not config.exists()
-        from openskydive.ui.menu import Menu
+        from jumpseat.ui.menu import Menu
 
         menus = [w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu)]
         assert menus
@@ -137,7 +137,7 @@ def test_first_run_without_config_opens_onboarding_and_unfinished_close_quits(
         windows[0].close()
 
     errors, safety = _run_with_callback(app, close_unfinished)
-    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
     _assert_no_errors(errors, safety)
     assert code == 0
     assert "onboarding" in seen
@@ -172,7 +172,7 @@ def test_first_run_finish_writes_config_and_starts_controller(
         until(lambda: world.server.started >= 1)
 
     errors, safety = _run_with_callback(app, complete_and_quit)
-    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
     _assert_no_errors(errors, safety)
     assert code == 0
     assert config.exists()
@@ -207,7 +207,7 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
         ]
         assert settings_wins == []
         # Trigger via the tray menu's Settings action.
-        from openskydive.ui.menu import Menu
+        from jumpseat.ui.menu import Menu
 
         menus = [
             w for w in app.topLevelWidgets()
@@ -252,7 +252,7 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
         assert settings_win.selected_use() == "local"
 
     errors, safety = _run_with_callback(app, check_and_reenter)
-    code = openskydive.run(world.controller.parts, setup_actions=_fake_actions())
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
     _assert_no_errors(errors, safety)
     assert code == 0
     assert world.server.started == 2
@@ -280,11 +280,11 @@ def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
     assert policies == [2, 1]
 
 
-def test_app_icon_and_macos_identity_set_openskydive_name_and_icon(monkeypatch, app):
+def test_app_icon_and_macos_identity_set_jumpseat_name_and_icon(monkeypatch, app):
     import sys
     from types import SimpleNamespace
 
-    from openskydive.ui import theme
+    from jumpseat.ui import theme
 
     icon = theme.app_icon()
     assert not icon.isNull()
@@ -351,10 +351,10 @@ def test_app_icon_and_macos_identity_set_openskydive_name_and_icon(monkeypatch, 
     monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
 
     native.apply_app_identity(png)
-    assert info["CFBundleName"] == "OpenSkydive"
-    assert info["CFBundleDisplayName"] == "OpenSkydive"
-    assert proc_names == ["OpenSkydive"]
+    assert info["CFBundleName"] == "Jumpseat"
+    assert info["CFBundleDisplayName"] == "Jumpseat"
+    assert proc_names == ["Jumpseat"]
     assert len(icon_images) == 1
-    assert main_menu.itemAtIndex_(0).title() == "OpenSkydive"
-    assert app_submenu.title() == "OpenSkydive"
-    assert quit_item.title() == "Quit OpenSkydive"
+    assert main_menu.itemAtIndex_(0).title() == "Jumpseat"
+    assert app_submenu.title() == "Jumpseat"
+    assert quit_item.title() == "Quit Jumpseat"

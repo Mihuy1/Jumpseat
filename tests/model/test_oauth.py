@@ -13,8 +13,8 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from openskydive.model import key, oauth
-from openskydive.model.client import ModelError
+from jumpseat.model import key, oauth
+from jumpseat.model.client import ModelError
 
 # PKCE & LoopbackCallback
 
@@ -159,12 +159,12 @@ def test_keychain_blob_handles_long_jwts_and_cleans_up_on_shrink_and_delete(keyc
 
     # Multiple chunks were written, none passed via argv, each chunk <= BLOB_CHUNK.
     items = keychain.items()
-    manifest = items[f"openskydive {oauth.CHATGPT_ACCOUNT}"]
+    manifest = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}"]
     assert manifest.startswith("v1:")
     chunk_count = int(manifest.split(":")[1])
     assert chunk_count >= 5
     for idx in range(chunk_count):
-        chunk = items[f"openskydive {oauth.CHATGPT_ACCOUNT}#{idx}"]
+        chunk = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}#{idx}"]
         assert len(chunk) <= key.BLOB_CHUNK
     argv_words = [w for argv, _ in keychain.calls() for w in argv]
     assert not any(long_access[:40] in w or long_refresh[:40] in w for w in argv_words)
@@ -174,7 +174,7 @@ def test_keychain_blob_handles_long_jwts_and_cleans_up_on_shrink_and_delete(keyc
     small = {"client_id": "oaiapp_test123", "access_token": "short"}
     key.store_blob(oauth.CHATGPT_ACCOUNT, small)
     assert key.read_blob(oauth.CHATGPT_ACCOUNT) == small
-    assert f"openskydive {oauth.CHATGPT_ACCOUNT}#1" not in keychain.items()
+    assert f"jumpseat {oauth.CHATGPT_ACCOUNT}#1" not in keychain.items()
 
     # Delete removes manifest and chunks.
     assert key.delete_blob(oauth.CHATGPT_ACCOUNT) is True
@@ -330,7 +330,7 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
     # First login: dynamic_agent_client + agent_name_hint + ext_agent_host_id + PKCE S256 + scopes.
     first = opened[0]
     assert first["client_id"] == "dynamic_agent_client"
-    assert first["agent_name_hint"] == "OpenSkydive"
+    assert first["agent_name_hint"] == "Jumpseat"
     assert first["ext_agent_host_id"]
     assert first["code_challenge_method"] == "S256"
     assert first["resource"] == "https://api.openai.com/v1"
@@ -378,7 +378,7 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
         "token": session.refresh_token,
     }]
     assert oauth.logout_chatgpt() is False
-    with pytest.raises(ModelError, match="openskydive login"):
+    with pytest.raises(ModelError, match="jumpseat login"):
         oauth.read_chatgpt_session()
 
 
@@ -452,7 +452,7 @@ def test_chatgpt_proactive_refresh_rotation_and_invalid_grant(keychain, fake_ope
 
     # invalid_grant clears tokens while preserving client_id & ext_agent_host_id for re-auth.
     fake_openai_oauth.refresh_response = (400, {"error": "invalid_grant"})
-    with pytest.raises(ModelError, match="openskydive login") as caught:
+    with pytest.raises(ModelError, match="jumpseat login") as caught:
         auth.refresh_after_unauthorized("new-access-token")
     assert "rotated-refresh-token" not in str(caught.value)
     retained = key.read_blob(oauth.CHATGPT_ACCOUNT)

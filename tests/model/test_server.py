@@ -11,10 +11,10 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from openskydive.model import server
-from openskydive.model.client import Model, ModelError
-from openskydive.model.server import ModelServer
-from openskydive.types import Capture
+from jumpseat.model import server
+from jumpseat.model.client import Model, ModelError
+from jumpseat.model.server import ModelServer
+from jumpseat.types import Capture
 
 PROPS = {
     "model_path": "/x/Holo-3.1-4B.Q4_K_M.gguf",
@@ -68,7 +68,7 @@ def fake():
 @pytest.fixture(autouse=True)
 def clean_environment(monkeypatch):
     for name in list(os.environ):
-        if name.startswith("OPENSKYDIVE_") and name != "OPENSKYDIVE_CONFIG":
+        if name.startswith("JUMPSEAT_") and name != "JUMPSEAT_CONFIG":
             monkeypatch.delenv(name)
 
 
@@ -84,15 +84,15 @@ def test_reuses_an_external_server_when_asked_and_leaves_it_running(fake):
 
 
 def test_the_environment_can_ask_for_an_external_server_with_its_key(fake, monkeypatch):
-    monkeypatch.setenv("OPENSKYDIVE_SERVER_URL", fake["url"] + "/")
-    monkeypatch.setenv("OPENSKYDIVE_API_KEY", "theirs")
+    monkeypatch.setenv("JUMPSEAT_SERVER_URL", fake["url"] + "/")
+    monkeypatch.setenv("JUMPSEAT_API_KEY", "theirs")
     url = ModelServer("4b").start()
     assert Model(url).complete([], {}) == "ok"
     assert fake["keys"][-1] == "Bearer theirs"
 
 
 def test_a_server_that_is_already_listening_is_not_used_unasked(fake, monkeypatch):
-    monkeypatch.setenv("OPENSKYDIVE_PORT", str(fake["port"]))
+    monkeypatch.setenv("JUMPSEAT_PORT", str(fake["port"]))
     monkeypatch.setattr(server, "find_binary", missing)
     with pytest.raises(ModelError, match="no binary"):
         ModelServer("4b").start()
@@ -123,7 +123,7 @@ def test_a_crash_is_reported_with_the_log(tmp_path, monkeypatch):
     program = tmp_path / "llama-server"
     program.write_text("#!/bin/sh\necho out of memory\nexit 3\n")
     program.chmod(0o755)
-    monkeypatch.setenv("OPENSKYDIVE_LLAMA_SERVER", str(program))
+    monkeypatch.setenv("JUMPSEAT_LLAMA_SERVER", str(program))
     monkeypatch.setattr(ModelServer, "_download_model", lambda self: ("m", "p"))
     s = ModelServer("4b", port=18231)
     s.log_path = tmp_path / "log"
@@ -212,7 +212,7 @@ def own(tmp_path, monkeypatch):
             PROGRAM.format(python=sys.executable, seen=str(seen), status=status, props=PROPS)
         )
         program.chmod(0o755)
-        monkeypatch.setenv("OPENSKYDIVE_LLAMA_SERVER", str(program))
+        monkeypatch.setenv("JUMPSEAT_LLAMA_SERVER", str(program))
         monkeypatch.setattr(ModelServer, "_download_model", lambda self: ("m", "p"))
         s = ModelServer("4b", start_timeout=20)
         s.log_path = tmp_path / "log"
@@ -328,12 +328,12 @@ def test_configured_model_files_respects_env_overrides(monkeypatch):
     assert server.configured_model_files(None) == server.PRESETS["4b"]
     assert server.configured_model_files("9b") == server.PRESETS["9b"]
 
-    monkeypatch.setenv("OPENSKYDIVE_MODEL", "4b")
+    monkeypatch.setenv("JUMPSEAT_MODEL", "4b")
     assert server.configured_model_files("9b") == server.PRESETS["4b"]
 
-    monkeypatch.setenv("OPENSKYDIVE_MODEL_REPO", "org/custom-gguf")
-    monkeypatch.setenv("OPENSKYDIVE_MODEL_FILE", "custom.gguf")
-    monkeypatch.setenv("OPENSKYDIVE_MMPROJ_FILE", "custom-mmproj.gguf")
+    monkeypatch.setenv("JUMPSEAT_MODEL_REPO", "org/custom-gguf")
+    monkeypatch.setenv("JUMPSEAT_MODEL_FILE", "custom.gguf")
+    monkeypatch.setenv("JUMPSEAT_MMPROJ_FILE", "custom-mmproj.gguf")
     assert server.configured_model_files("9b") == server.ModelFiles(
         "org/custom-gguf", "custom.gguf", "custom-mmproj.gguf"
     )

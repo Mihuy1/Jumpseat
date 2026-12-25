@@ -2,9 +2,9 @@
 import pytest
 from fake import FakeDesktop, FakeModel, call, el, run, screen
 
-from openskydive.agent.loop import means_item
-from openskydive.listing import describe
-from openskydive.types import Area, Column, Element, Item, Observation, Passage, Rect
+from jumpseat.agent.loop import means_item
+from jumpseat.listing import describe
+from jumpseat.types import Area, Column, Element, Item, Observation, Passage, Rect
 
 TITLE = "New bread oven rumoured to get a stone floor"
 

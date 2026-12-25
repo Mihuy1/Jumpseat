@@ -15,11 +15,11 @@ from PySide6.QtCore import QPoint, QRectF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from openskydive.types import Event, Outcome
-from openskydive.ui import state as s
-from openskydive.ui import theme
-from openskydive.ui.panel import WIDTH, Panel
-from openskydive.ui.ring import Ring
+from jumpseat.types import Event, Outcome
+from jumpseat.ui import state as s
+from jumpseat.ui import theme
+from jumpseat.ui.panel import WIDTH, Panel
+from jumpseat.ui.ring import Ring
 
 SCALE = 2
 GOAL = "Open the invoice from Tom and archive it"

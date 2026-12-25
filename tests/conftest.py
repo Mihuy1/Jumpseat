@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openskydive import settings
-from openskydive.model import key
+from jumpseat import settings
+from jumpseat.model import key
 
 # Stands in for macOS's `security`. Notes how it was called, and keeps the keys in a file.
 SECURITY = """#!{python}
@@ -43,8 +43,8 @@ def not_the_users_own(tmp_path_factory):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(settings, "DEFAULT", folder / "config.toml")
         patch.setattr(key, "SECURITY", str(folder / "no-security-in-tests"))
-        patch.setenv("OPENSKYDIVE_CONFIG", str(folder / "config.toml"))
-        patch.setenv("OPENSKYDIVE_RUNS", str(folder / "runs"))
+        patch.setenv("JUMPSEAT_CONFIG", str(folder / "config.toml"))
+        patch.setenv("JUMPSEAT_RUNS", str(folder / "runs"))
         yield
 
 
@@ -52,7 +52,7 @@ def not_the_users_own(tmp_path_factory):
 def config(tmp_path, monkeypatch):
     """Where the settings are in this test. The file isn't there yet."""
     file = tmp_path / "settings" / "config.toml"
-    monkeypatch.setenv("OPENSKYDIVE_CONFIG", str(file))
+    monkeypatch.setenv("JUMPSEAT_CONFIG", str(file))
     return file
 
 

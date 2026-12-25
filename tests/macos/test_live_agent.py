@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 pytestmark = pytest.mark.live
-URL = os.environ.get("OPENSKYDIVE_URL", "http://127.0.0.1:8080")
+URL = os.environ.get("JUMPSEAT_URL", "http://127.0.0.1:8080")
 
 # The third value: a question is expected. Not run since the agent was replaced on 2026-12-22.
 TASKS = [
@@ -27,7 +27,7 @@ TASKS = [
 
 @pytest.fixture(scope="module")
 def model():
-    from openskydive.model.client import Model
+    from jumpseat.model.client import Model
 
     try:
         httpx.get(f"{URL}/health", timeout=2).raise_for_status()
@@ -37,7 +37,7 @@ def model():
 
 
 def run(app, model, goal, allow=False):
-    from openskydive.agent.loop import Agent
+    from jumpseat.agent.loop import Agent
 
     asked, events = [], []
 

@@ -8,7 +8,7 @@
 `--model NAME` asks another model than the settings', `--only 3,5,7` only those requests of `ask` or `sketch` (from 1), and
 `--out DIR` puts their results elsewhere; the pages are still read from runs/drawing.
 
-The app has the first way built in, see `openskydive.agent.drawing`; the pen is the app's.
+The app has the first way built in, see `jumpseat.agent.drawing`; the pen is the app's.
 """
 from __future__ import annotations
 
@@ -34,10 +34,10 @@ from PySide6.QtGui import (
     QPainterPath,
 )
 
-from openskydive import listing
-from openskydive.agent.prompt import observation
-from openskydive.types import Element, Item, Mark, Observation, Rect
-from openskydive.ui import pen
+from jumpseat import listing
+from jumpseat.agent.prompt import observation
+from jumpseat.types import Element, Item, Mark, Observation, Rect
+from jumpseat.ui import pen
 
 from . import service
 

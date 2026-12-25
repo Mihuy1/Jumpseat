@@ -14,11 +14,11 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from evals.real import run, service
-from openskydive.agent import loop
-from openskydive.agent.prompt import messages, observation
-from openskydive.model import key
-from openskydive.model.client import Model, ModelError
-from openskydive.types import Capture, DesktopError, Element, Observation, Rect, StopToken
+from jumpseat.agent import loop
+from jumpseat.agent.prompt import messages, observation
+from jumpseat.model import key
+from jumpseat.model.client import Model, ModelError
+from jumpseat.types import Capture, DesktopError, Element, Observation, Rect, StopToken
 
 KEY = "AIza-secret_123"
 MESSAGES = [{"role": "user", "content": "Hi"}]
@@ -123,7 +123,7 @@ def test_a_url_needs_neither_settings_nor_keychain(fake, config, keychain):
 
 
 def test_the_waiting_does_not_use_up_the_agents_time(cloud, monkeypatch, tmp_path):
-    monkeypatch.setenv("OPENSKYDIVE_RUNS", str(tmp_path / "runs"))
+    monkeypatch.setenv("JUMPSEAT_RUNS", str(tmp_path / "runs"))
     monkeypatch.setattr(Model, "_wait", lambda self, seconds, stop: time.sleep(0.6))
     cloud.replies = [reply("busy", 503), action("press_keys", keys="cmd+f"), action("answer", content="")]
     with service.chosen(args()) as model:
@@ -170,7 +170,7 @@ class Desk:
 
 
 def evaluate(monkeypatch, tmp_path, *more):
-    monkeypatch.setenv("OPENSKYDIVE_RUNS", str(tmp_path / "runs"))
+    monkeypatch.setenv("JUMPSEAT_RUNS", str(tmp_path / "runs"))
     monkeypatch.setattr(run, "TestMac", Desk)
     monkeypatch.setattr(run, "RESULTS", tmp_path / "results")
     monkeypatch.setattr(sys, "argv", ["run", "--set", "user", *more])
@@ -226,7 +226,7 @@ def test_a_model_on_this_mac_may_see_everything_and_one_elsewhere_may_not(fake):
 
 
 def test_measured_supports_chatgpt_responses_api_and_token_accounting(config, keychain, monkeypatch):
-    from openskydive.model import oauth
+    from jumpseat.model import oauth
 
     received = []
 

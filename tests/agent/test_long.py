@@ -3,7 +3,7 @@
 import pytest
 from fake import FakeDesktop, call, click, el, finish, last, run, screen
 
-from openskydive.types import Uncertain
+from jumpseat.types import Uncertain
 
 
 def letters(text, submit=True):

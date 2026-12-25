@@ -6,12 +6,12 @@ import time
 import numpy as np
 import pytest
 
-from openskydive.voice.mic import Recorder
-from openskydive.voice.mic_process import MicProcess
+from jumpseat.voice.mic import Recorder
+from jumpseat.voice.mic_process import MicProcess
 
 FAKE = textwrap.dedent("""
     import array, threading, time
-    from openskydive.voice import mic_helper
+    from jumpseat.voice import mic_helper
 
     class Audio:
         class PortAudioError(Exception):

@@ -3,7 +3,7 @@
 `types.py` and `desktop/base.py` are the source of truth for the desktop side. The rest:
 
 ```python
-# settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
+# settings.py                           # ~/.config/jumpseat/config.toml, or JUMPSEAT_CONFIG
 def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a missing file
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
@@ -176,8 +176,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 ## Trace
 
-`agent/trace.py` writes one JSON object per line to `~/Library/Application Support/OpenSkydive/runs/<timestamp>.jsonl` on macOS (or
-`$OPENSKYDIVE_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
+`agent/trace.py` writes one JSON object per line to `~/Library/Application Support/Jumpseat/runs/<timestamp>.jsonl` on macOS (or
+`$JUMPSEAT_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
@@ -225,7 +225,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | 429 with a wait of up to 10 s | waited, at least 1 s, and tried again |
 | 429 with a longer wait, or none | said, with the time if the service gave one |
 | 429 with `PerDay` in the quota's id | never tried again; "today's free limit is used up" |
-| 401, 403, or 400 saying the key is not valid | the key was refused; replace it in Settings or run `openskydive key` |
+| 401, 403, or 400 saying the key is not valid | the key was refused; replace it in Settings or run `jumpseat key` |
 | 402 | the credit is used up |
 | 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
 | other 5xx and codes | said, not tried again |
@@ -244,7 +244,7 @@ response with its token counts.
 
 ## The key of the cloud service
 
-It is in the Keychain under the service `openskydive`, with the host of the address (and its port, if given) as account.
+It is in the Keychain under the service `jumpseat`, with the host of the address (and its port, if given) as account.
 A custom path on a named service host uses a separate `custom:<host>` account. ChatGPT uses a chunked
 Keychain record for its session. The API key goes to macOS's `security` on stdin, never as an argument. It is sent to that host only: redirects are not followed and
 proxies are not used. No message, log or `repr` may contain it. The address must be `https`, except for HTTP on `localhost`, `127.0.0.1` or `[::1]`.
@@ -255,4 +255,4 @@ Tests never see the user's settings or Keychain: `tests/conftest.py` puts others
 
 Our own server gets a random key through `LLAMA_API_KEY`, so other programs on this machine can't use
 it and nothing but a server we started ever receives screenshots. Another server is used only when
-asked for: `url=`/`OPENSKYDIVE_SERVER_URL`, with `api_key=`/`OPENSKYDIVE_API_KEY` if it needs one.
+asked for: `url=`/`JUMPSEAT_SERVER_URL`, with `api_key=`/`JUMPSEAT_API_KEY` if it needs one.

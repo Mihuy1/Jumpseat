@@ -1,6 +1,6 @@
 # Architecture
 
-OpenSkydive lets you say or type what you want done on your computer and does it. By default a cloud
+Jumpseat lets you say or type what you want done on your computer and does it. By default a cloud
 model decides each step; a local one can be chosen instead, with [fewer features](cloud-and-local.md). Speech becomes text on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
 
 ```
@@ -57,7 +57,7 @@ Onboarding share the forms and the `SetupActions` boundary described in [ui.md](
 - `use = "cloud"`: the API key or ChatGPT session is read from Keychain. No `ModelServer` is made, and nothing is
   downloaded for it or started. A key or setting that is missing or wrong is said at once, and trying again reads both anew.
 - `use = "local"`: `ModelServer` downloads and starts `llama-server` using `[local].model` (`"4b"` or `"9b"`, unless
-  overridden by `OPENSKYDIVE_MODEL` / `OPENSKYDIVE_MODEL_REPO`), or uses `OPENSKYDIVE_SERVER_URL`.
+  overridden by `JUMPSEAT_MODEL` / `JUMPSEAT_MODEL_REPO`), or uses `JUMPSEAT_SERVER_URL`.
 
 There is no switch from one to the other by itself.
 

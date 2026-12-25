@@ -12,9 +12,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from openskydive.model.client import Garbled, Model, ModelError
-from openskydive.settings import Cloud
-from openskydive.types import Stopped, StopToken
+from jumpseat.model.client import Garbled, Model, ModelError
+from jumpseat.settings import Cloud
+from jumpseat.types import Stopped, StopToken
 
 ACTION = '{"thought": "", "tool_call": {"tool_name": "click", "id": 1}, "request_complete": true}'
 

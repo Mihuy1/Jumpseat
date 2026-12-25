@@ -4,8 +4,8 @@ import json
 import pytest
 from fake import FakeDesktop, call, el, finish, run, screen
 
-from openskydive.agent.loop import PATIENCE
-from openskydive.model.client import Garbled
+from jumpseat.agent.loop import PATIENCE
+from jumpseat.model.client import Garbled
 
 SHOP = screen(el(1, "link", "Cart"), el(2, "link", "Help"))
 MARK = {"shape": "circle", "on": {"id": 1, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}

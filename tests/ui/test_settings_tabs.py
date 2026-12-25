@@ -8,14 +8,14 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 
-from openskydive import app as openskydive
-from openskydive import settings
-from openskydive.never import Never
-from openskydive.ui.blocked_tab import BlockedTab
-from openskydive.ui.doctor import Check
-from openskydive.ui.permissions_tab import PermissionsList, PermissionsSystemTab
-from openskydive.ui.settings_window import SettingsWindow
-from openskydive.ui.setup_actions import SetupActions
+from jumpseat import app as jumpseat
+from jumpseat import settings
+from jumpseat.never import Never
+from jumpseat.ui.blocked_tab import BlockedTab
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.permissions_tab import PermissionsList, PermissionsSystemTab
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 
 
 class FakeSystemActions:
@@ -242,11 +242,11 @@ def test_blocked_tab_persists_add_remove_immediately_and_dedupes(config, make_wi
 
 
 def test_blocked_tab_updates_chosen_model_live_without_restarting(config, monkeypatch, make_window):
-    monkeypatch.setattr("openskydive.model.key.read", lambda host: "k")
+    monkeypatch.setattr("jumpseat.model.key.read", lambda host: "k")
     config.parent.mkdir(parents=True)
     config.write_text('[never]\napps = ["Discord"]\n', encoding="utf-8")
 
-    parts = openskydive.real_parts()
+    parts = jumpseat.real_parts()
     chosen = parts.server()
     chosen.start()
     start_calls = [0]
@@ -416,7 +416,7 @@ def test_reusable_permissions_list_for_onboarding(app):
 
 
 def test_doctor_check_system_skips_cloud_call_and_scales_memory_threshold(monkeypatch, config):
-    from openskydive.ui import doctor
+    from jumpseat.ui import doctor
 
     monkeypatch.setattr(doctor, "check_permissions",
                         lambda: [Check("Accessibility", True, "allowed")])

@@ -10,9 +10,9 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from openskydive.desktop import macos, macos_apps, macos_read, macos_screen
-from openskydive.desktop.macos_tree import Node
-from openskydive.types import Address, DesktopError, Rect
+from jumpseat.desktop import macos, macos_apps, macos_read, macos_screen
+from jumpseat.desktop.macos_tree import Node
+from jumpseat.types import Address, DesktopError, Rect
 
 BOX = SimpleNamespace(x=0, y=0), SimpleNamespace(width=800, height=600)
 WHOLE, HALF = Rect(0, 0, 800, 600), Rect(0, 0, 300, 600)

@@ -2,10 +2,10 @@
 import pytest
 from fake import FakeDesktop, Watched, call, click, el, finish, go_to, last, run, screen
 
-from openskydive.agent import approval
-from openskydive.desktop import base
-from openskydive.never import Never
-from openskydive.types import Action, Address, AppRef, Capture, Kind
+from jumpseat.agent import approval
+from jumpseat.desktop import base
+from jumpseat.never import Never
+from jumpseat.types import Action, Address, AppRef, Capture, Kind
 
 NEVER = Never(("Discord",), ("mybank.example",), "~/config.toml")
 HIDDEN = [el(1, "button", "HIDDEN balance 1,234"), el(2, "textfield", "HIDDEN field", focused=True)]
