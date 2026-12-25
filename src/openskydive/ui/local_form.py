@@ -240,6 +240,7 @@ class LocalModelForm(QWidget):
         self.privacy_note.setWordWrap(True)
         priv_layout.addWidget(self.privacy_note, 1)
         outer.addWidget(self.privacy_card)
+        outer.addStretch(1)
 
     # Public API
 
