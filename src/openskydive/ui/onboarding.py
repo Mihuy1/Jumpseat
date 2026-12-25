@@ -95,8 +95,24 @@ class _ChoiceCard(QPushButton):
             self.meta_labels.append(lbl)
         meta_row.addStretch(1)
         layout.addLayout(meta_row)
+        self._theme = theme.current()
+        self.toggled.connect(lambda _: self.sync_radio(self._theme))
+
+    def sync_radio(self, t: theme.Theme) -> None:
+        self._theme = t
+        if self.isChecked():
+            self.radio_dot.setStyleSheet(
+                f"border: 1.5px solid {theme.css(t.accent)}; border-radius: 8px;"
+                f" background: {theme.css(t.accent)};"
+            )
+        else:
+            self.radio_dot.setStyleSheet(
+                f"border: 1.5px solid {theme.css(t.border)}; border-radius: 8px;"
+                f" background: transparent;"
+            )
 
     def restyle(self, t: theme.Theme) -> None:
+        self._theme = t
         c = semantic_colors(t)
         self.title_label.setStyleSheet(f"color: {theme.css(t.text)}; background: transparent;")
         self.desc_label.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
@@ -112,6 +128,7 @@ class _ChoiceCard(QPushButton):
             )
         for lbl in self.meta_labels:
             lbl.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
+        self.sync_radio(t)
 
 
 class OnboardingWindow(QMainWindow):
@@ -161,6 +178,7 @@ class OnboardingWindow(QMainWindow):
 
     def _build(self) -> None:
         root = QWidget(self)
+        root.setObjectName("onboardingRoot")
         outer = QVBoxLayout(root)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -555,8 +573,9 @@ class OnboardingWindow(QMainWindow):
         t = self._theme = theme.current()
         c = semantic_colors(t)
         self.setStyleSheet(
-            f"QMainWindow, QWidget {{ background: {theme.css(t.surface)};"
-            f" color: {theme.css(t.text)}; }}"
+            f"QMainWindow, QWidget#onboardingRoot {{ background: {theme.css(t.surface)}; }}"
+            f"QWidget {{ color: {theme.css(t.text)}; }}"
+            f"QLabel {{ background: transparent; }}"
             f"QFrame#stepperBar {{ background: {c['toolbar_bg']};"
             f" border-bottom: 1px solid {theme.css(t.border)}; }}"
             f"QFrame#stepSep {{ background: {theme.css(t.border)}; border: 0; }}"
@@ -572,10 +591,6 @@ class OnboardingWindow(QMainWindow):
             f"QPushButton#choiceCard:hover {{ background: {theme.css(t.hover)}; }}"
             f"QPushButton#choiceCard:checked {{ background: {c['accent_soft']};"
             f" border-color: {theme.css(t.accent)}; }}"
-            f"QLabel#radioDot {{ border: 1.5px solid {theme.css(t.border)}; border-radius: 8px;"
-            f" background: transparent; }}"
-            f"QPushButton#choiceCard:checked QLabel#radioDot {{ border-color: {theme.css(t.accent)};"
-            f" background: {theme.css(t.accent)}; }}"
             f"QFrame#quietCard {{ background: {theme.css(t.raised)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 9px; }}"
             f"QFrame#footerBar {{ background: {c['toolbar_bg']};"

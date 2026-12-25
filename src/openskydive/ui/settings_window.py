@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QStackedWidget,
     QToolBar,
@@ -76,8 +77,8 @@ class SettingsWindow(QMainWindow):
         self._saved_message = ""
 
         self.setWindowTitle("OpenSkydive Settings")
-        self.setMinimumWidth(WIDTH)
-        self.resize(WIDTH, 470)
+        self.setMinimumSize(WIDTH, 500)
+        self.resize(WIDTH, 590)
         self.setUnifiedTitleAndToolBarOnMac(True)
 
         self._build_toolbar()
@@ -94,8 +95,10 @@ class SettingsWindow(QMainWindow):
         self.toolbar.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)
         self.toolbar.setIconSize(QSize(18, 18))
         left_spacer = QWidget()
+        left_spacer.setObjectName("toolbarSpacer")
         left_spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self._right_spacer = QWidget()
+        self._right_spacer.setObjectName("toolbarSpacer")
         self._right_spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.toolbar.addWidget(left_spacer)
         self._right_spacer_action = self.toolbar.addWidget(self._right_spacer)
@@ -103,6 +106,7 @@ class SettingsWindow(QMainWindow):
 
     def _build_body(self) -> None:
         root = QWidget(self)
+        root.setObjectName("settingsRoot")
         self._root = root
         layout = QVBoxLayout(root)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -111,8 +115,13 @@ class SettingsWindow(QMainWindow):
         self.stack = QStackedWidget()
         layout.addWidget(self.stack, 1)
 
-        # Model tab (cloud API-key services in #3; #4/#5/#6 extend this page).
+        # Model tab wrapped in a frameless scroll area so tall Custom/OAuth states never clip.
+        model_scroll = QScrollArea()
+        model_scroll.setObjectName("modelScroll")
+        model_scroll.setWidgetResizable(True)
+        model_scroll.setFrameShape(QFrame.Shape.NoFrame)
         model_page = QWidget()
+        model_page.setObjectName("modelScrollBody")
         page_layout = QVBoxLayout(model_page)
         page_layout.setContentsMargins(24, 18, 24, 18)
         page_layout.setSpacing(12)
@@ -178,6 +187,7 @@ class SettingsWindow(QMainWindow):
         page_layout.addWidget(self.load_error)
 
         page_layout.addStretch(1)
+        model_scroll.setWidget(model_page)
 
         # Footer bar
         self.footer = QFrame()
@@ -211,7 +221,7 @@ class SettingsWindow(QMainWindow):
             on_run_setup=self._on_run_setup,
         )
         self.permissions_tab.run_setup_requested.connect(self.run_setup_requested.emit)
-        self.add_tab("model", "Model", model_page, icon_name="sparkle")
+        self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
         self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
         self.add_tab("system", "Permissions & System", self.permissions_tab, icon_name="gear")
         self.select_tab("model")
@@ -368,8 +378,10 @@ class SettingsWindow(QMainWindow):
         t = self._theme = theme.current()
         c = semantic_colors(t)
         self.setStyleSheet(
-            f"QMainWindow, QWidget {{ background: {theme.css(t.surface)};"
-            f" color: {theme.css(t.text)}; }}"
+            f"QMainWindow, QWidget#settingsRoot, QScrollArea#modelScroll,"
+            f" QWidget#modelScrollBody {{ background: {theme.css(t.surface)}; }}"
+            f"QWidget {{ color: {theme.css(t.text)}; }}"
+            f"QLabel, QWidget#toolbarSpacer {{ background: transparent; }}"
             f"QToolBar {{ background: {c['toolbar_bg']}; border: 0;"
             f" border-bottom: 1px solid {theme.css(t.border)}; padding: 6px 12px; spacing: 6px; }}"
             f"QToolButton#toolbarTab {{ background: transparent; color: {theme.css(t.muted)};"

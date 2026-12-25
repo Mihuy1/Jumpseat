@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -221,6 +222,9 @@ class CloudModelForm(QWidget):
         self.custom_trust_warning.setObjectName("cautionBanner")
         self.custom_trust_warning.setTextFormat(Qt.TextFormat.PlainText)
         self.custom_trust_warning.setWordWrap(True)
+        self.custom_trust_warning.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
         self.custom_trust_warning.setFont(theme.font(11.5))
         url_outer.addWidget(self.custom_trust_warning)
         self.custom_url_divider = _divider()
@@ -1362,6 +1366,7 @@ def _meta(title: str, hint: str) -> tuple[QVBoxLayout, QLabel, QLabel]:
     hint_label = QLabel(hint)
     hint_label.setFont(theme.font(11.5))
     hint_label.setWordWrap(True)
+    hint_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
     col.addWidget(title_label)
     col.addWidget(hint_label)
     return col, title_label, hint_label

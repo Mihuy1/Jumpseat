@@ -514,6 +514,29 @@ def test_escape_on_step_two_cancels_active_oauth_without_closing_window(
     assert not config.exists()
 
 
+def test_only_selected_card_fills_radio_dot(app, config, make_onboarding):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(fake.actions, first_run=True)
+
+    assert "background: transparent" not in win.mode_cloud_card.radio_dot.styleSheet()
+    assert "background: transparent" in win.mode_local_card.radio_dot.styleSheet()
+
+    QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert "background: transparent" in win.mode_cloud_card.radio_dot.styleSheet()
+    assert "background: transparent" not in win.mode_local_card.radio_dot.styleSheet()
+
+    win.go_to_step(2)
+    app.processEvents()
+    lf = win.local_form
+    assert "background: transparent" not in lf.card_4b.radio_dot.styleSheet()
+    assert "background: transparent" in lf.card_9b.radio_dot.styleSheet()
+    QTest.mouseClick(lf.card_9b, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert "background: transparent" in lf.card_4b.radio_dot.styleSheet()
+    assert "background: transparent" not in lf.card_9b.radio_dot.styleSheet()
+
+
 def test_missing_key_cannot_skip_connect_screen(make_onboarding, config):
     win = make_onboarding(FakeOnboardingActions().actions)
     win.next_button.click()

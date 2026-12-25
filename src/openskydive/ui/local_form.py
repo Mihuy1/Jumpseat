@@ -84,6 +84,21 @@ class _ModelCard(QPushButton):
         self.status_label.setFont(theme.font(11.5))
         self.status_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout.addWidget(self.status_label)
+        self._theme = theme.current()
+        self.toggled.connect(lambda _: self.sync_radio(self._theme))
+
+    def sync_radio(self, t: theme.Theme) -> None:
+        self._theme = t
+        if self.isChecked():
+            self.radio_dot.setStyleSheet(
+                f"border: 1.5px solid {theme.css(t.accent)}; border-radius: 7px;"
+                f" background: {theme.css(t.accent)};"
+            )
+        else:
+            self.radio_dot.setStyleSheet(
+                f"border: 1.5px solid {theme.css(t.border)}; border-radius: 7px;"
+                f" background: transparent;"
+            )
 
 
 class LocalModelForm(QWidget):
@@ -355,10 +370,6 @@ class LocalModelForm(QWidget):
             f"QPushButton#modelCard:hover {{ background: {theme.css(t.hover)}; }}"
             f"QPushButton#modelCard:checked {{ background: {theme.css(t.surface)};"
             f" border: 1.5px solid {theme.css(t.accent)}; }}"
-            f"QLabel#radioDot {{ border: 1.5px solid {theme.css(t.border)}; border-radius: 7px;"
-            f" background: transparent; }}"
-            f"QPushButton#modelCard:checked QLabel#radioDot {{ border-color: {theme.css(t.accent)};"
-            f" background: {theme.css(t.accent)}; }}"
             f"QFrame#groupCard {{ background: {c['group_bg']};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 10px; }}"
             f"QFrame#privacyCard {{ background: {theme.css(t.raised)};"
@@ -376,12 +387,13 @@ class LocalModelForm(QWidget):
             card.title_label.setStyleSheet(f"color: {theme.css(t.text)}; background: transparent;")
             card.meta_label.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
             card.status_label.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
-        self.status_title.setStyleSheet(f"color: {theme.css(t.text)}")
-        self.status_detail.setStyleSheet(f"color: {theme.css(t.muted)}")
-        self.progress_label.setStyleSheet(f"color: {theme.css(t.text)}")
-        self.progress_bytes.setStyleSheet(f"color: {theme.css(t.muted)}")
-        self.privacy_note.setStyleSheet(f"color: {theme.css(t.text)}")
-        self.download_message.setStyleSheet(f"color: {theme.css(t.accent)}")
+            card.sync_radio(t)
+        self.status_title.setStyleSheet(f"color: {theme.css(t.text)}; background: transparent;")
+        self.status_detail.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
+        self.progress_label.setStyleSheet(f"color: {theme.css(t.text)}; background: transparent;")
+        self.progress_bytes.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
+        self.privacy_note.setStyleSheet(f"color: {theme.css(t.text)}; background: transparent;")
+        self.download_message.setStyleSheet(f"color: {theme.css(t.accent)}; background: transparent;")
         self._render_status()
 
     # Internals

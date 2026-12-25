@@ -6,12 +6,13 @@ import threading
 from collections.abc import Callable
 
 from PySide6.QtCore import QObject, Qt, Signal, Slot
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QColor, QFont, QPainter
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -371,12 +372,10 @@ class PermissionsSystemTab(QWidget):
         self.open_config_button.setObjectName("quietLink")
         self.open_config_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.open_config_button.clicked.connect(self._open_config)
-        self.config_path_label = QLabel(settings._shown(settings.path()))
-        self.config_path_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.config_path_label = _ElidedLabel(settings._shown(settings.path()))
         self.config_path_label.setFont(theme.font(11))
         bottom.addWidget(self.open_config_button)
-        bottom.addStretch(1)
-        bottom.addWidget(self.config_path_label)
+        bottom.addWidget(self.config_path_label, 1)
         layout.addLayout(bottom)
 
     # Public API
@@ -454,7 +453,7 @@ class PermissionsSystemTab(QWidget):
         self.title_label.setStyleSheet(f"color: {theme.css(t.text)}")
         self.desc_label.setStyleSheet(f"color: {theme.css(t.muted)}")
         self.status_label.setStyleSheet(f"color: {theme.css(t.muted)}")
-        self.config_path_label.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.config_path_label.set_color(t.muted)
         self.overall_badge.setStyleSheet(_badge_style(self._overall_tone, t))
         for row in self.rows.values():
             row.restyle(t)
@@ -514,3 +513,33 @@ def _divider() -> QFrame:
     line.setObjectName("divider")
     line.setFixedHeight(1)
     return line
+
+
+class _ElidedLabel(QLabel):
+    """Single-line right-aligned label that middle-elides long paths without losing `.text()`."""
+
+    def __init__(self, text: str = "") -> None:
+        super().__init__(text)
+        self._color: QColor | None = None
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.setMinimumWidth(0)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        self.setToolTip(text)
+
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        self.setToolTip(text)
+
+    def set_color(self, color: QColor) -> None:
+        self._color = color
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        elided = self.fontMetrics().elidedText(
+            self.text(), Qt.TextElideMode.ElideMiddle, max(0, self.width())
+        )
+        painter.setPen(self._color or self.palette().color(self.foregroundRole()))
+        painter.drawText(self.rect(), int(self.alignment()), elided)
+        painter.end()

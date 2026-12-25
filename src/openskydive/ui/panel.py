@@ -115,6 +115,7 @@ class Panel(QWidget):
         self.field.setAccessibleName("Request")
         self.field.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
         self.field.returnPressed.connect(self._submit)
+        self.field.installEventFilter(self)
         self.countdown = Countdown()
         self.deny_button = Button("Don’t allow", primary=True)
         self.deny_button.clicked.connect(lambda: self.answered.emit(False))
@@ -415,6 +416,16 @@ class Panel(QWidget):
     def _allow(self) -> None:
         if self._state.mode is Mode.CONFIRM:
             self.answered.emit(True)
+
+    def eventFilter(self, obj, event) -> bool:
+        if (
+            obj is self.field
+            and event.type() == QEvent.Type.MouseButtonPress
+            and self._state.typing
+            and self.isVisible()
+        ):
+            native.take_keyboard(self)
+        return super().eventFilter(obj, event)
 
     def keyPressEvent(self, event) -> None:
         if event.key() == Qt.Key.Key_Escape:

@@ -451,3 +451,17 @@ def test_local_apply_ignores_partial_cloud_draft(make_window):
     win.apply_button.click()
     assert settings.load().use == "local"
     assert settings.load().cloud == original
+
+
+def test_custom_url_warning_and_hints_do_not_clip_at_default_settings_size(app, make_window):
+    win = make_window(FakeActions().actions)
+    form = win.model_form
+    app.processEvents()
+    assert form.model_hint.height() >= form.model_hint.heightForWidth(form.model_hint.width())
+    _select_custom(form)
+    form.custom_url_input.setText("https://example.invalid/v1")
+    app.processEvents()
+    warn = form.custom_trust_warning
+    hint = form.custom_url_hint
+    assert warn.height() >= warn.heightForWidth(warn.width())
+    assert hint.height() >= hint.heightForWidth(hint.width())
