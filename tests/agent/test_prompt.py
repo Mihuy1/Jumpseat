@@ -21,7 +21,11 @@ def test_inline_schema_is_local_only(draws):
     assert json.loads(embedded.removesuffix("\n</output_format>")) == prompt.schema(
         draws=draws, cloud=draws
     )
-    assert cloud == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
+    assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
+    assert cloud.replace(prompt.SCROLL_DESTINATIONS, "") == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
+    assert cloud.count('"Scroll to the bottom" means scroll_to with percent 100') == 1
+    assert '"Scroll to the top" means scroll_to with percent 0' in cloud
+    assert "Use scroll only for relative movement." in cloud
 
 
 def test_cloud_history_charges_wrappers_and_keeps_recent_turns():

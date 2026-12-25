@@ -44,6 +44,11 @@ window to scroll, or 0 for the main part. "Scrolled to" in the list says where t
 request is complete once the scroll runs (request_complete: true), unless you still need to find, read or click \
 something after it."""
 
+SCROLL_DESTINATIONS = (
+    '\n- Use scroll_to for absolute destinations. "Scroll to the bottom" means scroll_to with percent 100. '
+    '"Scroll to the top" means scroll_to with percent 0. Use scroll only for relative movement.'
+)
+
 # Only for a cloud model, like DRAWING: Holo was never asked to.
 IN_VIEW = """
 - In type, existing says what happens to text that is already in the field: replace it, as for a new search, address or \
@@ -165,9 +170,9 @@ def _system(rules: str, draws: bool, cloud: bool) -> str:
 
 
 SYSTEM = _system(RULES, False, False)
-SYSTEM_CLOUD = RULES + SCROLLING + IN_VIEW
+SYSTEM_CLOUD = RULES + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW
 SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING
-SYSTEM_LOCAL_DRAWS = _system(SYSTEM_DRAWS, True, True)
+SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
 
 
 REMINDER = ("\nIf the tool outputs above cover the request, use answer now. "
