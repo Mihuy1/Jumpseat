@@ -1,6 +1,9 @@
 """Going to a place in a page: where it ends, what the user is told and what the model sees next. All content is made up."""
+import pytest
 from fake import FakeDesktop, call, el, finish, last, run, screen
 from test_reveal import Page
+
+pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 
 ROOM = 2390  # points the made-up page can scroll
 

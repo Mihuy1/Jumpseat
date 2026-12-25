@@ -35,6 +35,12 @@ def name_of(element: Element | None, obs: Observation) -> str:
     return f"{name} in {quote(owner)}" if owner and owner != element.name else name
 
 
+def screens_of(count: float) -> str:
+    """Heights of what a part shows, to a tenth."""
+    count = max(0.1, round(count, 1))
+    return f"{number(count)} screen{'' if count == 1 else 's'}"
+
+
 def to_place(percent: float) -> str:
     """Where in the whole length: 0 is the top, 100 the bottom."""
     return "the top" if percent <= 0 else "the bottom" if percent >= 100 else f"{number(percent)}%"
@@ -64,8 +70,7 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             if action.percent is not None:
                 where = f"to {to_place(action.percent)}"
             else:
-                count = action.screens
-                where = action.direction + ("" if count is None else f" {number(count)} screen{'' if count == 1 else 's'}")
+                where = action.direction + ("" if action.screens is None else f" {screens_of(action.screens)}")
             return Phrase(*(f"{verb}{part} {where}" for verb in ("Scroll", "Scrolling", "Scrolled")))
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"

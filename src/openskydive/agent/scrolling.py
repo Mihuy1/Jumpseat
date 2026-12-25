@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 
 from ..desktop.base import Desktop
 from ..desktop.grouping import main_text
-from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget, number
+from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget
 from . import feeds
-from .words import quote, to_place
+from .words import quote, screens_of, to_place
 
 MOVES = 3  # one, and two corrections
 NEAR = 5.0  # percentage points from the goal that count as there; the ends must be reached
@@ -99,8 +99,7 @@ def line(now: Position | None, dialog: bool = False) -> str:
 
 
 def screens(now: Position, points: float) -> str:
-    count = max(0.1, round(now.screens(points), 1))
-    return f"{number(count)} screen{'' if count == 1 else 's'}"
+    return screens_of(now.screens(points))
 
 
 def percent(now: Position) -> str:
@@ -155,6 +154,8 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
         now = moved
     if goal >= 1 and now is not None and element.page:  # a native window's bar says where its end is: no wait for more
         now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
+    if went.ways and now is not None and not (went.grows or there(now, goal, NEAR)):
+        now = _still(desktop, element, main, now)  # once more before saying so: a page that animates tells its place late
     went.after, went.seconds = now, time.monotonic() - began
     return went
 
@@ -182,7 +183,7 @@ def told(went: Went, element: Element | None, dialog: bool = False) -> tuple[str
     """What was done, in words, and what is unclear about it."""
     of = named(element, dialog)
     goal = to_place(went.goal * 100)
-    if went.reached and _same(went.after, went.before):
+    if went.reached and unmoved(went):
         return f"It was at {goal}{of} already", ""
     if went.after is None:
         return f"Scrolled toward {goal}{of}, but could not check where it is now", "where it is can't be read now"
@@ -215,6 +216,10 @@ def _still(desktop: Desktop, element: Element, main: bool, before: Position, unt
         elif time.monotonic() - since >= still:
             break
     return last
+
+
+def unmoved(went: Went) -> bool:
+    return went.after is not None and _same(went.after, went.before)
 
 
 def _same(a: Position, b: Position) -> bool:
@@ -312,7 +317,7 @@ def told_by(went: Moved, element: Element | None, dialog: bool = False) -> tuple
     """What was done, in words, and what is unclear about it."""
     of = named(element, dialog).replace(" of ", " in ", 1)
     way = "down" if went.far > 0 else "up"
-    asked = way if went.count is None else f"{way} {_screens(went.count)}"
+    asked = way if went.count is None else f"{way} {screens_of(went.count)}"
     end = "the bottom" if went.far > 0 else "the top"
     if went.after is None:
         return f"Scrolled {asked}{of}, but could not check where it is now", "where it is can't be read now"
@@ -320,17 +325,12 @@ def told_by(went: Moved, element: Element | None, dialog: bool = False) -> tuple
     if went.about:
         return f"Scrolled {asked}{of}" + (f", to {end}" if went.end else ""), ""
     if went.reached:
-        return f"Scrolled {way} {_screens(went.before.screens(moved))}{of}, to {end}: that is as far as it goes", ""
+        return f"Scrolled {way} {screens_of(went.before.screens(moved))}{of}, to {end}: that is as far as it goes", ""
     if moved < 1 and went.end:
         return f"Tried to scroll {asked}{of}, but it is at {end} already", f"it is at {end} already"
     if moved < 1:
         return f"Tried to scroll {asked}{of}, but it did not move", "it did not move"
-    got = _screens(went.before.screens(moved))
+    got = screens_of(went.before.screens(moved))
     if went.moved * went.far < 0:
         return f"Tried to scroll {asked}{of}, but it moved {got} the other way", "it moved the other way"
-    return f"Tried to scroll {asked}{of}, but it moved {got}", f"it moved {got}, not {_screens(abs(went.far) / went.before.view.h)}"
-
-
-def _screens(count: float) -> str:
-    count = max(0.1, round(count, 1))
-    return f"{number(count)} screen{'' if count == 1 else 's'}"
+    return f"Tried to scroll {asked}{of}, but it moved {got}", f"it moved {got}, not {screens_of(abs(went.far) / went.before.view.h)}"

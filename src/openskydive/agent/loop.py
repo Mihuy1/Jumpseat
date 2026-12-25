@@ -963,7 +963,10 @@ class Agent:
         self._doubt = self._doubt or missed
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         try:
-            after = self._settle(obs, action.kind == Kind.OPEN, CALM if loose else 0)
+            if went is not None and scrolling.unmoved(went):
+                after = self._observe()  # its own reading saw that nothing moved, after waiting for it
+            else:
+                after = self._settle(obs, action.kind == Kind.OPEN, CALM if loose else 0)
             if after.address is Address.UNREADABLE:
                 empty, after = after, self._observe()
                 if after.address is not Address.UNREADABLE:

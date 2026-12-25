@@ -1153,6 +1153,25 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
   box chosen by `id` that load more, tried once each in the test browser: followed to the end, or told that it keeps loading, with the right
   part named. No cloud calls: `scroll_choice` was not run on the merged asks.
 
+**Fixed in the review after the merge:**
+- Reading a native window set a 0.1 s limit on the elements it asked and left it there, so a later read of the same element, such as
+  the check before a click, gave up after 0.1 s instead of 0.3: in the test window, while the app was busy for 0.25 s, it failed after 0.11 s.
+  The limit is now put back after each question.
+- A box chosen by `id` was kept with its place for 5 s, so after the page around it moved it was read where it had been (at 405 instead of
+  255, "0 above" with 200 above). Now only the box is kept and its place read each time.
+- When such a box is near the top or bottom of the window, Chrome squeezes its texts out of view to the edge of the page's view, not of the
+  box, and they didn't count: "Tried to scroll to 25%, but it is at 1%" where it was at 26%. Both edges count now: 5 of 5 places right in
+  such a box, most with one move instead of two or three.
+- When a scroll moved nothing, such as "down" at the bottom, the agent still waited 1.2 s for the screen to change: 2.5 s became 1.1 to 1.3 s
+  in a native window, 2.6 s became 1.1 to 1.3 s on a page that fits, 2.0 s became 1.6 s at the bottom of a page.
+- A page that animates was once read at 98% while it was at the bottom. Before saying that a place wasn't reached it now waits once more
+  for the part to stand still, which costs up to 1 s only then.
+- Reading the position before each question, in the test browser: 8 ms on a short page, about 40 ms on the usual made-up pages, 90 to
+  110 ms with 2,000 to 3,400 texts, where reading the screen itself takes 330 to 400 ms. Pages so large that the screen can't be read
+  in time have no main text, so no line and no cost. Native: 2 to 3 ms, 0.3 s while the app hangs.
+- The scrolling unit tests wait in pretended time: 16 tests in 0.3 s instead of about 21 s.
+- Afterwards: `scrolling` 56 of 56, `--feeds` 18 of 18, `native_scrolling` 14 of 14. No cloud calls, as the prompt didn't change.
+
 **Open:**
 - Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
 - A box with nothing numbered in it can't be chosen, and the model isn't told that a short box scrolls on its own.

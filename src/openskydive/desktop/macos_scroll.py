@@ -27,11 +27,13 @@ class Part:
     """A part of a page that scrolls as one, with all texts of the page, of which only those in this part count. `small`: a box
     lower than FOLD of the page, which is moved only by the wheel, as it may be a fold: asking for a text in it would scroll
     inside the fold (decision 39), and the wheel doesn't move a fold. `page`: the page's frame, when other boxes in the part may
-    scroll on their own."""
+    scroll on their own. `shown`: what can be seen of the page, for a box in it: a text of the box that is also out of the page's
+    view is squeezed to the edge of that instead."""
 
     def __init__(self, view: Rect, refs: list[Any], beside: Callable[[Rect], bool] | None, small: bool = False,
-                 page: Rect | None = None) -> None:
+                 page: Rect | None = None, shown: Rect | None = None) -> None:
         self.view, self.refs, self.beside, self.small, self.page = view, refs, beside, small, page
+        self.tops, self.bottoms = [view.y, *([shown.y] if shown else [])], [view.y + view.h, *([shown.y + shown.h] if shown else [])]
         self.squeezed: list[tuple[Any, Rect, bool]] = []  # texts hidden by something else, and whether at its bottom
 
     def place(self, ref: Any) -> Rect | None:
@@ -46,10 +48,10 @@ class Part:
         if self.beside and self.beside(seen):
             return None
         # Out of view and squeezed to another edge than this part's: something else hides it, such as a fold or another box.
-        if real.y + real.h > view.y + view.h + 3 and abs(seen.y + seen.h - view.y - view.h) > SQUEEZED:
+        if real.y + real.h > view.y + view.h + 3 and all(abs(seen.y + seen.h - edge) > SQUEEZED for edge in self.bottoms):
             self.squeezed.append((ref, seen, True))
             return None
-        if real.y < view.y - 3 and abs(seen.y - view.y) > SQUEEZED:
+        if real.y < view.y - 3 and all(abs(seen.y - edge) > SQUEEZED for edge in self.tops):
             self.squeezed.append((ref, seen, False))
             return None
         return real
@@ -178,46 +180,48 @@ def _box(reader: _Reader, screen: Rect | None) -> Part | None:
     as long as the box around it ends at the same edge and is about as wide, as an entry of a list ends where the list ends.
     Without one, the dialog or the page."""
     path, top = reader.path, reader.top
-    ref = path[0][0]
-    if _last and _last[0] == ref and time.monotonic() - _last[2] < 5:
-        box, rect = _last[1]
+    ref, shown = path[0][0], intersect(reader.page, screen) if screen else reader.page
+    kept = _last[1] if _last and _last[0] == ref and time.monotonic() - _last[2] < 5 else None
+    if kept is not None and (rect := ax.frame(kept)) is not None:
+        box = kept  # its place now: the page around it may have moved meanwhile
     else:
-        n = _clipping(path, top, screen)
+        n = _clipping(path, top, screen, shown)
         box, rect = path[top if n is None else n]
         if n is None and top < len(path) - 1:  # in a dialog, but not in a box that scrolls: the dialog's own
-            box, rect = _inner(box, rect, screen) or (box, rect)
-        _last[:] = [ref, (box, rect), time.monotonic()]
+            box, rect = _inner(box, rect, screen, shown) or (box, rect)
+        _last[:] = [ref, box, time.monotonic()]
     view = intersect(rect, screen) if screen else rect
     if view is None:
         return None
     refs = list(ax.get_param(box, "AXUIElementsForSearchPredicate", SEARCH) or [])
     page = reader.page if box == path[-1][0] else None
-    return Part(view, refs, None, small=rect.h < FOLD * reader.page.h, page=page)
+    return Part(view, refs, None, small=rect.h < FOLD * reader.page.h, page=page, shown=shown)
 
 
-def _inner(dialog: Any, rect: Rect, screen: Rect | None) -> tuple[Any, Rect] | None:
+def _inner(dialog: Any, rect: Rect, screen: Rect | None, shown: Rect | None) -> tuple[Any, Rect] | None:
     """The box in a dialog that scrolls, found from a text of it that is hidden there."""
     view = intersect(rect, screen) if screen else rect
     if view is None:
         return None
-    found = Part(view, list(ax.get_param(dialog, "AXUIElementsForSearchPredicate", SEARCH) or []), None)
+    found = Part(view, list(ax.get_param(dialog, "AXUIElementsForSearchPredicate", SEARCH) or []), None, shown=shown)
     found.position()
     if not found.squeezed:
         return None
     reader = _Reader(found.squeezed[0][0], "", time.monotonic() + 0.3)
     path = reader.path[:next((n for n, (r, _) in enumerate(reader.path) if r == dialog), reader.top) + 1]
-    n = _clipping(path, len(path) - 1, screen)
+    n = _clipping(path, len(path) - 1, screen, shown)
     return path[n] if n is not None and n < len(path) - 1 else None
 
 
-def _clipping(path: list[tuple[Any, Rect]], top: int, screen: Rect | None) -> int | None:
+def _clipping(path: list[tuple[Any, Rect]], top: int, screen: Rect | None, shown: Rect | None) -> int | None:
     """Where in `path`, from the element up to `top`, the box is that scrolls. None when none hides any of its texts."""
     for n in range(top + 1):
         ref, rect = path[n]
         if rect.h < LOWEST or n < top and ax.get(ref, "AXRole") == "AXStaticText":
             continue
         view = intersect(rect, screen) if screen else rect
-        found = Part(view, list(ax.get_param(ref, "AXUIElementsForSearchPredicate", SEARCH) or []), None) if view else None
+        found = Part(view, list(ax.get_param(ref, "AXUIElementsForSearchPredicate", SEARCH) or []), None,
+                     shown=shown) if view else None
         now = found.position() if found else None
         if now is None or now.fits:
             continue
@@ -260,7 +264,10 @@ class _Asking:
         if time.monotonic() > self.until:
             raise Slow
         ax.timeout(ref, QUICK)
-        err, found = ax.get_many(ref, names)
+        try:
+            err, found = ax.get_many(ref, names)
+        finally:
+            ax.timeout(ref, 0)  # back to the default: the same element is read and pressed elsewhere
         if err == ax.CANNOT_COMPLETE:
             raise Slow
         return found

@@ -1,6 +1,9 @@
 """Scrolling by a distance: how far the page went, what the user is told and what the model sees next. All content is made up."""
+import pytest
 from fake import FakeDesktop, call, el, finish, last, run, screen
 from test_reveal import VIEW, Page
+
+pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 
 
 def down(screens=None, id=0, way="down"):

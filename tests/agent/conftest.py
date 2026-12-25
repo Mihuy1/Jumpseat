@@ -21,3 +21,36 @@ def quick(request, monkeypatch):
     if "real_wait" in request.keywords:
         return
     monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0: self._observe())
+
+
+class Clock:
+    """Pretended seconds for the waits of scrolling and feeds: a wait moves it on at once. Each look at it moves it on a
+    little too, so that no loop can wait for it forever."""
+
+    def __init__(self):
+        self.now = 0.0
+
+    def monotonic(self):
+        self.now += 0.001
+        return self.now
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Scrolling waits for a part to stand still and for a feed to load more: in pretended time, so that it takes none."""
+    from types import SimpleNamespace
+
+    from openskydive.agent import feeds, scrolling
+    from openskydive.types import StopToken
+
+    clock = Clock()
+    for module in (scrolling, feeds):
+        monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=clock.monotonic))
+
+    def wait(self, seconds):
+        self.check()
+        clock.now += seconds
+        self.check()
+
+    monkeypatch.setattr(StopToken, "wait", wait)
+    return clock

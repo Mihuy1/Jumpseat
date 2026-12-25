@@ -188,7 +188,8 @@ the page, such as a box of code. With a dialog in front, 0 is the dialog, and th
 boxes that scroll do, however small. From there out as long as the box around ends at the same edge and is at most 80 points wider: an entry of a
 list ends where the list ends, but the box around both columns is far wider. Without such a box, the page; in a dialog, the box in it that scrolls,
 or the dialog. A box lower than 40% of the page is moved by the wheel only, as it may be a fold, which the wheel doesn't move. A box with nothing
-numbered in it, such as a box of code, can't be chosen.
+numbered in it, such as a box of code, can't be chosen. A text of a box that is also out of the page's view is squeezed to the edge of the
+page's view instead of the box's, so both edges count. The box found is kept for 5 s, its place is read anew each time.
 
 In a native window it is different, see the last point below.
 
@@ -197,10 +198,12 @@ In a native window it is different, see the last point below.
   further on.
 - **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
   never one in a fold; else the wheel by what is left, and after a text always the wheel. Before each: the stop key, the same window, the
-  limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates.
+  limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates. When nothing moved, the screen isn't waited
+  for again afterwards.
 - **The check.** Within 5 points of the goal, or exactly at the end for 0 and 100, is "Scrolled to 50% of the main part" and counts as done,
   also when the model said that this completes the request. Otherwise "Tried to scroll to 50% of the main part, but it is at 41%": the request
-  goes on, and if the model ends it, it is unverified.
+  goes on, and if the model ends it, it is unverified. Before saying so it waits once more for the part to stand still, as a page that
+  animates tells its last place late.
 - Where the position can't be read, nothing is done and the model is told to use `scroll`. Where nothing was found further on, "top" and
   "bottom" try one move by the wheel: if nothing moved, it was there already.
 - **No main text** and a box of its own that scrolls, such as a side list beside empty space: the page seems to fit, but a text out of view is
@@ -374,7 +377,7 @@ that failed meanwhile isn't asked for again.
 
 ## Tests
 
-`tests/agent` uses a pretend desktop and model. `uv run pytest tests/model -m model -s` runs the real model on made-up
+`tests/agent` uses a pretend desktop and model; the scrolling tests wait in pretended time (the `clock` fixture). `uv run pytest tests/model -m model -s` runs the real model on made-up
 screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for half of them. `test_talk.py` there has questions and follow-ups.
 
 ## Known limits

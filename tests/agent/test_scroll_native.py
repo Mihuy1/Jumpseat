@@ -1,7 +1,10 @@
 """Going to a place in a native window, where the main part has a scroll bar and nothing is on a web page. All made up."""
+import pytest
 from fake import FakeDesktop, call, el, last, run, screen
 
 from openskydive.types import Area, Position, Rect
+
+pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 
 VIEW, ROOM = Rect(300, 100, 700, 560), 5600
 
