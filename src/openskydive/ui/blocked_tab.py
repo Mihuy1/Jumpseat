@@ -335,6 +335,7 @@ class BlockedTab(QWidget):
             f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
             f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 500; }}"
             f"QPushButton#secondaryBtn:hover {{ background: {theme.css(t.hover)}; }}"
+            + theme.scrollbar_qss(t)
         )
         self.title_label.setStyleSheet(f"color: {theme.css(t.text)}")
         self.desc_label.setStyleSheet(f"color: {theme.css(t.muted)}")

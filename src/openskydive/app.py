@@ -176,14 +176,17 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
     from PySide6.QtCore import QSettings, Qt
     from PySide6.QtWidgets import QApplication
 
+    from .ui import theme
     from .ui.menu import Menu, tray
     from .ui.onboarding import OnboardingWindow
     from .ui.settings_window import SettingsWindow
     from .ui.setup_actions import real_setup_actions
 
     app = QApplication(sys.argv[:1])
-    native.after_app()
     app.setApplicationName("OpenSkydive")
+    app.setApplicationDisplayName("OpenSkydive")
+    app.setWindowIcon(theme.app_icon())
+    native.after_app()
     app.setQuitOnLastWindowClosed(False)
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 

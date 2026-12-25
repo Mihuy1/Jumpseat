@@ -77,9 +77,9 @@ class SettingsWindow(QMainWindow):
         self._saved_message = ""
 
         self.setWindowTitle("OpenSkydive Settings")
-        self.setMinimumSize(WIDTH, 500)
-        self.resize(WIDTH, 590)
-        self.setUnifiedTitleAndToolBarOnMac(True)
+        self.setWindowIcon(theme.app_icon())
+        self.setMinimumSize(WIDTH, 520)
+        self.resize(WIDTH, 640)
 
         self._build_toolbar()
         self._build_body()
@@ -120,6 +120,8 @@ class SettingsWindow(QMainWindow):
         model_scroll.setObjectName("modelScroll")
         model_scroll.setWidgetResizable(True)
         model_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        model_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.model_scroll = model_scroll
         model_page = QWidget()
         model_page.setObjectName("modelScrollBody")
         page_layout = QVBoxLayout(model_page)
@@ -263,7 +265,9 @@ class SettingsWindow(QMainWindow):
         self.tabs[key].setChecked(True)
         self.footer.setVisible(key == "model")
         self._update_tab_icons()
-        if key == "system":
+        if key == "model":
+            self.model_scroll.verticalScrollBar().setValue(0)
+        elif key == "system":
             self.permissions_tab.ensure_checked()
 
     def current_tab(self) -> str:
@@ -293,6 +297,7 @@ class SettingsWindow(QMainWindow):
         if self.current_tab() == "system":
             self.permissions_tab.ensure_checked()
         self._saved_message = ""
+        self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
     def selected_use(self) -> str:
@@ -317,6 +322,7 @@ class SettingsWindow(QMainWindow):
     def present(self) -> None:
         if not self.isVisible():
             self.reload_from_disk()
+        self.model_scroll.verticalScrollBar().setValue(0)
         native.show_interactive(self)
 
     def apply(self) -> bool:
@@ -377,6 +383,7 @@ class SettingsWindow(QMainWindow):
     def restyle(self) -> None:
         t = self._theme = theme.current()
         c = semantic_colors(t)
+        self.setPalette(theme.palette(t))
         self.setStyleSheet(
             f"QMainWindow, QWidget#settingsRoot, QScrollArea#modelScroll,"
             f" QWidget#modelScrollBody {{ background: {theme.css(t.surface)}; }}"
@@ -411,6 +418,7 @@ class SettingsWindow(QMainWindow):
             f" border-radius: 7px; padding: 5px 16px; font-weight: 600; }}"
             f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
             f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
+            + theme.scrollbar_qss(t)
         )
         self.model_title.setStyleSheet(f"color: {theme.css(t.text)}")
         self.model_desc.setStyleSheet(f"color: {theme.css(t.muted)}")
@@ -454,6 +462,7 @@ class SettingsWindow(QMainWindow):
         self._test_ok = ok
         if message:
             self._saved_message = ""
+        self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
     def _sync_footer(self) -> None:

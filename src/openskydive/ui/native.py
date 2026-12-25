@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
 from weakref import WeakSet
 
@@ -27,10 +28,63 @@ STATUS_LEVEL = 25  # above normal and floating windows, below the screen saver
 ALL_SPACES = (1 << 0) | (1 << 4) | (1 << 8)  # every space, stationary, over full screen apps
 
 
+APP_NAME = "OpenSkydive"
+
+
+def _set_bundle_identity() -> None:
+    """Sets macOS bundle/process name so Dock, App Switcher, and menu bar show OpenSkydive."""
+    if sys.platform != "darwin":
+        return
+    with suppress(Exception):
+        from Foundation import NSBundle, NSProcessInfo
+
+        info = NSBundle.mainBundle().infoDictionary()
+        if info is not None:
+            info["CFBundleName"] = APP_NAME
+            info["CFBundleDisplayName"] = APP_NAME
+        proc = NSProcessInfo.processInfo()
+        if proc.respondsToSelector_("setProcessName:"):
+            proc.setProcessName_(APP_NAME)
+
+
+def apply_app_identity(icon_png: bytes | None = None) -> None:
+    """Applies OpenSkydive app name, main menu title, and Dock icon on macOS Cocoa."""
+    if sys.platform != "darwin" or QGuiApplication.platformName() != "cocoa":
+        return
+    _set_bundle_identity()
+    with suppress(Exception):
+        from AppKit import NSApplication, NSImage
+        from Foundation import NSData
+
+        ns_app = NSApplication.sharedApplication()
+        if icon_png is None:
+            from . import theme
+
+            icon_png = theme.app_icon_png(512)
+        if icon_png and hasattr(ns_app, "setApplicationIconImage_"):
+            data = NSData.dataWithBytes_length_(icon_png, len(icon_png))
+            image = NSImage.alloc().initWithData_(data)
+            if image is not None:
+                ns_app.setApplicationIconImage_(image)
+        main_menu = ns_app.mainMenu() if hasattr(ns_app, "mainMenu") else None
+        if main_menu is not None and main_menu.numberOfItems() > 0:
+            app_item = main_menu.itemAtIndex_(0)
+            app_item.setTitle_(APP_NAME)
+            submenu = app_item.submenu()
+            if submenu is not None:
+                submenu.setTitle_(APP_NAME)
+                for idx in range(submenu.numberOfItems()):
+                    item = submenu.itemAtIndex_(idx)
+                    title = str(item.title() or "")
+                    if "Python" in title:
+                        item.setTitle_(title.replace("Python", APP_NAME))
+
+
 def before_app() -> None:
     """Must run before QApplication exists, or Qt gives us a Dock icon and takes focus."""
     os.environ["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
     if sys.platform == "darwin":
+        _set_bundle_identity()
         from AppKit import NSApplication
 
         NSApplication.sharedApplication().setActivationPolicy_(1)  # accessory
@@ -45,6 +99,7 @@ def after_app() -> None:
 
     app = NSApplication.sharedApplication()
     app.setActivationPolicy_(2)  # prohibited
+    apply_app_identity()
 
     def finish_startup() -> None:
         if not _INTERACTIVE:
@@ -173,6 +228,7 @@ def show_interactive(widget: QWidget) -> None:
 
         app = NSApplication.sharedApplication()
         app.setActivationPolicy_(0)  # regular while a normal window is open
+        apply_app_identity()
         widget.show()
         widget.raise_()
         widget.activateWindow()
@@ -180,6 +236,7 @@ def show_interactive(widget: QWidget) -> None:
         window = _window(widget)
         if window is not None:
             window.makeKeyAndOrderFront_(None)
+        QTimer.singleShot(0, apply_app_identity)
         return
     widget.show()
     widget.raise_()

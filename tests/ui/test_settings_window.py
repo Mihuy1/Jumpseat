@@ -501,3 +501,34 @@ def test_opening_settings_again_brings_it_back_from_the_dock(config, make_window
     app.processEvents()
     win.present()
     assert win.isVisible() and not win.isMinimized()
+
+
+def test_settings_model_layout_is_unclipped_and_controls_stay_compact(config, make_window, app):
+    from openskydive.ui import theme
+
+    win = make_window(FakeActions().actions)
+    app.processEvents()
+
+    # Model tab opens at scroll top with unclipped heading and comfortable height.
+    assert win.model_scroll.verticalScrollBar().value() == 0
+    top_in_viewport = win.model_title.mapTo(
+        win.model_scroll.viewport(), win.model_title.rect().topLeft()
+    ).y()
+    assert top_in_viewport >= 12
+
+    # Segmented controls stay vertically compact instead of stretching to 2-line row height.
+    assert win.model_form.tier_group_frame.height() <= 38
+
+    # Styled combobox uses non-native popup, widens to fit long labels, and updates palette.
+    assert "combobox-popup: 0" in win.model_form.card.styleSheet()
+    combo = win.model_form.service_combo
+    combo.showPopup()
+    app.processEvents()
+    try:
+        assert combo.view().minimumWidth() >= combo.width()
+    finally:
+        combo.hidePopup()
+
+    # Window palette and icon are harmonized with the OpenSkydive theme.
+    assert not win.windowIcon().isNull()
+    assert win.palette().color(win.backgroundRole()) == theme.current().surface

@@ -106,18 +106,20 @@ def _format_check(key: str, check: Check) -> tuple[str, str]:
     return (detail or ("OK" if check.ok else "Check")), "ok" if check.ok else "warn"
 
 
-def _badge_style(tone: str, t: theme.Theme) -> str:
+def _badge_style(tone: str, t: theme.Theme, *, compact: bool = False) -> str:
     c = semantic_colors(t)
+    radius = "5px" if compact else "8px"
+    pad = "1px 6px" if compact else "3px 9px"
     if tone == "ok":
-        return f"color: {c['ok']}; background: {c['ok_soft']}; border-radius: 9px; padding: 2px 8px;"
+        return f"color: {c['ok']}; background: {c['ok_soft']}; border-radius: {radius}; padding: {pad};"
     if tone == "warn":
         return (
             f"color: {c['warn']}; background: {c['accent_soft']};"
-            f" border-radius: 9px; padding: 2px 8px;"
+            f" border-radius: {radius}; padding: {pad};"
         )
     return (
         f"color: {theme.css(t.muted)}; background: {theme.css(t.raised)};"
-        f" border-radius: 9px; padding: 2px 8px;"
+        f" border-radius: {radius}; padding: {pad};"
     )
 
 
@@ -178,7 +180,8 @@ class PermissionRow(QWidget):
         self.status_badge = QLabel("Checking…")
         self.status_badge.setTextFormat(Qt.TextFormat.PlainText)
         self.status_badge.setFont(theme.font(11.5, QFont.Weight.Medium))
-        controls.addWidget(self.status_badge)
+        self.status_badge.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        controls.addWidget(self.status_badge, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self.open_button: QPushButton | None = None
         if pane_key:
@@ -188,7 +191,7 @@ class PermissionRow(QWidget):
             button.setAccessibleName(f"Open System Settings for {title}")
             button.clicked.connect(lambda _=False, p=pane_key: self.open_requested.emit(p))
             self.open_button = button
-            controls.addWidget(button)
+            controls.addWidget(button, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addLayout(controls)
         self.restyle()
 
@@ -217,7 +220,7 @@ class PermissionRow(QWidget):
         self.title_label.setStyleSheet(f"color: {theme.css(t.text)}")
         self.hint_label.setStyleSheet(f"color: {theme.css(t.muted)}")
         if self.requirement_badge is not None:
-            self.requirement_badge.setStyleSheet(_badge_style("neutral", t))
+            self.requirement_badge.setStyleSheet(_badge_style("neutral", t, compact=True))
         self.status_badge.setStyleSheet(_badge_style(self._status_tone, t))
 
 

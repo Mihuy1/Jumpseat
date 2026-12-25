@@ -278,3 +278,83 @@ def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
     assert policies == [2]
     native.leave_interactive(window)
     assert policies == [2, 1]
+
+
+def test_app_icon_and_macos_identity_set_openskydive_name_and_icon(monkeypatch, app):
+    import sys
+    from types import SimpleNamespace
+
+    from openskydive.ui import theme
+
+    icon = theme.app_icon()
+    assert not icon.isNull()
+    png = theme.app_icon_png(128)
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+
+    info = {"CFBundleName": "Python"}
+    proc_names: list[str] = []
+    icon_images: list[object] = []
+
+    class FakeMenuItem:
+        def __init__(self, title: str, submenu=None):
+            self._title = title
+            self._submenu = submenu
+
+        def title(self) -> str:
+            return self._title
+
+        def setTitle_(self, value: str) -> None:
+            self._title = value
+
+        def submenu(self):
+            return self._submenu
+
+    class FakeMenu:
+        def __init__(self, title: str, items: list[FakeMenuItem]):
+            self._title = title
+            self._items = items
+
+        def title(self) -> str:
+            return self._title
+
+        def setTitle_(self, value: str) -> None:
+            self._title = value
+
+        def numberOfItems(self) -> int:
+            return len(self._items)
+
+        def itemAtIndex_(self, idx: int) -> FakeMenuItem:
+            return self._items[idx]
+
+    quit_item = FakeMenuItem("Quit Python")
+    app_submenu = FakeMenu("Python", [quit_item])
+    main_menu = FakeMenu("", [FakeMenuItem("Python", app_submenu)])
+
+    fake_ns_app = SimpleNamespace(
+        setApplicationIconImage_=icon_images.append,
+        mainMenu=lambda: main_menu,
+    )
+    fake_proc = SimpleNamespace(
+        respondsToSelector_=lambda sel: sel == "setProcessName:",
+        setProcessName_=proc_names.append,
+    )
+    monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(
+        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_ns_app),
+        NSImage=SimpleNamespace(alloc=lambda: SimpleNamespace(initWithData_=lambda d: ("img", d))),
+    ))
+    monkeypatch.setitem(sys.modules, "Foundation", SimpleNamespace(
+        NSBundle=SimpleNamespace(mainBundle=lambda: SimpleNamespace(infoDictionary=lambda: info)),
+        NSProcessInfo=SimpleNamespace(processInfo=lambda: fake_proc),
+        NSData=SimpleNamespace(dataWithBytes_length_=lambda b, n: (b, n)),
+    ))
+    monkeypatch.setattr(native, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
+
+    native.apply_app_identity(png)
+    assert info["CFBundleName"] == "OpenSkydive"
+    assert info["CFBundleDisplayName"] == "OpenSkydive"
+    assert proc_names == ["OpenSkydive"]
+    assert len(icon_images) == 1
+    assert main_menu.itemAtIndex_(0).title() == "OpenSkydive"
+    assert app_submenu.title() == "OpenSkydive"
+    assert quit_item.title() == "Quit OpenSkydive"

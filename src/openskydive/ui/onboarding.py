@@ -119,12 +119,12 @@ class _ChoiceCard(QPushButton):
         if self._accent_badge:
             self.badge_label.setStyleSheet(
                 f"color: {theme.css(t.accent)}; background: {c['accent_soft']};"
-                f" border-radius: 9px; padding: 2px 7px;"
+                f" border-radius: 6px; padding: 2px 7px;"
             )
         else:
             self.badge_label.setStyleSheet(
                 f"color: {theme.css(t.muted)}; background: {theme.css(t.raised)};"
-                f" border-radius: 9px; padding: 2px 7px;"
+                f" border-radius: 6px; padding: 2px 7px;"
             )
         for lbl in self.meta_labels:
             lbl.setStyleSheet(f"color: {theme.css(t.muted)}; background: transparent;")
@@ -166,6 +166,7 @@ class OnboardingWindow(QMainWindow):
         self._check_signals.finished.connect(self._on_checks_finished)
 
         self.setWindowTitle("OpenSkydive Setup")
+        self.setWindowIcon(theme.app_icon())
         self.setMinimumWidth(WIDTH)
         self.resize(WIDTH, 560)
 
@@ -572,6 +573,7 @@ class OnboardingWindow(QMainWindow):
     def restyle(self) -> None:
         t = self._theme = theme.current()
         c = semantic_colors(t)
+        self.setPalette(theme.palette(t))
         self.setStyleSheet(
             f"QMainWindow, QWidget#onboardingRoot {{ background: {theme.css(t.surface)}; }}"
             f"QWidget {{ color: {theme.css(t.text)}; }}"
@@ -609,6 +611,7 @@ class OnboardingWindow(QMainWindow):
             f" border-radius: 7px; padding: 6px 16px; font-weight: 600; }}"
             f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
             f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
+            + theme.scrollbar_qss(t)
         )
         for title in (self._step1_title, self._step2c_title, self._step2l_title,
                       self._step3_title):

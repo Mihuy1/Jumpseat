@@ -4,8 +4,8 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, Qt, Signal, Slot
-from PySide6.QtGui import QFont, QGuiApplication
+from PySide6.QtCore import QObject, QPointF, QSize, Qt, Signal, Slot
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -13,8 +13,10 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListView,
     QPushButton,
     QSizePolicy,
+    QStyledItemDelegate,
     QVBoxLayout,
     QWidget,
 )
@@ -64,6 +66,114 @@ class _EscLineEdit(QLineEdit):
             event.accept()
             return
         super().keyPressEvent(event)
+
+
+class _ComboItemDelegate(QStyledItemDelegate):
+    """Renders compact 1px separators in non-native QComboBox popups."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._divider = QColor(theme.current().border)
+
+    def set_divider_color(self, color: QColor) -> None:
+        self._divider = QColor(color)
+
+    @staticmethod
+    def _is_separator(index) -> bool:
+        return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "separator"
+
+    def sizeHint(self, option, index) -> QSize:
+        if self._is_separator(index):
+            return QSize(0, 9)
+        return super().sizeHint(option, index)
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        if self._is_separator(index):
+            painter.save()
+            y = option.rect.center().y()
+            painter.setPen(QPen(self._divider, 1.0))
+            painter.drawLine(option.rect.left() + 8, y, option.rect.right() - 8, y)
+            painter.restore()
+            return
+        super().paint(painter, option, index)
+
+
+class _StyledComboBox(QComboBox):
+    """QComboBox with a theme-matched non-native popup, no text truncation, and vector chevron."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._chevron_color = QColor(theme.current().muted)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        view = QListView(self)
+        view.setObjectName("comboPopupView")
+        view.setSpacing(2)
+        view.setUniformItemSizes(False)
+        view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._delegate = _ComboItemDelegate(view)
+        view.setItemDelegate(self._delegate)
+        self.setView(view)
+
+    def restyle(self, t: theme.Theme) -> None:
+        self._chevron_color = QColor(t.muted)
+        self._delegate.set_divider_color(t.border)
+        pal = theme.palette(t)
+        self.setPalette(pal)
+        view = self.view()
+        if view is not None:
+            view.setPalette(pal)
+            view.setStyleSheet(
+                f"QListView#comboPopupView {{"
+                f" background: {theme.css(t.surface)}; color: {theme.css(t.text)};"
+                f" border: 1px solid {theme.css(t.border)}; border-radius: 8px;"
+                f" padding: 4px; outline: 0; }}"
+                f"QListView#comboPopupView::item {{"
+                f" padding: 6px 10px; border-radius: 5px; min-height: 20px;"
+                f" color: {theme.css(t.text)}; }}"
+                f"QListView#comboPopupView::item:hover {{"
+                f" background: {theme.css(t.hover)}; color: {theme.css(t.text)}; }}"
+                f"QListView#comboPopupView::item:selected {{"
+                f" background: {theme.css(t.hover)}; color: {theme.css(t.text)}; }}"
+                + theme.scrollbar_qss(t)
+            )
+            container = view.window()
+            if container is not None and container is not self.window():
+                container.setPalette(pal)
+        self.update()
+
+    def showPopup(self) -> None:
+        view = self.view()
+        if view is not None:
+            fm = QFontMetrics(self.font())
+            widest = max(
+                (fm.horizontalAdvance(self.itemText(i)) for i in range(self.count())),
+                default=0,
+            )
+            # Generous padding for item margins + rounded border so long labels never truncate.
+            view.setMinimumWidth(max(self.width(), widest + 48))
+        super().showPopup()
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(
+            self._chevron_color,
+            1.6,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+        p.setPen(pen)
+        cx = self.width() - 14.5
+        cy = self.height() / 2.0 + 0.5
+        p.drawPolyline([
+            QPointF(cx - 4.0, cy - 2.0),
+            QPointF(cx, cy + 2.2),
+            QPointF(cx + 4.0, cy - 2.0),
+        ])
+        p.end()
 
 
 def semantic_colors(t: theme.Theme) -> dict[str, str]:
@@ -177,7 +287,7 @@ class CloudModelForm(QWidget):
             "Receives your Request, Current window text, and occasional screenshots.",
         )
         self.service_title, self.service_hint = svc_meta[1], svc_meta[2]
-        self.service_combo = QComboBox()
+        self.service_combo = _StyledComboBox()
         self.service_combo.setAccessibleName("Cloud service")
         self.service_combo.setMinimumWidth(224)
         for svc in CLOUD_SERVICES:
@@ -187,7 +297,7 @@ class CloudModelForm(QWidget):
             self.service_combo.addItem(CUSTOM_LABEL, CUSTOM_SERVICE)
         self.service_combo.currentIndexChanged.connect(self._on_service_changed)
         svc_layout.addLayout(svc_meta[0], 1)
-        svc_layout.addWidget(self.service_combo)
+        svc_layout.addWidget(self.service_combo, 0, Qt.AlignmentFlag.AlignVCenter)
         card_layout.addWidget(self.service_row)
         card_layout.addWidget(_divider())
 
@@ -210,7 +320,7 @@ class CloudModelForm(QWidget):
         self.custom_url_input.setMinimumWidth(224)
         self.custom_url_input.textChanged.connect(self._on_custom_url_changed)
         url_head.addLayout(url_meta[0], 1)
-        url_head.addWidget(self.custom_url_input)
+        url_head.addWidget(self.custom_url_input, 0, Qt.AlignmentFlag.AlignVCenter)
         url_outer.addLayout(url_head)
         self.custom_url_error = QLabel("")
         self.custom_url_error.setTextFormat(Qt.TextFormat.PlainText)
@@ -242,6 +352,7 @@ class CloudModelForm(QWidget):
         self.auth_mode_title, self.auth_mode_hint = auth_meta[1], auth_meta[2]
         self.auth_mode_frame = QFrame()
         self.auth_mode_frame.setObjectName("segmented")
+        self.auth_mode_frame.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         auth_seg = QHBoxLayout(self.auth_mode_frame)
         auth_seg.setContentsMargins(2, 2, 2, 2)
         auth_seg.setSpacing(2)
@@ -267,7 +378,7 @@ class CloudModelForm(QWidget):
         auth_seg.addWidget(self.auth_oauth_button)
         auth_seg.addWidget(self.auth_key_button)
         auth_layout.addLayout(auth_meta[0], 1)
-        auth_layout.addWidget(self.auth_mode_frame)
+        auth_layout.addWidget(self.auth_mode_frame, 0, Qt.AlignmentFlag.AlignVCenter)
         self.auth_mode_row.hide()
         self.auth_mode_divider = _divider()
         self.auth_mode_divider.hide()
@@ -395,7 +506,7 @@ class CloudModelForm(QWidget):
             "Vision support lets OpenSkydive click Items apps don’t describe.",
         )
         self.model_title, self.model_hint = model_meta[1], model_meta[2]
-        self.model_combo = QComboBox()
+        self.model_combo = _StyledComboBox()
         self.model_combo.setAccessibleName("Model")
         self.model_combo.setMinimumWidth(224)
         self.model_combo.currentIndexChanged.connect(self._on_model_changed)
@@ -407,8 +518,8 @@ class CloudModelForm(QWidget):
         self.custom_model_input.textChanged.connect(self._on_draft_changed)
         self.custom_model_input.hide()
         model_head.addLayout(model_meta[0], 1)
-        model_head.addWidget(self.model_combo)
-        model_head.addWidget(self.custom_model_input)
+        model_head.addWidget(self.model_combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        model_head.addWidget(self.custom_model_input, 0, Qt.AlignmentFlag.AlignVCenter)
         model_outer.addLayout(model_head)
 
         self.other_box = QFrame()
@@ -446,14 +557,14 @@ class CloudModelForm(QWidget):
             "More thinking helps tricky Requests, with slightly longer waits.",
         )
         self.thinking_title, self.thinking_hint = think_meta[1], think_meta[2]
-        self.thinking_combo = QComboBox()
+        self.thinking_combo = _StyledComboBox()
         self.thinking_combo.setAccessibleName("Thinking level")
         self.thinking_combo.setMinimumWidth(152)
         for value in THINKING:
             self.thinking_combo.addItem(THINKING_LABELS[value], value)
         self.thinking_combo.currentIndexChanged.connect(self._on_draft_changed)
         think_layout.addLayout(think_meta[0], 1)
-        think_layout.addWidget(self.thinking_combo)
+        think_layout.addWidget(self.thinking_combo, 0, Qt.AlignmentFlag.AlignVCenter)
         card_layout.addWidget(self.thinking_divider)
         card_layout.addWidget(self.thinking_row)
 
@@ -470,6 +581,7 @@ class CloudModelForm(QWidget):
         self.tier_title, self.tier_hint = tier_meta[1], tier_meta[2]
         self.tier_group_frame = QFrame()
         self.tier_group_frame.setObjectName("segmented")
+        self.tier_group_frame.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         seg_layout = QHBoxLayout(self.tier_group_frame)
         seg_layout.setContentsMargins(2, 2, 2, 2)
         seg_layout.setSpacing(2)
@@ -490,7 +602,7 @@ class CloudModelForm(QWidget):
         seg_layout.addWidget(self.standard_tier_button)
         seg_layout.addWidget(self.priority_tier_button)
         tier_layout.addLayout(tier_meta[0], 1)
-        tier_layout.addWidget(self.tier_group_frame)
+        tier_layout.addWidget(self.tier_group_frame, 0, Qt.AlignmentFlag.AlignVCenter)
         card_layout.addWidget(self.tier_divider)
         card_layout.addWidget(self.tier_row)
 
@@ -872,10 +984,19 @@ class CloudModelForm(QWidget):
             f"QLabel#cautionBanner {{ background: {c['accent_soft']};"
             f" border: 1px solid {c['accent_ring']}; border-radius: 6px;"
             f" padding: 6px 8px; color: {theme.css(t.text)}; }}"
-            f"QComboBox, QLineEdit {{ background: {c['input_bg']}; color: {theme.css(t.text)};"
+            f"QComboBox {{ combobox-popup: 0; background: {c['input_bg']};"
+            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
+            f" border-radius: 7px; padding: 4px 28px 4px 10px; min-height: 22px; }}"
+            f"QComboBox:hover {{ border-color: {theme.css(t.muted)}; }}"
+            f"QComboBox:focus {{ border-color: {theme.css(t.accent)}; }}"
+            f"QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right;"
+            f" width: 24px; border: 0; background: transparent; }}"
+            f"QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}"
+            f"QLineEdit {{ background: {c['input_bg']}; color: {theme.css(t.text)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 7px;"
             f" padding: 4px 9px; min-height: 22px; }}"
-            f"QComboBox:focus, QLineEdit:focus {{ border-color: {theme.css(t.accent)}; }}"
+            f"QLineEdit:hover {{ border-color: {theme.css(t.muted)}; }}"
+            f"QLineEdit:focus {{ border-color: {theme.css(t.accent)}; }}"
             f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
             f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
             f" border-radius: 7px; padding: 4px 11px; min-height: 22px; }}"
@@ -891,12 +1012,17 @@ class CloudModelForm(QWidget):
             f"QPushButton#quietBtn:hover {{ background: {theme.css(t.hover)};"
             f" color: {theme.css(t.text)}; }}"
             f"QFrame#segmented {{ background: {theme.css(t.raised)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 7px; }}"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; }}"
             f"QPushButton#segBtn {{ background: transparent; color: {theme.css(t.muted)};"
-            f" border: 0; border-radius: 5px; padding: 3px 10px; font-size: 12px; }}"
+            f" border: 1px solid transparent; border-radius: 6px; padding: 3px 11px;"
+            f" min-height: 20px; font-size: 12px; font-weight: 500; }}"
+            f"QPushButton#segBtn:hover {{ color: {theme.css(t.text)}; }}"
             f"QPushButton#segBtn:checked {{ background: {theme.css(t.surface)};"
-            f" color: {theme.css(t.text)}; font-weight: 600; }}"
+            f" color: {theme.css(t.text)}; border-color: {theme.css(t.border)};"
+            f" font-weight: 600; }}"
         )
+        for combo in (self.service_combo, self.model_combo, self.thinking_combo):
+            combo.restyle(t)
         for title in (self.service_title, self.custom_url_title, self.auth_mode_title,
                       self.key_title, self.model_title, self.thinking_title, self.tier_title,
                       self.other_label, self.oauth_wait_label):
