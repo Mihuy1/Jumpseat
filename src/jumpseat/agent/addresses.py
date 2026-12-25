@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import re
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
-from ..types import Element, Observation
+from ..types import Address, AppRef, Element, Observation
 
 # What people call a site, when that is not its domain name.
 SITES = {
@@ -56,14 +56,22 @@ def open_target(spoken: str) -> str:
         ):
             raise ValueError(f"{spoken!r} is neither an app name nor a web address")
         return text
-    try:
-        parts = urlsplit(url)
-        bad = not parts.hostname or "@" in parts.netloc or parts.port == 0
-    except ValueError:
-        bad = True
-    if bad or re.search(r"\s|[\x00-\x1f\\]", url):
+    if _web_address(url) is None:
         raise ValueError(f"{spoken!r} is not a web address I can open")
     return url
+
+
+def _web_address(url: str) -> SplitResult | None:
+    if re.search(r"\s|[\x00-\x1f\\]", url):
+        return None
+    try:
+        parts = urlsplit(url)
+        if (parts.scheme in ("http", "https") and parts.hostname
+                and "@" not in parts.netloc and parts.port != 0):
+            return parts
+    except ValueError:
+        pass
+    return None
 
 
 def host(url: str) -> str:
@@ -99,11 +107,54 @@ def website(name: str, guess: str) -> str:
 
 
 def open_tab(name: str, obs: Observation) -> Element | None:
-    """A tab in the current window with that name: "(3) Inbox - Gmail" is Gmail."""
+    """Find a unique window tab by its title, then by a part such as Gmail in "(3) Inbox - Gmail"."""
     wanted = plain(name)
-    for e in obs.elements:
-        if e.role == "tab" and e.enabled and wanted:
-            title = re.sub(r"^\(\d+\)\s*", "", e.name)
-            if wanted in (plain(title), *map(plain, re.split(r"\s[-–—|·:/]\s", title))):
-                return e
-    return None
+    if not wanted:
+        return None
+    exact, partial = [], []
+    for tab in obs.elements:
+        if tab.role != "tab" or tab.page or not tab.enabled:
+            continue
+        title = _tab_title(tab)
+        if wanted == plain(title):
+            exact.append(tab)
+        elif wanted in map(plain, re.split(r"\s[-–—|·:/]\s", title)):
+            partial.append(tab)
+    matches = exact or partial
+    return matches[0] if len(matches) == 1 else None
+
+
+def _tab_title(tab: Element) -> str:
+    return re.sub(r"^\(\d+\)\s*", "", tab.name)
+
+
+def arrived(goal: AppRef | str, tab: Element | None, now: Observation) -> bool:
+    """Whether the requested app, window tab, or web address is in front."""
+    if now.dialog:
+        return False
+    if tab is not None:
+        if tab.role != "tab" or tab.page:
+            return False
+        title = _tab_title(tab)
+        matches = [
+            e for e in now.elements if e.role == "tab" and not e.page and e.enabled
+            and (_tab_title(e), e.context) == (title, tab.context)
+            and (not tab.native_id or e.native_id == tab.native_id)
+        ]
+        return len(matches) == 1 and matches[0].selected
+    if isinstance(goal, AppRef):
+        return bool(goal.app_id and now.app_id == goal.app_id and (now.window or now.window_rect))
+    if now.loading or now.address in (Address.OTHER, Address.UNREADABLE):
+        return False
+    wanted, actual = _web_address(goal), _web_address(now.url)
+    if wanted is None or actual is None:
+        return False
+    return (not (wanted.scheme == "https" and actual.scheme == "http")
+            and _destination(wanted) == _destination(actual))
+
+
+def _destination(url: SplitResult) -> tuple[str, int | None, str, str, str]:
+    default_port = 443 if url.scheme == "https" else 80
+    return ((url.hostname or "").removeprefix("www."),
+            None if url.port == default_port else url.port,
+            url.path.removesuffix("/"), url.query, url.fragment)

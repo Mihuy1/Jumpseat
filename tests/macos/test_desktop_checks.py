@@ -139,6 +139,7 @@ def focus(world, field, pid=APP):
 
 def test_text_goes_in_after_a_click_that_opened_another_window_of_the_app(world):
     field = element(AXValue="old")
+    world.under = field.handle.ref
 
     def clicked():
         focus(world, field)
@@ -152,6 +153,7 @@ def test_text_goes_in_after_a_click_that_opened_another_window_of_the_app(world)
 @pytest.mark.parametrize("before", ["", "old"])
 def test_no_keys_when_another_app_comes_to_the_front_after_the_click(world, before):
     field = element(AXValue=before)
+    world.under = field.handle.ref
 
     def clicked():
         focus(world, field)
@@ -165,6 +167,7 @@ def test_no_keys_when_another_app_comes_to_the_front_after_the_click(world, befo
 
 def test_no_keys_when_a_dialog_of_the_app_takes_the_keyboard_after_the_click(world):
     field = element(AXValue="old")
+    world.under = field.handle.ref
 
     def clicked():
         field.handle.ref.attrs["AXFocused"] = True  # still true in the window behind
@@ -214,6 +217,7 @@ def test_no_keys_when_another_app_comes_to_the_front_while_selecting(world, text
 
 def test_refusal_after_the_click_is_uncertain(world):
     field = element()
+    world.under = field.handle.ref
 
     def clicked():
         focus(world, field)
@@ -268,6 +272,7 @@ def test_scrolling_without_any_known_area_is_refused(world):
 ])
 def test_only_a_second_click_in_a_row_uses_the_mouse(world, between):
     button = element("button")
+    world.under = button.handle.ref
     world.desktop.click(button)
     between(world.desktop)
     world.desktop.click(button)
@@ -350,6 +355,32 @@ def test_only_exactly_the_resolved_app_opens(apps, app):
     assert apps.launched == []
 
 
+def test_launch_rechecks_the_cached_bundles_identity(apps, monkeypatch, tmp_path):
+    catalog = macos.macos_apps
+    monkeypatch.setattr(catalog, "time", SimpleNamespace(monotonic=lambda: 0))
+    app = apps.desktop.resolve_app("Terminal")
+    info = tmp_path / "Terminal.app/Contents/Info.plist"
+    info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.example.replacement"}))
+    with pytest.raises(DesktopError, match="Terminal is not installed"):
+        apps.desktop.open(app)
+    assert apps.launched == []
+
+
+def test_folder_catalog_is_reused_while_running_apps_and_default_browser_stay_fresh(
+    apps, monkeypatch, tmp_path,
+):
+    catalog = macos.macos_apps
+    monkeypatch.setattr(catalog, "time", SimpleNamespace(monotonic=lambda: 0))
+    misses = catalog._folder_entries.cache_info().misses
+    assert catalog.installed([tmp_path])["Terminal"] == tmp_path / "Terminal.app"
+    elsewhere = tmp_path / "outside" / "Terminal.app"
+    monkeypatch.setattr(catalog, "running", lambda: [elsewhere])
+    monkeypatch.setattr(catalog, "default_browser", lambda: elsewhere)
+    refreshed = catalog.installed([tmp_path])
+    assert refreshed["Terminal"] == refreshed["default browser"] == elsewhere
+    assert catalog._folder_entries.cache_info().misses == misses + 1
+
+
 @pytest.mark.parametrize("app_id, agrees, sent", [
     ("com.google.Chrome", True, ["quit"]), ("com.google.Chrome", False, ["quit", "cmd+q"]),
     ("com.apple.finder", True, ["cmd+q"])])
@@ -374,6 +405,7 @@ def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkey
     [seen] = [e for e in macos.build([row("Jumpseat", False)])[0] if e.role == "row"]
     assert seen.name == "Jumpseat"
     seen.handle.window_key = f"{APP}:1"
+    world.under = Ref(AXRole="AXStaticText", AXParent=Ref(AXRole="AXGroup", AXParent=ref))
     monkeypatch.setattr(macos_read, "walk", lambda *a, **k: (row(now, True), False))
     if clicked:
         world.desktop.click(seen)

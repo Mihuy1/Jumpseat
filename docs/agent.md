@@ -14,8 +14,9 @@ one app; the 6,000 lines before it failed that way.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
 4. **Do it**, after showing the outline.
-5. **Wait** until two looks in a row agree and something changed: up to 4 s, or 10 s after opening something. A new page also gets
-   time to load, see below.
+5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
+   reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
+   also gets time to load, as described below.
 6. **End, or back to 2.** If the model said that the action completes the request and it visibly worked, the request ends there,
    without another call. Otherwise it goes on until the model answers `answer`, or one of the limits below is reached.
 
@@ -29,7 +30,8 @@ short English list. A word missing there costs one more call, nothing else. In t
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
 shown apart from it, see below. "Done" means that the model
-called it finished, before or after seeing the result, and the last action visibly changed something; otherwise it says "Please check".
+called it finished and the agent saw evidence of the result. An app already in front or a slider already at the requested
+value can satisfy a request without a visible change. Otherwise it says "Please check".
 It also says so when a click by sight hit something else than the text it looked for, although that text is on the page (`missed_words`):
 half of the words or fewer in the name of what was clicked, and the click not on the words. No later step takes that back.
 The same action on an unchanged screen is not sent twice. The model hears why once; the second time the request ends.
@@ -66,6 +68,25 @@ page with another address than before the action, or when the browser began to l
 A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
 finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Without a count of the texts, only the things in view
 decide. Measured in entries 45 and 46. Each wait leaves a line in the trace ([contracts.md](contracts.md)).
+
+When the address stays the same and loading starts, the agent waits for the old page to give way. At least 15 new
+distinct page entries and 1.5 s of calm are enough to continue even if the browser still reports loading. An unreadable
+address shares the page wait instead of starting another five seconds of polling.
+
+### Checking the result
+
+- A final checkbox, radio button or window tab can report its state directly. The agent checks at about 30, 90, 200,
+  400, 600 and 800 ms after input and stops at the first confirming read. The desktop checks the original handle and
+  window. A missing or ambiguous control falls back to reading the window. With user-defined exclusions the agent
+  always checks the full observation. Verified scroll positions and slider values need no extra read for a final action.
+- Full reads start after 60 ms when one reading could suffice, otherwise 120 ms. The interval doubles up to 240 ms
+  and includes time spent reading. Early focus changes alone cannot end the wait. Return and shortcuts that can close
+  a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
+- Opening checks the resolved app ID and a ready window, the intended selected tab in the same window, or the requested
+  web address. A bare change of window title cannot confirm a launch. A final request for the app already in front
+  gets a fresh check and can skip launching it. When more work remains the model still sees the resulting screen.
+- Each click in a group can reuse the window read immediately after its predecessor. The agent finds the next target
+  again and checks approvals and the current window. A retry or a confirmation question requires another fresh read.
 
 ### What it knows of earlier steps
 
@@ -199,8 +220,9 @@ In a native window it is different, see the last point below.
   further on.
 - **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
   never one in a fold; else the wheel by what is left, and after a text always the wheel. Before each: the stop key, the same window, the
-  limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates. When nothing moved, the screen isn't waited
-  for again afterwards.
+  limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates. A wheel move that has gone about as far as
+  asked needs only the 0.3 s. A partial wheel movement on the very first reading still gets 0.7 s.
+  The first reading comes after 50 ms, then at most 100 ms of waiting between readings. The screen isn't waited for again afterwards: it is read once, or not at all when the request ends there.
 - **The check.** Within 5 points of the goal, or exactly at the end for 0 and 100, is "Scrolled to 50% of the main part" and counts as done,
   also when the model said that this completes the request. Otherwise "Tried to scroll to 50% of the main part, but it is at 41%": the request
   goes on, and if the model ends it, it is unverified. Before saying so it waits once more for the part to stand still, as a page that

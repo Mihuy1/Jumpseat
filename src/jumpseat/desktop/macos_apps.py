@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import functools
+import plistlib
 import re
 import threading
+import time
 from collections.abc import Iterable
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.parsers.expat import ExpatError
 
 APP_FOLDERS = (
     Path("/Applications"),
@@ -15,6 +18,7 @@ APP_FOLDERS = (
     Path("/System/Cryptexes/App/System/Applications"),  # Safari lives here
 )
 SINGLE_APPS = (Path("/System/Library/CoreServices/Finder.app"),)
+CATALOG_SECONDS = 2
 ALIASES = {
     "vs code": "visual studio code", "vscode": "visual studio code",
     "system preferences": "system settings", "settings": "system settings",
@@ -81,15 +85,29 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
 
     files = NSFileManager.defaultManager()
     out: dict[str, Path] = {}
-    bundles = running() + [p for p in SINGLE_APPS if p.exists()]
-    for folder in folders:
-        bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
-    for bundle in bundles:
+    for bundle in running():
         out.setdefault(bundle.stem, bundle)
         out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
+    for name, bundle in _folder_entries(tuple(folders), int(time.monotonic() // CATALOG_SECONDS)):
+        out.setdefault(name, bundle)
     if browser := default_browser():
         out["default browser"] = browser
     return out
+
+
+@functools.lru_cache(maxsize=8)
+def _folder_entries(folders: tuple[Path, ...], period: int) -> tuple[tuple[str, Path], ...]:
+    """Share the folder scan and localized names across nearby lookups."""
+    from AppKit import NSFileManager
+
+    files = NSFileManager.defaultManager()
+    bundles = [p for p in SINGLE_APPS if p.exists()]
+    for folder in folders:
+        bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
+    return tuple(
+        (name, bundle) for bundle in bundles
+        for name in (bundle.stem, str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"))
+    )
 
 
 def running() -> list[Path]:
@@ -113,10 +131,19 @@ def default_browser() -> Path | None:
 
 
 def bundle_id(bundle: Path) -> str:
-    from AppKit import NSBundle
-
-    found = NSBundle.bundleWithPath_(str(bundle))
-    return str(found.bundleIdentifier() or "") if found else ""
+    """Read the installed identity from disk, including after a bundle has been replaced."""
+    for info in (bundle / "Contents/Info.plist", bundle / "Info.plist"):
+        try:
+            with info.open("rb") as stream:
+                data = plistlib.load(stream)
+        except FileNotFoundError:
+            continue
+        except (OSError, ValueError, ExpatError):
+            return ""
+        if isinstance(data, dict) and isinstance(app_id := data.get("CFBundleIdentifier"), str):
+            return app_id
+        return ""
+    return ""
 
 
 @functools.lru_cache(maxsize=512)

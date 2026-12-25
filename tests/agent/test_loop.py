@@ -102,7 +102,7 @@ def test_looks_again_when_the_last_action_may_not_have_been_enough(action, sent,
     ("Can you open up Reddit, please?", 1), ("open the first post on Reddit", 2),
 ])
 def test_opening_a_site_completes_only_a_request_for_that(request_text, looks):
-    reddit = screen(el(1, "link", "First post"), window="Reddit")
+    reddit = screen(el(1, "link", "First post"), window="Reddit", url="https://www.reddit.com/", address=Address.WEBSITE)
     r = run(FakeDesktop(LIST, {("open", "https://reddit.com"): reddit}), last(go_to("Reddit")), finish(),
             request=request_text)
     assert len(r.model.prompts) == looks and r.outcome.status == "done"

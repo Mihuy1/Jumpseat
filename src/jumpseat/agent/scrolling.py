@@ -22,6 +22,8 @@ STILL = 0.3  # seconds a part has to stand still after it jumped at once; with l
 ANIMATED = 0.7  # the same when it moved later: while a page animates, Chrome tells new places only about every 0.5 s
 NOTHING = 1.0  # seconds after which a part that didn't begin to move counts as still; an animating page told its first new place after 0.5 s
 LONGEST = 3.0  # seconds of waiting after one move; pages that animate took up to 3.7 s for all moves
+FIRST_LOOK = 0.05  # seconds before the first reading, to catch an immediate jump
+LOOK = 0.1  # seconds between later readings; an AX position read itself can take 50–160 ms
 CLOSE = 0.02  # of the length, and at most a tenth of a screen: near enough not to move again
 
 
@@ -147,7 +149,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             if not went.ways:
                 raise
             break
-        moved = _still(desktop, element, main, now)
+        moved = _still(desktop, element, main, now, far=far if went.ways[-1] == "wheel" else None)
         if moved is None or _same(moved, now) and went.ways[-1] == "wheel":
             now = moved
             break
@@ -202,20 +204,33 @@ def times(count: int) -> str:
     return "once" if count == 1 else f"{count} times"
 
 
-def _still(desktop: Desktop, element: Element, main: bool, before: Position, until: float = math.inf) -> Position | None:
-    """The position once the part has begun to move and then stands still, or when nothing seems to come."""
-    start = since = time.monotonic()
-    last, still, looks = before, NOTHING, 0
-    while time.monotonic() - start < LONGEST and time.monotonic() < until:
-        desktop.stop.wait(0.05)
-        now, looks = desktop.position(element, main), looks + 1
+def _still(desktop: Desktop, element: Element, main: bool, before: Position, until: float = math.inf,
+           far: float | None = None) -> Position | None:
+    """The position once the part has begun to move and then stands still, or when nothing seems to come. `far`: points the
+    wheel was turned by. Once it has gone about that far, no long wait is needed. Short of that it may still be on its way,
+    and moving again then would go too far."""
+    at = time.monotonic()
+    deadline, quiet = min(at + LONGEST, until), at + NOTHING
+    last, first = before, True
+    while at < deadline:
+        desktop.stop.wait(min(FIRST_LOOK if first else LOOK, deadline - at, quiet - at))
+        now = desktop.position(element, main)
         if now is None:
             return None
+        at = time.monotonic()
         if not _same(now, last):
-            last, since, still = now, time.monotonic(), STILL if looks == 1 else ANIMATED
-        elif time.monotonic() - since >= still:
+            last = now
+            ready = _arrived(before, now, far, not element.page) if far is not None else first
+            quiet = at + (STILL if ready else ANIMATED)
+        elif at >= quiet:
             break
+        first = False
     return last
+
+
+def _arrived(before: Position, now: Position, far: float, native: bool) -> bool:
+    """Whether a move by `far` points is about done, or at the end it was going to."""
+    return (now.bottom if far > 0 else now.top) or abs(shifted(before, now, native) - far) <= max(ROUGH, ABOUT * abs(far))
 
 
 def unmoved(went: Went) -> bool:
@@ -293,7 +308,7 @@ def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, m
             if not went.ways:
                 raise
             break
-        moved = _still(desktop, element, main, now)
+        moved = _still(desktop, element, main, now, far=rest if went.ways[-1] == "wheel" else None)
         if moved is None or _same(moved, now) and went.ways[-1] == "wheel":
             now = moved
             break

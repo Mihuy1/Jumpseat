@@ -6,7 +6,7 @@ below. Asking for a text to be shown puts it in the middle. Measured in docs/res
 from __future__ import annotations
 
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from typing import Any
 
 from ..types import END, Position, Rect
@@ -41,11 +41,14 @@ class Part:
         text = ax.get(ref, "AXValue")
         if not isinstance(text, str) or not text.strip():
             return None
-        seen, real = ax.frame(ref), bounds(ref, text, 0, len(text))
+        seen = ax.frame(ref)
         view = self.view
-        if seen is None or real is None or seen.w < 4 or seen.x + seen.w <= view.x or seen.x >= view.x + view.w:
+        if seen is None or seen.w < 4 or seen.x + seen.w <= view.x or seen.x >= view.x + view.w:
             return None
         if self.beside and self.beside(seen):
+            return None
+        real = bounds(ref, text, 0, len(text))
+        if real is None:
             return None
         # Out of view and squeezed to another edge than this part's: something else hides it, such as a fold or another box.
         if real.y + real.h > view.y + view.h + 3 and all(abs(seen.y + seen.h - edge) > SQUEEZED for edge in self.bottoms):
@@ -56,12 +59,15 @@ class Part:
             return None
         return real
 
-    def _ends(self, up: bool) -> list[tuple[Any, Rect]]:
+    def _ends(self, up: bool, looked: dict[int, Rect | None]) -> list[tuple[Any, Rect]]:
         """The first or last texts of this part, in the page's order."""
         found: list[tuple[Any, Rect]] = []
-        refs: Iterable[Any] = self.refs[:LOOKED] if up else reversed(self.refs[-LOOKED:])
-        for ref in refs:
-            if (place := self.place(ref)) is not None:
+        indices = range(len(self.refs))
+        for i in indices[:LOOKED] if up else reversed(indices[-LOOKED:]):
+            ref = self.refs[i]
+            if i not in looked:
+                looked[i] = self.place(ref)
+            if (place := looked[i]) is not None:
                 found.append((ref, place))
                 if len(found) >= ENDS:
                     break
@@ -69,7 +75,8 @@ class Part:
 
     def position(self) -> Position | None:
         self.squeezed = []
-        first, last = self._ends(True), self._ends(False)
+        looked: dict[int, Rect | None] = {}  # the two scans can cover the same texts
+        first, last = self._ends(True, looked), self._ends(False, looked)
         if not first and not last:
             return None
         view = self.view
@@ -100,7 +107,7 @@ class Part:
         """The text to ask for so that the part moves by about `far`, or None when none gets within half of it. As far as an
         end or past it: the text furthest out at that end."""
         if far >= now.below - END or far <= END - now.above:
-            ends = self._ends(far < 0)
+            ends = self._ends(far < 0, {})
             key: Callable[[tuple[Any, Rect]], float] = (lambda p: p[1].y) if far < 0 else (lambda p: -(p[1].y + p[1].h))
             return min(ends, key=key)[0] if ends else None
         view = self.view

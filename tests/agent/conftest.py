@@ -20,7 +20,7 @@ def quick(request, monkeypatch):
 
     if "real_wait" in request.keywords:
         return
-    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0: self._observe())
+    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0, **kwargs: self._observe())
 
 
 class Clock:

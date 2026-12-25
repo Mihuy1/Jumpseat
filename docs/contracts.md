@@ -184,6 +184,8 @@ to the end when the page loaded more there, and `grows`, whether it still did at
 and `outcome`. When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 
+A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
+
 `wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.
 
 | Field | What |
@@ -193,7 +195,7 @@ from the menu.
 | `looks`, `looking` | How often the window was read, and the seconds that took |
 | `loading` | In how many looks the page said it was loading. `null`: the browser doesn't say |
 | `things`, `texts` | In the page at the end: things in view, and pieces of text in all of it |
-| `rule` | What held the wait last: `first look` (nothing did, two looks are the least), `changing`, `no answer yet`, `loading, small`, `loading`, `small`, `keys` (the longer calm after keys without a field), `nothing new` |
+| `rule` | What held the wait last: `first look` (waiting for confirmation), `enough` (nothing did, one look showed that the request can end), `changing`, `address` (unreadable page), `destination` (waiting for an open action), `no answer yet`, `loading, small`, `loading`, `small`, `keys` (the longer calm after keys without a field), `nothing new` |
 
 ## Events the UI depends on
 
