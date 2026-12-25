@@ -56,6 +56,12 @@ def in_dialog(obs: Observation) -> bool:
     return any(a.name == "dialog" for a in obs.areas)
 
 
+def is_main(obs: Observation, part: Element) -> bool:
+    """Whether the desktop is to find the main part itself when `part` stands for it. Not with a dialog in front on a web page,
+    where the main part is the box around `part`. In a native window the desktop looks in the dialog or sheet itself."""
+    return not (part.page and in_dialog(obs))
+
+
 def anchor(obs: Observation) -> Element | None:
     """What stands for the main part: the main text, or anything in the page when it has none. In a native window the main
     text, or anything in what is in front, such as a dialog: the desktop finds the main part of that."""
@@ -74,7 +80,7 @@ def where(desktop: Desktop, obs: Observation) -> Position | None:
     """Of the main part, for the line the model sees."""
     part = anchor(obs)
     try:
-        return desktop.position(part, not in_dialog(obs)) if part is not None else None
+        return desktop.position(part, is_main(obs, part)) if part is not None else None
     except DesktopError:
         return None
 
@@ -102,14 +108,13 @@ def percent(now: Position) -> str:
     return "the top" if now.top else "the bottom" if now.bottom else f"{min(99, max(1, round(now.share * 100)))}%"
 
 
-def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None,
-             main: bool = True) -> float | None:
-    """Points for a number of screens, by what the part shows. None: the usual amount. `main`: no dialog is in front."""
+def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None) -> float | None:
+    """Points for a number of screens, by what the part shows. None: the usual amount."""
     if count is None:
         return None
     part = element or anchor(obs)
     try:
-        now = desktop.position(part, main=element is None and main) if part is not None else None
+        now = desktop.position(part, element is None and is_main(obs, part)) if part is not None else None
     except DesktopError:
         now = None
     height = now.view.h if now else obs.window_rect.h if obs.window_rect else 0
@@ -148,7 +153,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             now = moved
             break
         now = moved
-    if goal >= 1 and now is not None:
+    if goal >= 1 and now is not None and element.page:  # a native window's bar says where its end is: no wait for more
         now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
     went.after, went.seconds = now, time.monotonic() - began
     return went
@@ -228,10 +233,11 @@ class Moved(Went):
 
     far: float = 0.0  # points asked for, down when positive
     count: float | None = None  # screens the model asked for; None: the usual amount
+    native: bool = False  # in a native window, where what is above is measured from where the content begins
 
     @property
     def moved(self) -> float:
-        return shifted(self.before, self.after) if self.after is not None else 0.0
+        return shifted(self.before, self.after, self.native) if self.after is not None else 0.0
 
     @property
     def end(self) -> bool:
@@ -261,10 +267,11 @@ def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, m
     if before is None or before.fits:
         return None
     far = (count or USUAL) * before.view.h * (1 if down else -1)
-    went = Moved(min(max((before.above + far) / before.room, 0.0), 1.0), before, before, far=far, count=count)
+    went = Moved(min(max((before.above + far) / before.room, 0.0), 1.0), before, before, far=far, count=count,
+                 native=not element.page)
     now = before
     for _ in range(MOVES):
-        rest, probe = far - shifted(before, now), False
+        rest, probe = far - shifted(before, now, went.native), False
         rest = min(rest, now.below) if down else max(rest, -now.above)
         if abs(rest) <= max(END, min(ABOUT * abs(far), now.view.h / 10)):
             if went.ways or not (now.bottom if down else now.top):
@@ -290,10 +297,14 @@ def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, m
     return went
 
 
-def shifted(before: Position, now: Position) -> float:
-    """How far a part moved, down when positive. What is above and below tells it, but empty space before the first text or
-    after the last one isn't counted, so near an end one of the two falls short: the larger one is right."""
+def shifted(before: Position, now: Position, native: bool = False) -> float:
+    """How far a part moved, down when positive. What is above and below tells it, but on a page empty space before the first
+    text or after the last one isn't counted, so near an end one of the two falls short: the larger one is right. When the
+    length changed, what is above tells it: always in a native window, whose text is laid out as it comes into view, and on a
+    page that loaded more on the way down."""
     by_above, by_below = now.above - before.above, before.below - now.below
+    if native or by_above > 0 and feeds.longer(now, before.room):
+        return by_above
     return by_above if abs(by_above) >= abs(by_below) else by_below
 
 

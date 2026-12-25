@@ -1028,7 +1028,7 @@ class Agent:
             case Kind.KEY:
                 desktop.key(action.text)
             case Kind.SCROLL:
-                by = scrolling.distance(desktop, obs, element, action.screens, not scrolling.in_dialog(obs))
+                by = scrolling.distance(desktop, obs, element, action.screens)
                 desktop.scroll(action.direction, element or main_text(obs), by=by)
             case Kind.TYPE if element is None:
                 self._press_letters(action, obs)
@@ -1040,11 +1040,11 @@ class Agent:
         front. None, with nothing sent, for a distance where it can't be read how far the part is scrolled: then it goes
         by the wheel as before, in `_send`."""
         part = element or scrolling.anchor(obs)
-        main = element is None and not scrolling.in_dialog(obs)
         if part is None and action.percent is None:
             return None
         if part is None:
             raise DesktopError("there is no page here that can be scrolled to a place. Use scroll instead")
+        main = element is None and scrolling.is_main(obs, part)
 
         def may() -> bool:
             return self.desktop.window_key() == obs.window_key and self._may_scroll(obs)

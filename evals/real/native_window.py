@@ -17,6 +17,7 @@ import objc
 from AppKit import (
     NSApplication,
     NSBackingStoreBuffered,
+    NSButton,
     NSMakeRect,
     NSObject,
     NSScreen,
@@ -111,7 +112,10 @@ def build(layout):
     window.orderBack_(None)
     if layout == "sheet":
         sheet = window_(NSMakeRect(0, 0, 420, 300), "Choose")
-        table(sheet.contentView(), "choices", NSMakeRect(10, 10, 400, 280), 200)
+        table(sheet.contentView(), "choices", NSMakeRect(10, 50, 400, 240), 200)
+        button = NSButton.buttonWithTitle_target_action_("Close", None, None)
+        button.setFrame_(NSMakeRect(310, 10, 100, 30))
+        sheet.contentView().addSubview_(button)
         keep.append(sheet)
         window.beginSheet_completionHandler_(sheet, None)
 

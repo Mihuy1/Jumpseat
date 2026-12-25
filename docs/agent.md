@@ -184,11 +184,13 @@ to set “Volume” to 75%, but it is at 80", and then it is "Please check". Wit
 numbered thing in the part to scroll, 0 for the main part: the one with the main text, or the whole page when that is in a box lower than 40% of
 the page, such as a box of code. With a dialog in front, 0 is the dialog, and the line and the messages say "of the dialog".
 
-**Which part an `id` means** (`desktop/macos_scroll.py`): going out from the numbered thing, the first box that hides some of its own texts, as
+**Which part an `id` means** on a web page (`desktop/macos_scroll.py`): going out from the numbered thing, the first box that hides some of its own texts, as
 boxes that scroll do, however small. From there out as long as the box around ends at the same edge and is at most 80 points wider: an entry of a
 list ends where the list ends, but the box around both columns is far wider. Without such a box, the page; in a dialog, the box in it that scrolls,
 or the dialog. A box lower than 40% of the page is moved by the wheel only, as it may be a fold, which the wheel doesn't move. A box with nothing
 numbered in it, such as a box of code, can't be chosen.
+
+In a native window it is different, see the last point below.
 
 - **The line.** Before every question the main part's position is read, for both models, and the list begins with
   `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known, or when nothing was found
@@ -203,7 +205,7 @@ numbered in it, such as a box of code, can't be chosen.
   "bottom" try one move by the wheel: if nothing moved, it was there already.
 - **No main text** and a box of its own that scrolls, such as a side list beside empty space: the page seems to fit, but a text out of view is
   hidden by a box at least 40% of the page high. Then the position is not known, rather than "at the bottom already".
-- **Pages that load more at the end** (`agent/feeds.py`). Once "the bottom" is reached it waits for the part to grow: 1 s after the move landed,
+- **Pages that load more at the end** (`agent/feeds.py`, web pages only). Once "the bottom" is reached it waits for the part to grow: 1 s after the move landed,
   2 s once it has loaded more in this request, as it is a feed then. If it grew by a quarter of a screen or more, it goes to the end again. At
   most 5 moves to the end, the first ones too, and 10 s from the first move, waits and moves together. Then:
   - still growing: "Scrolled to the bottom of the main part 5 times, and each time more loaded. It keeps loading more as it is scrolled, so it
@@ -215,21 +217,24 @@ numbered in it, such as a box of code, can't be chosen.
   another page, its texts are gone, the position can't be read and it stops with "could not check where it is now". A page that only changes
   its address, as feeds do, goes on.
 - **Native windows** (`desktop/macos_scroll.py`, `native`). The part is a scroll area: the one around the numbered thing, or for 0 the largest of
-  the window, or of the dialog in front. When two are about as large (less than 1.5 times), the one with the main text in it; if neither has it,
+  the window, or of the dialog in front. A thing in a dialog that is in no scroll area, such as its Close button, means the dialog's largest too. When two are about as large (less than 1.5 times), the one with the main text in it; if neither has it,
   no line and no move. The position is the scroll bar's value times what the content is longer than the view; without a bar, where the content
   is. If the bar says it is in the middle of something that seems to fit, as a list that only has what is in view would, no line. A move sets the
   bar and reads it back; if it didn't move, the wheel. `scroll` up or down goes by the same bar, so the pointer stays where it is. An app gets
-  0.1 s for each question and 0.15 s in all, so a slow one gives no line rather than a wait.
+  0.1 s for each question and 0.15 s in all, so a slow one gives no line rather than a wait. The bar says where the end is, so "the bottom"
+  doesn't wait for more here.
 
 ### Scrolling by screens
 
 The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance is `screens` heights of what the part shows, 0.7 without a number.
 
-- **Moving.** Up to half a screen by the wheel, which is exact, as a page doesn't move for a text already in view. More as to a place: the text
-  nearest the goal, then the wheel for the rest. Never further than the end. At the end already, one turn of the wheel, as more may come. A wheel
-  move to an end goes half a screen past it, as there may be space after the last text.
+- **Moving.** On a page, up to half a screen by the wheel, which is exact, as a page doesn't move for a text already in view. More as to a place:
+  the text nearest the goal, then the wheel for the rest. A wheel move to an end goes half a screen past it, as there may be space after the last
+  text. A native window goes by its bar, however small the distance. Never further than the end. At the end already, one turn of the wheel, also
+  in a native window, as more may come.
 - **How far it went** is the larger of the changes of what is above and what is below: empty space before the first text, such as under a bar
-  that stays, isn't counted, so near the top the change above falls short, and near the bottom the one below.
+  that stays, isn't counted, so near the top the change above falls short, and near the bottom the one below. When the length changed, the change
+  above tells it: always in a native window, whose text is laid out as it comes into view, and on a page that loaded more on the way down.
 - **The check.** Within 15% of the distance (at least 10 points) is "Scrolled down 3 screens in the main part". The end before that is fine too:
   "Scrolled down 0.7 screens in the main part, to the bottom: that is as far as it goes". Both count as done. Not done: "Tried to scroll down in
   the main part, but it is at the bottom already", "… but it did not move", "… but it moved 0.4 screens".

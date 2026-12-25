@@ -119,11 +119,12 @@ class InputWatcher:
   lower than 40% of the page doesn't count, then it is the page. `main=False`: the box around `element` that scrolls, however small; in a dialog at
   most the dialog. `share` is 0 to 1, `top`, `bottom` and `fits` say whether less than 2 points are further on. `None` when it can't be told,
   also when the page seems to fit but a box in it scrolls on its own; never a guess. In a native window: the scroll area around `element`, by its
-  scroll bar; with `main` the largest of the window or of the dialog in front, and of two about as large the one around `element`, else `None`.
+  scroll bar, in a dialog the dialog's largest when `element` is in none; with `main` the largest of the window or of the dialog in front, and of two about as large the one around `element`, else `None`.
   `None` too when the app is slow to answer (0.15 s).
 - `Desktop.move(element, far, main=True, wheel=False)`: one move of that part by about `far` points, down when positive, to the end when it is that
   far or further. In a native window by setting the scroll bar; on a page by the text nearest the goal where it can, never one in a fold, and never
-  in a box lower than 40% of the page; `wheel`: by the wheel exactly, on a page half a screen past an end. Returns `"bar"`, `"text"` or `"wheel"`.
+  in a box lower than 40% of the page. `wheel`: by exactly that distance. On a page the wheel, half a screen past an end; in a native window still
+  the bar, and the wheel only at that end already. Returns `"bar"`, `"text"` or `"wheel"`.
   Where it lands is up to the app: read the position until it stands still. `DesktopError` when nothing was sent.
 - `Observation.position`: of the main part, filled in by the agent before every question, for both models.
 - `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.

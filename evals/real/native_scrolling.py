@@ -137,6 +137,11 @@ class Case:
     line: bool = True  # whether the model should be told where the main part is
     done: bool = True
     before: Callable[[NativeMac], None] | None = None
+    wheel: bool = False  # whether the pretended wheel is to be used
+
+
+def down(screens: float, id: int | str = 0) -> dict:
+    return {"tool_name": "scroll", "direction": "down", "screens": screens, "id": id}
 
 
 def to(percent: int, id: int | str = 0) -> dict:
@@ -150,13 +155,17 @@ def no_bar(mac: NativeMac) -> None:
 CASES = [
     Case("half", "main", to(50), "text", 0.5),
     Case("quarter", "main", to(25), "text", 0.25),
-    Case("bottom", "main", to(100), "text", 1.0),
+    Case("bottom", "main", to(100), "text", 1.0),  # no wait for more here: under a second
     Case("top", "main", to(0), "text", 0.0),
     Case("two-screens", "main", {"tool_name": "scroll", "direction": "down", "screens": 2, "id": 0}, "text", None, 2),
     Case("a-bit-up", "main", {"tool_name": "scroll", "direction": "up", "screens": 0.3, "id": 0}, "text", None, -0.3),
     Case("sidebar-end", "main", to(100, "Sidebar 3"), "sidebar", 1.0),
     Case("dialog-half", "sheet", to(50), "choices", 0.5),
-    Case("wheel-half", "main", to(50), "text", 0.5, before=no_bar),
+    Case("wheel-half", "main", to(50), "text", 0.5, before=no_bar, wheel=True),
+    Case("wheel-screens", "main", down(2), "text", None, 2, before=no_bar, wheel=True),
+    Case("at-end", "main", down(2), "", None, done=False, wheel=True),
+    Case("dialog-screens", "sheet", down(2), "choices", None, 2),
+    Case("dialog-button", "sheet", down(2, "Close"), "choices", None, 2),
     Case("unclear", "twin", to(50), "", None, line=False, done=False),
 ]
 
@@ -171,6 +180,9 @@ def run(case: Case, runs: Path) -> str:
     try:
         if case.name == "top":
             mac.move(scrolling.anchor(mac.observe()), 5000)  # from the bottom
+            time.sleep(0.4)
+        if case.name == "at-end":
+            mac.move(scrolling.anchor(mac.observe()), 100000)
             time.sleep(0.4)
         if case.name == "a-bit-up":
             mac.move(scrolling.anchor(mac.observe()), 3000)
@@ -196,7 +208,8 @@ def run(case: Case, runs: Path) -> str:
                 if far > (2 if case.goal in (0, 1) else 0.05 * window.parts[case.part][1]):
                     wrong.append(f"ended at {share:.1%}")
             else:
-                view = 560 - 20  # the text's view, less the gap the window leaves for a table's header
+                # The text's view, less the gap the window leaves for a table's header; the dialog's list, less its header.
+                view = 540 if case.part == "text" else 240
                 went = (window.parts[case.part][0] - began[case.part][0]) / view
                 if abs(went - case.by) > 0.1:
                     wrong.append(f"went {went:.2f} screens")
@@ -209,8 +222,8 @@ def run(case: Case, runs: Path) -> str:
                 wrong.append(f"the line said {said!r}, but it was at {first:.1%}")
         if (outcome.status == "done") != case.done:
             wrong.append(f"status {outcome.status}")
-        if any(w.startswith("wheel") for w in mac.log) != (case.before is no_bar):
-            wrong.append("the wheel was used" if case.before is not no_bar else "the wheel was not used")
+        if any(w.startswith("wheel") for w in mac.log) != case.wheel:
+            wrong.append("the wheel was not used" if case.wheel else "the wheel was used")
         print(f"{'OK  ' if not wrong else 'MISS'} {case.name:12} {outcome.seconds:4.1f}s; {'; '.join(mac.log)[:80]} | "
               f"{outcome.message} | first: {said or 'no line'}" + (f"\n       -> {', '.join(wrong)}" if wrong else ""),
               flush=True)

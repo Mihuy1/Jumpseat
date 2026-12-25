@@ -589,11 +589,13 @@ class MacDesktop:
         return "wheel"
 
     def _move_bar(self, handle: Handle, far: float, main: bool, wheel: bool, front: Front) -> str:
-        """A native window: by its scroll bar, else the wheel."""
+        """A native window: by its scroll bar, which is exact, so also where `wheel` asks for an exact distance. Else the
+        wheel, and for `wheel` at that end already, where only the wheel may bring more."""
         bar = macos_scroll.native(handle.ref, main)
         if bar is None:
             raise DesktopError("there is nothing here that can be scrolled to a place")
-        if not wheel and self._set_bar(bar, far):
+        now = bar.position() if wheel else None
+        if not (now and (now.bottom if far > 0 else now.top)) and self._set_bar(bar, far):
             return "bar"
         point = self._free_point(bar.view, front.pid)
         self.stop.check()

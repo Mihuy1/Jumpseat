@@ -1043,7 +1043,7 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
   with that action. Otherwise the request goes on, and if the model then ends it, it is unverified with the message above.
 - **Nothing could be found further on:** it may be all there is. For "top" or "bottom" one move by the wheel is tried; if nothing moved, "It was
   at the bottom of the main part already" counts as done.
-- `scroll` with a number of screens goes by the wheel, by that many heights of what the part shows. Part 2 makes it exact.
+- In part 1 alone `scroll` with a number of screens still went by the wheel, by that many heights of what the part shows.
 
 **Measured (part 1):**
 - `evals/real/scrolling.py --places`, 15 moves on made-up pages in the background test browser, the truth from the page itself: 15 of 15 within
@@ -1137,6 +1137,21 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
 - The web pages were not changed: `--places` again 15 of 15.
 
 **Fixed on the way (part 4):** a long text area (more than the reader keeps of it) broke the reading of the whole window, because this PyObjC gives a range as a pair.
+
+**Where the parts meet (parts 2, 3 and 4 were built side by side):**
+- **Small moves in a native window go by the bar.** `scroll` by up to half a screen asks for the wheel, because a web page shows nothing new for
+  a text already in view. The bar is exact, so a native window uses it, and the pointer stays. At an end already it is still the wheel, once.
+- **How far a native window moved is what is above.** A text view's length changed by 216 points while it was laid out, and the larger of the
+  two changes then said "too far": 2 screens were taken back to 1.67 by the wheel. The same on a feed that loads during `scroll`: a jump past
+  the place and back.
+- **A dialog in a native window:** 0 is left to the desktop, which looks in the sheet or dialog itself, and a button there means its largest
+  scroll area, as its Close button means the box that scrolls on a page.
+- **No wait for more in a native window:** the bar says where the end is, and "to the bottom" stays under 1 s there. A native list that loads
+  more at its end is taken to have ended.
+- Measured: `native_scrolling` with 4 more cases (2 screens by the wheel with the bar taken away, down at the end, 2 screens in the dialog by 0
+  and by its button): 14 of 14. `scrolling` 56 of 56, `--places` 15 of 15, `--by` 17 of 17, `--feeds` 18 of 18. A list in a dialog and a short
+  box chosen by `id` that load more, tried once each in the test browser: followed to the end, or told that it keeps loading, with the right
+  part named. No cloud calls: `scroll_choice` was not run on the merged asks.
 
 **Open:**
 - Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.

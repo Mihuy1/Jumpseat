@@ -12,7 +12,7 @@ from typing import Any
 from ..types import END, Position, Rect
 from . import macos_ax as ax
 from .macos_page import FOLD, _Reader, bounds, read_column
-from .macos_tree import intersect
+from .macos_tree import DIALOG_SUBROLES, intersect
 
 SEARCH = {"AXSearchKey": "AXStaticTextSearchKey", "AXDirection": "AXDirectionNext", "AXResultsLimit": -1,
           "AXVisibleOnly": False}
@@ -323,8 +323,9 @@ _kept: tuple[Any, float, list[Bar]] | None = None  # the root last looked throug
 
 def native(ref: Any, main: bool) -> Bar | None:
     """The scroll area that the native element `ref` is in. `main`: the main one of its window or dialog instead, by size;
-    when two are about as large, the one with `ref` in it, and if neither, none. None also for web pages, which have no bar,
-    and when the app is slow."""
+    when two are about as large, the one with `ref` in it, and if neither, none. A thing in a dialog that is in no scroll
+    area, such as its Close button, means the dialog's main one. None also for web pages, which have no bar, and when the app
+    is slow."""
     global _kept
     try:
         ask = _Asking(BUDGET)
@@ -338,11 +339,12 @@ def native(ref: Any, main: bool) -> Bar | None:
             if role in ROOTS:
                 break
             ref = found.get("AXParent")
+        root = next((r for r, role in path if role in ROOTS), None)
         if not main:
             area = next((r for r, role in path if role == "AXScrollArea"), None)
-            view = ax.rect_from(ask.many(area, ["AXPosition", "AXSize"])) if area is not None else None
-            return Bar(area, view) if view is not None and not _paged(area, ask) else None
-        root = next((r for r, role in path if role in ROOTS), None)
+            if area is not None or root is None or not _dialog(root, ask):
+                view = ax.rect_from(ask.many(area, ["AXPosition", "AXSize"])) if area is not None else None
+                return Bar(area, view) if view is not None and not _paged(area, ask) else None
         if root is None:
             return None
         if _kept is not None and _kept[0] == root and time.monotonic() - _kept[1] < KEPT:
@@ -353,6 +355,11 @@ def native(ref: Any, main: bool) -> Bar | None:
     except Slow:
         return None
     return _main(bars, [r for r, role in path if role == "AXScrollArea"], ax.frame(root))
+
+
+def _dialog(root: Any, ask: _Asking) -> bool:
+    found = ask.many(root, ["AXRole", "AXSubrole"])
+    return found.get("AXRole") == "AXSheet" or found.get("AXSubrole") in DIALOG_SUBROLES
 
 
 def _paged(area: Any, ask: _Asking) -> bool:

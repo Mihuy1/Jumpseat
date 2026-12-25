@@ -19,7 +19,7 @@ When something is built, take it off this page and record it in [decisions.md](d
 - **Scrolling** (entry 48): a box with nothing numbered in it, such as a box of code, can't be chosen, and nothing tells the model that a short
   box of links scrolls on its own: "scroll the opening hours down" was answered by marking them, three times. Holo has the new scroll tools but was
   never tried with them. Native windows were only tried in a test window of AppKit's own lists and text: not in real apps, SwiftUI, Catalyst or apps
-  built like a web page. Horizontal scrolling there is still the wheel. While an app hangs the line costs 0.3 s, from the check of the window in
+  built like a web page. Horizontal scrolling there is still the wheel. A native list that loads more at its end isn't waited for. While an app hangs the line costs 0.3 s, from the check of the window in
   front that comes before it.
 - **Feeds** (entry 48): one that takes longer than 1 s to load more at first is taken to have ended ("the end of what has loaded"). "To the
   bottom" costs 0.8 s more on every page, as an ordinary page can't be told from a feed without waiting; Chrome showed no sign of loading on the

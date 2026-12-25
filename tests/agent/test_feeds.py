@@ -4,7 +4,7 @@ import threading
 import time
 
 from fake import call, el, finish, last, run
-from test_reveal import TEXTS, Page
+from test_reveal import TEXTS, VIEW, Page
 
 from openskydive.agent import feeds
 
@@ -44,6 +44,15 @@ def test_a_feed_that_ends_is_followed_to_its_end():
     assert r.outcome.status == "done"
     assert r.outcome.message == ("Scrolled to the bottom of the main part. It loaded more on the way, then no more came: this is "
                                  "the end of what has loaded.")
+
+
+def test_scrolling_by_screens_past_the_old_end_of_a_feed_does_not_overshoot():
+    page = Feed(loads=1)
+    page.top = start = page.position(None).below - 200
+    r = run(page, last(call("scroll", direction="down", screens=2, id=0)))
+    assert page.loaded == 1 and abs(page.top - start - 2 * VIEW.h) <= 60
+    assert not [by for way, by in page.sent if way == "wheel" and by < 0]  # no overshoot that had to be taken back
+    assert r.outcome.message == "Scrolled down 2 screens in the main part."
 
 
 def test_an_endless_feed_stops_after_five_rounds_and_says_it_keeps_loading():
