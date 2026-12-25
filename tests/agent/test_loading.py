@@ -43,12 +43,29 @@ class Timed(FakeDesktop):
         return now() if callable(now) else now
 
 
-def settled(*shows, first=OLD, opening=False):
+def settled(*shows, first=OLD, opening=False, enough=None):
     desktop = Timed(*shows, first=first)
     agent = Agent(desktop, None, on_event=lambda e: None, confirm=lambda q: False)
     desktop.click(first.elements[0])
-    after = agent._settle(first, opening)
+    after = agent._settle(first, opening, enough=enough)
     return after, time.monotonic() - desktop.began
+
+
+def test_one_look_that_is_enough_ends_the_wait():
+    after, took = settled((0, page(30)), enough=lambda now: True)
+    assert len(after.elements) == 30 and took < 0.35
+
+
+def test_what_is_not_enough_waits_for_what_comes_later():
+    focused = page(20, OLD.url, window="Start", first="Old")
+    focused.elements[0].focused = True
+    after, _ = settled((0, focused), (0.3, page(30)), enough=lambda now: now.url == NEW)
+    assert after.url == NEW
+
+
+def test_enough_still_waits_while_loading():
+    after, took = settled((0, page(5, loading=True)), (0.6, page(30)), enough=lambda now: True)
+    assert len(after.elements) == 30 and 0.5 < took < 1.2
 
 
 def test_the_header_first_then_the_results():

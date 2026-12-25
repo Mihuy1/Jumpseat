@@ -36,7 +36,7 @@ class World(FakeDesktop):
 
 
 def test_requests(model, held, tmp_path, monkeypatch):
-    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0: self._observe())
+    monkeypatch.setattr(Agent, "_settle", lambda self, before, opening, still=0, **kwargs: self._observe())
     calls, right, original = [], 0, model.complete
 
     def timed(*args, **options):

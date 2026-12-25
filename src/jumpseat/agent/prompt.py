@@ -38,9 +38,11 @@ set it to false and leave content empty.
 
 # Only for a cloud model: with it Holo opened another mail than the latest, 0 of 4 instead of 7 of 7 (decision 48).
 SCROLLING = """
-- scroll moves by a number of screens: 1 is what the window shows, 0.3 a little. scroll_to goes to a place in the whole \
-length: 0 is the top, 50 the middle, 100 the bottom. In both, id is any numbered thing in the part of the window to scroll, \
-or 0 for the main part. "Scrolled to" in the list says where the main part is now."""
+- scroll moves by a number of screens: 0.7 is a normal scroll, 0.25 a little, 1 a full screen. scroll_to goes to a place \
+in the whole length: 0 is the top, 50 the middle, 100 the bottom. In both, id is any numbered thing in the part of the \
+window to scroll, or 0 for the main part. "Scrolled to" in the list says where the main part is now. A plain scroll \
+request is complete once the scroll runs (request_complete: true), unless you still need to find, read or click \
+something after it."""
 
 # Only for a cloud model, like DRAWING: Holo was never asked to.
 IN_VIEW = """

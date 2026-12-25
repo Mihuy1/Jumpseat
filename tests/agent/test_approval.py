@@ -134,7 +134,8 @@ def test_blocked_places_by_every_route(place, route):
 
 def test_something_else_can_be_opened_from_a_blocked_place():
     notes = AppRef("Notes", "com.apple.Notes")
-    r = run(FakeDesktop(screen(**PLACES[0]), {("open", "Notes"): SENT}, [notes]), go_to("Notes"))
+    opened = screen(app=notes.name, app_id=notes.app_id, window="Notes")
+    r = run(FakeDesktop(screen(**PLACES[0]), {("open", "Notes"): opened}, [notes]), go_to("Notes"))
     assert r.sent == [("open", "Notes")] and r.outcome.status == "done"
 
 

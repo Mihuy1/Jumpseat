@@ -83,6 +83,9 @@ class Desktop(Protocol):
         """Whether two elements from different observations are the very same thing to the app, such as a tab that
         has moved. False when that can't be told."""
 
+    def control_state(self, element: Element) -> bool | None:
+        """Read a toggle's checked state or a window tab's selection by handle. None if uncertain."""
+
     def click(self, element: Element, count: int = 1) -> None:
         """Prefer the OS's own press action; fall back to a mouse click at the centre."""
 
