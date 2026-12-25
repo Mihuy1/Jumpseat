@@ -46,6 +46,14 @@ with the page within 3 points.
 `scroll_choice` asks the model once for each of 10 requests about scrolling on the page with the list of jobs, and judges the tool it picked and
 its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 10 calls a run; `--only 1,3`, `--times 2`, `--list`.
 
+`native_scrolling` does the same in a native window of its own (`native_window.py`): a narrow list beside a long text, two lists of the same size
+under a caption, and a dialog with a list in front. The window never comes to the front: no Dock icon, never active, it can't take the keyboard,
+and it is ordered behind the user's windows; the eval stops if it ever is the app in front. The real reading and moving of `MacDesktop`, with
+written answers; the truth is what the window says about each part. Right is within 5 points, or 2 points at an end, only the right part moved,
+the line agreeing within 3 points, the status, and the wheel used only where the bar is taken away. It also measures reading the position, and
+how long that takes while the app hangs. The wheel is pretended: the window moves itself. `--choice` asks the model of the settings once for
+each of 4 requests on it instead.
+
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.
 

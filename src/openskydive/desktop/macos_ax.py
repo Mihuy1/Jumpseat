@@ -124,6 +124,11 @@ def actions(ref: Any) -> list[str]:
     return [] if err or not names else list(names)
 
 
+def timeout(ref: Any, seconds: float) -> None:
+    """How long questions to this element wait for the app; 0 for the default."""
+    AS.AXUIElementSetMessagingTimeout(ref, seconds)
+
+
 def perform(ref: Any, action: str, timeout: float) -> int:
     AS.AXUIElementSetMessagingTimeout(ref, timeout)
     try:

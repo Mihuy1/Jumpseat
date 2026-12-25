@@ -1,0 +1,33 @@
+"""Going to a place in a native window, where the main part has a scroll bar and nothing is on a web page. All made up."""
+from fake import FakeDesktop, call, el, last, run, screen
+
+from openskydive.types import Area, Position, Rect
+
+VIEW, ROOM = Rect(300, 100, 700, 560), 5600
+
+
+class Window(FakeDesktop):
+    """Its main part goes where the bar is set, at once."""
+
+    def __init__(self):
+        super().__init__(screen(el(1, "button", "New note"), el(2, "text", "Shopping list: bread, milk and apples"),
+                                app="Notes", app_id="com.apple.Notes", areas=(Area("main content", (1, 2)),)))
+        self.share, self.asked = 0.0, []
+
+    def position(self, element, main=True):
+        self.asked.append((element.name, main))
+        return Position(VIEW, self.share * ROOM, (1 - self.share) * ROOM)
+
+    def move(self, element, far, main=True, wheel=False):
+        self.sent.append(("bar", round(far)))
+        self.share = min(max(self.share + far / ROOM, 0.0), 1.0)
+        return "bar"
+
+
+def test_half_way_by_the_bar_with_the_line_from_the_main_text():
+    window = Window()
+    r = run(window, last(call("scroll_to", percent=50, id=0)))
+    assert window.sent == [("bar", 2800)] and window.share == 0.5
+    assert window.asked[0] == ("Shopping list: bread, milk and apples", True)
+    assert (r.outcome.status, r.outcome.message) == ("done", "Scrolled to 50% of the main part.")
+    assert "Scrolled to: 0% of the main part (the top), 10 screens left below" in r.model.prompts[0]

@@ -182,8 +182,8 @@ def read_value(ref: Any, role: str) -> Any:
         shown = ax.get(ref, "AXVisibleCharacterRange")
         if shown is None:
             return None
-        length = min(shown.length, LONG_TEXT)
-        part = ax.get_param(ref, "AXStringForRange", ax.make_range(shown.location, length))
+        location, length = shown[0], min(shown[1], LONG_TEXT)  # a CFRange; this PyObjC gives it as a plain pair
+        part = ax.get_param(ref, "AXStringForRange", ax.make_range(location, length))
         return f"{part}…" if isinstance(part, str) else None
     value = ax.get(ref, "AXValue")
     return value if isinstance(value, (str, int, float, bool)) else None

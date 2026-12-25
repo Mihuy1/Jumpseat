@@ -136,3 +136,168 @@ def part(ref: Any, main: bool, screen: Rect | None) -> Part | None:
         return None
     refs = list(ax.get_param(web, "AXUIElementsForSearchPredicate", SEARCH) or [])
     return Part(view, refs, beside)
+
+
+# --- native windows ----------------------------------------------------------------------------------------------------
+# A scroll area there has a scroll bar whose value is how far down it is, 0 to 1, and its content has its whole height. Setting
+# the value scrolls it at once, without the mouse.
+
+QUICK = 0.1  # seconds an app gets for one question here: a slow app gives no line rather than keeping the user waiting
+BUDGET = 0.15  # seconds for finding the scroll areas of a window or dialog
+NODES = 300  # looked at, at most, for them
+KEPT = 1.0  # seconds the scroll areas found stay known, for the readings while a move settles
+CLEARLY = 1.5  # times the surface of the next: then the largest scroll area is the main part
+SMALL = 0.04  # of the window's surface: a smaller scroll area is never the main part
+ROOTS = ("AXWindow", "AXSheet", "AXPopover", "AXDrawer")
+INSIDE = {"AXGroup", "AXSplitGroup", "AXTabGroup", "AXLayoutArea", "AXLayoutItem", "AXUnknown", "AXBrowser", *ROOTS}
+
+
+class Slow(Exception):
+    """The app didn't answer in time."""
+
+
+class _Asking:
+    """Questions to an app, each with a short timeout and all within a budget."""
+
+    def __init__(self, seconds: float) -> None:
+        self.until = time.monotonic() + seconds
+
+    def many(self, ref: Any, names: list[str]) -> dict[str, Any]:
+        if time.monotonic() > self.until:
+            raise Slow
+        ax.timeout(ref, QUICK)
+        err, found = ax.get_many(ref, names)
+        if err == ax.CANNOT_COMPLETE:
+            raise Slow
+        return found
+
+
+class Bar:
+    """A scroll area of a native window, with its vertical scroll bar if it has one."""
+
+    def __init__(self, area: Any, view: Rect, web: bool = False) -> None:
+        self.area, self.view = area, view
+        self.web = web  # it holds a web page, which has no bar: then the page's own reading applies
+
+    def _parts(self, ask: _Asking) -> tuple[Any, Any]:
+        found = ask.many(self.area, ["AXVerticalScrollBar", "AXContents"])
+        contents = found.get("AXContents") or []
+        return found.get("AXVerticalScrollBar"), contents[0] if contents else None
+
+    def position(self) -> Position | None:
+        """From the bar's value and the content's height; from where the content is when there is no bar. None when the two
+        don't agree, as for a list that only has what is in view."""
+        try:
+            ask = _Asking(BUDGET)
+            bar, content = self._parts(ask)
+            view = ax.rect_from(ask.many(self.area, ["AXPosition", "AXSize"]))
+            whole = ax.rect_from(ask.many(content, ["AXPosition", "AXSize", "AXRole"])) if content is not None else None
+            value = ask.many(bar, ["AXValue"]).get("AXValue") if bar is not None else None
+        except Slow:
+            return None
+        if view is None or whole is None:
+            return None
+        self.view = view
+        room = max(0.0, whole.h - view.h)
+        if isinstance(value, int | float) and 0 <= value <= 1:
+            if room < END and 0.01 < value < 0.99:
+                return None  # the bar says it is in the middle of something that seems to fit
+            return Position(view, value * room, (1 - value) * room)
+        if bar is not None:
+            return None
+        return Position(view, max(0.0, view.y - whole.y), max(0.0, whole.y + whole.h - view.y - view.h))
+
+    def set(self, share: float) -> bool:
+        """Puts the bar at `share`, 0 the top. Whether it went there or at least moved."""
+        try:
+            ask = _Asking(BUDGET)
+            bar, _ = self._parts(ask)
+            if bar is None:
+                return False
+            before = ask.many(bar, ["AXValue"]).get("AXValue")
+            share = min(max(share, 0.0), 1.0)
+            if ax.put(bar, "AXValue", share) != ax.OK:
+                return False
+            after = ask.many(bar, ["AXValue"]).get("AXValue")
+        except Slow:
+            return False
+        return isinstance(after, int | float) and (abs(after - share) < 0.005 or after != before)
+
+
+_kept: tuple[Any, float, list[Bar]] | None = None  # the root last looked through, when, and what was found
+
+
+def native(ref: Any, main: bool) -> Bar | None:
+    """The scroll area that the native element `ref` is in. `main`: the main one of its window or dialog instead, by size;
+    when two are about as large, the one with `ref` in it, and if neither, none. None also for web pages, which have no bar,
+    and when the app is slow."""
+    global _kept
+    try:
+        ask = _Asking(BUDGET)
+        path: list[tuple[Any, str]] = []
+        while ref is not None and len(path) < 30:
+            found = ask.many(ref, ["AXRole", "AXParent"])
+            role = found.get("AXRole", "")
+            if role == "AXWebArea":
+                return None
+            path.append((ref, role))
+            if role in ROOTS:
+                break
+            ref = found.get("AXParent")
+        if not main:
+            area = next((r for r, role in path if role == "AXScrollArea"), None)
+            view = ax.rect_from(ask.many(area, ["AXPosition", "AXSize"])) if area is not None else None
+            return Bar(area, view) if view is not None and not _paged(area, ask) else None
+        root = next((r for r, role in path if role in ROOTS), None)
+        if root is None:
+            return None
+        if _kept is not None and _kept[0] == root and time.monotonic() - _kept[1] < KEPT:
+            bars = _kept[2]
+        else:
+            bars = _areas(root, ask)
+            _kept = (root, time.monotonic(), bars)
+    except Slow:
+        return None
+    return _main(bars, [r for r, role in path if role == "AXScrollArea"], ax.frame(root))
+
+
+def _paged(area: Any, ask: _Asking) -> bool:
+    contents = ask.many(area, ["AXContents"]).get("AXContents") or []
+    return any(ask.many(c, ["AXRole"]).get("AXRole") == "AXWebArea" for c in contents[:1])
+
+
+def _areas(root: Any, ask: _Asking) -> list[Bar]:
+    """The scroll areas of a window or dialog that aren't inside another. A sheet in front of the window has them instead.
+    Web pages count too, so that a browser's page is its main part."""
+    found: list[Bar] = []
+    todo, seen = [root], 0
+    while todo and seen < NODES:
+        ref = todo.pop(0)
+        seen += 1
+        attrs = ask.many(ref, ["AXRole", "AXChildren", "AXPosition", "AXSize"])
+        role = attrs.get("AXRole", "")
+        if role == "AXSheet" and ref != root:
+            return _areas(ref, ask)
+        if role == "AXScrollArea":
+            if (view := ax.rect_from(attrs)) is not None:
+                found.append(Bar(ref, view, _paged(ref, ask)))
+        elif ref == root or role in INSIDE and role not in ROOTS:
+            todo.extend(attrs.get("AXChildren") or [])
+    return found
+
+
+def _main(bars: list[Bar], around: list[Any], window: Rect | None) -> Bar | None:
+    least = SMALL * window.w * window.h if window else 0
+    big = sorted((b for b in bars if b.view.w * b.view.h >= least), key=lambda b: -b.view.w * b.view.h)
+    if not big:
+        return None
+    if len(big) == 1 or _surface(big[0]) >= CLEARLY * _surface(big[1]):
+        chosen: Bar | None = big[0]
+    else:
+        close = [b for b in big if _surface(b) * CLEARLY > _surface(big[0])]
+        chosen = next((b for b in close if any(b.area == r for r in around)), None)
+    return None if chosen is None or chosen.web else chosen
+
+
+def _surface(bar: Bar) -> float:
+    return bar.view.w * bar.view.h

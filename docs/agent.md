@@ -185,7 +185,7 @@ numbered thing in the part to scroll, 0 for the main part: the one with the main
 the page, such as a box of code.
 
 - **The line.** Before every question the main part's position is read, for both models, and the list begins with
-  `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known (outside web pages), or when nothing was found
+  `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known, or when nothing was found
   further on.
 - **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
   never one in a fold; else the wheel by what is left, and after a text always the wheel. Before each: the stop key, the same window, the
@@ -195,6 +195,12 @@ the page, such as a box of code.
   goes on, and if the model ends it, it is unverified.
 - Where the position can't be read, nothing is done and the model is told to use `scroll`. Where nothing was found further on, "top" and
   "bottom" try one move by the wheel: if nothing moved, it was there already.
+- **Native windows** (`desktop/macos_scroll.py`, `native`). The part is a scroll area: the one around the numbered thing, or for 0 the largest of
+  the window, or of the dialog in front. When two are about as large (less than 1.5 times), the one with the main text in it; if neither has it,
+  no line and no move. The position is the scroll bar's value times what the content is longer than the view; without a bar, where the content
+  is. If the bar says it is in the middle of something that seems to fit, as a list that only has what is in view would, no line. A move sets the
+  bar and reads it back; if it didn't move, the wheel. `scroll` up or down goes by the same bar, so the pointer stays where it is. An app gets
+  0.1 s for each question and 0.15 s in all, so a slow one gives no line rather than a wait.
 
 ## Answers
 

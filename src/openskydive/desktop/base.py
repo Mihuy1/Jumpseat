@@ -110,19 +110,23 @@ class Desktop(Protocol):
         """e.g. "cmd+n", "return", "escape". `cmd` maps to ctrl on Windows."""
 
     def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
-        """With the wheel, in the column of `element`: most of what it shows, or `by` points."""
+        """In the column of `element`: most of what it shows, or `by` points. Up and down in a native window by its scroll
+        bar where it has one, so that the pointer stays; else with the wheel. Without `element` in a native window, the
+        main part, as for `position`."""
 
     def position(self, element: Element, main: bool = True) -> Position | None:
         """How far the part that `element` is in is scrolled, read from that part itself. `main`: the element stands for the
         main part, so a small box around it, such as a box of code, doesn't count: then it is the whole page. None when it
-        can't be told, such as outside web pages; never a guess. Cheap enough to be read before every question to the model."""
+        can't be told; never a guess. A native window: the scroll area around `element`, by its scroll bar; for the main
+        part the largest of the window or of the dialog in front, and when two are about as large the one around `element`,
+        else None. Cheap enough to be read before every question to the model, and quick to give up on an app that is slow."""
 
     def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
         """Moves the same part once by about `far` points, down when positive; as far as an end or past it means to that end.
-        Without the mouse where it can: a page is asked to show the text nearest to where the view should be, never one in a
-        fold. `wheel`: the mouse wheel by exactly that distance, as a page shows nothing new for a text already in view.
-        Returns how it moved: "text" or "wheel". Where it lands is up to the app, and it may take a moment: read the
-        position again until it stands still. Checks the window as other input does. DesktopError when nothing was sent."""
+        Without the mouse where it can: a native window's scroll bar is set; a page is asked to show the text nearest to
+        where the view should be, never one in a fold. `wheel`: the mouse wheel by exactly that distance, as a page shows
+        nothing new for a text already in view. Returns how it moved: "bar", "text" or "wheel". Where it lands is up to the
+        app, and it may take a moment: read the position again until it stands still. Checks the window as other input does. DesktopError when nothing was sent."""
 
     def resolve_app(self, name: str) -> AppRef:
         """The running or installed app with exactly this name, running ones first. DesktopError when
