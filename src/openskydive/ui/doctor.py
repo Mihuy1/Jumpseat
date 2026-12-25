@@ -180,6 +180,17 @@ def parse_vm_stat(text: str) -> float | None:
     return usable * int(size[1]) / 1e9
 
 
+def check_system(use: str | None = None) -> list[Check]:
+    """Permissions, speech, and memory checks without touching the network or Keychain."""
+    if use is None:
+        try:
+            use = load_settings().use
+        except SettingsError:
+            use = "cloud"
+    needed = NEEDED_GB if use == "local" else SPEECH_GB
+    return [*check_permissions(), check_speech(), check_memory(needed)]
+
+
 def check_all() -> list[Check]:
     needed = SPEECH_GB
     try:

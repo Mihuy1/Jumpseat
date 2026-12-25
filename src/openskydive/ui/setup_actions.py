@@ -49,6 +49,7 @@ def real_setup_actions() -> SetupActions:
         save_key=key.store,
         delete_key=key.delete,
         test_cloud=doctor.check_cloud,
-        check_system=doctor.check_all,
+        check_system=doctor.check_system,
+        open_system_settings=native.open_system_settings,
         open_config=native.open_text,
     )

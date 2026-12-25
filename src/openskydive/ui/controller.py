@@ -196,6 +196,14 @@ class Controller(QObject):
         self._loader = threading.Thread(target=self._load_model, name="reload-model", daemon=True)
         self._loader.start()
 
+    def reload_never(self) -> None:
+        """Reloads active `[never]` blocked rules live without restarting the model."""
+        if self._quitting:
+            return
+        server = self._server
+        if server is not None and hasattr(server, "reload_never"):
+            server.reload_never()
+
     @property
     def reload_pending(self) -> bool:
         return self._reload_pending
