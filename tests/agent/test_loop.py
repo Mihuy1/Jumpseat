@@ -1,4 +1,5 @@
 import time
+from contextlib import contextmanager
 
 import pytest
 from fake import FakeDesktop, FakeModel, Watched, call, click, el, finish, go_to, last, run, screen
@@ -27,6 +28,28 @@ def test_one_action_then_finish_says_what_was_done():
     assert "furst video" in r.model.prompts[0]  # the user's own words
     assert "Clicked “First video”. Result: the window shows “First video” now" in r.model.prompts[1]
     assert [e.kind for e in r.events] == ["status", "action", "highlight", "status"]
+
+
+def test_one_connection_scope_covers_all_decisions_and_closes_after_failure():
+    events = []
+
+    @contextmanager
+    def scope():
+        events.append("enter")
+        try:
+            yield
+        finally:
+            events.append("exit")
+
+    def decide():
+        events.append("decide")
+        return click(1 if events.count("decide") == 1 else 99)
+
+    model = FakeModel(decide, decide)
+    model.connection_scope = scope
+    result = run(FakeDesktop(LIST, {("click", "First video"): VIDEO}), model=model, host="cloud")
+    assert result.outcome.status == "failed"
+    assert events == ["enter", "decide", "decide", "exit"]
 
 
 def test_only_ids_on_the_list_can_be_answered():

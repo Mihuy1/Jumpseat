@@ -10,7 +10,7 @@ one app; the 6,000 lines before it failed that way.
 1. **Look.** `desktop.observe()`, written out by `listing.describe()` ([screen-list.md](screen-list.md)).
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short thought, one action, and whether that action completes the request (`request_complete`), as JSON under a
-   schema. Only ids on the list can be answered.
+   schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
 4. **Do it**, after showing the outline.
@@ -52,6 +52,10 @@ off or unusable is asked for once more, because over many steps one is likely; o
 The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
 try thinks at `low` and has the normal 20 s, in case the connection is slow. Other cloud models get 20 s both times.
 
+Cloud decisions and retries within one request share an HTTP client and can reuse its connection. The client closes
+when the request ends. Each call applies its own credentials and clears cookies. Cancelling an unfinished response
+discards its connection.
+
 ### Waiting for a new page
 
 A page often sends its header first, which then stands still. So `_settle` also asks whether more is coming (`_coming`). Only for a
@@ -91,7 +95,10 @@ address shares the page wait instead of starting another five seconds of polling
 ### What it knows of earlier steps
 
 Its own answers and what each action changed. Old screens are left out, so from the third step on it may use its thought to say what
-it knows and what is left. Past 14,000 characters the oldest steps are shortened, five at a time; the newest five stay whole.
+it knows and what is left. Cloud requests reserve up to 14,000 characters for earlier actions and results, including the surrounding tags.
+Jumpseat keeps recent steps first. When a step would exceed the remaining space, it can shorten text, sample the first
+targets in a group and keep the beginning and end of the result. Older steps may drop out entirely. This budget excludes
+the original request and current screen. Holo keeps its previous behavior of shortening older steps in groups of five.
 
 ## Actions
 

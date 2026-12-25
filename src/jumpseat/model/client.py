@@ -14,9 +14,10 @@ import re
 import socket
 import threading
 import time
-from collections.abc import Coroutine
+from collections.abc import AsyncIterator, Coroutine, Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import suppress
+from contextlib import asynccontextmanager, contextmanager, suppress
+from contextvars import ContextVar, copy_context
 from datetime import UTC
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -362,20 +363,53 @@ async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **opti
     return await found
 
 
-def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
-    """In a thread of its own, because the caller's may have an event loop already (Playwright's in the
-    tests). Not asyncio.run: it waits for a name look-up that hangs, also after Esc."""
-    def run() -> httpx.Response:
-        loop = asyncio.new_event_loop()
-        loop.getaddrinfo = functools.partial(_look_up, loop)
-        try:
-            return loop.run_until_complete(work)
-        finally:
-            loop.run_until_complete(loop.shutdown_asyncgens())
-            loop.close()
+class _Transport:
+    """Owns the event loop and optional connection pool for synchronous model calls."""
 
-    with ThreadPoolExecutor(1) as pool:
-        return pool.submit(run).result()
+    def __init__(self) -> None:
+        self._worker = ThreadPoolExecutor(1, thread_name_prefix="model-http")
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self.http: httpx.AsyncClient | None = None
+
+    def run(self, work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
+        def run() -> httpx.Response:
+            if self._loop is None:
+                # The caller may already be running an event loop. A hung DNS lookup must
+                # not hold up cancellation or shutdown.
+                loop = self._loop = asyncio.new_event_loop()
+                loop.getaddrinfo = functools.partial(_look_up, loop)
+            return self._loop.run_until_complete(work)
+
+        return self._worker.submit(copy_context().run, run).result()
+
+    def close(self) -> None:
+        def close() -> None:
+            if self._loop is None:
+                return
+            try:
+                if self.http is not None:
+                    self._loop.run_until_complete(self.http.aclose())
+                self._loop.run_until_complete(self._loop.shutdown_asyncgens())
+            finally:
+                self._loop.close()
+
+        try:
+            if self._loop is not None:
+                self._worker.submit(close).result()
+        finally:
+            self._worker.shutdown()
+
+
+_connection_scope: ContextVar[tuple[Model, _Transport] | None] = ContextVar(
+    "model_connection_scope", default=None)
+
+
+def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
+    transport = _Transport()
+    try:
+        return transport.run(work)
+    finally:
+        transport.close()
 
 
 def _asked_wait(r: httpx.Response) -> float | None:
@@ -574,12 +608,43 @@ class Model:
             raise ModelError(f"The model gave no usable position for {target!r}.") from e
         return x, y
 
+    def _transport(self) -> _Transport | None:
+        scope = _connection_scope.get()
+        return scope[1] if scope is not None and scope[0] is self else None
+
+    @contextmanager
+    def connection_scope(self) -> Iterator[None]:
+        """Reuse cloud connections for one agent run, closing them when it ends."""
+        if not self.host or self._transport() is not None:
+            yield
+            return
+        transport = _Transport()
+        scope = _connection_scope.set((self, transport))
+        try:
+            yield
+        finally:
+            _connection_scope.reset(scope)
+            transport.close()
+
+    @asynccontextmanager
+    async def _http(self) -> AsyncIterator[httpx.AsyncClient]:
+        transport = self._transport()
+        if transport is None:
+            async with httpx.AsyncClient(**self._options) as http:
+                yield http
+            return
+        if transport.http is None:
+            transport.http = httpx.AsyncClient(**self._options,
+                                               limits=httpx.Limits(max_keepalive_connections=1,
+                                                                   keepalive_expiry=30))
+        # Requests were previously independent, including any cookies returned by the service.
+        transport.http.cookies.clear()
+        yield transport.http
+
     async def _post(self, body: dict, stop: StopToken | None,
                     patience: float | None = None, *, token: str | None = None) -> httpx.Response:
-        """One try. Hanging up makes the server stop too, so that it is free for the next request."""
-        if self._api == "responses":
-            return await self._post_responses(body, stop, patience, token=token)
-        sent = math.inf  # patience starts here, so a slow connection doesn't use it up
+        """One try. Cancelling an unfinished response closes its connection."""
+        sent = math.inf  # patience starts after upload, so a slow connection doesn't use it up
 
         async def note(event: str, _: Any) -> None:
             nonlocal sent
@@ -590,10 +655,28 @@ class Model:
             raise Stopped(stop.reason)
         until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
         timeout = httpx.Timeout(self._timeout, connect=5)
-        options = _options(token) if token is not None else self._options
-        async with httpx.AsyncClient(**options, timeout=timeout) as http:
-            answer = asyncio.ensure_future(
-                http.post(self._url + self._path, json=body, extensions={"trace": note}))
+        options = {
+            "json": body,
+            "extensions": {"trace": note},
+            "headers": {"Authorization": f"Bearer {token}"} if token else {},
+            "timeout": timeout,
+        }
+
+        async def request(http: httpx.AsyncClient) -> httpx.Response:
+            url = self._url + self._path
+            if self._api != "responses":
+                return await http.post(url, **options)
+            async with http.stream("POST", url, **options) as response:
+                if response.status_code != 200:
+                    await response.aread()
+                    return response
+                drain_until = min(until, sent + patience) if patience is not None else until
+                return await self._read_responses_sse(
+                    response, body["tool_choice"]["name"], str(body.get("model") or ""),
+                    drain_until=drain_until if self._transport() is not None else None)
+
+        async with self._http() as http:
+            answer = asyncio.create_task(request(http))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
                     if stop is not None and stop.stopped:
@@ -601,61 +684,18 @@ class Model:
                     if time.monotonic() > until:
                         raise httpx.ReadTimeout("no complete answer in time")
                     if patience is not None and time.monotonic() - sent > patience:
-                        raise Garbled("The model took too long to decide.")  # so `_ask` doesn't ask again
+                        raise Garbled("The model took too long to decide.")
                 return answer.result()
             finally:
                 answer.cancel()
-                await asyncio.wait({answer})  # so that the connection is closed
-
-    async def _post_responses(self, body: dict, stop: StopToken | None,
-                              patience: float | None = None, *,
-                              token: str | None = None) -> httpx.Response:
-        """Streams OpenAI Responses API SSE and converts the completed function call into a
-        standard response object so `_chat`/`_ask` and eval accounting work uniformly."""
-        sent = math.inf
-
-        async def note(event: str, _: Any) -> None:
-            nonlocal sent
-            if event.endswith("send_request_body.complete"):
-                sent = time.monotonic()
-
-        if stop is not None and stop.stopped:
-            raise Stopped(stop.reason)
-        until = time.monotonic() + self._timeout
-        timeout = httpx.Timeout(self._timeout, connect=5)
-        options = _options(token) if token is not None else self._options
-        expected_name = body["tool_choice"]["name"]
-        model_name = str(body.get("model") or "")
-
-        async def read_stream() -> httpx.Response:
-            async with (
-                httpx.AsyncClient(**options, timeout=timeout) as http,
-                http.stream("POST", self._url + self._path, json=body,
-                            extensions={"trace": note}) as response,
-            ):
-                if response.status_code != 200:
-                    await response.aread()
-                    return response
-                return await self._read_responses_sse(response, expected_name, model_name)
-
-        answer = asyncio.ensure_future(read_stream())
-        try:
-            while not (await asyncio.wait({answer}, timeout=0.03))[0]:
-                if stop is not None and stop.stopped:
-                    raise Stopped(stop.reason)
-                if time.monotonic() > until:
-                    raise httpx.ReadTimeout("no complete answer in time")
-                if patience is not None and time.monotonic() - sent > patience:
-                    raise Garbled("The model took too long to decide.")
-            return answer.result()
-        finally:
-            answer.cancel()
-            await asyncio.wait({answer})
+                await asyncio.gather(answer, return_exceptions=True)
 
     async def _read_responses_sse(self, response: httpx.Response, expected_name: str,
-                                  model_name: str) -> httpx.Response:
+                                  model_name: str, *,
+                                  drain_until: float | None = None) -> httpx.Response:
         data_lines: list[str] = []
-        async for raw_line in response.aiter_lines():
+        lines = response.aiter_lines()
+        async for raw_line in lines:
             line = raw_line.rstrip("\r")
             if not line:
                 if data_lines:
@@ -663,6 +703,13 @@ class Model:
                     data_lines.clear()
                     completed = self._parse_sse_event(payload, expected_name, model_name)
                     if completed is not None:
+                        if drain_until is not None:
+                            # Consume the end of the HTTP body to release a reusable connection,
+                            # but give up promptly if the server leaves the stream open.
+                            with suppress(TimeoutError, httpx.HTTPError):
+                                async with asyncio.timeout(min(0.02, drain_until - time.monotonic())):
+                                    async for _ in lines:
+                                        pass
                         return completed
                 continue
             if line.startswith(":"):
@@ -831,7 +878,8 @@ class Model:
             try:
                 post_call = (self._post(body, stop, patience, token=token)
                              if token is not None else self._post(body, stop, patience))
-                r = _run(post_call)
+                transport = self._transport()
+                r = transport.run(post_call) if transport is not None else _run(post_call)
             except httpx.HTTPError as error:
                 failed = self._no_answer(error)
             except httpx.InvalidURL:

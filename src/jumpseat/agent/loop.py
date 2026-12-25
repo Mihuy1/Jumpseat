@@ -5,7 +5,7 @@ import re
 import time
 from collections import Counter
 from collections.abc import Callable
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
@@ -129,7 +129,9 @@ class Agent:
             self._trace.conceal()
         self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
         try:
-            outcome = self._loop()
+            connections = getattr(self.model, "connection_scope", nullcontext)
+            with connections():
+                outcome = self._loop()
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except ModelError as error:
