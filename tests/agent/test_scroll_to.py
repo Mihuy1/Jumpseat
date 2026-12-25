@@ -46,8 +46,3 @@ def test_where_the_place_cant_be_read_nothing_is_sent():
     assert r.sent == [] and "can't be told here. Use scroll instead" in r.model.prompts[1]
     assert "Scrolled to:" not in r.model.prompts[0]
 
-
-def test_screens_are_a_distance_by_what_the_part_shows():
-    page = Page()
-    run(page, call("scroll", direction="down", screens=2, id=0), finish())
-    assert page.sent == [("scroll", "down", 1200)]

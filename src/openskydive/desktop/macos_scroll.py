@@ -24,10 +24,15 @@ SQUEEZED = 2.0  # points: a text out of view has its frame squeezed to the edge 
 
 
 class Part:
-    """A part of a page that scrolls as one, with all texts of the page, of which only those in this part count."""
+    """A part of a page that scrolls as one, with all texts of the page, of which only those in this part count. `small`: a box
+    lower than FOLD of the page, which is moved only by the wheel, as it may be a fold: asking for a text in it would scroll
+    inside the fold (decision 39), and the wheel doesn't move a fold. `page`: the page's frame, when other boxes in the part may
+    scroll on their own."""
 
-    def __init__(self, view: Rect, refs: list[Any], beside: Callable[[Rect], bool] | None) -> None:
-        self.view, self.refs, self.beside = view, refs, beside
+    def __init__(self, view: Rect, refs: list[Any], beside: Callable[[Rect], bool] | None, small: bool = False,
+                 page: Rect | None = None) -> None:
+        self.view, self.refs, self.beside, self.small, self.page = view, refs, beside, small, page
+        self.squeezed: list[tuple[Any, Rect, bool]] = []  # texts hidden by something else, and whether at its bottom
 
     def place(self, ref: Any) -> Rect | None:
         """Where a text of this part is written, also out of view. None for one of another part."""
@@ -42,8 +47,10 @@ class Part:
             return None
         # Out of view and squeezed to another edge than this part's: something else hides it, such as a fold or another box.
         if real.y + real.h > view.y + view.h + 3 and abs(seen.y + seen.h - view.y - view.h) > SQUEEZED:
+            self.squeezed.append((ref, seen, True))
             return None
         if real.y < view.y - 3 and abs(seen.y - view.y) > SQUEEZED:
+            self.squeezed.append((ref, seen, False))
             return None
         return real
 
@@ -59,13 +66,33 @@ class Part:
         return found
 
     def position(self) -> Position | None:
+        self.squeezed = []
         first, last = self._ends(True), self._ends(False)
         if not first and not last:
             return None
         view = self.view
         above = max([0.0, *(view.y - q.y for _, q in first)])
         below = max([0.0, *(q.y + q.h - view.y - view.h for _, q in last)])
-        return Position(view, above, below)
+        now = Position(view, above, below)
+        if now.fits and self.page is not None and self._elsewhere():
+            return None  # a box of its own scrolls, out of reach of this reading: that the page fits says nothing
+        return now
+
+    def _elsewhere(self) -> bool:
+        """Whether a text out of view is hidden by a box too tall to be a fold, which then scrolls on its own."""
+        for ref, seen, bottom in self.squeezed[:8]:
+            edge = seen.y + seen.h if bottom else seen.y
+            box, up = None, ax.get(ref, "AXParent")
+            for _ in range(30):
+                rect = ax.frame(up) if up is not None else None
+                if rect is None or ax.get(up, "AXRole") == "AXWebArea":
+                    break
+                if abs((rect.y + rect.h if bottom else rect.y) - edge) <= SQUEEZED:
+                    box = rect  # the outermost one that ends there hides it
+                up = ax.get(up, "AXParent")
+            if box is not None and box.h >= FOLD * self.page.h:
+                return True
+        return False
 
     def toward(self, far: float, now: Position) -> Any:
         """The text to ask for so that the part moves by about `far`, or None when none gets within half of it. As far as an
@@ -122,17 +149,84 @@ def usable(place: Rect | None, view: Rect) -> bool:
 
 def part(ref: Any, main: bool, screen: Rect | None) -> Part | None:
     """The part of the page that the element `ref` is in. `main`: a box lower than FOLD of the page doesn't count, then it is
-    the page itself. None outside web pages."""
+    the page itself. Else the box around the element that hides some of its own texts, however small, and in a dialog at
+    most the dialog. None outside web pages."""
     reader = _Reader(ref, "", time.monotonic() + 0.3)
     if reader.page is None:
         return None
+    if not main:
+        return _box(reader, screen)
     web = reader.path[-1][0]
     column = read_column(ref, "", 0.05, screen)
-    if column is not None and (not main or column.view.h >= FOLD * reader.page.h):
+    if column is not None and column.view.h >= FOLD * reader.page.h:
         view, beside = column.view, reader.beside
     else:
         view, beside = (intersect(reader.page, screen) if screen else reader.page), None
     if view is None:
         return None
     refs = list(ax.get_param(web, "AXUIElementsForSearchPredicate", SEARCH) or [])
-    return Part(view, refs, beside)
+    return Part(view, refs, beside, page=reader.page)
+
+
+LOWEST = 40.0  # points: a box lower than this isn't taken for one that scrolls
+WIDER = 80.0  # points: a box around the one that hides texts, wider than it by more, is another part, such as both columns
+_last: list[Any] = []  # the element and the box found for it, and when: the position is read many times while a part moves
+
+
+def _box(reader: _Reader, screen: Rect | None) -> Part | None:
+    """The innermost box around the element that hides some of its own texts, as boxes that scroll do. Going out from there
+    as long as the box around it ends at the same edge and is about as wide, as an entry of a list ends where the list ends.
+    Without one, the dialog or the page."""
+    path, top = reader.path, reader.top
+    ref = path[0][0]
+    if _last and _last[0] == ref and time.monotonic() - _last[2] < 5:
+        box, rect = _last[1]
+    else:
+        n = _clipping(path, top, screen)
+        box, rect = path[top if n is None else n]
+        if n is None and top < len(path) - 1:  # in a dialog, but not in a box that scrolls: the dialog's own
+            box, rect = _inner(box, rect, screen) or (box, rect)
+        _last[:] = [ref, (box, rect), time.monotonic()]
+    view = intersect(rect, screen) if screen else rect
+    if view is None:
+        return None
+    refs = list(ax.get_param(box, "AXUIElementsForSearchPredicate", SEARCH) or [])
+    page = reader.page if box == path[-1][0] else None
+    return Part(view, refs, None, small=rect.h < FOLD * reader.page.h, page=page)
+
+
+def _inner(dialog: Any, rect: Rect, screen: Rect | None) -> tuple[Any, Rect] | None:
+    """The box in a dialog that scrolls, found from a text of it that is hidden there."""
+    view = intersect(rect, screen) if screen else rect
+    if view is None:
+        return None
+    found = Part(view, list(ax.get_param(dialog, "AXUIElementsForSearchPredicate", SEARCH) or []), None)
+    found.position()
+    if not found.squeezed:
+        return None
+    reader = _Reader(found.squeezed[0][0], "", time.monotonic() + 0.3)
+    path = reader.path[:next((n for n, (r, _) in enumerate(reader.path) if r == dialog), reader.top) + 1]
+    n = _clipping(path, len(path) - 1, screen)
+    return path[n] if n is not None and n < len(path) - 1 else None
+
+
+def _clipping(path: list[tuple[Any, Rect]], top: int, screen: Rect | None) -> int | None:
+    """Where in `path`, from the element up to `top`, the box is that scrolls. None when none hides any of its texts."""
+    for n in range(top + 1):
+        ref, rect = path[n]
+        if rect.h < LOWEST or n < top and ax.get(ref, "AXRole") == "AXStaticText":
+            continue
+        view = intersect(rect, screen) if screen else rect
+        found = Part(view, list(ax.get_param(ref, "AXUIElementsForSearchPredicate", SEARCH) or []), None) if view else None
+        now = found.position() if found else None
+        if now is None or now.fits:
+            continue
+        while n < top:
+            outer = path[n + 1][1]
+            same = (now.above >= END and abs(outer.y - rect.y) <= SQUEEZED
+                    or now.below >= END and abs(outer.y + outer.h - rect.y - rect.h) <= SQUEEZED)
+            if not same or outer.w > rect.w + WIDER:
+                break
+            n, rect = n + 1, outer
+        return n
+    return None

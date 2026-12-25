@@ -1045,6 +1045,31 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
   at the bottom of the main part already" counts as done.
 - `scroll` with a number of screens goes by the wheel, by that many heights of what the part shows. Part 2 makes it exact.
 
+**Built (part 2, how much and where):**
+- **`scroll` is checked too** (`scrolling.go_by`): up to half a screen by the wheel, which is exact, as a page doesn't move for a text already in
+  view; more by the text nearest the goal and then the wheel. Done when it moved within 15% of what was asked, or reached the end before that
+  ("Scrolled down 0.7 screens in the main part, to the bottom: that is as far as it goes"). Not done when it was at the end already, didn't move
+  or moved less. Where the position can't be read, as before.
+- **How far it moved** is the larger change of what is above and what is below. Empty space before the first text (under a bar that stays in the
+  column) isn't in the reading, so the change above fell 75 points short from the top, and a correction overshot by as much.
+- **`id` picks the box that scrolls**, read from the boxes themselves: going out from the numbered thing, the first box that hides some of its own
+  texts, then out while the box around ends at the same edge and is at most 80 points wider. Chrome tells no scroll box in accessibility, but it
+  answers the search for texts in one box alone. A box lower than 40% of the page goes by the wheel only: it may be a fold, which the wheel doesn't
+  move and asking for a text would (decision 39).
+- **A dialog in front is the main part**, for the line, 0 and the messages ("of the dialog"). Anything numbered in it means its box that scrolls,
+  as there often only the Close button is numbered.
+- **No main text and a column of its own:** when the page seems to fit but a text out of view is hidden by a box at least 40% of the page high,
+  the position is unknown instead. Before, "to the bottom" said "It was at the bottom already" with the list at its top.
+- A wheel move to an end goes half a screen past it: a list in a dialog stopped 19 points short, at the end of its last text.
+
+**Measured (part 2):**
+- `evals/real/scrolling.py --by`, 17 cases in the background test browser, the truth from the page: 17 of 17, about 1.3 s each (2 s with a
+  correction). Nothing else moved. The whole file on the final code: 56 of 56 (24 with marks, 15 places, 17 by screens). In one earlier run the
+  page that animates its scrolling was read at 98% while it ended at the bottom; right in the three runs since.
+- `evals/real/scroll_choice.py`, Flash-Lite, 11 calls: "three screens down" 2 of 2; "the list on the left down a bit" 2 of 2 in the list, once
+  with 1 screen instead of a bit; "down in the dialog a little" 3 of 3 by its Close button, which works; "scroll the opening hours down" 0 of 3,
+  marked instead, "scroll down in the list of opening hours" 1 of 1. The list doesn't say that a box scrolls on its own.
+
 **Measured:**
 - `evals/real/scrolling.py --places`, 15 moves on made-up pages in the background test browser, the truth from the page itself: 15 of 15 within
   5 points (most within 1), ends exact, the other column unmoved, the line agreeing with the page within 3 points. 1.3 to 3 s each, the whole
@@ -1058,10 +1083,10 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
 
 **Open:**
 - Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
-- Pages that grow at the end (part 3), native windows (part 4), and choosing the part by `id`, which uses the old column for now (part 2).
-- A small box chosen by `id` is not found: its column is taken for the page.
-- If the main part can't be found (no main text) and the page has a column of its own, nothing out of view is found. Then "to the bottom"
-  probes with the wheel, which moves the column, and the reading can't see it.
+- Pages that grow at the end (part 3), native windows (part 4).
+- A box with nothing numbered in it can't be chosen, and the model isn't told that a short box scrolls on its own.
+- With no main text and a column of its own, `scroll_to` can't be used, and `scroll` goes by the wheel in the middle of the window, which may miss
+  the column: then it says that it saw nothing change.
 - With an animating page an extra wheel move was added once, in the same direction. The real wheel moves the pointer.
 - Esc between moves stops them, but the message is only "stopped", as for every action: where it got isn't told.
 - Not tried on real sites, signed-in pages or the user's own Chrome; the research measured those ways there.

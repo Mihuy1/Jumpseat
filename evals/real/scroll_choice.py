@@ -23,7 +23,7 @@ from openskydive.types import Observation
 
 from . import service
 from .mac import TestMac
-from .scrolling import DOWN, jobs
+from .scrolling import DOWN, dialog, hours, jobs
 
 
 @dataclass
@@ -31,6 +31,7 @@ class Ask:
     request: str
     right: Callable[[dict, Observation], bool]
     begin: str = ""
+    page: Callable[[], str] = jobs
 
 
 def to(low: float, high: float, part: Callable[[int, Observation], bool] | None = None) -> Callable[[dict, Observation], bool]:
@@ -40,11 +41,26 @@ def to(low: float, high: float, part: Callable[[int, Observation], bool] | None 
     return right
 
 
-def by(way: str, low: float, high: float) -> Callable[[dict, Observation], bool]:
+def by(way: str, low: float, high: float, part: Callable[[int, Observation], bool] | None = None,
+       ) -> Callable[[dict, Observation], bool]:
     def right(call: dict, obs: Observation) -> bool:
         return (call.get("tool_name") == "scroll" and call.get("direction") == way and low <= call.get("screens", -1) <= high
-                and call.get("id") == 0)
+                and (part(call.get("id", 0), obs) if part else call.get("id") == 0))
     return right
+
+
+def named(start: str) -> Callable[[int, Observation], bool]:
+    """A thing whose name begins so."""
+    def right(id: int, obs: Observation) -> bool:
+        found = obs.by_id(id)
+        return found is not None and found.name.startswith(start)
+    return right
+
+
+def in_dialog(id: int, obs: Observation) -> bool:
+    """0, which is the dialog in front, or anything in it."""
+    area = next((a for a in obs.areas if a.name == "dialog"), None)
+    return id == 0 or area is not None and id in area.entries
 
 
 def in_list(id: int, obs: Observation) -> bool:
@@ -70,6 +86,11 @@ ASKS = [
     Ask("save the job", tool("click", "Save")),
     Ask("what do they say about old ovens?", tool("answer", "oven")),
     Ask("scroll the list of jobs on the left to the end", to(100, 100, in_list)),
+    Ask("scroll down three screens", by("down", 2.8, 3.2)),
+    Ask("scroll the list of jobs on the left down a bit", by("down", 0.05, 0.6, in_list)),
+    Ask("scroll the opening hours down", by("down", 0.3, 1.5, named("Day ")), "scrollTo(0, 0)", hours),
+    Ask("scroll down in the dialog a little", by("down", 0.05, 0.6, in_dialog), page=dialog),
+    Ask("scroll down in the list of opening hours", by("down", 0.3, 1.5, named("Day ")), "scrollTo(0, 0)", hours),
 ]
 
 
@@ -78,10 +99,11 @@ def main() -> None:
     p.add_argument("--only", default="", help="numbers from 1, such as 1,4")
     p.add_argument("--times", type=int, default=1)
     p.add_argument("--list", action="store_true", help="print the start of what the model reads")
+    p.add_argument("--port", type=int, default=9347, help="of the test browser, so that several can run at once")
     service.arguments(p)
     args = p.parse_args()
     chosen = [(i, a) for i, a in enumerate(ASKS, 1) if not args.only or str(i) in args.only.split(",")]
-    mac, right, asked = TestMac(port=9347), 0, 0
+    mac, right, asked = TestMac(port=args.port), 0, 0
     try:
         mac.reset(("about:blank",), "Safari")
         with service.chosen(SimpleNamespace(url=args.url, model=args.model), frozenset({"Safari"})) as model:
@@ -90,7 +112,7 @@ def main() -> None:
                 for i, ask in chosen:
                     if model.over:
                         break
-                    mac.page.set_content(jobs())
+                    mac.page.set_content(ask.page())
                     mac.page.evaluate(ask.begin or "0")
                     time.sleep(0.5)
                     obs = mac.observe()

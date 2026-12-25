@@ -81,7 +81,7 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
 | `press_keys(keys)` | |
-| `scroll(direction, screens, id)` | By the wheel, `screens` heights of what the part shows, or 70% of it without a number. A small move is told as one |
+| `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
 | `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
@@ -182,7 +182,13 @@ to set “Volume” to 75%, but it is at 80", and then it is "Please check". Wit
 
 `agent/scrolling.py` does it, by the position the page itself tells ([research/scrolling.md](research/scrolling.md), decision 48). `id` is any
 numbered thing in the part to scroll, 0 for the main part: the one with the main text, or the whole page when that is in a box lower than 40% of
-the page, such as a box of code.
+the page, such as a box of code. With a dialog in front, 0 is the dialog, and the line and the messages say "of the dialog".
+
+**Which part an `id` means** (`desktop/macos_scroll.py`): going out from the numbered thing, the first box that hides some of its own texts, as
+boxes that scroll do, however small. From there out as long as the box around ends at the same edge and is at most 80 points wider: an entry of a
+list ends where the list ends, but the box around both columns is far wider. Without such a box, the page; in a dialog, the box in it that scrolls,
+or the dialog. A box lower than 40% of the page is moved by the wheel only, as it may be a fold, which the wheel doesn't move. A box with nothing
+numbered in it, such as a box of code, can't be chosen.
 
 - **The line.** Before every question the main part's position is read, for both models, and the list begins with
   `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known (outside web pages), or when nothing was found
@@ -195,6 +201,23 @@ the page, such as a box of code.
   goes on, and if the model ends it, it is unverified.
 - Where the position can't be read, nothing is done and the model is told to use `scroll`. Where nothing was found further on, "top" and
   "bottom" try one move by the wheel: if nothing moved, it was there already.
+- **No main text** and a box of its own that scrolls, such as a side list beside empty space: the page seems to fit, but a text out of view is
+  hidden by a box at least 40% of the page high. Then the position is not known, rather than "at the bottom already".
+
+### Scrolling by screens
+
+The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance is `screens` heights of what the part shows, 0.7 without a number.
+
+- **Moving.** Up to half a screen by the wheel, which is exact, as a page doesn't move for a text already in view. More as to a place: the text
+  nearest the goal, then the wheel for the rest. Never further than the end. At the end already, one turn of the wheel, as more may come. A wheel
+  move to an end goes half a screen past it, as there may be space after the last text.
+- **How far it went** is the larger of the changes of what is above and what is below: empty space before the first text, such as under a bar
+  that stays, isn't counted, so near the top the change above falls short, and near the bottom the one below.
+- **The check.** Within 15% of the distance (at least 10 points) is "Scrolled down 3 screens in the main part". The end before that is fine too:
+  "Scrolled down 0.7 screens in the main part, to the bottom: that is as far as it goes". Both count as done. Not done: "Tried to scroll down in
+  the main part, but it is at the bottom already", "… but it did not move", "… but it moved 0.4 screens".
+- Where the position can't be read (native windows, made-up apps) or nothing was found further on, it goes by the wheel as before, and is judged
+  by whether the screen changed.
 
 ## Answers
 

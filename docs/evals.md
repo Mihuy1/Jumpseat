@@ -43,8 +43,14 @@ pretended by the test browser.
 Right is within 5 points of the goal, or exactly at the end, with done just then, the other column unmoved, and the line the model saw first agreeing
 with the page within 3 points.
 
-`scroll_choice` asks the model once for each of 10 requests about scrolling on the page with the list of jobs, and judges the tool it picked and
-its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 10 calls a run; `--only 1,3`, `--times 2`, `--list`.
+`--by` runs only the 17 cases of `scroll` by screens and of parts chosen by `id`: the column of details, the list beside it, the page, a short box of
+links in the page, a list in a dialog (by 0 and by its Close button), and a page with no main text whose side list scrolls. Right is about as far as
+asked (15%), or the end, with done just then, and nothing else moved; on the page with no main text, done only when that is true. `--port` for
+the test browser, so that several can run at once.
+
+`scroll_choice` asks the model once for each of 15 requests about scrolling, on the page with the list of jobs, the page with a box of opening hours
+and the dialog, and judges the tool it picked and its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 15 calls a
+run; `--only 1,3`, `--times 2`, `--list`, `--port`.
 
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.

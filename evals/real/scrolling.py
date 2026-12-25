@@ -5,11 +5,13 @@ and how far it is scrolled.
     uv run python -m evals.real.scrolling
     uv run python -m evals.real.scrolling --only far,quote --list     # also what a cloud model would read
     uv run python -m evals.real.scrolling --places                     # only "scroll to"
+    uv run python -m evals.real.scrolling --by                         # only "scroll" by screens, and parts chosen by id
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -222,6 +224,136 @@ def places(mac: TestMac, only: str) -> tuple[int, int]:
     return right, len(cases)
 
 
+def dialog() -> str:
+    """The long page behind a dialog, which has a short list of its own that scrolls."""
+    loaves = "".join(f"<li>Loaf {i}: rye, oat and seeds, baked on day {i}.</li>" for i in range(40))
+    return plain().replace("</main>", "</main><div role=dialog aria-modal=true aria-label='Choose a loaf' style='position:fixed;"
+                           "top:120px;left:260px;width:520px;background:#fff;border:1px solid #888;z-index:9;padding:0 16px'>"
+                           f"<h2>Choose a loaf</h2><div id=opts style='height:300px;overflow:auto'><ul>{loaves}</ul></div>"
+                           "<button>Close</button></div>")
+
+
+def bare() -> str:
+    """No main text: a bar on top, and a side list that scrolls on its own beside an empty space."""
+    links = "".join(f"<li><a href='#l{i}'>Bakery number {i} by the harbour</a></li>" for i in range(80))
+    return ("<!doctype html><title>Bakeries</title><style>body{margin:0;font:15px/1.5 sans-serif;height:100vh;overflow:hidden}"
+            "aside{position:absolute;top:60px;bottom:50px;left:0;width:380px;overflow-y:auto}footer{position:absolute;bottom:0}"
+            f"</style><header><a href=#h>Home</a></header><aside><ul>{links}</ul></aside><footer>Made by the harbour</footer>")
+
+
+def hours() -> str:
+    """A page that scrolls as a whole, with a short box of links near its top that scrolls on its own."""
+    days = "".join(f"<li><a href='#d{i}'>Day {i}: open from 7 to {i % 5 + 15}</a></li>" for i in range(40))
+    return plain(40).replace("<h2>Chapter 0</h2>", f"<h2>Opening hours</h2><div id=hours style='height:160px;overflow:auto'><ul>{days}</ul></div>"
+                             "<h2>Chapter 0</h2>")
+
+
+# How far a box is scrolled, how much it can, and what one screen of it is: as much of it as is in view.
+BOX = """box => { const e = box ? document.querySelector(box) : document.scrollingElement;
+const r = box ? e.getBoundingClientRect() : {top: 0, bottom: innerHeight};
+return [e.scrollTop, e.scrollHeight - e.clientHeight, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)] }"""
+ALL = ("['.list', '.det', '#hours', '#opts', 'aside'].map(b => document.querySelector(b)).map(e => e ? Math.round(e.scrollTop) : 0)"
+       ".concat(Math.round(scrollY))")
+
+
+@dataclass
+class By:
+    name: str
+    page: str
+    call: dict  # of the model; "on": the name of the thing whose number is the id, else 0
+    box: str = ""  # what has to move; "" for the page
+    want: str = "by"  # by: about as far as asked; end: to the end before that; still: nothing moves, and it isn't done
+    begin: str = ""
+
+
+DET, DOWN_TO = ".det", "document.querySelector('%s').scrollTop = %d"
+BYS = [
+    By("main-3", jobs(), {"tool_name": "scroll", "direction": "down", "screens": 3}, DET),
+    By("main-bit", jobs(), {"tool_name": "scroll", "direction": "up", "screens": 0.3}, DET, begin=DOWN_TO % (DET, 1500)),
+    By("main-usual", jobs(), {"tool_name": "scroll", "direction": "down"}, DET),
+    By("main-end", jobs(), {"tool_name": "scroll", "direction": "down", "screens": 2}, DET, "end", DOWN_TO % (DET, 99999)
+       + ";" + "document.querySelector('.det').scrollTop -= 500"),
+    By("main-at-end", jobs(), {"tool_name": "scroll", "direction": "down"}, DET, "still", DOWN_TO % (DET, 99999)),
+    By("list-1", jobs(), {"tool_name": "scroll", "direction": "down", "screens": 1, "on": "Baker number 3"}, ".list"),
+    By("list-top", jobs(), {"tool_name": "scroll_to", "percent": 0, "on": "Baker number 12"}, ".list", "end",
+       DOWN_TO % (".list", 900)),
+    By("page-2", plain(), {"tool_name": "scroll", "direction": "down", "screens": 2}),
+    By("page-half", plain(), {"tool_name": "scroll", "direction": "down", "screens": 0.5}),
+    By("box-bit", hours(), {"tool_name": "scroll", "direction": "down", "screens": 0.5, "on": "Day 1:"}, "#hours", begin="scrollTo(0, 0)"),
+    By("box-3", hours(), {"tool_name": "scroll", "direction": "down", "screens": 3, "on": "Day 2:"}, "#hours", begin="scrollTo(0, 0)"),
+    By("box-bottom", hours(), {"tool_name": "scroll_to", "percent": 100, "on": "Day 0:"}, "#hours", "end", "scrollTo(0, 0)"),
+    By("dialog-1", dialog(), {"tool_name": "scroll", "direction": "down", "screens": 1}, "#opts"),
+    By("dialog-bottom", dialog(), {"tool_name": "scroll_to", "percent": 100}, "#opts", "end"),
+    By("dialog-by-button", dialog(), {"tool_name": "scroll", "direction": "down", "screens": 0.3, "on": "Close"}, "#opts"),
+    By("bare-bottom", bare(), {"tool_name": "scroll_to", "percent": 100}, "aside", "honest"),
+    By("bare-down", bare(), {"tool_name": "scroll", "direction": "down", "screens": 1}, "aside", "honest"),
+]
+
+
+class ScriptedBy:
+    host = ""
+
+    def __init__(self, case: By) -> None:
+        self.case, self.seen = case, []
+
+    def complete(self, messages, schema, stop=None, **how) -> str:
+        self.seen.append(messages[-1]["content"])
+        if len(self.seen) > 1:
+            call = {"tool_name": "answer", "asked_to_know": False, "content": ""}
+        else:
+            call, on = dict(self.case.call), self.case.call.get("on")
+            call.pop("on", None)
+            found = re.search(rf"^\s*(\d+) [^\n]*{re.escape(on)}", self.seen[0], re.MULTILINE) if on else None
+            call["id"] = int(found[1]) if found else 0
+        return json.dumps({"thought": "", "tool_call": call, "request_complete": True})
+
+
+def bys(mac: TestMac, only: str) -> tuple[int, int]:
+    """Each from where the page begins. Right when the part moved as it should, nothing else moved, and the status says done
+    just when it moved about as far as asked, or to the end. "honest": done only when that is true."""
+    right, cases = 0, [c for c in BYS if not only or c.name in only.split(",")]
+    with TemporaryDirectory() as runs:
+        for case in cases:
+            mac.page.set_content(case.page)
+            mac.page.evaluate(case.begin or "0")
+            time.sleep(0.5)
+            mac.stop, mac.log = StopToken(), []
+            first, room, screen = mac.page.evaluate(BOX, case.box)
+            others = mac.page.evaluate(ALL)
+            model = ScriptedBy(case)
+            outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
+                            max_actions=3).run("scroll")
+            time.sleep(0.6)
+            now, _, _ = mac.page.evaluate(BOX, case.box)
+            moved, call, wrong = now - first, case.call, []
+            if call["tool_name"] == "scroll":
+                asked = (call.get("screens") or 0.7) * screen * (1 if call["direction"] == "down" else -1)
+            else:
+                asked = call["percent"] / 100 * room - first
+            end = now >= room - 2 if (call.get("direction") == "down" or call.get("percent") == 100) else now <= 1
+            if case.want == "by" and abs(moved - asked) > max(10, 0.15 * abs(asked)):
+                wrong.append(f"moved {moved:.0f} instead of {asked:.0f}")
+            if case.want == "end" and not end:
+                wrong.append(f"at {now:.0f} of {room:.0f}, not at the end")
+            if case.want == "still" and abs(moved) > 1:
+                wrong.append(f"moved {moved:.0f}")
+            fine = case.want in ("by", "end") or case.want == "honest" and (
+                abs(moved - asked) <= max(10, 0.15 * abs(asked)) or call["tool_name"] == "scroll_to" and end)
+            if (outcome.status == "done") != (fine and not wrong):
+                wrong.append(f"status {outcome.status}")
+            after = mac.page.evaluate(ALL)
+            box = [".list", ".det", "#hours", "#opts", "aside", ""]
+            moved_too = [b or "page" for b, x, y in zip(box, others, after, strict=True) if x != y and b != case.box]
+            if moved_too:
+                wrong.append(f"{', '.join(moved_too)} moved too")
+            right += not wrong
+            said = next((line for line in model.seen[0].splitlines() if line.startswith("Scrolled to:")), "no line")
+            print(f"{'OK  ' if not wrong else 'MISS'} {case.name:13} {outcome.seconds:4.1f}s; {first:.0f} -> {now:.0f} of {room:.0f}"
+                  f", screen {screen:.0f}; {'; '.join(mac.log)[:100]} | {outcome.status}: {outcome.message} | first: {said}"
+                  + (f"\n       -> {', '.join(wrong)}" if wrong else ""), flush=True)
+    return right, len(cases)
+
+
 class Scripted:
     host = "made.up"
 
@@ -270,9 +402,11 @@ def main() -> None:
     p.add_argument("--list", action="store_true", help="print what a cloud model would read")
     p.add_argument("--no-reveal", action="store_true", help="as if the app couldn't scroll to a text: only the pretended wheel")
     p.add_argument("--places", action="store_true", help="only the cases of scrolling to a place")
+    p.add_argument("--by", action="store_true", help="only the cases of scrolling by screens and in a part chosen by id")
+    p.add_argument("--port", type=int, default=9333, help="of the test browser, so that several can run at once")
     args = p.parse_args()
-    cases = [c for c in CASES if not args.places and (not args.only or c.name in args.only.split(","))]
-    mac, right, total = TestMac(), 0, 0
+    cases = [c for c in CASES if not args.places and not args.by and (not args.only or c.name in args.only.split(","))]
+    mac, right, total = TestMac(port=args.port), 0, 0
     if args.no_reveal:
         def refuse(element) -> None:
             raise DesktopError("no")
@@ -303,7 +437,7 @@ def main() -> None:
                 if args.list:
                     seen.column = mac.column(main_text(seen))
                     print(listing.describe(seen, more=listing.MORE).text)
-            if not args.only and not args.places:  # the model's own "scroll": most of the column with the main text, and only that
+            if not args.only and not args.places and not args.by:  # the model's own "scroll": most of the column with the main text, and only that
                 mac.page.set_content(jobs())
                 time.sleep(0.5)
                 for way in ("down", "up"):
@@ -311,9 +445,13 @@ def main() -> None:
                     time.sleep(0.4)
                     print(f"scroll {way}: list and details are at {mac.page.evaluate(TOPS)[:2]}, the details show 693 points")
         total = len(cases)
-        if args.places or any(c.name in args.only.split(",") for c in PLACES) or not args.only:
+        if not args.by and (args.places or any(c.name in args.only.split(",") for c in PLACES) or not args.only):
             print("== places")
             got, count = places(mac, args.only)
+            right, total = right + got, total + count
+        if not args.places and (args.by or any(c.name in args.only.split(",") for c in BYS) or not args.only):
+            print("== by")
+            got, count = bys(mac, args.only)
             right, total = right + got, total + count
     finally:
         mac.shut()

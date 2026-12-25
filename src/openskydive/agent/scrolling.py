@@ -47,6 +47,11 @@ def there(now: Position, goal: float, near: float) -> bool:
     return abs(now.share - goal) * 100 <= near
 
 
+def in_dialog(obs: Observation) -> bool:
+    """A dialog is in front, so the main part is that dialog, whatever it is called."""
+    return any(a.name == "dialog" for a in obs.areas)
+
+
 def anchor(obs: Observation) -> Element | None:
     """What stands for the main part: the main text, or anything in the page when it has none."""
     found = main_text(obs)
@@ -59,21 +64,22 @@ def where(desktop: Desktop, obs: Observation) -> Position | None:
     """Of the main part, for the line the model sees."""
     part = anchor(obs)
     try:
-        return desktop.position(part) if part is not None else None
+        return desktop.position(part, not in_dialog(obs)) if part is not None else None
     except DesktopError:
         return None
 
 
-def line(now: Position | None) -> str:
+def line(now: Position | None, dialog: bool = False) -> str:
     """What the model is told about where the main part is. Nothing when that isn't known, or when nothing could be found
-    further on: that may be all of it or not."""
+    further on: that may be all of it or not. `dialog`: the main part is the dialog in front."""
+    of = "the dialog" if dialog else "the main part"
     if now is None or now.fits:
         return ""
     if now.top:
-        return f"Scrolled to: 0% of the main part (the top), {screens(now, now.below)} left below"
+        return f"Scrolled to: 0% of {of} (the top), {screens(now, now.below)} left below"
     if now.bottom:
-        return f"Scrolled to: 100% of the main part (the bottom), {screens(now, now.above)} above"
-    return f"Scrolled to: {percent(now)} of the main part, {screens(now, now.below)} left below"
+        return f"Scrolled to: 100% of {of} (the bottom), {screens(now, now.above)} above"
+    return f"Scrolled to: {percent(now)} of {of}, {screens(now, now.below)} left below"
 
 
 def screens(now: Position, points: float) -> str:
@@ -86,13 +92,14 @@ def percent(now: Position) -> str:
     return "the top" if now.top else "the bottom" if now.bottom else f"{min(99, max(1, round(now.share * 100)))}%"
 
 
-def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None) -> float | None:
-    """Points for a number of screens, by what the part shows. None: the usual amount."""
+def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None,
+             main: bool = True) -> float | None:
+    """Points for a number of screens, by what the part shows. None: the usual amount. `main`: no dialog is in front."""
     if count is None:
         return None
     part = element or anchor(obs)
     try:
-        now = desktop.position(part, main=element is None) if part is not None else None
+        now = desktop.position(part, main=element is None and main) if part is not None else None
     except DesktopError:
         now = None
     height = now.view.h if now else obs.window_rect.h if obs.window_rect else 0
@@ -147,9 +154,16 @@ def _probe(desktop: Desktop, element: Element, main: bool, may: Callable[[], boo
     return went
 
 
-def told(went: Went, element: Element | None) -> tuple[str, str]:
+def named(element: Element | None, dialog: bool = False) -> str:
+    """The part, in words: the one `element` is in, or the main part. With a dialog in front, everything is in it."""
+    if dialog:
+        return " of the dialog"
+    return f" of the part with {quote(element.name, 40)}" if element is not None else " of the main part"
+
+
+def told(went: Went, element: Element | None, dialog: bool = False) -> tuple[str, str]:
     """What was done, in words, and what is unclear about it."""
-    of = f" of the part with {quote(element.name, 40)}" if element is not None else " of the main part"
+    of = named(element, dialog)
     goal = to_place(went.goal * 100)
     if went.reached and _same(went.after, went.before):
         return f"It was at {goal}{of} already", ""
@@ -179,3 +193,112 @@ def _still(desktop: Desktop, element: Element, main: bool, before: Position) -> 
 
 def _same(a: Position, b: Position) -> bool:
     return abs(a.above - b.above) < 1 and abs(a.below - b.below) < 1
+
+
+SMALL = 0.5  # screens at most that go by the wheel alone: a page doesn't move for a text already in view
+USUAL = 0.7  # screens when the model gives no number, as before: some overlap, so that nothing is skipped
+ABOUT = 0.15  # of the distance asked for, and at least ROUGH points: what still counts as about as far
+ROUGH = 10.0
+
+
+@dataclass
+class Moved(Went):
+    """How a request to scroll by a distance went. `goal` is where that would end, as for a place."""
+
+    far: float = 0.0  # points asked for, down when positive
+    count: float | None = None  # screens the model asked for; None: the usual amount
+
+    @property
+    def moved(self) -> float:
+        return shifted(self.before, self.after) if self.after is not None else 0.0
+
+    @property
+    def end(self) -> bool:
+        """At the end it was going to."""
+        return self.after is not None and (self.after.bottom if self.far > 0 else self.after.top)
+
+    @property
+    def about(self) -> bool:
+        return abs(self.moved - self.far) <= max(ROUGH, ABOUT * abs(self.far))
+
+    @property
+    def reached(self) -> bool:
+        """Moved about as asked, or as far as the end before that."""
+        return self.after is not None and (self.about or self.end and self.moved * self.far > 0 and abs(self.moved) >= 1)
+
+
+def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, main: bool,
+          may: Callable[[], bool]) -> Moved | None:
+    """Moves the part that `element` is in by `count` heights of what it shows. Small distances by the wheel, which is exact,
+    bigger ones as to a place. None, with nothing sent, when where it is can't be read, or nothing could be found further on:
+    then the agent scrolls as it did before. DesktopError when nothing was sent."""
+    began = time.monotonic()
+    try:
+        before = desktop.position(element, main)
+    except DesktopError:
+        return None
+    if before is None or before.fits:
+        return None
+    far = (count or USUAL) * before.view.h * (1 if down else -1)
+    went = Moved(min(max((before.above + far) / before.room, 0.0), 1.0), before, before, far=far, count=count)
+    now = before
+    for _ in range(MOVES):
+        rest, probe = far - shifted(before, now), False
+        rest = min(rest, now.below) if down else max(rest, -now.above)
+        if abs(rest) <= max(END, min(ABOUT * abs(far), now.view.h / 10)):
+            if went.ways or not (now.bottom if down else now.top):
+                break
+            rest, probe = far, True  # at the end already: one turn of the wheel, as more may come
+        if not may():
+            if went.ways:
+                break
+            raise StaleTarget("the window changed before it could be scrolled")
+        wheel = probe or abs(rest) <= SMALL * now.view.h or went.ways[-1:] == ["text"]
+        try:
+            went.ways.append(desktop.move(element, rest, main, wheel))
+        except DesktopError:
+            if not went.ways:
+                raise
+            break
+        moved = _still(desktop, element, main, now)
+        if moved is None or _same(moved, now) and went.ways[-1] == "wheel":
+            now = moved
+            break
+        now = moved
+    went.after, went.seconds = now, time.monotonic() - began
+    return went
+
+
+def shifted(before: Position, now: Position) -> float:
+    """How far a part moved, down when positive. What is above and below tells it, but empty space before the first text or
+    after the last one isn't counted, so near an end one of the two falls short: the larger one is right."""
+    by_above, by_below = now.above - before.above, before.below - now.below
+    return by_above if abs(by_above) >= abs(by_below) else by_below
+
+
+def told_by(went: Moved, element: Element | None, dialog: bool = False) -> tuple[str, str]:
+    """What was done, in words, and what is unclear about it."""
+    of = named(element, dialog).replace(" of ", " in ", 1)
+    way = "down" if went.far > 0 else "up"
+    asked = way if went.count is None else f"{way} {_screens(went.count)}"
+    end = "the bottom" if went.far > 0 else "the top"
+    if went.after is None:
+        return f"Scrolled {asked}{of}, but could not check where it is now", "where it is can't be read now"
+    moved = abs(went.moved)
+    if went.about:
+        return f"Scrolled {asked}{of}" + (f", to {end}" if went.end else ""), ""
+    if went.reached:
+        return f"Scrolled {way} {_screens(went.before.screens(moved))}{of}, to {end}: that is as far as it goes", ""
+    if moved < 1 and went.end:
+        return f"Tried to scroll {asked}{of}, but it is at {end} already", f"it is at {end} already"
+    if moved < 1:
+        return f"Tried to scroll {asked}{of}, but it did not move", "it did not move"
+    got = _screens(went.before.screens(moved))
+    if went.moved * went.far < 0:
+        return f"Tried to scroll {asked}{of}, but it moved {got} the other way", "it moved the other way"
+    return f"Tried to scroll {asked}{of}, but it moved {got}", f"it moved {got}, not {_screens(abs(went.far) / went.before.view.h)}"
+
+
+def _screens(count: float) -> str:
+    count = max(0.1, round(count, 1))
+    return f"{number(count)} screen{'' if count == 1 else 's'}"

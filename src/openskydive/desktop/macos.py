@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import atexit
 import functools
+import math
 import os
 import re
 import time
@@ -19,6 +20,7 @@ from AppKit import NSRunningApplication
 
 from .. import spans
 from ..types import (
+    END,
     Address,
     AppRef,
     Capture,
@@ -558,13 +560,15 @@ class MacDesktop:
         found = self._part(handle, main)
         if found is None:
             raise DesktopError("there is nothing to scroll")
-        now = None if wheel else found.position()
-        text = found.toward(far, now) if now else None
+        now = found.position()
+        text = found.toward(far, now) if now and not wheel and not found.small else None
         if text is not None:
             self.stop.check()
             self._sending()
             if ax.perform(text, "AXScrollToVisible", PRESS_TIMEOUT) in (ax.OK, ax.CANNOT_COMPLETE):
                 return "text"
+        if now and (far >= now.below - END or far <= END - now.above):
+            far += math.copysign(found.view.h / 2, far)  # to an end: past the last text, as space may come after it
         point = self._free_point(found.view, front.pid)
         self.stop.check()
         self._sending()

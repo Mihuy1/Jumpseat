@@ -447,7 +447,7 @@ class Agent:
         private = bool(self.never.place(obs))
         if not why:
             obs.position = scrolling.where(self.desktop, obs)
-        seen = observation(obs, shown.text, why, private, scrolling.line(obs.position))
+        seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)))
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
@@ -938,9 +938,9 @@ class Agent:
             if action.kind == Kind.SLIDE:
                 did, unclear = self._slide(action, element, words.did)
                 words = words._replace(did=did)
-            elif action.kind == Kind.SCROLL and action.percent is not None:
-                went = self._go_to(action, obs, element)
-                did, unclear = scrolling.told(went, element)
+            elif action.kind == Kind.SCROLL and (went := self._scroll(action, obs, element)) is not None:
+                said = scrolling.told_by if isinstance(went, scrolling.Moved) else scrolling.told
+                did, unclear = said(went, element, scrolling.in_dialog(obs))
                 words = words._replace(did=did)
             else:
                 self._send(sent, obs, element, point, goal, browser, bool(question))
@@ -1028,24 +1028,33 @@ class Agent:
             case Kind.KEY:
                 desktop.key(action.text)
             case Kind.SCROLL:
-                by = scrolling.distance(desktop, obs, element, action.screens)
+                by = scrolling.distance(desktop, obs, element, action.screens, not scrolling.in_dialog(obs))
                 desktop.scroll(action.direction, element or main_text(obs), by=by)
             case Kind.TYPE if element is None:
                 self._press_letters(action, obs)
             case Kind.TYPE:
                 self._type(action, obs, element)
 
-    def _go_to(self, action: Action, obs: Observation, element: Element | None) -> scrolling.Went:
-        """To a place in the part that `element` is in, or in the main part."""
+    def _scroll(self, action: Action, obs: Observation, element: Element | None) -> scrolling.Went | None:
+        """To a place, or by a distance, in the part that `element` is in, or in the main part: the dialog when one is in
+        front. None, with nothing sent, for a distance where it can't be read how far the part is scrolled: then it goes
+        by the wheel as before, in `_send`."""
         part = element or scrolling.anchor(obs)
+        main = element is None and not scrolling.in_dialog(obs)
+        if part is None and action.percent is None:
+            return None
         if part is None:
             raise DesktopError("there is no page here that can be scrolled to a place. Use scroll instead")
 
         def may() -> bool:
             return self.desktop.window_key() == obs.window_key and self._may_scroll(obs)
 
-        went = scrolling.go_to(self.desktop, part, action.percent / 100, element is None, may)
-        self._trace.write("scroll", goal=action.percent, ways=went.ways, seconds=round(went.seconds, 2),
+        if action.percent is not None:
+            went = scrolling.go_to(self.desktop, part, action.percent / 100, main, may)
+        elif (went := scrolling.go_by(self.desktop, part, action.screens, action.direction == "down", main, may)) is None:
+            return None
+        goal = action.percent if action.percent is not None else f"{action.direction} {action.screens or 'usual'}"
+        self._trace.write("scroll", goal=goal, ways=went.ways, seconds=round(went.seconds, 2),
                           before=round(went.before.share * 100, 1),
                           after=None if went.after is None else round(went.after.share * 100, 1))
         return went
