@@ -89,14 +89,12 @@ def test_settings_switches_between_cloud_and_local_with_readiness(config, make_w
     lf = win.local_form
 
     assert win.selected_use() == "cloud"
-    assert win.section_pill.text() == "[cloud]"
     assert not win.test_button.isHidden()
     assert not win.apply_button.isEnabled()
 
     # Toggle to Local (On this Mac).
     QTest.mouseClick(win.use_local_button, Qt.MouseButton.LeftButton)
     assert win.selected_use() == "local"
-    assert win.section_pill.text() == "[local]"
     assert win.test_button.isHidden()
     assert win.apply_button.isEnabled()  # dirty because use changed cloud -> local
     assert lf.selected_model() == "4b"
@@ -230,7 +228,6 @@ def test_reloading_existing_local_config_selects_local_and_9b(config, make_windo
     win = make_window(fake.actions)
 
     assert win.selected_use() == "local"
-    assert win.section_pill.text() == "[local]"
     assert win.local_form.selected_model() == "9b"
     assert not win.apply_button.isEnabled()
 

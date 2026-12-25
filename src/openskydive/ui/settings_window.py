@@ -138,10 +138,6 @@ class SettingsWindow(QMainWindow):
         title_col.addWidget(self.model_title)
         title_col.addWidget(self.model_desc)
         header.addLayout(title_col, 1)
-        self.section_pill = QLabel("[cloud]")
-        self.section_pill.setObjectName("codePill")
-        self.section_pill.setFont(theme.font(11))
-        header.addWidget(self.section_pill, 0, Qt.AlignmentFlag.AlignTop)
         page_layout.addLayout(header)
 
         # Top Cloud | Local (On this Mac) switch
@@ -397,8 +393,6 @@ class SettingsWindow(QMainWindow):
             f" color: {theme.css(t.text)}; }}"
             f"QToolButton#toolbarTab:checked {{ background: {theme.css(t.raised)};"
             f" border-color: {theme.css(t.border)}; color: {theme.css(t.text)}; }}"
-            f"QLabel#codePill {{ background: {theme.css(t.raised)}; color: {theme.css(t.muted)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 5px; padding: 2px 6px; }}"
             f"QFrame#useSwitch {{ background: {theme.css(t.raised)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 9px; }}"
             f"QPushButton#useSegBtn {{ background: transparent; color: {theme.css(t.muted)};"
@@ -446,7 +440,6 @@ class SettingsWindow(QMainWindow):
     def _apply_use_ui(self) -> None:
         is_local = self.selected_use() == "local"
         self.model_stack.setCurrentIndex(1 if is_local else 0)
-        self.section_pill.setText("[local]" if is_local else "[cloud]")
 
     def _handle_escape(self) -> None:
         if self.current_tab() != "model":

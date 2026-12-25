@@ -199,10 +199,6 @@ class BlockedTab(QWidget):
         title_col.addWidget(self.title_label)
         title_col.addWidget(self.desc_label)
         header.addLayout(title_col, 1)
-        self.section_pill = QLabel("[never]")
-        self.section_pill.setObjectName("codePill")
-        self.section_pill.setFont(theme.font(11))
-        header.addWidget(self.section_pill, 0, Qt.AlignmentFlag.AlignTop)
         layout.addLayout(header)
 
         # Non-removable Always blocked summary
