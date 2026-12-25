@@ -146,7 +146,7 @@ class SettingsWindow(QMainWindow):
         page_layout.addWidget(self.use_switch)
 
         self.model_stack = QStackedWidget()
-        self.model_form = CloudModelForm(self.actions, allow_custom=False, show_advanced=True)
+        self.model_form = CloudModelForm(self.actions, allow_custom=True, show_advanced=True)
         self.model_form.changed.connect(self._sync_footer)
         self.model_form.test_state_changed.connect(self._on_test_state)
         self.local_form = LocalModelForm(self.actions)

@@ -114,7 +114,7 @@ def test_switching_four_named_services_updates_defaults_and_tier_visibility(make
     form = win.model_form
 
     assert [form.service_combo.itemData(i) for i in range(form.service_combo.count())] == [
-        "gemini", "openai", "openrouter", "cerebras"
+        "gemini", "openai", "openrouter", "cerebras", None, "custom"
     ]
     assert form.service_combo.currentData() == "gemini"
     assert not form.tier_row.isHidden()
