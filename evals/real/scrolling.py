@@ -179,7 +179,7 @@ PLACES = [
 
 
 class ScriptedPlace:
-    host = ""  # as the local model: no text out of view
+    host = "written.answers"  # as a cloud model, which is told where the main part is
 
     def __init__(self, goal: int) -> None:
         self.goal, self.seen = goal, []
@@ -295,7 +295,7 @@ BYS = [
 
 
 class ScriptedBy:
-    host = ""
+    host = "written.answers"
 
     def __init__(self, case: By) -> None:
         self.case, self.seen = case, []

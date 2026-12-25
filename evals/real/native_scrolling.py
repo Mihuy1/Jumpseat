@@ -115,7 +115,7 @@ class NativeMac(MacDesktop):
 
 
 class Scripted:
-    host = ""  # as the local model: no text out of view
+    host = "written.answers"  # as a cloud model, which is told where the main part is
 
     def __init__(self, call: dict) -> None:
         self.call, self.seen = call, []

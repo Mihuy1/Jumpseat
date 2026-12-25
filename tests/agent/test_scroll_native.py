@@ -29,7 +29,7 @@ class Window(FakeDesktop):
 
 def test_half_way_by_the_bar_with_the_line_from_the_main_text():
     window = Window()
-    r = run(window, last(call("scroll_to", percent=50, id=0)))
+    r = run(window, last(call("scroll_to", percent=50, id=0)), host="model.test")
     assert window.sent == [("bar", 2800)] and window.share == 0.5
     assert window.asked[0] == ("Shopping list: bread, milk and apples", True)
     assert (r.outcome.status, r.outcome.message) == ("done", "Scrolled to 50% of the main part.")

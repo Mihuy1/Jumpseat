@@ -1028,7 +1028,7 @@ measurements behind this: [research/scrolling.md](research/scrolling.md). Built 
 - The model sees one line at the top of the list, such as `Scrolled to: 40% of the main part, 2.1 screens left below`. With no line when it
   isn't known: never a guess. The screens left, not the length, as "4 screens long" made "half way" into "2 screens".
 - Code moves, reads the position again and says the truth, as for sliders: "Tried to scroll to 50% of the main part, but it is at 41%".
-- Both models get the tools and the line. The prompt is 639 characters longer.
+- Only the cloud model gets the tools and the line, in 639 more characters. Holo was to have them too, but got worse, see "Local model" below.
 - No rule for a phrase, a site or an app.
 
 **Built (part 1, going to a place on web pages):**
@@ -1172,8 +1172,11 @@ after 0.3 s when the move showed at once, after 0.7 s when it showed later, and 
 - The scrolling unit tests wait in pretended time: 16 tests in 0.3 s instead of about 21 s.
 - Afterwards: `scrolling` 56 of 56, `--feeds` 18 of 18, `native_scrolling` 14 of 14. No cloud calls, as the prompt didn't change.
 
+**Local model (Holo-3.1-4B), each request run twice, old and new version:** the user's requests 48 of 48 both times, 5.7 and 6.3 s. The extra ones 27
+and 25 of 30. "Open the latest mail" was right 7 of 7 times before and 0 of 4 after: it opened the first unread one. So it keeps the prompt it had,
+letter for letter, and scrolls up or down by 0.7 screens. Only the check afterwards is new for it.
+
 **Open:**
-- Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
 - A box with nothing numbered in it can't be chosen, and the model isn't told that a short box scrolls on its own.
 - With no main text and a column of its own, `scroll_to` can't be used, and `scroll` goes by the wheel in the middle of the window, which may miss
   the column: then it says that it saw nothing change.

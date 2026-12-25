@@ -20,7 +20,7 @@ def test_three_screens_in_one_answer_go_by_a_text_and_are_done():
 def test_a_bit_goes_by_the_wheel_exactly_and_the_model_sees_where_it_is():
     page = Page()
     page.top = 900
-    r = run(page, down(0.3, way="up"), finish())
+    r = run(page, down(0.3, way="up"), finish(), host="model.test")
     assert page.sent == [("wheel", -180)] and page.top == 720
     assert "Scrolled up 0.3 screens in the main part. Result:" in r.model.prompts[1]
     assert "Scrolled to: 30% of the main part" in r.model.prompts[1]

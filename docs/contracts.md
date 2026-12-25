@@ -126,7 +126,7 @@ class InputWatcher:
   in a box lower than 40% of the page. `wheel`: by exactly that distance. On a page the wheel, half a screen past an end; in a native window still
   the bar, and the wheel only at that end already. Returns `"bar"`, `"text"` or `"wheel"`.
   Where it lands is up to the app: read the position until it stands still. `DesktopError` when nothing was sent.
-- `Observation.position`: of the main part, filled in by the agent before every question, for both models.
+- `Observation.position`: of the main part, filled in by the agent before every question to a cloud model.
 - `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.
   Both are `Kind.SCROLL`; `id` is the part, `None` for the main part.
 - `Action.show`: the user asked to be shown something. Only then, or without an answer, may the agent scroll to a mark.

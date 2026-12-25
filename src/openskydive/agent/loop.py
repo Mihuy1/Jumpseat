@@ -445,7 +445,7 @@ class Agent:
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
         self._shown = shown.ids
         private = bool(self.never.place(obs))
-        if not why:
+        if more and not why:  # only a cloud model has the tools for it
             obs.position = scrolling.where(self.desktop, obs)
         seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)))
         began = time.monotonic()

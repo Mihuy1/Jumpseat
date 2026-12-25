@@ -128,7 +128,7 @@ def main() -> None:
                     time.sleep(1.0 if ask.turns else 0.5)
                     obs = mac.observe()
                     obs.column = mac.column(main_text(obs)) if cloud else None
-                    obs.position = scrolling.where(mac, obs)
+                    obs.position = scrolling.where(mac, obs) if cloud else None
                     shown = listing.describe(obs, more=listing.MORE if cloud else 0)
                     seen = observation(obs, shown.text, where=scrolling.line(obs.position))
                     if args.list:

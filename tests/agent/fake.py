@@ -186,9 +186,10 @@ def go_to(name, url=""):
     return call("open", name=name, url=url)
 
 
-def run(desktop, *answers, request="do it", allow=True, tmp=None, model=None, **options):
-    """Everything a test may want to look at."""
+def run(desktop, *answers, request="do it", allow=True, tmp=None, model=None, host="", **options):
+    """Everything a test may want to look at. `host`: of a cloud model."""
     model = model or FakeModel(*answers)
+    model.host = host or getattr(model, "host", "")
     asked, events = [], []
 
     def confirm(question):

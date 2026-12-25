@@ -12,18 +12,20 @@ def to(percent, id=0):
     return call("scroll_to", percent=percent, id=id)
 
 
-def test_half_way_in_one_answer():
+@pytest.mark.parametrize("host", ["model.test", ""])
+def test_half_way_in_one_answer(host):
     page = Page()
-    r = run(page, last(to(50)))
+    r = run(page, last(to(50)), host=host)
     assert abs(page.top / ROOM - 0.5) <= 0.05 and page.sent[0][0] == "reveal" and len(page.sent) <= 3
     assert (r.outcome.status, r.outcome.message) == ("done", "Scrolled to 50% of the main part.")
-    assert "Scrolled to: 0% of the main part (the top), 4 screens left below" in r.model.prompts[0]
+    line = "Scrolled to: 0% of the main part (the top), 4 screens left below"
+    assert (line in r.model.prompts[0]) == bool(host)  # a local model has no tool that needs it
     assert len(r.model.prompts) == 1
 
 
 def test_the_bottom_and_what_the_model_is_shown_next():
     page = Page()
-    r = run(page, to(100), finish())
+    r = run(page, to(100), finish(), host="model.test")
     assert page.position(None).bottom and r.outcome.status == "done"
     assert "Scrolled to the bottom of the main part. Result:" in r.model.prompts[1]
     assert "Scrolled to: 100% of the main part (the bottom), 4 screens above" in r.model.prompts[1]
@@ -45,7 +47,8 @@ def test_a_place_not_reached_is_told_and_not_done_though_the_model_said_so():
 
 
 def test_where_the_place_cant_be_read_nothing_is_sent():
-    r = run(FakeDesktop(screen(el(1, "text", "Hello", page=True), url="https://bread.test/")), to(100), finish())
+    r = run(FakeDesktop(screen(el(1, "text", "Hello", page=True), url="https://bread.test/")), to(100), finish(),
+            host="model.test")
     assert r.sent == [] and "can't be told here. Use scroll instead" in r.model.prompts[1]
     assert "Scrolled to:" not in r.model.prompts[0]
 

@@ -19,6 +19,7 @@ Cloud: tuned with `gemini-3.5-flash-lite`. Other cloud models get the same featu
 | **Saying whether to replace or add to text in a field** | Isn't asked; code decides | `existing` in `prompt.py` | Not tried |
 | **Clicking several things in one go**, such as closing tabs or archiving mails (decision 44) | One thing per step | `click_all` in `schema` and `IN_VIEW`, `prompt.py`; `several.py` | Not tried |
 | **Seeing the close button of each tab** | Closes a tab with cmd+w | `describe` in `listing.py`, `_decide` in `loop.py` | Not tried |
+| **Scrolling by an amount, to a place or in a chosen part**, and seeing how far down the main part is (decision 48) | Only `scroll(direction)`, up or down by 0.7 screens in the main part. The check of how far it went is the same | `SCROLLING` and `schema` in `prompt.py`, `_decide` in `loop.py` | Tried 2026-12-25: "open the latest mail" went from 7 of 7 to 0 of 4, with the user's requests still 48 of 48. It chose the right scroll in 18 of 32: half way, top, bottom and three screens yes; a chosen part no, and it went on after a feed said that it has no end. To try again: a shorter wording |
 | **Being told not to guess** about what it can't see, and to look further | Isn't told | `IN_VIEW` in `prompt.py` | Couldn't be tested |
 
 ## Different on purpose
@@ -37,8 +38,6 @@ These need no matching.
 
 - Speech to text, which always runs on the Mac, and typed requests
 - Click, type, press keys, scroll, open apps and websites, set sliders
-- Scrolling by screens and to a place, and the line saying where the main part is (decision 48). Only tried with the cloud model: if Holo gets
-  worse with it, it should keep the old `scroll(direction)` and be added above
 - Finding something on a screenshot when it isn't in the list
 - Requests with several steps, answers to questions, remembering the last request for 2 minutes
 - Questions before sending, deleting or buying, and the apps and websites it must stay out of

@@ -285,7 +285,7 @@ class Observation:
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
 
     column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
-    position: Position | None = None  # of the main part, filled in by the agent for every model; None: not known
+    position: Position | None = None  # of the main part, filled in by the agent for a cloud model; None: not known
 
     # Names and places of the tabs and tab groups outside the page, also those that `elements` lacks.
     # None: there may be more, because that part of the window was not read completely.

@@ -193,7 +193,7 @@ page's view instead of the box's, so both edges count. The box found is kept for
 
 In a native window it is different, see the last point below.
 
-- **The line.** Before every question the main part's position is read, for both models, and the list begins with
+- **The line.** Before every question the main part's position is read, for a cloud model only, and the list begins with
   `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known, or when nothing was found
   further on.
 - **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
