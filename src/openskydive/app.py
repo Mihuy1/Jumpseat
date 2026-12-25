@@ -50,9 +50,7 @@ class ChosenModel:
 
         settings = self._settings = load_settings()
         if settings.use == "cloud":
-            from .model import key
-
-            return Model.cloud(settings.cloud, key.read(settings.cloud.host))
+            return Model.open_cloud(settings.cloud)
         if self._server is None:
             from .model.server import ModelServer
 

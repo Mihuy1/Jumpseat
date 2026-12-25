@@ -24,16 +24,17 @@ use = "cloud"      # "cloud": a service on the internet. "local": a model on thi
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
 # Other services work too (change address, model and thinking, then run: openskydive key;
 # pick a model with vision support if you want screenshot clicking to work):
-#   OpenAI:     https://api.openai.com/v1     (e.g. gpt-5.4 with thinking = "none" or "low")
-#   OpenRouter: https://openrouter.ai/api/v1  (e.g. anthropic/claude-sonnet-4.6)
+#   OpenAI:     https://api.openai.com/v1     (API key, or auth = "chatgpt" with: openskydive login)
+#   OpenRouter: https://openrouter.ai/api/v1  (key, or sign in with: openskydive login openrouter)
 #   Cerebras:   https://api.cerebras.ai/v1    (e.g. thinking = "low" or "")
-# The key is not kept here. Store it with: openskydive key
+# Keys and sign-in tokens are not kept here. Store a key with: openskydive key
 [cloud]
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
 tier = ""                 # "priority": Google may answer faster when it is busy. Free on the free plan,
                           # else about 1.8 times the price.
+# auth = "key"            # "key" (default) or "chatgpt" (Sign in with ChatGPT on https://api.openai.com/v1)
 
 # Apps and websites OpenSkydive must stay out of, such as your bank. It doesn't open them, click or
 # type in them, and what they show is not sent to the model. Take away the # in front of a line to
@@ -54,6 +55,8 @@ ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[
                      re.IGNORECASE | re.ASCII)
 LOOPBACK = re.compile(r"localhost|127\.\d+\.\d+\.\d+|\[::1\]", re.IGNORECASE | re.ASCII)
 THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
+AUTH = ("", "key", "chatgpt")
+OPENAI_ADDRESS = "https://api.openai.com/v1"
 
 
 class SettingsError(Exception):
@@ -66,6 +69,7 @@ class Cloud:
     model: str = "gemini-3.5-flash-lite"
     thinking: str = "minimal"
     tier: str = ""
+    auth: str = ""
 
     @property
     def host(self) -> str:
@@ -108,6 +112,10 @@ def _tier(value: Any) -> str:
     return "" if good else 'must be a word in quotes such as "priority", or ""'
 
 
+def _auth(value: Any) -> str:
+    return "" if value in AUTH else 'must be "key", "chatgpt", or ""'
+
+
 def _texts(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
@@ -146,7 +154,8 @@ def _tab_words(value: Any) -> str:
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use}
 SECTIONS: dict[str, Checks] = {
-    "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier},
+    "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
+              "auth": _auth},
     "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
 }
 
@@ -190,9 +199,23 @@ def parse(text: str) -> Settings:
             raise _mistake(_line(text, name), f"{name} must be a section: [{name}]")
         else:
             _check_section(text, name, value)
+    cloud_data = data.get("cloud", {})
+    cloud = Cloud(**cloud_data)
+    if cloud.auth == "chatgpt" and not _is_openai_address(cloud.address):
+        where = "address" if "address" in cloud_data else "auth"
+        raise _mistake(_line(text, "cloud", where),
+                       f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
-    return Settings(data.get("use", "cloud"), Cloud(**data.get("cloud", {})),
-                    Never(**never, file=_shown(path())))
+    return Settings(data.get("use", "cloud"), cloud, Never(**never, file=_shown(path())))
+
+
+def _is_openai_address(address: str) -> bool:
+    found = ADDRESS.fullmatch(address)
+    if not found:
+        return False
+    scheme, host, port, tail = found.groups()
+    return (scheme.lower() == "https" and host.lower() == "api.openai.com" and not port
+            and (tail or "").rstrip("/") == "/v1")
 
 
 def _check_section(text: str, section: str, values: dict[str, Any]) -> None:

@@ -60,3 +60,23 @@ def test_an_address_that_is_none(address):
 def test_an_open_connection_is_only_for_this_mac(address):
     with pytest.raises(SettingsError, match="https://"):
         parse(f'[cloud]\naddress = "{address}"')
+
+
+def test_chatgpt_auth_requires_openai_address():
+    good = parse('[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
+    assert good.cloud.auth == "chatgpt" and good.cloud.host == "api.openai.com"
+    assert parse('[cloud]\nauth = "key"\n').cloud.auth == "key"
+
+    with pytest.raises(SettingsError, match='Line 2 .*must be "key", "chatgpt", or ""'):
+        parse('[cloud]\nauth = "oauth"\n')
+
+    # Default address (Google) rejected when auth = "chatgpt".
+    with pytest.raises(SettingsError, match='Line 2 .*https://api.openai.com/v1'):
+        parse('[cloud]\nauth = "chatgpt"\n')
+
+    # Non-OpenAI address rejected on the address line so tokens are never sent elsewhere.
+    with pytest.raises(SettingsError, match='Line 2 .*https://api.openai.com/v1'):
+        parse('[cloud]\naddress = "https://evil.example/v1"\nauth = "chatgpt"\n')
+
+    with pytest.raises(SettingsError, match='Line 2 .*https://api.openai.com/v1'):
+        parse('[cloud]\naddress = "https://api.openai.com:8443/v1"\nauth = "chatgpt"\n')

@@ -113,3 +113,75 @@ def test_local_is_checked_as_before_and_nothing_is_sent(service, keychain, monke
         False, "2.0 GB can be used now, about 5 GB needed",
         "Close some apps before starting, or everything will be slow.")
     assert not service.requests and not keychain.calls()
+
+
+def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, config,
+                                                           monkeypatch, capsys):
+    import time
+
+    from openskydive.model import oauth
+    from openskydive.model.client import Model
+
+    write(config, '[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
+
+    # Missing sign-in reports FIX with openskydive login.
+    code, out = run(capsys)
+    assert code == 1 and "openskydive login" in out
+
+    # With a stored session, doctor sends one tiny Responses API SSE call.
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            received.append((self.path, self.headers.get("Authorization"), body))
+            event = {
+                "type": "response.completed",
+                "response": {
+                    "id": "r1",
+                    "status": "completed",
+                    "output": [{"type": "function_call", "name": "action", "arguments": '{"ok": true}'}],
+                },
+            }
+            data = f"data: {json.dumps(event)}\n\n".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, args=(0.01,), daemon=True).start()
+    try:
+        token = "jwt-doctor-secret-token"
+        session = oauth.ChatGPTSession(
+            access_token=token,
+            refresh_token="jwt-doctor-refresh",
+            client_id="oaiapp_doc",
+            ext_agent_host_id="host-doc",
+            expires_at=time.time() + 3600,
+            scope=oauth.OPENAI_SCOPES,
+        )
+        key.store_blob(oauth.CHATGPT_ACCOUNT, session.to_record())
+
+        real_chatgpt = Model.chatgpt
+
+        def redirected(cls, service, auth):
+            m = real_chatgpt(service, auth)
+            m._url = f"http://127.0.0.1:{httpd.server_port}"
+            return m
+
+        monkeypatch.setattr(Model, "chatgpt", classmethod(redirected))
+        code, out = run(capsys)
+        assert code == 0 and "gpt-6-luna at api.openai.com (ChatGPT) answers" in out
+        assert token not in out
+        [(path, auth_hdr, body)] = received
+        assert (path, auth_hdr) == ("/responses", f"Bearer {token}")
+        assert body["store"] is False and body["stream"] is True
+        assert body["input"] == doctor.TRY_MESSAGES
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

@@ -1,0 +1,437 @@
+"""OpenAI Responses API streaming client (Sign in with ChatGPT) against a fake local SSE server."""
+import json
+import statistics
+import threading
+import time
+import traceback
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image
+
+from openskydive.agent import prompt
+from openskydive.model import key, oauth
+from openskydive.model.client import (
+    CHATGPT_USAGE_LIMIT_CODE,
+    Garbled,
+    Model,
+    ModelError,
+)
+from openskydive.settings import Cloud
+from openskydive.types import Capture, Stopped, StopToken
+
+ACCESS_TOKEN = "jwt-secret-access-token-123"
+REFRESH_TOKEN = "jwt-secret-refresh-token-456"
+MESSAGES = [
+    {"role": "system", "content": "Decide one step."},
+    {"role": "user", "content": "Open app: Mail"},
+]
+
+
+def sse_completed(name: str, arguments: dict, *, usage: dict | None = None,
+                  model: str = "gpt-6-luna") -> list[str]:
+    return [
+        ": keep-alive",
+        f"data: {json.dumps({'type': 'response.created', 'response': {'id': 'resp_1'}})}",
+        f"data: {json.dumps({'type': 'response.function_call_arguments.delta', 'delta': '{'})}",
+        "data: " + json.dumps({
+            "type": "response.completed",
+            "response": {
+                "id": "resp_1",
+                "model": model,
+                "status": "completed",
+                "output": [{
+                    "type": "function_call",
+                    "name": name,
+                    "arguments": json.dumps(arguments),
+                }],
+                "usage": usage or {"input_tokens": 120, "output_tokens": 25, "total_tokens": 145},
+            },
+        }),
+    ]
+
+
+@pytest.fixture
+def sse_service():
+    """Fake OpenAI Responses + OAuth token endpoint."""
+    state = SimpleNamespace(
+        requests=[],
+        token_requests=[],
+        replies=[],
+        refresh_status=200,
+        refresh_payload={
+            "access_token": "jwt-refreshed-access-789",
+            "refresh_token": "jwt-refreshed-refresh-012",
+            "expires_in": 3600,
+            "scope": oauth.OPENAI_SCOPES,
+        },
+        asked=threading.Event(),
+        done=threading.Event(),
+    )
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            raw = self.rfile.read(int(self.headers["Content-Length"]))
+            if self.path == "/oauth/token":
+                state.token_requests.append(raw.decode())
+                data = json.dumps(state.refresh_payload).encode()
+                self.send_response(state.refresh_status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+
+            state.requests.append((self.path, self.headers.get("Authorization"), json.loads(raw)))
+            state.asked.set()
+            item = state.replies.pop(0) if len(state.replies) > 1 else state.replies[0]
+            if item == "trickle":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                try:
+                    while not state.done.wait(0.03):
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                except OSError:
+                    return
+                return
+            if isinstance(item, tuple):
+                status, headers, body = item
+                data = body if isinstance(body, bytes) else json.dumps(body).encode()
+                self.send_response(status)
+                for k, v in headers.items():
+                    self.send_header(k, v)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            # List of SSE event lines
+            payload = ("\n\n".join(item) + "\n\n").encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, args=(0.01,), daemon=True).start()
+    state.url = f"http://127.0.0.1:{httpd.server_port}"
+    yield state
+    state.done.set()
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def chatgpt_model(sse_service, keychain, *, model_name: str = "gpt-6-luna",
+                  thinking: str = "minimal", expires_at: float | None = None,
+                  tier: str = "") -> Model:
+    session = oauth.ChatGPTSession(
+        access_token=ACCESS_TOKEN,
+        refresh_token=REFRESH_TOKEN,
+        client_id="oaiapp_test",
+        ext_agent_host_id="host-test",
+        expires_at=time.time() + 3600 if expires_at is None else expires_at,
+        scope=oauth.OPENAI_SCOPES,
+    )
+    key.store_blob(oauth.CHATGPT_ACCOUNT, session.to_record())
+    auth = oauth.ChatGPTAuth(session, token_url=f"{sse_service.url}/oauth/token")
+    cloud = Cloud("https://api.openai.com/v1", model_name, thinking, tier, auth="chatgpt")
+    model = Model.chatgpt(cloud, auth)
+    model._url = sse_service.url
+    return model
+
+
+def everything(error: Exception) -> str:
+    text, seen = "".join(traceback.format_exception(error)), error
+    while seen is not None:
+        text += repr(seen) + str(seen)
+        seen = seen.__cause__ or seen.__context__
+    return text
+
+
+# Normal completion & multimodal point()
+
+
+def test_responses_complete_streams_strict_function_call_and_adapts_reasoning(sse_service, keychain):
+    action_obj = {"thought": "", "tool_call": {"tool_name": "click", "id": 1}, "request_complete": False}
+    sse_service.replies = [sse_completed("action", action_obj)]
+    schema = prompt.schema(ids=frozenset({1, 2}), cloud=True)
+
+    model = chatgpt_model(sse_service, keychain, model_name="gpt-6-luna", thinking="minimal")
+    out = model.complete(MESSAGES, schema)
+    assert json.loads(out) == action_obj
+
+    path, auth_hdr, body = sse_service.requests[-1]
+    assert path == "/responses"
+    assert auth_hdr == f"Bearer {ACCESS_TOKEN}"
+    assert body["model"] == "gpt-6-luna"
+    assert body["input"] == MESSAGES
+    assert body["stream"] is True
+    assert body["store"] is False
+    assert body["max_output_tokens"] == 2000
+    assert body["reasoning"] == {"effort": "none"}
+    assert "temperature" not in body
+    assert body["parallel_tool_calls"] is False
+    assert body["tool_choice"] == {"type": "function", "name": "action"}
+    assert len(body["tools"]) == 1
+    tool = body["tools"][0]
+    assert (tool["type"], tool["name"], tool["strict"]) == ("function", "action", True)
+    assert tool["parameters"]["additionalProperties"] is False
+
+    # Escalation on a retry overrides reasoning.effort cleanly.
+    sse_service.replies = [sse_completed("action", action_obj)]
+    model.complete(MESSAGES, schema, thinking="low")
+    assert sse_service.requests[-1][2]["reasoning"] == {"effort": "low"}
+
+    # Non-reasoning OpenAI model omits reasoning completely.
+    m41 = chatgpt_model(sse_service, keychain, model_name="gpt-4.1", thinking="minimal")
+    sse_service.replies = [sse_completed("action", action_obj)]
+    m41.complete(MESSAGES, schema)
+    assert "reasoning" not in sse_service.requests[-1][2]
+
+
+def test_responses_point_converts_multimodal_input_image_and_input_text(sse_service, keychain):
+    sse_service.replies = [sse_completed("point", {"x": 500, "y": 250})]
+    model = chatgpt_model(sse_service, keychain)
+    x, y = model.point(Capture(Image.new("RGB", (200, 100)), (10, 20), 1), "Save button")
+    assert (x, y) == (110.0, 45.0)
+
+    _, _, body = sse_service.requests[-1]
+    assert body["tool_choice"] == {"type": "function", "name": "point"}
+    assert body["tools"][0]["parameters"] == {
+        "type": "object",
+        "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}},
+        "required": ["x", "y"],
+        "additionalProperties": False,
+    }
+    content = body["input"][0]["content"]
+    assert content[0]["type"] == "input_image"
+    assert isinstance(content[0]["image_url"], str)
+    assert content[0]["image_url"].startswith("data:image/png;base64,")
+    assert content[1]["type"] == "input_text"
+    assert "Save button" in content[1]["text"]
+
+
+# Cancellation & timeouts
+
+
+def test_esc_cancels_active_sse_stream_within_100ms(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    took = []
+    for _ in range(5):
+        stop, pressed = StopToken(), []
+
+        def press(s=stop, p=pressed):
+            sse_service.asked.wait(5)
+            time.sleep(0.05)
+            p.append(time.monotonic())
+            s.stop("esc")
+
+        t = threading.Thread(target=press)
+        t.start()
+        with pytest.raises(Stopped, match="esc"):
+            model.complete(MESSAGES, {"type": "object"}, stop=stop)
+        took.append(time.monotonic() - pressed[0])
+        t.join()
+        sse_service.asked.clear()
+    assert statistics.median(took) < 0.1, took
+
+
+def test_trickling_sse_stream_hits_wall_clock_timeout(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    model._timeout = 0.4
+    began = time.monotonic()
+    with pytest.raises(ModelError, match="no complete answer in 0.4 seconds"):
+        model.complete(MESSAGES, {"type": "object"})
+    assert 0.35 <= time.monotonic() - began < 3.0
+
+
+# SSE error & edge-case events
+
+
+def test_sse_response_failed_and_error_events(sse_service, keychain):
+    model = chatgpt_model(sse_service, keychain)
+
+    # Plan cap in response.failed
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.failed",
+            "response": {"error": {"code": CHATGPT_USAGE_LIMIT_CODE, "message": "SERVER-WORDS"}},
+        })
+    ]]
+    with pytest.raises(ModelError, match="ChatGPT plan usage limit") as caught:
+        model.complete(MESSAGES, {"type": "object"})
+    assert "SERVER-WORDS" not in everything(caught.value)
+    assert ACCESS_TOKEN not in everything(caught.value)
+
+    # Plan cap in top-level error event
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "error",
+            "code": CHATGPT_USAGE_LIMIT_CODE,
+            "message": "SERVER-WORDS",
+        })
+    ]]
+    with pytest.raises(ModelError, match="ChatGPT plan usage limit"):
+        model.complete(MESSAGES, {"type": "object"})
+
+    # Generic response.failed
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.failed",
+            "response": {"error": {"code": "server_error", "message": "INTERNAL-DETAIL"}},
+        })
+    ]]
+    with pytest.raises(ModelError, match="could not complete") as caught:
+        model.complete(MESSAGES, {"type": "object"})
+    assert "INTERNAL-DETAIL" not in everything(caught.value)
+
+
+def test_sse_response_incomplete_and_truncated_stream(sse_service, keychain):
+    model = chatgpt_model(sse_service, keychain)
+
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.incomplete",
+            "response": {"incomplete_details": {"reason": "max_output_tokens"}},
+        })
+    ]]
+    with pytest.raises(Garbled, match="cut off"):
+        model.complete(MESSAGES, {"type": "object"})
+
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.incomplete",
+            "response": {"incomplete_details": {"reason": "content_filter"}},
+        })
+    ]]
+    with pytest.raises(ModelError, match="did not finish"):
+        model.complete(MESSAGES, {"type": "object"})
+
+    # Stream ends before response.completed
+    sse_service.replies = [[
+        f"data: {json.dumps({'type': 'response.created', 'response': {'id': 'r1'}})}",
+    ]]
+    with pytest.raises(ModelError, match="stopped answering before finishing"):
+        model.complete(MESSAGES, {"type": "object"})
+
+
+@pytest.mark.parametrize("output", [
+    [],  # zero function calls
+    [{"type": "function_call", "name": "wrong_tool", "arguments": "{}"}],
+    [
+        {"type": "function_call", "name": "action", "arguments": "{}"},
+        {"type": "function_call", "name": "action", "arguments": "{}"},
+    ],
+    [{"type": "function_call", "name": "action", "arguments": "[1, 2]"}],
+    [{"type": "function_call", "name": "action", "arguments": "not json"}],
+])
+def test_sse_unexpected_function_calls_are_rejected(sse_service, keychain, output):
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.completed",
+            "response": {"id": "r1", "status": "completed", "output": output},
+        })
+    ]]
+    model = chatgpt_model(sse_service, keychain)
+    with pytest.raises(ModelError, match="could not be read"):
+        model.complete(MESSAGES, {"type": "object"})
+
+
+# Token refresh & HTTP 429 plan cap
+
+
+def test_proactive_refresh_and_401_retry_once(sse_service, keychain):
+    # 1. Expired token refreshes proactively before hitting /responses.
+    sse_service.replies = [sse_completed("action", {"ok": True})]
+    expired_model = chatgpt_model(sse_service, keychain, expires_at=time.time() - 10)
+    assert json.loads(expired_model.complete(MESSAGES, {"type": "object"})) == {"ok": True}
+    assert len(sse_service.token_requests) == 1
+    assert sse_service.requests[-1][1] == "Bearer jwt-refreshed-access-789"
+
+    # 2. HTTP 401 on a non-expired token refreshes once and retries once.
+    sse_service.requests.clear()
+    sse_service.token_requests.clear()
+    sse_service.replies = [
+        (401, {}, {"error": {"message": "token revoked"}}),
+        sse_completed("action", {"ok": True}),
+    ]
+    live_model = chatgpt_model(sse_service, keychain)
+    assert json.loads(live_model.complete(MESSAGES, {"type": "object"})) == {"ok": True}
+    assert len(sse_service.token_requests) == 1
+    assert [r[1] for r in sse_service.requests] == [
+        f"Bearer {ACCESS_TOKEN}",
+        "Bearer jwt-refreshed-access-789",
+    ]
+
+    # 3. Persistent 401 after refresh fails cleanly without looping.
+    sse_service.requests.clear()
+    sse_service.token_requests.clear()
+    sse_service.replies = [(401, {}, {"error": {"message": "still invalid"}})]
+    failing_model = chatgpt_model(sse_service, keychain)
+    with pytest.raises(ModelError, match="openskydive login") as caught:
+        failing_model.complete(MESSAGES, {"type": "object"})
+    assert len(sse_service.token_requests) == 1
+    assert len(sse_service.requests) == 2
+    assert ACCESS_TOKEN not in everything(caught.value)
+    assert "jwt-refreshed-access-789" not in everything(caught.value)
+
+
+def test_http_429_plan_cap_is_not_retried(sse_service, keychain, monkeypatch):
+    waits = []
+    monkeypatch.setattr(Model, "_wait", lambda self, s, stop: waits.append(s))
+    sse_service.replies = [(
+        429,
+        {"Retry-After": "2"},
+        {"error": {"code": CHATGPT_USAGE_LIMIT_CODE, "message": "SERVER-WORDS"}},
+    )]
+    model = chatgpt_model(sse_service, keychain)
+    with pytest.raises(ModelError, match="ChatGPT plan usage limit") as caught:
+        model.complete(MESSAGES, {"type": "object"})
+    assert len(sse_service.requests) == 1 and not waits
+    assert "SERVER-WORDS" not in everything(caught.value)
+
+
+def test_compressed_plan_limit(sse_service, keychain):
+    import gzip
+
+    body = gzip.compress(json.dumps({"error": {"code": CHATGPT_USAGE_LIMIT_CODE}}).encode())
+    sse_service.replies = [(429, {"Content-Encoding": "gzip"}, body)]
+    with pytest.raises(ModelError, match="ChatGPT plan usage limit"):
+        chatgpt_model(sse_service, keychain).complete(MESSAGES, {"type": "object"})
+
+
+@pytest.mark.parametrize("event", ["[DONE]", "not-json", '{"type":"response.failed","response":1}'])
+def test_bad_stream_terminates_without_a_call(sse_service, keychain, event):
+    sse_service.replies = [["data: " + event, *sse_completed("action", {"ok": True})]]
+    with pytest.raises(ModelError):
+        chatgpt_model(sse_service, keychain).complete(MESSAGES, {"type": "object"})
+
+
+def test_multiline_sse_across_chunks_with_history(sse_service, keychain):
+    import asyncio
+
+    import httpx
+
+    model = chatgpt_model(sse_service, keychain)
+    history = [*MESSAGES, {"role": "assistant", "content": "Previous action"},
+               {"role": "user", "content": "Next window"}]
+    sse_service.replies = [sse_completed("action", {"ok": True})]
+    model.complete(history, {"type": "object"})
+    assert sse_service.requests[-1][2]["input"] == history
+
+    async def stream():
+        event = sse_completed("action", {"ok": True})[-1].replace('", "', '",\r\ndata: "', 1)
+        for byte in (event + "\r\n\r\n").encode():
+            yield bytes([byte])
+
+    response = httpx.Response(200, content=stream())
+    result = asyncio.run(model._read_responses_sse(response, "action", "model"))
+    assert json.loads(model._extract_text(result)) == {"ok": True}

@@ -17,8 +17,14 @@ from dataclasses import replace
 from pathlib import Path
 
 from openskydive.agent import loop
-from openskydive.model import key
-from openskydive.model.client import Garbled, Model, ModelError, _daily
+from openskydive.model.client import (
+    CHATGPT_USAGE_LIMIT_MESSAGE,
+    Garbled,
+    Model,
+    ModelError,
+    _chatgpt_usage_limit,
+    _daily,
+)
 from openskydive.model.server import ModelServer
 from openskydive.settings import ADDRESS, LOOPBACK, SettingsError, load
 
@@ -65,21 +71,23 @@ class Measured(Model):
         found = ADDRESS.fullmatch(self._url)
         return not self.host and bool(found and LOOPBACK.fullmatch(found[2]))
 
-    async def _post(self, body, stop, patience=None):
+    async def _post(self, body, stop, patience=None, *, token=None):
         """Every message to the model goes through here."""
         if self.allowed and not self.here:
-            content = body["messages"][-1]["content"]
+            items = body.get("messages") or body.get("input") or []
+            content = items[-1]["content"] if items else None
             app = OPEN_APP.match(content) if isinstance(content, str) else None  # a picture names no app
             if not app or app[1] not in self.allowed:
                 raise NotSent(f"{app[1] if app else 'A picture or an unknown window'} may not be sent.")
         began = time.monotonic()
-        r = await super()._post(body, stop, patience)
+        r = await super()._post(body, stop, patience, token=token)
         took = time.monotonic() - began
         if r.status_code == 200:
             self._note(r, took)
         elif r.status_code in (429, 503):
             self.clock.waited += took
-            if r.status_code == 429 and "Retry-After" not in r.headers and b"retryDelay" not in r.content:
+            if (r.status_code == 429 and not _chatgpt_usage_limit(r)
+                    and "Retry-After" not in r.headers and b"retryDelay" not in r.content):
                 r.headers["Retry-After"] = NO_HINT
         return r
 
@@ -113,12 +121,16 @@ class Measured(Model):
             raise
         except ModelError as error:
             self.failed = str(error)
+            if str(error) == CHATGPT_USAGE_LIMIT_MESSAGE or "openskydive login" in str(error):
+                self.over = str(error)
             raise
 
     def _refused(self, r):
         error = super()._refused(r)
-        # The key or the credit, or the free limit of the day.
-        if r.status_code in (401, 402, 403) or r.status_code == 429 and _daily(r) or "refused the key" in str(error):
+        # The key, sign-in, credit, ChatGPT plan limit, or the free limit of the day.
+        if (r.status_code in (401, 402, 403)
+                or r.status_code == 429 and (_daily(r) or _chatgpt_usage_limit(r))
+                or "refused the key" in str(error)):
             self.over = str(error)
         return error
 
@@ -151,7 +163,7 @@ def _make(args: argparse.Namespace) -> tuple[Measured, ModelServer | None]:
     settings = load()
     if settings.use == "cloud":
         cloud = replace(settings.cloud, model=args.model) if args.model else settings.cloud
-        model = Measured.cloud(cloud, key.read(cloud.host))
+        model = Measured.open_cloud(cloud)
         model.name, model.where = cloud.model, cloud.host
         return model, None
     server = ModelServer(args.model or None)

@@ -64,3 +64,56 @@ def test_no_answer_and_no_terminal_mean_no():
         assert terminal.ask("Send?", StopToken(), timeout=0.1, stream=stream) is False
     os.close(keyboard)
     assert terminal.ask("Send?", StopToken(), stream=SimpleNamespace(isatty=lambda: False)) is False
+
+
+def test_login_and_logout_cli_for_chatgpt_and_openrouter(config, keychain, monkeypatch, capsys):
+    from openskydive.model import key, oauth
+
+    config.parent.mkdir()
+    config.write_text('[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
+
+    fake_session = oauth.ChatGPTSession(
+        access_token="secret-access-token",
+        refresh_token="secret-refresh-token",
+        client_id="oaiapp_1",
+        ext_agent_host_id="host-1",
+        expires_at=9999999999.0,
+    )
+
+    def fake_login_chatgpt(on_url=None):
+        if on_url:
+            on_url("https://auth.openai.com/api/accounts/authorize?x=1")
+        key.store_blob(oauth.CHATGPT_ACCOUNT, fake_session.to_record())
+        return fake_session, [("gpt-6-luna", "GPT-6 Luna"), ("gpt-5.4", "GPT-5.4")]
+
+    monkeypatch.setattr(oauth, "login_chatgpt", fake_login_chatgpt)
+    monkeypatch.setattr(oauth, "_revoke", lambda session, url: True)
+    assert cli.main(["login"]) == 0
+    out, err = capsys.readouterr()
+    assert "Signed in with ChatGPT" in out and "gpt-6-luna" in out
+    assert "secret-access-token" not in out + err
+
+    # `openskydive key` with auth = "chatgpt" directs the user to `openskydive login`.
+    assert cli.main(["key"]) == 1
+    assert "openskydive login" in capsys.readouterr().err
+
+    assert cli.main(["logout"]) == 0
+    assert "Signed out of ChatGPT." in capsys.readouterr().out
+    assert cli.main(["logout", "chatgpt"]) == 0
+    assert "No ChatGPT sign-in was stored." in capsys.readouterr().out
+
+    # OpenRouter login & logout.
+    def fake_login_openrouter(on_url=None):
+        if on_url:
+            on_url("https://openrouter.ai/auth?x=1")
+        key.store("openrouter.ai", "sk-or-v1-abc")
+        return "openrouter.ai"
+
+    monkeypatch.setattr(oauth, "login_openrouter", fake_login_openrouter)
+    assert cli.main(["login", "openrouter"]) == 0
+    out, err = capsys.readouterr()
+    assert "Signed in with OpenRouter" in out and "sk-or-v1-abc" not in out + err
+    assert key.read("openrouter.ai") == "sk-or-v1-abc"
+
+    assert cli.main(["logout", "openrouter"]) == 0
+    assert "Removed the OpenRouter key" in capsys.readouterr().out

@@ -116,14 +116,14 @@ def check_server() -> Check:
 
 
 def check_cloud(service: Cloud) -> Check:
-    """One call through the client that requests use, so that a wrong key, address, model or
-    thinking setting shows here."""
-    from ..model import key
+    """One call through the client that requests use, so that a wrong key, sign-in, address, model
+    or thinking setting shows here."""
     from ..model.client import Model, ModelError
 
-    used = f"{service.model} at {service.host}"
+    used = (f"{service.model} at {service.host} (ChatGPT)"
+            if service.auth == "chatgpt" else f"{service.model} at {service.host}")
     try:
-        model = Model.cloud(service, key.read(service.host))
+        model = Model.open_cloud(service)
     except ModelError as error:
         return Check("Model", False, f"{used}, not tried", str(error))
     try:

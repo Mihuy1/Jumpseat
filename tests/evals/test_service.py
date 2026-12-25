@@ -223,3 +223,67 @@ def test_a_model_on_this_mac_may_see_everything_and_one_elsewhere_may_not(fake):
     elsewhere = args("https://models.invalid")
     with service.chosen(elsewhere, frozenset({"Calculator"})) as model, pytest.raises(service.NotSent):
         model.point(PICTURE, "Go")  # refused before anything is sent
+
+
+def test_measured_supports_chatgpt_responses_api_and_token_accounting(config, keychain, monkeypatch):
+    from openskydive.model import oauth
+
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            event = {
+                "type": "response.completed",
+                "response": {
+                    "id": "r1",
+                    "model": "gpt-6-luna",
+                    "status": "completed",
+                    "output": [{"type": "function_call", "name": "action", "arguments": '{"ok": true}'}],
+                    "usage": {"input_tokens": 210, "output_tokens": 40, "total_tokens": 250},
+                },
+            }
+            data = f"data: {json.dumps(event)}\n\n".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=httpd.serve_forever, args=(0.01,), daemon=True).start()
+    try:
+        config.parent.mkdir(exist_ok=True)
+        config.write_text('[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
+        session = oauth.ChatGPTSession(
+            access_token="jwt-eval-secret",
+            refresh_token="jwt-eval-refresh",
+            client_id="oaiapp_eval",
+            ext_agent_host_id="host-eval",
+            expires_at=time.time() + 3600,
+            scope=oauth.OPENAI_SCOPES,
+        )
+        key.store_blob(oauth.CHATGPT_ACCOUNT, session.to_record())
+
+        real_chatgpt = service.Measured.chatgpt
+
+        def redirected(cls, cloud_cfg, auth):
+            m = real_chatgpt(cloud_cfg, auth)
+            m._url = f"http://127.0.0.1:{httpd.server_port}"
+            return m
+
+        monkeypatch.setattr(service.Measured, "chatgpt", classmethod(redirected))
+        with service.chosen(args(), frozenset({"Calculator"})) as model:
+            assert json.loads(model.complete(screen("Calculator"), {})) == {"ok": True}
+            with pytest.raises(service.NotSent):
+                model.complete(screen("Mail"), {})
+        report = model.report()
+        assert report["calls"]["number"] == 1
+        assert report["calls"]["tokens_in"] == 210 and report["calls"]["tokens_out"] == 40
+        assert len(received) == 1
+    finally:
+        httpd.shutdown()
+        httpd.server_close()

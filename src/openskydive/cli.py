@@ -29,6 +29,12 @@ def parser() -> argparse.ArgumentParser:
                      help="time to switch to the app first (default 4)")
     commands.add_parser("doctor", help="check permissions, models and memory")
     commands.add_parser("key", help="store the key of the cloud service in the macOS Keychain")
+    login = commands.add_parser("login", help="sign in with ChatGPT or OpenRouter in your browser")
+    login.add_argument("provider", nargs="?", choices=["chatgpt", "openai", "openrouter"],
+                       help="which service to sign in to (defaults to what [cloud] uses)")
+    logout = commands.add_parser("logout", help="remove stored sign-in credentials from the Keychain")
+    logout.add_argument("provider", nargs="?", choices=["chatgpt", "openai", "openrouter"],
+                        help="which service to sign out of (defaults to what [cloud] uses)")
     listen = commands.add_parser("listen", help="turn a WAV file into text")
     listen.add_argument("file")
     return p
@@ -37,7 +43,8 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     command = {"do": do_command, "doctor": doctor_command, "listen": listen_command,
-               "see": see_command, "key": key_command}.get(args.command, app_command)
+               "see": see_command, "key": key_command, "login": login_command,
+               "logout": logout_command}.get(args.command, app_command)
     try:
         return command(args)
     except KeyboardInterrupt:
@@ -117,14 +124,96 @@ def key_command(args: argparse.Namespace) -> int:
     """The key goes from the prompt, or a pipe, to the Keychain and is never printed."""
     from . import settings
     from .model import key
+    from .ui.terminal import UserError
 
-    host = settings.load().cloud.host
+    cloud = settings.load().cloud
+    if cloud.auth == "chatgpt":
+        raise UserError('[cloud] uses auth = "chatgpt". Run “openskydive login” to sign in with '
+                        'ChatGPT, or set auth = "key" to store an API key.')
+    host = cloud.host
     if sys.stdin.isatty():
         typed = ask_key(host)
     else:
         typed = sys.stdin.buffer.read().decode("ascii", errors="replace")
     key.store(host, typed.strip())
     print(f"The key for {host} is in the Keychain.")
+    return 0
+
+
+def _login_provider(explicit: str | None, cloud: object) -> str:
+    from .model.client import _provider
+    from .ui.terminal import UserError
+
+    if explicit in ("chatgpt", "openai"):
+        return "chatgpt"
+    if explicit == "openrouter":
+        return "openrouter"
+    if getattr(cloud, "auth", "") == "chatgpt" or _provider(getattr(cloud, "host", "")) == "openai":
+        return "chatgpt"
+    if _provider(getattr(cloud, "host", "")) == "openrouter":
+        return "openrouter"
+    raise UserError("Browser sign-in works for ChatGPT and OpenRouter. Run "
+                    "“openskydive login chatgpt” or “openskydive login openrouter”, "
+                    "or use “openskydive key” for an API key.")
+
+
+def login_command(args: argparse.Namespace) -> int:
+    from . import settings
+    from .model import oauth
+
+    cloud = settings.load().cloud
+    provider = _login_provider(args.provider, cloud)
+
+    def show_url(url: str) -> None:
+        label = "ChatGPT" if provider == "chatgpt" else "OpenRouter"
+        print(f"Opening your browser to sign in with {label}...", flush=True)
+        print(f"If the browser doesn’t open, visit:\n{url}", flush=True)
+
+    if provider == "chatgpt":
+        _, models = oauth.login_chatgpt(on_url=show_url)
+        print("Signed in with ChatGPT. Credentials are stored in the macOS Keychain.")
+        if models:
+            names = ", ".join(slug for slug, _ in models[:10])
+            more = f" (+{len(models) - 10} more)" if len(models) > 10 else ""
+            print(f"Available models: {names}{more}")
+        if cloud.auth != "chatgpt" or cloud.host != "api.openai.com":
+            print("\nTo use ChatGPT in ~/.config/openskydive/config.toml, set under [cloud]:")
+            print('  address = "https://api.openai.com/v1"')
+            print('  auth = "chatgpt"')
+            if models:
+                print(f'  model = "{models[0][0]}"')
+        return 0
+
+    host = oauth.login_openrouter(on_url=show_url)
+    print(f"Signed in with OpenRouter. The key for {host} is in the macOS Keychain.")
+    if cloud.host != host:
+        print("\nTo use OpenRouter in ~/.config/openskydive/config.toml, set under [cloud]:")
+        print('  address = "https://openrouter.ai/api/v1"')
+        print('  auth = "key"')
+    return 0
+
+
+def logout_command(args: argparse.Namespace) -> int:
+    from . import settings
+    from .model import key, oauth
+    from .model.client import _provider
+
+    cloud = settings.load().cloud
+    explicit = args.provider
+    if explicit in ("chatgpt", "openai") or (
+        explicit is None and (cloud.auth == "chatgpt" or _provider(cloud.host) == "openai")
+    ):
+        removed = oauth.logout_chatgpt()
+        print("Signed out of ChatGPT." if removed else "No ChatGPT sign-in was stored.")
+        return 0
+    if explicit == "openrouter" or (explicit is None and _provider(cloud.host) == "openrouter"):
+        removed = oauth.logout_openrouter()
+        print("Removed the OpenRouter key from the Keychain." if removed
+              else "No OpenRouter key was stored.")
+        return 0
+    removed = key.delete(cloud.host)
+    print(f"Removed the key for {cloud.host} from the Keychain." if removed
+          else f"No key for {cloud.host} was stored.")
     return 0
 
 

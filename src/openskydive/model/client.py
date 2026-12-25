@@ -24,7 +24,7 @@ from typing import Any
 import httpx
 from PIL import Image
 
-from ..settings import Cloud
+from ..settings import Cloud, _is_openai_address
 from ..types import Capture, Stopped, StopToken
 
 # A second look at a full-resolution crop was measured and dropped: 16 of 20 hits instead of 19,
@@ -40,6 +40,14 @@ STRICT_STRIPPED = frozenset({"maxLength", "minLength", "minItems", "maxItems", "
 OPENAI_MAX_ENUM_VALUES = 1000
 CEREBRAS_MAX_SCHEMA_CHARS = 5000
 CEREBRAS_MAX_ENUM_VALUES = 500
+CHATGPT_USAGE_LIMIT_CODE = "subscription_sharing_usage_limit_exceeded"
+CHATGPT_USAGE_LIMIT_MESSAGE = (
+    "Your ChatGPT plan usage limit for OpenSkydive has been reached. Check Usage in ChatGPT "
+    "settings, or try again later."
+)
+RESPONSES_TOOL_DESCRIPTION = (
+    "Return exactly one next action or point. Stop and wait for the real result."
+)
 OPENAI_NO_MINIMAL = re.compile(r"^(?:gpt-5\.[1-9]|gpt-6)", re.IGNORECASE)
 OPENAI_O_SERIES = re.compile(r"^o[1-9](?:$|[-.])", re.IGNORECASE)
 OPENAI_GPT5_BASE = re.compile(r"^gpt-5(?![.])", re.IGNORECASE)
@@ -282,24 +290,56 @@ def _relax_integer_enums(node: Any) -> Any:
     return node
 
 
+def _strict_schema(schema: dict, provider: str) -> dict:
+    normalized = normalize_schema(schema)
+    if provider == "cerebras":
+        if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
+                or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
+            normalized = _relax_integer_enums(normalized)
+        if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
+                or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
+            raise ModelError("The action schema is too large for Cerebras.")
+    elif provider in ("openai", "openrouter"):
+        if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
+            normalized = _relax_integer_enums(normalized)
+        if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
+            raise ModelError("The action schema has too many enum values for this service.")
+    return normalized
+
+
 def json_format(name: str, schema: dict, *, provider: str = "") -> dict:
     if provider in STRICT_PROVIDERS:
-        normalized = normalize_schema(schema)
-        if provider == "cerebras":
-            if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
-                    or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
-                normalized = _relax_integer_enums(normalized)
-            if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
-                    or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
-                raise ModelError("The action schema is too large for Cerebras.")
-        elif provider in ("openai", "openrouter"):
-            if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
-                normalized = _relax_integer_enums(normalized)
-            if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
-                raise ModelError("The action schema has too many enum values for this service.")
+        normalized = _strict_schema(schema, provider)
         return {"type": "json_schema",
                 "json_schema": {"name": name, "strict": True, "schema": normalized}}
     return {"type": "json_schema", "json_schema": {"name": name, "schema": schema}}
+
+
+def _responses_input(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Converts chat-style messages to OpenAI Responses API `input` items."""
+    items: list[dict[str, Any]] = []
+    for message in messages:
+        role = message["role"]
+        content = message["content"]
+        if isinstance(content, str):
+            items.append({"role": role, "content": content})
+        elif isinstance(content, list):
+            parts: list[dict[str, Any]] = []
+            for part in content:
+                kind = part.get("type")
+                if kind == "text":
+                    parts.append({"type": "input_text", "text": part["text"]})
+                elif kind == "image_url":
+                    image_url = part["image_url"]
+                    if isinstance(image_url, dict):
+                        image_url = image_url["url"]
+                    parts.append({"type": "input_image", "image_url": image_url})
+                else:
+                    parts.append(part)
+            items.append({"role": role, "content": parts})
+        else:
+            items.append(dict(message))
+    return items
 
 
 async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **options: Any) -> Any:
@@ -360,6 +400,10 @@ def _daily(r: httpx.Response) -> bool:
     return re.search(rb'"quotaId"\s*:\s*"[^"]*PerDay', r.content) is not None
 
 
+def _chatgpt_usage_limit(r: httpx.Response) -> bool:
+    return CHATGPT_USAGE_LIMIT_CODE.encode("ascii") in r.content
+
+
 def _in(seconds: float) -> str:
     if seconds < 60:
         number, unit = max(1, math.ceil(seconds)), "second"
@@ -392,12 +436,46 @@ class Model:
         self._url = base_url.rstrip("/")
         self._options = _options(api_key)
         self._path = "/v1/chat/completions"
+        self._api = "chat"
+        self._auth: Any = None
         self._timeout = 90  # seconds
         self._max_tokens: int | None = None  # None: what the caller asks for
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
         self._thinking = ""  # configured thinking setting, for cloud services
         self.host = ""  # only for a cloud service
         self.tried = 0  # how often the last question was asked
+
+    @classmethod
+    def open_cloud(cls, service: Cloud) -> Model:
+        """Builds the configured cloud model, reading either the Keychain key or ChatGPT session."""
+        if service.auth == "chatgpt":
+            from .oauth import ChatGPTAuth, read_chatgpt_session
+
+            return cls.chatgpt(service, ChatGPTAuth(read_chatgpt_session()))
+        from . import key
+
+        return cls.cloud(service, key.read(service.host))
+
+    @classmethod
+    def chatgpt(cls, service: Cloud, auth: Any) -> Model:
+        """OpenAI Responses API streaming client authenticated with Sign in with ChatGPT."""
+        if not _is_openai_address(service.address):
+            raise ModelError("ChatGPT sign-in requires https://api.openai.com/v1.")
+        model = cls(service.address, "")
+        model._path = "/responses"
+        model._api = "responses"
+        model._auth = auth
+        model._timeout = 20
+        model._max_tokens = CLOUD_MAX_TOKENS
+        model._extra = {"model": service.model}
+        model._thinking = service.thinking
+        model.host = service.host
+        effort = _adapt_openai_effort(service.model, service.thinking)
+        if effort:
+            model._extra["reasoning"] = {"effort": effort}
+        if service.tier:
+            model._extra["service_tier"] = service.tier
+        return model
 
     @classmethod
     def cloud(cls, service: Cloud, api_key: str) -> Model:
@@ -428,12 +506,20 @@ class Model:
         `thinking`: instead of the setting, for this question. `patience`: seconds from when the question
         is sent, then it is given up as Garbled. Both only count for a cloud model that is set to hardly
         think, and patience only for a QUICK one: any other may need the time."""
+        if not self.host or self._thinking not in HARDLY:
+            thinking = patience = None
+        if QUICK not in self._extra.get("model", ""):
+            patience = None
+        if self._api == "responses":
+            effort = ""
+            if thinking:
+                effort = _adapt_openai_effort(self._extra.get("model", ""), thinking)
+            return self._responses(messages, "action", schema, max_tokens, stop, patience,
+                                   effort=effort)
         provider = _provider(self.host)
         constraint: dict[str, Any] = {
             "response_format": json_format("action", schema, provider=provider),
         }
-        if not self.host or self._thinking not in HARDLY:
-            thinking = patience = None
         if thinking:
             effort = _adapt_effort(provider, self._extra.get("model", ""), thinking)
             if effort:
@@ -441,8 +527,6 @@ class Model:
                     constraint["reasoning"] = {"effort": effort}
                 else:
                     constraint["reasoning_effort"] = effort
-        if QUICK not in self._extra.get("model", ""):
-            patience = None
         return self._chat(messages, max_tokens, stop, patience, bool(self.host), **constraint)
 
     def point(self, capture: Capture, target: str, *,
@@ -462,20 +546,24 @@ class Model:
         image.save(buffer, "PNG", compress_level=1)
         url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
         text = POINT_PROMPT.format(schema=json.dumps(POINT_SCHEMA), target=target)
-        answer = self._chat(
-            [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "image_url", "image_url": {"url": url}},
-                        {"type": "text", "text": text},
-                    ],
-                }
-            ],
-            60,
-            stop,
-            response_format=json_format("point", POINT_SCHEMA, provider=_provider(self.host)),
-        )
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": url}},
+                    {"type": "text", "text": text},
+                ],
+            }
+        ]
+        if self._api == "responses":
+            answer = self._responses(messages, "point", POINT_SCHEMA, 60, stop)
+        else:
+            answer = self._chat(
+                messages,
+                60,
+                stop,
+                response_format=json_format("point", POINT_SCHEMA, provider=_provider(self.host)),
+            )
         try:
             point = json.loads(answer)
             x, y = point["x"], point["y"]
@@ -487,8 +575,10 @@ class Model:
         return x, y
 
     async def _post(self, body: dict, stop: StopToken | None,
-                    patience: float | None = None) -> httpx.Response:
+                    patience: float | None = None, *, token: str | None = None) -> httpx.Response:
         """One try. Hanging up makes the server stop too, so that it is free for the next request."""
+        if self._api == "responses":
+            return await self._post_responses(body, stop, patience, token=token)
         sent = math.inf  # patience starts here, so a slow connection doesn't use it up
 
         async def note(event: str, _: Any) -> None:
@@ -500,7 +590,8 @@ class Model:
             raise Stopped(stop.reason)
         until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
         timeout = httpx.Timeout(self._timeout, connect=5)
-        async with httpx.AsyncClient(**self._options, timeout=timeout) as http:
+        options = _options(token) if token is not None else self._options
+        async with httpx.AsyncClient(**options, timeout=timeout) as http:
             answer = asyncio.ensure_future(
                 http.post(self._url + self._path, json=body, extensions={"trace": note}))
             try:
@@ -515,6 +606,182 @@ class Model:
             finally:
                 answer.cancel()
                 await asyncio.wait({answer})  # so that the connection is closed
+
+    async def _post_responses(self, body: dict, stop: StopToken | None,
+                              patience: float | None = None, *,
+                              token: str | None = None) -> httpx.Response:
+        """Streams OpenAI Responses API SSE and converts the completed function call into a
+        standard response object so `_chat`/`_ask` and eval accounting work uniformly."""
+        sent = math.inf
+
+        async def note(event: str, _: Any) -> None:
+            nonlocal sent
+            if event.endswith("send_request_body.complete"):
+                sent = time.monotonic()
+
+        if stop is not None and stop.stopped:
+            raise Stopped(stop.reason)
+        until = time.monotonic() + self._timeout
+        timeout = httpx.Timeout(self._timeout, connect=5)
+        options = _options(token) if token is not None else self._options
+        expected_name = body["tool_choice"]["name"]
+        model_name = str(body.get("model") or "")
+
+        async def read_stream() -> httpx.Response:
+            async with (
+                httpx.AsyncClient(**options, timeout=timeout) as http,
+                http.stream("POST", self._url + self._path, json=body,
+                            extensions={"trace": note}) as response,
+            ):
+                if response.status_code != 200:
+                    await response.aread()
+                    return response
+                return await self._read_responses_sse(response, expected_name, model_name)
+
+        answer = asyncio.ensure_future(read_stream())
+        try:
+            while not (await asyncio.wait({answer}, timeout=0.03))[0]:
+                if stop is not None and stop.stopped:
+                    raise Stopped(stop.reason)
+                if time.monotonic() > until:
+                    raise httpx.ReadTimeout("no complete answer in time")
+                if patience is not None and time.monotonic() - sent > patience:
+                    raise Garbled("The model took too long to decide.")
+            return answer.result()
+        finally:
+            answer.cancel()
+            await asyncio.wait({answer})
+
+    async def _read_responses_sse(self, response: httpx.Response, expected_name: str,
+                                  model_name: str) -> httpx.Response:
+        data_lines: list[str] = []
+        async for raw_line in response.aiter_lines():
+            line = raw_line.rstrip("\r")
+            if not line:
+                if data_lines:
+                    payload = "\n".join(data_lines)
+                    data_lines.clear()
+                    completed = self._parse_sse_event(payload, expected_name, model_name)
+                    if completed is not None:
+                        return completed
+                continue
+            if line.startswith(":"):
+                continue
+            if line.startswith("data:"):
+                data_lines.append(line[5:].lstrip(" "))
+        if data_lines:
+            completed = self._parse_sse_event("\n".join(data_lines), expected_name, model_name)
+            if completed is not None:
+                return completed
+        raise ModelError(f"{self.host or 'The model server'} stopped answering before finishing.")
+
+    def _parse_sse_event(self, payload: str, expected_name: str,
+                         model_name: str) -> httpx.Response | None:
+        if payload.strip() == "[DONE]":
+            raise ModelError(f"{self.host} stopped answering before finishing.")
+        try:
+            event = json.loads(payload)
+        except (ValueError, RecursionError):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.") from None
+        if not isinstance(event, dict):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.")
+        kind = event.get("type")
+        resp = event.get("response")
+        if kind in ("response.incomplete", "response.failed") and not isinstance(resp, dict):
+            raise ModelError(f"{self.host} sent an answer that could not be read.")
+        if kind == "response.incomplete":
+            details = resp.get("incomplete_details") or {}
+            if isinstance(details, dict) and details.get("reason") == "max_output_tokens":
+                raise Garbled("The model's answer was cut off because it was too long.")
+            raise ModelError(f"{self.host or 'The model server'} did not finish answering.")
+        if kind == "response.failed":
+            err = resp.get("error")
+            raise self._responses_stream_error(err if isinstance(err, dict) else {})
+        if kind == "error":
+            err = event.get("error") if isinstance(event.get("error"), dict) else event
+            raise self._responses_stream_error(err)
+        if kind != "response.completed":
+            return None
+
+        output = resp.get("output") if isinstance(resp, dict) else None
+        if (not isinstance(resp, dict) or not isinstance(output, list)
+                or resp.get("status", "completed") != "completed"):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.")
+        calls = [item for item in output
+                 if isinstance(item, dict) and item.get("type") == "function_call"]
+        if (len(calls) != 1 or calls[0].get("name") != expected_name
+                or calls[0].get("status", "completed") != "completed"):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.")
+        raw_args = calls[0].get("arguments")
+        if not isinstance(raw_args, str):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.")
+        try:
+            arguments = json.loads(raw_args)
+        except (ValueError, RecursionError):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.") from None
+        if not isinstance(arguments, dict):
+            raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
+                             "be read.")
+        usage = resp.get("usage") if isinstance(resp.get("usage"), dict) else {}
+        input_tokens = usage.get("input_tokens") if isinstance(usage.get("input_tokens"), int) else 0
+        output_tokens = usage.get("output_tokens") if isinstance(usage.get("output_tokens"), int) else 0
+        total_tokens = usage.get("total_tokens")
+        if not isinstance(total_tokens, int):
+            total_tokens = input_tokens + output_tokens
+        return httpx.Response(200, json={
+            "choices": [{"message": {"content": json.dumps(arguments)}, "finish_reason": "stop"}],
+            "model": resp.get("model") if isinstance(resp.get("model"), str) else model_name,
+            "usage": {
+                "prompt_tokens": input_tokens,
+                "completion_tokens": output_tokens,
+                "total_tokens": total_tokens,
+            },
+        })
+
+    def _responses_stream_error(self, error: dict[str, Any]) -> ModelError:
+        code = str(error.get("code") or "")
+        message = str(error.get("message") or "").encode("utf-8", errors="ignore")
+        host = self.host or "api.openai.com"
+        if code == CHATGPT_USAGE_LIMIT_CODE:
+            return ModelError(CHATGPT_USAGE_LIMIT_MESSAGE)
+        if IMAGE_UNSUPPORTED.search(message):
+            return ModelError(f"{host} says this model can’t read screenshots. Choose a model with "
+                              "vision support under [cloud] in ~/.config/openskydive/config.toml.")
+        if code in ("rate_limit_exceeded", "insufficient_quota"):
+            return ModelError(f"The limit for calls to {host} is reached. Try again in a little "
+                              "while.")
+        return ModelError(f"{host} could not complete the request. Try again.")
+
+    def _responses(self, messages: list[dict], name: str, schema: dict, max_tokens: int,
+                   stop: StopToken | None, patience: float | None = None, *,
+                   effort: str = "") -> str:
+        strict = _strict_schema(schema, "openai")
+        body: dict[str, Any] = {
+            **self._extra,
+            "input": _responses_input(messages),
+            "stream": True,
+            "store": False,
+            "max_output_tokens": self._max_tokens or max_tokens,
+            "tools": [{
+                "type": "function",
+                "name": name,
+                "description": RESPONSES_TOOL_DESCRIPTION,
+                "parameters": strict,
+                "strict": True,
+            }],
+            "tool_choice": {"type": "function", "name": name},
+            "parallel_tool_calls": False,
+        }
+        if effort:
+            body["reasoning"] = {"effort": effort}
+        r = self._ask(body, stop, patience)
+        return self._extract_text(r, whole=True)
 
     def _chat(self, messages: list[dict], max_tokens: int, stop: StopToken | None,
               patience: float | None = None, whole: bool = False, **constraint: Any) -> str:
@@ -532,6 +799,9 @@ class Model:
         if _omits_temperature(provider, self._extra.get("model", ""), effort):
             body.pop("temperature", None)
         r = self._ask(body, stop, patience)
+        return self._extract_text(r, whole=whole)
+
+    def _extract_text(self, r: httpx.Response, *, whole: bool = False) -> str:
         text = finish = None
         try:
             choice = r.json()["choices"][0]
@@ -550,10 +820,18 @@ class Model:
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
         began = time.monotonic()
+        refreshed = False
         for tried in itertools.count(1):
             self.tried, failed = tried, None
+            token: str | None = None
+            if self._auth is not None:
+                if stop is not None and stop.stopped:
+                    raise Stopped(stop.reason)
+                token = self._auth.access_token()
             try:
-                r = _run(self._post(body, stop, patience))
+                post_call = (self._post(body, stop, patience, token=token)
+                             if token is not None else self._post(body, stop, patience))
+                r = _run(post_call)
             except httpx.HTTPError as error:
                 failed = self._no_answer(error)
             except httpx.InvalidURL:
@@ -565,6 +843,10 @@ class Model:
                 raise failed
             if r.status_code == 200:
                 return r
+            if r.status_code == 401 and self._auth is not None and not refreshed:
+                refreshed = True
+                self._auth.refresh_after_unauthorized(token or "")
+                continue
             wait = self._delay(r, tried)
             if wait is None or time.monotonic() - began + wait > self.latest_try:
                 raise self._refused(r)
@@ -576,7 +858,7 @@ class Model:
             return None
         if r.status_code == 503:
             return BUSY_WAITS[min(tried, len(BUSY_WAITS)) - 1]
-        if r.status_code == 429 and not _daily(r):
+        if r.status_code == 429 and not _daily(r) and not _chatgpt_usage_limit(r):
             asked = _asked_wait(r)
             if asked is not None and asked <= self.longest_wait:
                 return max(asked, 1.0)
@@ -612,13 +894,21 @@ class Model:
             return ModelError(f"The model server refused the request ({code}): {r.text[:300]}")
         where = "under [cloud] in ~/.config/openskydive/config.toml"
         asked = _asked_wait(r)
-        if code in (401, 403) or (code == 400 and re.search(rb"API_KEY_INVALID|valid API key"
-                                                            rb"|API key not valid", r.content)):
+        if self._auth is not None and code == 401:
+            what = ("Your ChatGPT sign-in is no longer accepted. Run “openskydive login” in a "
+                    "terminal, then try again.")
+        elif self._auth is not None and code == 403:
+            what = ("OpenAI refused access with your ChatGPT sign-in. Run “openskydive login” in "
+                    "a terminal, then try again.")
+        elif code in (401, 403) or (code == 400 and re.search(rb"API_KEY_INVALID|valid API key"
+                                                              rb"|API key not valid", r.content)):
             what = (f"{host} refused the key. Run “openskydive key” in a terminal, paste a working "
                     "one, then try again.")
         elif code == 402:
             what = (f"The credit at {host} is used up. Add credit there, or store another key with "
                     "“openskydive key”.")
+        elif code == 429 and _chatgpt_usage_limit(r):
+            what = CHATGPT_USAGE_LIMIT_MESSAGE
         elif code == 429 and _daily(r):
             # Without the time it may give: a few seconds can't be right for a day.
             what = f"Today’s free limit at {host} is used up. Try again tomorrow."

@@ -24,6 +24,11 @@ if words[0] == "add-generic-password":
     if place in stored and "-U" not in words:
         sys.exit(45)
     items.write_text(json.dumps({{**stored, place: option["-w"]}}))
+elif words[0] == "delete-generic-password":
+    if place not in stored:
+        sys.exit(44)
+    stored.pop(place)
+    items.write_text(json.dumps(stored))
 elif place in stored:
     print(stored[place])
 else:

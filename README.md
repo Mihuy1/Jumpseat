@@ -32,6 +32,13 @@ change. A mistake in it is reported with its line.
   OpenRouter (`https://openrouter.ai/api/v1`), Cerebras (`https://api.cerebras.ai/v1`), or another OpenAI-style service.
   Choose a model with vision support for screenshot clicking. Each service has its own key: run `openskydive key` again
   after changing the address.
+- **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, you can sign in through your browser.
+  - For your ChatGPT plan: set `address = "https://api.openai.com/v1"`, `auth = "chatgpt"`, and a supported `model`
+    under `[cloud]`, then run `openskydive login`.
+  - For OpenRouter: set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run `openskydive login openrouter`
+    (stores a key for `openrouter.ai` in the Keychain).
+  - Run `openskydive logout` to remove tokens or the OpenRouter key from the Keychain.
+    ChatGPT logout also requests remote revocation and keeps the registration for the next sign-in.
 - **A model on your Mac:** set `use = "local"`. That needs about 5 GB of disk space and preferably 16 GB of memory or
   more. The first start downloads the model; after that no internet connection is needed.
 
@@ -89,6 +96,8 @@ uv run openskydive do "click Save" --wait 3    # three seconds to switch to the 
 uv run openskydive do "send it" --approve nothing  # never asks
 uv run openskydive --dry-run do "open Safari"  # shows the first thing it would do
 uv run openskydive key                         # stores or replaces the key of the cloud service
+uv run openskydive login                       # signs in with ChatGPT or OpenRouter in your browser
+uv run openskydive logout                      # removes stored sign-in credentials from the Keychain
 uv run openskydive listen recording.wav        # only turns speech into text
 ```
 
