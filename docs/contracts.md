@@ -168,12 +168,13 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 ## Trace
 
-`agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
+`agent/trace.py` writes one JSON object per line to `~/Library/Application Support/OpenSkydive/runs/<timestamp>.jsonl` on macOS (or
+`$OPENSKYDIVE_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
-and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
-because traces contain whatever was on screen.
+and `outcome`. When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
+from the menu.
 
 `wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.
 

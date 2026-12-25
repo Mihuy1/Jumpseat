@@ -120,6 +120,14 @@ class World:
         return self.controller.state.mode
 
 
+@pytest.fixture(autouse=True)
+def runs(tmp_path, monkeypatch):
+    """Traces of UI tests never touch the user's own Application Support folder."""
+    folder = tmp_path / "runs"
+    monkeypatch.setenv("OPENSKYDIVE_RUNS", str(folder))
+    return folder
+
+
 @pytest.fixture
 def world(until):
     w = World()

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +25,11 @@ FACTS = {"kind", "status", "verdict", "rule"}  # words of our own, safe in a con
 
 
 def runs_dir() -> Path:
-    return Path(os.environ.get("OPENSKYDIVE_RUNS", "runs"))
+    if value := os.environ.get("OPENSKYDIVE_RUNS"):
+        return Path(value)
+    if sys.platform == "darwin":
+        return Path.home() / "Library/Application Support/OpenSkydive/runs"
+    return Path("runs")
 
 
 class Trace:

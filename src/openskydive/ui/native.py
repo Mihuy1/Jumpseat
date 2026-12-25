@@ -101,6 +101,12 @@ def open_text(path: Path) -> None:
     subprocess.Popen(["open", "-t", str(path)])
 
 
+def open_folder(path: Path) -> None:
+    """In Finder (creating the folder if it does not exist yet)."""
+    path.mkdir(parents=True, exist_ok=True)
+    subprocess.Popen(["open", str(path)])
+
+
 def refresh_shadow(widget: QWidget) -> None:
     window = _window(widget)
     if window is not None:

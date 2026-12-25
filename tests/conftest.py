@@ -44,6 +44,7 @@ def not_the_users_own(tmp_path_factory):
         patch.setattr(settings, "DEFAULT", folder / "config.toml")
         patch.setattr(key, "SECURITY", str(folder / "no-security-in-tests"))
         patch.setenv("OPENSKYDIVE_CONFIG", str(folder / "config.toml"))
+        patch.setenv("OPENSKYDIVE_RUNS", str(folder / "runs"))
         yield
 
 

@@ -350,16 +350,16 @@ class Controller(QObject):
         """Starting failed, also when that is no longer shown."""
         return bool(self._model_problem) and not self._loader
 
-    def open_typing(self) -> None:
+    def open_typing(self, draft: str = "") -> None:
         if self.state.running:
             return
         base = self.state if self.state.mode is Mode.LOADING else states.ready(self.state)
-        self._show(replace(base, typing=True))
+        self._show(replace(base, typing=True, draft=draft))
 
     def close(self) -> None:
         """The panel's x, or Esc while typing."""
         if self.state.mode is Mode.LOADING:
-            self._show(replace(self.state, typing=False))
+            self._show(replace(self.state, typing=False, draft=""))
         else:
             self.dismiss()
 
@@ -561,7 +561,7 @@ class Controller(QObject):
     def dismiss(self) -> None:
         """Takes away what is shown, also what would stay. The menu can still start again after a failure."""
         self._greeted = True
-        self._show(replace(states.ready(self.state), typing=False))
+        self._show(replace(states.ready(self.state), typing=False, draft=""))
 
     def _show(self, state: PanelState) -> None:
         state = replace(state, queued=self._next is not None, news=not self._greeted)
