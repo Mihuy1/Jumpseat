@@ -88,17 +88,6 @@ def videos():
     )
 
 
-def test_a_link_inside_a_heading_is_one_clickable_element():
-    obs = observe(page(heading(link("A title"))))
-    assert [(e.role, e.name) for e in obs.elements] == [("link", "A title")]
-
-
-def test_a_heading_around_an_unnamed_anchor_keeps_its_text():
-    anchor = node("AXLink", 0, 0, 16, 16)
-    obs = observe(page(heading(text("Setup"), anchor)))
-    assert ("text", "Setup") in [(e.role, e.name) for e in obs.elements]
-
-
 def test_headline_cards_become_items_even_at_different_depths():
     obs = observe(videos())
     found = items(obs)
@@ -134,57 +123,6 @@ def test_a_clickable_post_is_one_element_and_opens_itself():
     assert obs.by_id(first.open).role == "button"
     assert "Anna" in first.details
     assert [name(obs, p) for p in first.parts] == ["Anna", "Like"]
-
-
-def test_a_link_that_is_a_whole_card_is_called_by_its_heading():
-    def card(title, x):
-        return link(
-            f"Photo of {title}", x, 120, 200, 200,
-            heading(text(title, x, 200), x=x, y=200), text("2 hrs ago", x, 230),
-        )
-
-    obs = observe(page(box(card("Storm closes airport", 0), card("Bridge opens", 220), h=200)))
-    assert [(i.title, i.details) for i in items(obs)] == [
-        ("Storm closes airport", ("2 hrs ago",)), ("Bridge opens", ("2 hrs ago",)),
-    ]
-
-
-def test_repeated_blocks_without_headings_become_items():
-    def result(title, price, y):
-        return box(link(title, 0, y), text(price, 0, y + 20), button("Save", 500, y), y=y, h=50)
-
-    obs = observe(page(box(
-        result("Red kettle", "12 euros", 120), result("Blue kettle", "15 euros", 180),
-        result("Green kettle", "9 euros", 240), h=200,
-    )))
-    assert [(i.title, i.details) for i in items(obs)] == [
-        ("Red kettle", ("12 euros",)), ("Blue kettle", ("15 euros",)),
-        ("Green kettle", ("9 euros",)),
-    ]
-
-
-def test_a_box_with_several_headlines_is_not_one_item():
-    def panel(title, y):
-        return box(
-            text(title, 0, y),
-            *(link(f"{title} story number {i} told at some length", 0, y + 20 * i)
-              for i in range(1, 4)),
-            y=y,
-        )
-
-    obs = observe(page(box(panel("News", 120), panel("Sport", 220), panel("Arts", 320), h=300)))
-    assert not items(obs)
-
-
-def test_rows_stay_one_element():
-    def row(y, sender):
-        return node(
-            "AXRow", 0, y, 400, 30, text(sender, 0, y), text("Invoice", 100, y), web=False,
-        )
-
-    table = node("AXTable", 0, 0, 400, 300, row(0, "Tom"), row(30, "Anna"), web=False)
-    obs = observe(node("AXWindow", 0, 0, 800, 600, table, web=False))
-    assert not items(obs) and [e.role for e in obs.elements] == ["row", "row"]
 
 
 def test_areas_of_a_browser_window_and_a_dialog_first():
@@ -281,18 +219,6 @@ def test_trimming_drops_controls_first_then_the_sidebar_and_keeps_fields():
         )
 
 
-def test_main_content_goes_last_and_from_the_end():
-    listing = describe(observe(crowded()), 250)
-    assert '"Video 0"' in listing.text and '"Video 5"' not in listing.text
-    assert "Sidebar entry" not in listing.text and len(listing.text) <= 250
-
-
-def test_without_areas_it_is_a_plain_list():
-    obs = observe(page(button("Save"), text("Saved", 0, 200)))
-    obs.areas = ()
-    assert describe(obs).text == '1 button "Save"\ntext "Saved"'
-
-
 # --- items without a container of their own --------------------------------------------------------
 
 
@@ -329,58 +255,6 @@ def test_a_grid_of_loose_siblings_is_split_by_columns():
     assert grouped(obs) == [expected(n) for n in range(1, 6)]
 
 
-def test_a_single_column_feed_where_one_item_has_no_author():
-    feed = [
-        part for n in range(1, 5)
-        for part in flat_video(n, 0, 120 + 200 * (n - 1), author=n != 2)
-    ]
-    obs = observe(page(box(*feed, h=900)))
-    assert grouped(obs)[:3] == [expected(1), expected(2, author=False), expected(3)]
-
-
-def test_an_author_above_each_title_goes_with_the_title_below_it():
-    feed = []
-    for n in range(1, 5):
-        y = 120 + 100 * (n - 1)
-        feed += [
-            link(f"Author {n}", 0, y, 80),
-            heading(link(f"Video number {n}", 0, y + 20), x=0, y=y + 20, h=16),
-            text(f"{n}K views", 0, y + 40, 80),
-        ]
-    obs = observe(page(box(*feed, h=600)))
-    assert [(i.title[-1], i.details) for i in items(obs)] == [
-        (str(n), (f"Author {n}", f"{n}K views")) for n in range(1, 5)
-    ]
-
-
-def test_evenly_spaced_things_that_could_go_either_way_stay_loose():
-    feed = []
-    for n in range(1, 5):
-        y = 120 + 60 * (n - 1)
-        feed += [
-            link(f"Author {n}", 0, y, 80),
-            heading(link(f"Video number {n}", 0, y + 20), x=0, y=y + 20, h=16),
-            link(f"Author {n} extra", 0, y + 40, 80),
-        ]
-    obs = observe(page(box(*feed, h=600)))
-    assert not any(i.parts for i in items(obs))
-
-
-def test_a_grid_without_headings_needs_a_visible_gap_between_items():
-    def tiles(gap):
-        out = []
-        for n, title in enumerate(["Red kettle", "Blue kettle", "Green kettle"]):
-            y = 120 + n * (40 + gap)
-            out += [link(title, 0, y), text(f"{n + 9} euros", 0, y + 20), button("Buy", 210, y, 30, 36)]
-        return observe(page(box(*out, h=600)))
-
-    assert [(i.title, i.details) for i in items(tiles(24))] == [
-        ("Red kettle", ("9 euros",)), ("Blue kettle", ("10 euros",)),
-        ("Green kettle", ("11 euros",)),
-    ]
-    assert not items(tiles(4))
-
-
 def test_buttons_tabs_and_menu_links_are_not_items():
     run = [button(f"Tool {i}", i * 40, 120) for i in range(9)]
     run += [node("AXRadioButton", i * 80, 200, 70, 20, title=f"Tab {i}") for i in range(6)]
@@ -413,43 +287,6 @@ def test_stories_over_two_table_rows_are_one_item_each_and_rows_are_not_repeated
     ]
     assert [name(obs, i.open) for i in found] == [i.title for i in found]
     assert "somebody" in found[0].details and "example.org" in found[0].details
-
-
-def test_a_row_with_more_than_links_stays():
-    row = node("AXRow", 0, 120, 700, 20, link("Invoice", 0, 120, 60),
-               text("Your monthly invoice is ready to be paid", 100, 120))
-    obs = observe(page(node("AXTable", 0, 120, 700, 100, row)))
-    assert "row" in {e.role for e in obs.elements}
-
-
-def test_the_link_preview_bubble_is_not_listed():
-    window = page(text("Body text", 0, 200))
-    window.kids.append(text("example.org/some/page", 0, 780, 160, web=False))
-    assert [e.name for e in observe(window).elements] == ["Body text"]
-
-
-def test_a_section_heading_and_a_button_after_the_run_stay_outside():
-    feed = [text("Latest", 0, 100, 80)]
-    for n in range(1, 4):
-        y = 140 + 100 * (n - 1)
-        feed += [
-            heading(link(f"Video number {n}", 0, y), x=0, y=y, h=16),
-            text(f"{n}K views", 0, y + 20, 80),
-        ]
-    feed.append(button("Show more", 0, 520))
-    obs = observe(page(box(*feed, h=600)))
-    assert [i.details for i in items(obs)] == [("1K views",), ("2K views",), ("3K views",)]
-    assert not any(i.parts for i in items(obs))
-
-
-def test_a_sheet_says_more_than_its_title():
-    from openskydive.desktop.macos_tree import Node, dialog_text
-    from openskydive.types import Rect
-
-    box = Rect(0, 0, 400, 200)
-    sheet = Node("AXSheet", title="Zoom", rect=box, visible=box, kids=[
-        Node("AXStaticText", value="“Zoom” would like to access the microphone.", rect=box, visible=box)])
-    assert "would like to access" in dialog_text(sheet)  # not only the name of the app
 
 
 def cell(*kids, x=0, y=0, w=100, h=20):
@@ -512,15 +349,6 @@ def test_a_mail_is_one_item_on_one_line_opened_by_its_link():
     assert {checkbox.id, star.id, important.id, found[0].open} <= listing.ids
 
 
-def test_a_mail_with_labels_and_attachments_is_still_one_item():
-    row = mail(130, "Mira Holm", "Photos from the weekend", "16:42", LONG)
-    extra = ["Family", "Trips", "beach.jpg", "boat.jpg", "map.pdf", "+4"]
-    row.kids.insert(4, cell(*(text(t, 200 + 60 * n, 130, 50) for n, t in enumerate(extra)), y=130))
-    obs = observe(table(row))
-    [item] = items(obs)
-    assert item.details[0] == "16:42" and obs.by_id(item.open).role == "link"
-
-
 def test_files_without_links_are_items_opened_by_their_row():
     def file(y, filename, size):
         return node(
@@ -537,21 +365,6 @@ def test_files_without_links_are_items_opened_by_their_row():
     ]
     assert [obs.by_id(i.open).role for i in found] == ["row", "row"]
     assert describe(obs).text.count('checkbox "Select", off') == 2
-
-
-def test_a_data_table_with_many_columns_keeps_its_cells():
-    cells = ["Anna Berg", "Admin", "Tampere", "Active", "2024", "12 projects", "Full time"]
-
-    def person(y):
-        return node(
-            "AXRow", 0, y, 900, 30,
-            cell(box_("Select Anna Berg", y), y=y),
-            *(cell(text(c, 100 + 100 * n, y, 90), y=y) for n, c in enumerate(cells)),
-        )
-
-    obs = observe(table(person(130), person(170)))
-    assert not items(obs)
-    assert all(c in describe(obs).text for c in cells)
 
 
 def test_a_control_that_only_repeats_the_title_is_not_said_twice():

@@ -5,9 +5,8 @@ import pytest
 from fake import FakeDesktop, FakeModel, call, click, el, finish, last, run, screen
 
 from openskydive import listing
-from openskydive.agent import several
 from openskydive.agent.loop import _moved, means_named
-from openskydive.agent.prompt import parse, schema
+from openskydive.agent.prompt import parse
 from openskydive.agent.tabs import hide
 from openskydive.never import Never
 from openskydive.types import (
@@ -18,7 +17,6 @@ from openskydive.types import (
     Item,
     Rect,
     StaleTarget,
-    Uncertain,
 )
 
 
@@ -120,39 +118,6 @@ def test_the_model_sees_a_close_button_under_each_tab():
         "properties"]["id"]["enum"]
 
 
-def test_a_local_model_gets_neither():
-    r = run(Browser(*TITLES), finish())
-    assert '"Close"' not in r.model.prompts[0] and "click_all" not in str(r.model.schemas[0])
-    assert "click_all" not in str(schema(frozenset({1, 2})))
-
-
-def test_another_action_after_it_goes_on():
-    d = Browser("News", "Desk Shop", "Home", front=2)
-    r = run(d, model=Model(pick((101, "News"), (102, "Desk Shop")), finish()))
-    assert d.closed == ["News", "Desk Shop"] and len(r.model.prompts) == 2
-    assert "Closed the tabs “News” and “Desk Shop”. Result:" in r.model.prompts[1]
-    assert r.outcome.status == "done"
-
-
-def test_the_last_tab_takes_its_window_with_it():
-    class Closing(Browser):
-        def observe(self):
-            seen = super().observe()
-            return seen if self.tabs else screen(window="", window_key="Safari:0", address=Address.NONE)
-
-    d = Closing("News", "Desk Shop")
-    r = run(d, model=Model(pick((101, "News"), (102, "Desk Shop")), finish()))
-    assert d.closed == ["Desk Shop", "News"] or d.closed == ["News", "Desk Shop"]
-    assert "The window closed with its last tab" in r.model.prompts[1]
-    assert r.outcome.message.startswith("Closed the tabs ")
-
-
-def test_two_tabs_of_one_name_when_the_app_tells_them_apart():
-    d = Browser("Home", "Home", "News", front=2)
-    r = run(d, model=Model(last(pick((101, "Home"), (102, "Home")))))
-    assert left(d) == ["News"] and r.outcome.status == "done"
-
-
 def test_nothing_is_clicked_when_two_of_one_name_cannot_be_told_apart():
     d = Browser("Home", "Home", "News", front=2, told_apart=False)
     r = run(d, model=Model(last(pick((101, "Home"), (103, "News")))))
@@ -185,29 +150,6 @@ def test_a_tab_that_stays_stops_it():
     assert "Nothing was closed. Not closed: “News” and “Desk Shop”" in r.outcome.message
 
 
-def test_a_tab_that_vanished_stops_it():
-    d = Browser(*TITLES, front=0)
-    d.gone_by_itself = {1: "Wikipedia - Finland"}
-    r = run(d, model=Model(pick((102, "Sourdough"), (103, "Wikipedia"), (104, "Desk Shop"))))
-    assert d.sent == [("close", "Sourdough : r/breadit")] and r.outcome.status == "unverified"
-    assert "Not closed: “Wikipedia - Finland” and “Desk Shop”" in r.outcome.message
-
-
-def test_an_interrupt_stops_it_at_once():
-    d = Browser(*TITLES, front=1)
-
-    def touch(element):
-        if len(d.closed) == 1:
-            d.stop.pause(0.05)
-
-    d.on_click = touch
-    r = run(d, model=Model(pick((101, "News"), (103, "Wikipedia"), (104, "Desk Shop")), finish()))
-    assert d.closed == ["News"]
-    assert "The user interrupted it" in r.model.prompts[1]
-    assert "Closed the tab “News”. Not closed: “Wikipedia - Finland” and “Desk Shop” (interrupted)" in r.outcome.message
-    assert r.outcome.status == "unverified"
-
-
 def test_the_stop_key_ends_it_and_says_what_was_closed():
     class Stops(Browser):
         def click(self, element, count=1):
@@ -221,32 +163,10 @@ def test_the_stop_key_ends_it_and_says_what_was_closed():
     assert "Closed the tabs “News” and “Wikipedia - Finland”. Not closed: “Desk Shop” (interrupted)" in r.outcome.message
 
 
-def test_a_name_that_is_another_tabs_clicks_nothing():
-    d = Browser(*TITLES)
-    r = run(d, model=Model(pick((101, "News"), (102, "Wikipedia - Finland")), finish()))
-    assert d.sent == []
-    assert "Nothing was clicked: number 102 is “Sourdough : r/breadit”" in r.model.prompts[1]
-    assert "103 is “Wikipedia - Finland”" in r.model.prompts[1]
-
-
 def test_one_close_button_is_the_one_of_the_tab_that_is_named():
     d = Browser(*TITLES)
     run(d, model=Model(last(call("click", id=101, element="Desk Shop"))))
     assert d.closed == ["Desk Shop"]
-
-
-def test_the_tab_in_front_is_closed_with_the_shortcut():
-    for unshown in (False, True):
-        d = Browser(*TITLES, front=2, unshown=unshown)
-        r = run(d, model=Model(last(call("click", id=103, element="Close"))))
-        assert d.sent == [("key", "cmd+w")] and r.outcome.message == "Pressed cmd+w."
-
-
-def test_a_tab_without_a_button_is_selected_and_then_closed():
-    d = Browser(*TITLES, unshown=True)
-    r = run(d, model=Model(last(click(103))))
-    assert d.sent == [("select", "Wikipedia - Finland"), ("close", "Wikipedia - Finland")]
-    assert r.outcome.message == "Clicked “Close” in “Wikipedia - Finland”."
 
 
 def test_and_closed_with_the_shortcut_when_there_is_still_none():
@@ -271,15 +191,6 @@ def test_a_tab_that_cannot_be_selected_is_not_closed_with_the_shortcut():
     r = run(d, model=Model(pick((101, "News"), (103, "Wikipedia"))))
     assert d.sent == [("select", "News")] and r.outcome.status == "unverified"
     assert "did not close it" in r.outcome.message
-
-
-def test_a_tab_with_unsaved_changes_is_asked_about_in_a_group():
-    d = Browser("News", "Report — Edited", "Shop", front=2)
-    r = run(d, model=Model(pick((101, "News"), (102, "Report"))), allow=False)
-    assert d.closed == ["News"]
-    assert len(r.asked) == 1 and "unsaved changes" in r.asked[0]
-    assert r.outcome.status == "stopped"
-    assert "Not closed: “Report — Edited”" in r.outcome.message
 
 
 def test_a_blocked_page_that_comes_to_the_front_is_left_alone():
@@ -325,24 +236,6 @@ def test_saying_no_to_one_ends_it():
     assert "You didn’t allow it: Click “Delete” in “Tom”" in r.outcome.message
 
 
-def test_no_question_when_the_user_wants_none():
-    d = Mail()
-    r = run(d, model=Model(last(pick((1, "Anna"), (2, "Tom")))), mode="nothing")
-    assert d.gone == ["Anna", "Tom"] and r.asked == []
-
-
-def test_tick_boxes_count_as_done_only_when_they_are_ticked():
-    def boxes(*on):
-        return screen(*(el(i, "checkbox", n, checked=n in on, handle=n) for i, n in enumerate("ABC", 1)))
-
-    d = FakeDesktop(boxes())
-    ticked = []
-    d.click = lambda e, count=1: (ticked.append(e.name), setattr(d, "now", boxes(*[n for n in ticked if n != "B"])))
-    r = run(d, model=Model(last(pick((1, "A"), (2, "B"), (3, "C"))), finish()))
-    assert ticked == ["A", "B", "C"] and r.outcome.status == "unverified"
-    assert "Clicked “A” and “C”. Clicked “B”, but saw nothing change there" in r.outcome.message
-
-
 def test_a_hidden_tab_has_no_close_button_either():
     d = Browser("News", "My Bank", "Shop")
     seen = hide(d.observe(), Never(tab_words=("My Bank",), file="f"))
@@ -350,31 +243,6 @@ def test_a_hidden_tab_has_no_close_button_either():
     assert "Bank" not in listing.describe(seen, more=listing.MORE).text
     r = run(d, model=Model(pick((102, "Shop"))), never=Never(tab_words=("My Bank",), file="f"))
     assert d.sent == [] and "Bank" not in r.model.prompts[0]
-
-
-def test_close_buttons_push_nothing_out_of_a_full_list():
-    d = Browser(*[f"Page number {i} with a fairly long title" for i in range(12)])
-    seen = d.observe()
-    links = [el(200 + i, "link", f"A link of the page, the {i}th of very many of them") for i in range(150)]
-    seen.elements += links
-    seen.areas += (Area("main content", tuple(e.id for e in links)),)
-    with_them = listing.describe(seen, more=listing.MORE)
-    without = listing.describe(replace(seen, elements=[e for e in seen.elements if not e.closes]), more=listing.MORE)
-    assert with_them.trimmed and without.trimmed
-    assert with_them.ids - without.ids == {101 + i for i in range(12)} & with_them.ids
-    assert without.ids <= with_them.ids and len(with_them.ids - without.ids) == sum(i in with_them.ids for i in range(1, 13))
-    assert [line for line in with_them.text.splitlines() if 'button "Close"' not in line] == without.text.splitlines()
-
-
-def test_ids_outside_the_list_click_nothing():
-    r = run(Browser(*TITLES), model=Model(pick((101, "News"), (999, "x")), finish()))
-    assert r.sent == [] and "there is no 999 on the list" in r.model.prompts[1]
-
-
-def test_the_service_is_not_given_the_ids_a_third_time():
-    calls = schema(frozenset({1, 2}), cloud=True)["properties"]["tool_call"]["anyOf"]
-    picks = next(c for c in calls if c["properties"]["tool_name"] == {"const": "click_all"})
-    assert picks["properties"]["targets"]["items"]["properties"]["id"] == {"type": "integer"}
 
 
 def test_a_tab_named_twice_is_closed_once():
@@ -385,30 +253,14 @@ def test_a_tab_named_twice_is_closed_once():
     assert d.closed == ["News", "Sourdough : r/breadit"] and r.outcome.status == "done"
 
 
-def test_identity():
-    d = Browser("Video - Memory usage - 210 MB", "Home")
-    before = d.observe()
-    d.tabs[0] = ("tab0", "(3) Video - Audio playing - Memory usage - 164 MB")
-    tab = before.by_id(1)
-    assert several.find(d, tab, before, d.observe()).id == 1
-    d.tabs[0] = ("tab0", "Something else entirely")
-    assert several.find(d, tab, before, d.observe()) is None
-
-
 # --- found by review -----------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("said", ["Close button for this tab", "Close the current tab"])
+@pytest.mark.parametrize("said", ["Close the current tab"])
 def test_one_shared_word_does_not_move_a_single_close(said):
     d = Browser("Recipes for dinner", "Inbox", "Current affairs - News", front=1)
     r = run(d, model=Model(call("click", id=102, element=said), finish()))
     assert d.sent == [] and "number 102 closes “Inbox”" in r.model.prompts[1]
-
-
-def test_words_that_fit_no_tab_leave_the_number():
-    d = Browser("Recipes for dinner", "Inbox", front=1)
-    run(d, model=Model(last(call("click", id=102, element="Close button of the front tab"))))
-    assert d.sent == [("key", "cmd+w")] and d.closed == ["Inbox"]
 
 
 class Rows(FakeDesktop):
@@ -455,39 +307,6 @@ def test_a_reused_row_is_not_taken_for_one_that_differs_in_a_number():
     assert d.archived == [1001, 1002] and r.outcome.status == "done"
 
 
-def test_a_reused_row_is_told_by_the_title_of_its_item():
-    d = Letters("Anna", "Tom", "Gym", "Nils")
-    r = run(d, model=Model(last(pick((2, "Anna"), (4, "Tom")))))
-    assert d.archived == ["Anna", "Tom"] and r.outcome.status == "done"
-
-
-def nameless():
-    return FakeDesktop(screen(el(1, "button", "", context="Anna", handle="a"), el(2, "button", "", context="Tom", handle="b")))
-
-
-@pytest.mark.parametrize("names", [("Delete Anna", "Delete Tom"), ("Anna", "Tom")])
-def test_buttons_without_a_name_are_not_clicked_in_a_group(names):
-    d = nameless()
-    r = run(d, model=Model(pick((1, names[0]), (2, names[1])), call("click", id=1, element="Delete")), allow=False)
-    assert d.sent == [] and "number 1 has no name" in r.model.prompts[1]
-    assert len(r.asked) == 1 and "delete" in r.asked[0]  # on its own it is asked about
-
-
-class Titled(Browser):
-    """With the title of the front tab in the window's, as a browser has it."""
-
-    def observe(self):
-        seen = super().observe()
-        return replace(seen, window=f"{seen.window} - Google Chrome")
-
-
-@pytest.mark.parametrize("front", [0, 1])
-def test_unsaved_changes_are_asked_about_before_one_tab_is_closed(front):
-    d = Titled("News", "Report — Edited", front=front)
-    r = run(d, model=Model(last(call("click", id=102, element="Close"))), allow=False)
-    assert d.sent == [] and "unsaved changes" in r.asked[0] and r.outcome.status == "stopped"
-
-
 class Leaving(Browser):
     """A question comes up instead of the tab closing, with a button that agrees."""
 
@@ -505,7 +324,7 @@ class Leaving(Browser):
         super().click(element, count)
 
 
-@pytest.mark.parametrize("action", [call("click", id=102, element="Close"), call("click", id=103, element="Close"),
+@pytest.mark.parametrize("action", [call("click", id=102, element="Close"),
                                     call("press_keys", keys="cmd+w")])
 def test_a_question_after_closing_one_tab_is_left_open(action):
     d = Leaving(*TITLES, front=1)
@@ -513,33 +332,6 @@ def test_a_question_after_closing_one_tab_is_left_open(action):
     r = run(d, model=Model(last(action), click(900), finish()))
     assert ("LEAVE",) not in d.sent and d.dialog and len(r.model.prompts) == 1
     assert r.outcome.status == "unverified" and "A dialog came up" in r.outcome.message
-
-
-def test_a_question_that_comes_up_with_an_interrupt_is_left_open():
-    d = Leaving(*TITLES, front=1)
-    d.asks_on = ("News",)
-    remove = d._remove
-
-    def and_touch(key):
-        remove(key)
-        d.stop.pause(0.05)
-
-    d._remove = and_touch
-    r = run(d, model=Model(pick((101, "News"), (103, "Wikipedia")), click(900), finish()))
-    assert ("LEAVE",) not in d.sent and d.dialog and len(r.model.prompts) == 1
-    assert r.outcome.status == "unverified" and "A dialog came up" in r.outcome.message
-
-
-def test_after_another_action_a_dialog_is_the_models_again():
-    d = Leaving("News", "Shop", "Home", front=2)
-
-    def later():
-        d.dialog = "Sign up for the newsletter?"
-        return call("scroll", direction="up")
-
-    down = call("scroll", direction="down")
-    run(d, model=Model(call("click", id=101, element="Close"), down, later, click(900), finish()))
-    assert ("LEAVE",) in d.sent
 
 
 def test_a_tab_without_a_button_is_asked_about_once():
@@ -557,7 +349,7 @@ class Draft(Browser):
         return replace(seen, window=window, elements=[replace(e, unshown=True) if e.closes else e for e in seen.elements])
 
 
-@pytest.mark.parametrize("action", [last(call("click", id=102, element="Close")), pick((102, "Draft"), (103, "Shop"))])
+@pytest.mark.parametrize("action", [pick((102, "Draft"), (103, "Shop"))])
 def test_a_no_after_the_tab_was_selected_ends_it_as_stopped(action):
     d = Draft("News", "Draft", "Shop", front=2)
     r = run(d, model=Model(action, finish()), allow=False)
@@ -574,18 +366,6 @@ def test_nothing_is_closed_when_another_tab_came_to_the_front_during_the_questio
 
     r = run(d, model=Model(last(pick((102, "Draft"), (103, "Shop")))), allow=yes)
     assert d.sent == [("select", "Draft")] and d.closed == [] and r.outcome.status == "unverified"
-
-
-def test_a_tab_that_stays_under_another_title_is_not_closed():
-    class Renamed(Browser):
-        def click(self, element, count=1):
-            super().click(element, count)
-            self.tabs[0] = ("tab0", "Quarterly figures")
-
-    d = Renamed("Loading", "Home", "Shop", front=1)
-    d.stuck = ("Loading",)
-    r = run(d, model=Model(pick((101, "Loading"), (103, "Shop"))))
-    assert r.outcome.status == "unverified" and "Nothing was closed" in r.outcome.message
 
 
 def test_another_window_in_front_does_not_show_that_the_last_tab_closed():
@@ -605,19 +385,7 @@ def test_another_window_in_front_does_not_show_that_the_last_tab_closed():
     assert "Closed the tab “News”. Not closed: “Shop”" in r.outcome.message and r.outcome.status == "unverified"
 
 
-def test_a_press_that_was_not_confirmed_counts_when_the_tab_is_gone():
-    class Unsure(Browser):
-        def click(self, element, count=1):
-            super().click(element, count)
-            raise Uncertain("the app did not confirm the press")
-
-    d = Unsure(*TITLES, front=1)
-    r = run(d, model=Model(last(pick((101, "News"), (103, "Wikipedia")))))
-    assert d.closed == ["News", "Wikipedia - Finland"] and r.outcome.message.startswith("Closed the tabs ")
-
-
-@pytest.mark.parametrize("how", ["stop", "pause"])
-def test_what_was_closed_is_told_when_it_ends_while_the_next_page_loads(how):
+def test_what_was_closed_is_told_when_it_ends_while_the_next_page_loads():
     class Loading(Browser):
         unread = False
 
@@ -629,7 +397,7 @@ def test_what_was_closed_is_told_when_it_ends_while_the_next_page_loads(how):
             super().click(element, count)
             if len(self.closed) == 2:
                 self.unread = True
-                self.stop.stop("Stopped.") if how == "stop" else self.stop.pause(0.05)
+                self.stop.stop("Stopped.")
 
     d = Loading(*TITLES, front=1)
 
@@ -640,35 +408,12 @@ def test_what_was_closed_is_told_when_it_ends_while_the_next_page_loads(how):
     r = run(d, model=Model(pick((101, "News"), (103, "Wikipedia"), (104, "Desk Shop")), loaded))
     said = "Closed the tabs “News” and “Wikipedia - Finland”. Not closed: “Desk Shop” (interrupted)"
     assert said in r.outcome.message and "saw that it changed" not in r.outcome.message
-    if how == "pause":
-        assert said.removesuffix(" (interrupted)") in r.model.prompts[1]
-
-
-def test_an_id_that_is_not_on_the_list_presses_nothing():
-    d = Browser(*TITLES, front=1)
-    r = run(d, click(102))  # the local model, which does not see close buttons
-    assert d.sent == [] and r.outcome.status == "failed"
 
 
 def test_more_tabs_than_thirty_are_all_closed():
     d = Browser(*[f"Page {chr(65 + i % 26)}{chr(65 + i // 26)}" for i in range(34)], front=33)
     r = run(d, model=Model(last(pick(*((101 + i, t) for i, (_, t) in enumerate(d.tabs[:33]))))))
     assert len(d.tabs) == 1 and r.outcome.status == "done"
-
-
-def test_it_is_not_done_while_some_tabs_did_not_fit_in_the_list():
-    class Full(Browser):
-        def observe(self):
-            seen = super().observe()
-            links = [el(200 + i, "link", f"A link of the page, the {i}th of very many of them") for i in range(150)]
-            seen.elements += links
-            seen.areas += (Area("main content", tuple(e.id for e in links)),)
-            return seen
-
-    d = Full(*[f"Page number {i} with a fairly long title" for i in range(12)], front=0)
-    r = run(d, model=Model(last(pick((102, "Page number 1 with a fairly long title"),
-                                     (103, "Page number 2 with a fairly long title"))), finish()))
-    assert "left out" in r.model.prompts[0] and len(r.model.prompts) == 2
 
 
 # --- found by the second review --------------------------------------------------------------------

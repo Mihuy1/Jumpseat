@@ -11,7 +11,7 @@ if sys.platform != "darwin":
 from openskydive.agent.tabs import hide
 from openskydive.desktop.grouping import group
 from openskydive.desktop.macos_read import mark_tab_lists
-from openskydive.desktop.macos_tree import MAX_ELEMENTS, Node, dialog_text, read_tree, tab_places
+from openskydive.desktop.macos_tree import Node, dialog_text, read_tree, tab_places
 from openskydive.listing import describe
 from openskydive.never import Never
 from openskydive.types import Address, Observation, Rect
@@ -93,20 +93,3 @@ def test_the_list_of_tabs_beside_the_page():
     assert "Savings" not in text and "Other page" in text and "Search Tabs" in text
     assert not any("Savings" in e.context for e in seen.elements)
     assert Rect(30, 185, 304, 52) in seen.hidden
-
-
-def test_a_page_that_was_cut_off_says_nothing_about_the_tabs():
-    long = node("AXGroup", 30, 400, 900, 300, web=True, unread=True)
-    assert tab_places([chrome(long)]) is not None
-    for lost in (node("AXGroup", 0, 0, 9, 9, unread=True), Node("AXRadioButton", title="A", subrole="AXTabButton")):
-        assert tab_places([chrome(over=[lost])]) is None
-
-
-def test_tabs_are_never_left_out_to_keep_the_list_short():
-    many = [node("AXButton", 30, 400, 20, 20, name=f"Button {i}", web=True) for i in range(MAX_ELEMENTS + 50)]
-    for i, button in enumerate(many):
-        button.rect = button.visible = Rect(30 + i % 40 * 25, 56 + i // 40 * 25, 20, 20)
-    window = chrome(*many)
-    window.kids[1].rect = window.kids[1].visible = Rect(22, 50, 1100, 700)  # comes before the tabs
-    seen = observe(window)
-    assert seen.shortened and sum(e.role == "tab" and not e.page for e in seen.elements) == 3

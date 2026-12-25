@@ -72,9 +72,3 @@ def test_stop_overrules_yes_and_ends_the_wait():
     stop = StopToken()
     threading.Timer(0.02, stop.stop).start()
     assert waiting.wait(stop) is False
-
-
-def test_yes_in_time():
-    c = Confirmation("Send?")
-    threading.Timer(0.02, c.answer, [True]).start()
-    assert c.wait(StopToken()) is True

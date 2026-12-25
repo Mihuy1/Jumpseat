@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from openskydive.voice.stt import CHUNK, Transcriber, as_command, split
+from openskydive.voice.stt import CHUNK, Transcriber
 from openskydive.voice.vad import PAD, SpeechTrimmer
 
 
@@ -26,19 +26,6 @@ def test_long_audio_goes_through_in_pieces():
     t = transcriber(lambda pcm: sizes.append(len(pcm)) or " word ")
     assert t.transcribe(np.ones(CHUNK * 5 // 2)) == "word word word"
     assert max(sizes) <= CHUNK and sum(sizes) == CHUNK * 5 // 2
-
-
-def test_pieces_are_cut_in_a_pause():
-    pcm = np.ones(200_000, np.float32)
-    pcm[85_000:90_000] = 0
-    first, *_ = split(pcm, 100_000)
-    assert 85_000 <= len(first) <= 90_000
-
-
-def test_final_full_stop_is_dropped():
-    assert as_command("Open Safari. ") == "Open Safari"
-    assert as_command("Is it on?") == "Is it on?"
-    assert as_command("Wait...") == "Wait..."
 
 
 def test_trimming_keeps_pauses_and_a_margin(monkeypatch):

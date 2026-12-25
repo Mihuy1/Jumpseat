@@ -12,7 +12,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from evals.real.service import Measured
 from openskydive.model.client import Garbled, Model, ModelError
 from openskydive.settings import Cloud
 from openskydive.types import Stopped, StopToken
@@ -77,11 +76,6 @@ def test_a_model_lost_in_thought_is_given_up_on_and_hung_up_on(service):
     assert caught.value.__cause__ is None and caught.value.__context__ is None
 
 
-def test_without_patience_it_waits(service):
-    service.delay = 0.4
-    assert ask(cloud(service)) == "ok"
-
-
 def test_connecting_does_not_use_up_the_patience(service, monkeypatch):
     real = socket.getaddrinfo
 
@@ -103,24 +97,11 @@ def test_stop_during_the_wait(service):
     assert time.monotonic() - began < 0.6 and service.closed.wait(1)
 
 
-def test_thinking_for_one_question_only(service):
-    model = cloud(service)
-    ask(model, thinking="low")
-    ask(model)
-    assert [b["reasoning_effort"] for b in service.bodies] == ["low", "minimal"]
-
-
-@pytest.mark.parametrize("thinking", ["", "low", "high"])
+@pytest.mark.parametrize("thinking", ["", "high"])
 def test_a_model_set_to_think_gets_the_time_and_keeps_its_setting(service, thinking):
     service.delay = 0.3
     assert ask(cloud(service, thinking), thinking="low", patience=0.1) == "ok"
     assert service.bodies[0].get("reasoning_effort", "") == thinking
-
-
-def test_a_slower_model_gets_the_time_but_thinks_more_the_second_time(service):
-    service.delay = 0.3
-    assert ask(cloud(service, model="gemini-3.6-flash"), thinking="low", patience=0.1) == "ok"
-    assert service.bodies[0]["reasoning_effort"] == "low"
 
 
 def test_the_local_model_ignores_both(service):
@@ -134,18 +115,3 @@ def test_a_complete_answer_at_the_limit_counts(service):
     assert ask(cloud(service)) == ACTION
     with pytest.raises(ModelError, match="cut off"):  # as it always was
         ask(Model(service.url))
-
-
-@pytest.mark.parametrize("text", [ACTION[:-1], "", "12"])
-def test_a_broken_answer_at_the_limit_does_not(service, text):
-    service.text, service.finish = text, "length"
-    with pytest.raises(Garbled, match="cut off"):
-        ask(cloud(service))
-
-
-def test_the_evals_do_not_count_it_as_a_failure_of_the_service(service):
-    service.delay = None
-    model = cloud(service, kind=Measured)
-    with pytest.raises(Garbled):
-        ask(model, patience=0.1)
-    assert model.failed == ""

@@ -71,11 +71,10 @@ def pixel(capture, x, y):
 # In words
 
 
-@pytest.mark.parametrize("mode", MODES)
-def test_left_out_of_the_list_and_of_what_changed(ask, mode):
+def test_left_out_of_the_list_and_of_what_changed(ask):
     after = window(NEWS, replace(BANK, name="(2) MyBank – Log in"), WORD, PHOTOS, tab(5, "My Bank help", 500),
                    page=[Element(91, "text", "More news", Rect(20, 300, 80, 20), page=True)])
-    r = ask(FakeDesktop(START, {("click", "Read more"): after}), click(90), finish(), mode=mode)
+    r = ask(FakeDesktop(START, {("click", "Read more"): after}), click(90), finish())
     assert '1 tab "News"' in r.model.prompts[0] and '4 tab "Photoshop tips"' in r.model.prompts[0]
     assert "changed on screen: “More news”" in r.model.prompts[1]
     assert r.sent == [("click", "Read more")]
@@ -101,10 +100,6 @@ def test_open_does_not_find_it(runs, answer):
 def test_open_with_the_address_is_refused():
     r = run(FakeDesktop(START), go_to("mybank", "https://login.mybank.example"), never=NEVER)
     assert r.sent == [] and r.outcome.status == "refused"
-
-
-def test_open_still_finds_other_tabs(ask):
-    assert ask(FakeDesktop(START), last(go_to("Photoshop tips"))).sent == [("click", "Photoshop tips")]
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -157,19 +152,14 @@ def test_the_close_button_goes_with_its_tab():
     assert [e.id for e in hide(obs, NEVER).elements] == [1, 90]
 
 
-def test_without_sites_or_words_nothing_is_touched():
-    assert hide(START, Never(("Discord",))) is START
-
-
 # In pictures
 
 
-@pytest.mark.parametrize("mode", MODES)
-def test_covered_in_a_picture(ask, mode):
+def test_covered_in_a_picture(ask):
     group = ("group MyBank stuff - 1 Tab", Rect(520, 15, 60, 20))  # in no list
     desktop = Screen(replace(START, tabs=(*START.tabs, group)))
     desktop.under = Element(0, "link", "Logo", Rect(50, 60, 10, 10), page=True)
-    r = ask(desktop, last(call("look", target="Logo")), mode=mode)
+    r = ask(desktop, last(call("look", target="Logo")))
     assert r.sent == [("click_at", 50, 60)]
     [picture] = r.model.pictures
     for _, (x, y, w, h) in (START.tabs[1], START.tabs[2], group):
@@ -180,15 +170,8 @@ def test_covered_in_a_picture(ask, mode):
     assert desktop.image.getpixel((600, 90)) == RED  # painted on a copy
 
 
-def test_a_tab_outside_the_picture_is_fine(ask):
-    far = window(NEWS, tab(2, "MyBank", 5000), tab(3, "Netbank", -900))
-    r = ask(Screen(far), call("look", target="Logo"))
-    assert len(r.model.pictures) == 1 and pixel(r.model.pictures[0], 150, 25) == RED
-
-
 @pytest.mark.parametrize("tabs, elements", [
     (None, START.elements),  # not all of the window was read, or a menu is open over it
-    ((), [replace(BANK, rect=Rect(200, 10, 0, 30))]),
     ((("MyBank", Rect(float("nan"), 10, 100, 30)),), []),
 ])
 def test_no_picture_when_a_place_is_not_known(ask, tabs, elements):
@@ -196,14 +179,6 @@ def test_no_picture_when_a_place_is_not_known(ask, tabs, elements):
     r = ask(desktop, call("look", target="Logo"), finish())
     assert desktop.captures == 0 and not r.model.pictures and r.sent == []
     assert "could show something that is off limits" in r.model.prompts[1]
-
-
-def test_other_apps_and_other_lists_are_not_kept_from_looking(ask):
-    notes = replace(START, tabs=None, address=Address.NONE, url="", elements=[], areas=())
-    assert len(ask(Screen(notes), call("look", target="Logo")).model.pictures) == 1
-    r = ask(Screen(replace(START, tabs=None, elements=[])), call("look", target="Logo"),
-            never=Never(("Discord",)))
-    assert len(r.model.pictures) == 1
 
 
 @pytest.mark.parametrize("when", ["before", "during"])
@@ -248,31 +223,22 @@ def test_what_is_found_by_sight_there_is_not_clicked_or_named(ask, found, at):
 
 
 @pytest.mark.parametrize("site, name, hidden", [
-    ("login.mybank.example", "MyBank – Log in", True), ("mybank.example", "Pay | MYBANK™", True),
-    ("mybank.example", "login.mybank.example", True), ("mybank.example", "My Bank", True),
-    ("mybank.example", "My\u200bBank", True), ("mybank.example", "NotMyBank", False),
-    ("mybank.example", "mybanking", False), ("mybank.example", "Example", False),
-    ("mybank.co.uk", "MyBank", True), ("login.mybank.co.uk", "Login – BBC co uk", False),
-    ("co.uk.example", "UK news", True), ("my-bank.example", "My Bank", True),
-    ("my-bank.example", "MyBank", True), ("my-bank.example", "Bank of my town", False),
-    ("bankofpaper.example", "Bank of Paper: accounts", True),
-    ("säästö.example", "SAASTO", True), ("saasto.example", "Säästö – etusivu", True),
-    ("xn--mller-kva.example", "Müller", True), ("straße.example", "Strasse", True),
-    ("банк.example", "Банк онлайн", True), ("ing.example", "Symphony in G major", False),
-    ("ing.example", "ING", True), ("op.example", "Photoshop tips", False), ("op.example", "OP | Etusivu", True),
-    ("mybank.github.io", "GitHub", False), ("mybank.github.io", "MyBank", True), ("github.io", "GitHub", True),
-    ("mail.google.com", "cats - Google Search", False), ("docs.google.com", "Plan - Google Docs", True),
-    ("google.com", "cats - Google Search", True), ("192.168.1.1", "Room 192", False),
-    ("localhost", "localhost:3000", True), ("mybank.example", "", False),
+    ("login.mybank.example", "MyBank – Log in", True), ("mybank.example", "login.mybank.example", True),
+    ("mybank.example", "My Bank", True), ("mybank.example", "My\u200bBank", True),
+    ("mybank.example", "NotMyBank", False), ("mybank.co.uk", "MyBank", True), ("my-bank.example", "MyBank", True),
+    ("bankofpaper.example", "Bank of Paper: accounts", True), ("säästö.example", "SAASTO", True),
+    ("xn--mller-kva.example", "Müller", True), ("ing.example", "Symphony in G major", False), ("ing.example", "ING", True),
+    ("op.example", "Photoshop tips", False), ("mybank.github.io", "GitHub", False), ("mybank.github.io", "MyBank", True),
+    ("mail.google.com", "cats - Google Search", False), ("google.com", "cats - Google Search", True),
+    ("docs.google.com", "Plan - Google Docs", True), ("localhost", "localhost:3000", True),
 ])
 def test_the_main_part_of_the_address(site, name, hidden):
     assert Never(sites=(site,)).tab(name) == hidden
 
 
 @pytest.mark.parametrize("word, name, hidden", [
-    ("Netbank", "NETBANK – Welcome", True), ("Netbank", "Net-bank", True), ("Netbank", "Netbanking", False),
-    ("Net bank", "My net bank", True), ("Net bank", "The bank on the net", False),
-    ("Net bank", "Netbank", True), ("OP", "Photoshop tips", False), ("OP", "O P", False), ("C++", "C", True),
+    ("Netbank", "NETBANK – Welcome", True), ("Netbank", "Netbanking", False),
+    ("Net bank", "My net bank", True), ("Net bank", "The bank on the net", False), ("OP", "Photoshop tips", False),
 ])
 def test_words_match_whole(word, name, hidden):
     never = Never(tab_words=(word,))

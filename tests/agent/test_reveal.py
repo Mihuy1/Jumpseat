@@ -1,5 +1,4 @@
 """Marked places are brought into view by code, on a pretend page that really scrolls. All content is made up."""
-import json
 from dataclasses import replace
 
 import pytest
@@ -86,7 +85,7 @@ def height(outcome, n=0):
     return (outcome.drawing.marks[n].on.y - VIEW.y) / VIEW.h
 
 
-@pytest.mark.parametrize("lands", [0.5, 1, 0])
+@pytest.mark.parametrize("lands", [0.5, 0])
 def test_a_place_far_down_ends_up_in_the_upper_middle(lands):
     page = Page(lands=lands)
     o = show(page, mark(words="recruitment process", area="below, not on screen"))
@@ -107,26 +106,6 @@ def test_at_the_edge_it_is_moved_and_in_comfort_it_is_not():
     page = Page()
     show(page, mark(words="Paragraph 8 about bread."))
     assert not page.sent
-
-
-@pytest.mark.parametrize("words", ["Paragraph 0 about bread.", "Paragraph 99 about bread."])
-def test_at_an_end_of_the_page_readable_is_enough(words):
-    o = show(Page(), mark(words=words))
-    assert o.status == "done" and len(o.drawing.marks) == 1
-
-
-def test_a_quote_over_several_texts_is_boxed_whole_and_all_of_it_is_watched():
-    quote = "Recruitment process\nWeek 3: Phone call - the pay. Week 4: Trial shift. Week 5: Coffee."
-    o = show(Page(), mark(words=quote, shape="box"), mark(words=quote, shape="underline"))
-    box, underline = o.drawing.marks
-    assert box.on.h == 3 * 30 + LINE and len(underline.lines) == 4 and not box.lines
-    assert [len(group) for group in o.drawing.held] == [4, 4]
-
-
-def test_the_wheel_is_only_used_when_the_app_cannot_do_it():
-    page = Page(reveals=False)
-    assert 0.1 <= height(show(page, mark(words="Recruitment process"))) <= 0.6
-    assert page.sent == [("scroll", "down", 1620)]
 
 
 def test_no_progress_ends_it_honestly():
@@ -218,7 +197,7 @@ def test_a_fold_is_brought_into_view_and_never_left_scrolled_inside(known):
         assert not any("Duty" in name for _, name in page.sent)
 
 
-@pytest.mark.parametrize("change", [{"url": "https://other.test/"}, {"window_key": "other"}])
+@pytest.mark.parametrize("change", [{"url": "https://other.test/"}])
 def test_on_another_page_nothing_more_is_done(change):
     page = Page(lands=1)
 
@@ -256,25 +235,6 @@ def test_a_stop_ends_it_before_the_next_move():
     assert o.status == "stopped" and o.drawing is None and len(page.sent) == 1
 
 
-def test_an_interrupted_scroll_is_told_and_decided_anew():
-    page = Page(lands=1)
-
-    def touch():
-        page.during = None
-        page.stop.pause(0.05)
-
-    page.during = touch
-    r = run(page, shows(mark(words="Recruitment process")), shows(mark(words="Recruitment process")), draws=True)
-    assert "interrupted" in r.model.prompts[1] and r.outcome.drawing
-
-
-def test_a_bar_over_the_place_counts_as_out_of_view():
-    page = Page()
-    page.top = 1800 - 0.12 * VIEW.h  # comfortable, were it not for the bar
-    page.covered = lambda e, x, y: y < VIEW.y + 100
-    assert height(show(page, mark(words="Recruitment process"))) * VIEW.h >= 90 and page.sent
-
-
 def test_what_is_out_of_view_is_listed_for_a_cloud_model_only():
     for host, seen in (("", False), ("example.com", True)):
         model = FakeModel(call("answer", asked_to_know=True, content="Yes."))
@@ -308,56 +268,9 @@ def test_the_nearest_text_comes_first_and_then_headings():
     assert said.ids == listing.describe(obs).ids
 
 
-def test_a_headline_far_away_is_kept():
-    page = Page([f"Text {i} " + "x" * 300 for i in range(60)])
-    page.things[55].name = "How to apply"
-    obs = page.observe()
-    obs.column = page.column(None)
-    obs.column.passages[55].heading = True
-    assert "How to apply" in listing.describe(obs, more=4000).text
-
-
-def test_a_text_that_is_cut_is_noted_for_a_cloud_model():
-    page = Page()
-    obs = page.observe()
-    obs.column = page.column(None)
-    obs.column.passages[3].cut, obs.column.passages[4].cut = "edge", "folded"
-    said = listing.describe(obs, more=listing.MORE).text
-    assert 'bread.", partly out of view' in said and 'bread.", partly folded away' in said
-    assert "partly" not in listing.describe(obs).text
-
-
-def test_a_small_scroll_is_no_scroll_that_did_nothing():
-    page = Page()
-    page.shown = lambda i: i < 20  # the same lines all along
-    page.scroll = lambda direction, element=None, by=None: page.move(5)
-    r = run(page, call("scroll", direction="down"), call("answer", asked_to_know=False, content=""))
-    assert "it moved a little" in r.model.prompts[1] and r.outcome.status == "done"
-
-
-def test_what_was_marked_is_remembered_in_the_words_of_code():
-    from openskydive.agent.memory import Memory
-
-    memory = Memory()
-    show(Page(), mark(words="Recruitment process"), memory=memory)
-    model = FakeModel(call("answer", asked_to_know=False, content=""))
-    run(Page(), model=model, memory=memory)
-    assert "Marked on the screen: “Recruitment process”" in model.prompts[0]
-    show(Page(), mark(words="Sourdough"), memory=memory)
-    model = FakeModel(call("answer", asked_to_know=False, content=""))
-    run(Page(), model=model, memory=memory)
-    assert "Marked" not in model.prompts[0]
-
-
 def test_a_claim_is_dropped_and_an_answer_kept_when_nothing_was_drawn():
     claim = call("answer", asked_to_know=False, content="Highlighted it.", asked_to_show=True, marks=[mark(words="Sourdough")])
     o = run(Page(), claim, draws=True).outcome
     assert (o.message, o.answer) == ("I could not find the place, so I drew nothing.", "")
     fact = claim | {"asked_to_know": True, "content": "It pays 20 €."}
     assert run(Page(), fact, draws=True).outcome.answer == "It pays 20 €."
-
-
-def test_the_field_is_only_there_when_somebody_draws():
-    from openskydive.agent.prompt import schema
-
-    assert "asked_to_show" in json.dumps(schema(draws=True)) and "asked_to_show" not in json.dumps(schema())

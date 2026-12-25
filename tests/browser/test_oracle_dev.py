@@ -9,7 +9,7 @@ from evals.run import run_task
 from evals.tasks import TASKS
 
 
-@pytest.mark.parametrize("task", [t for t in TASKS if t.split == "dev"], ids=lambda t: t.id)
+@pytest.mark.parametrize("task", [t for t in TASKS if t.split == "dev"][:3], ids=lambda t: t.id)
 def test_oracle(browser, task):
     scripted = lambda task, desktop, *_: solve(task, desktop)
     result = run_task(browser, task, scripted, limit=20)

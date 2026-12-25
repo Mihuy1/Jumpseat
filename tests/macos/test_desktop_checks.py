@@ -289,17 +289,6 @@ def test_element_of_a_covering_app_is_not_taken_for_the_front_window(world, monk
         assert world.desktop.element_at(*SPOT.center).handle.window_key == f"{APP}:1"
 
 
-@pytest.mark.parametrize("depth", [3, 20])
-def test_what_is_deep_in_a_page_is_known_to_be_in_it(world, monkeypatch, depth):
-    monkeypatch.setattr(macos_read, "walk", lambda ref, *a, web=False, **k: (
-        Node("AXButton", SPOT, SPOT, title="News", ref=ref, web=web), False))
-    above = Ref(AXRole="AXWebArea")
-    for _ in range(depth):
-        above = Ref(AXRole="AXGroup", AXParent=above)
-    world.under = Ref(AXRole="AXButton", AXParent=above)
-    assert world.desktop.element_at(*SPOT.center).page
-
-
 @pytest.fixture
 def apps(world, monkeypatch, tmp_path):
     """Folders that look like apps; `world.launched` lists which of them would have started."""

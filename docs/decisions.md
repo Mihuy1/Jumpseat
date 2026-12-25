@@ -996,3 +996,23 @@ shells that a script fills. No formula beat the fixed 1 s.
 
 **Open:** a loaded page with a long footer whose content comes by script more than about 0.5 s later is now read too early. Made up, 0.8 s later: 3 of 3
 before, 0 of 3 after. No real page did this.
+
+## 47. Half the unit tests are gone
+2026-12-25. The user asked for it: the tests had piled up, and many couldn't fail or repeated each other.
+
+**How:**
+- 87 test functions stayed untouched, because old sessions show that they failed on a real mistake, or reproduced one before it was fixed.
+- 14 Haiku agents marked the other 665 as keep, trim or delete. They kept 412, so a second, stricter pass moved 140 more to delete.
+- The live and model tests, skipped in a normal run, were left out.
+
+**Checked with planted bugs:** 160 random ones in a copy of `src`. The old tests caught 114, the new ones 105. Of the 9 missed, 5 mattered (tabs of
+blocked sites, long speech, the highlight, marks left out). Four deleted tests and one case came back for them.
+
+| | Before | After |
+|---|---|---|
+| Tests that run | 1569 | 837 |
+| Time | 4 min 13 s | 1 min 29 s |
+
+Some of the time was only waiting: pretend servers took 0.5 s to close, and blocked pages were waited for longer than needed.
+
+**Before adding a test:** which mistake would it catch that no other test does? One case per path through the code, not per wording.

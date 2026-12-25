@@ -53,14 +53,6 @@ def test_records_between_start_and_stop():
     assert audio.open == 0 and len(levels) == 10 and 0 < levels[0] <= 1
 
 
-def test_falls_back_to_the_rate_the_device_has():
-    audio = FakeAudio(refuses=(16000,))
-    r = recorder(audio)
-    r.start()
-    audio.speak(1)
-    assert len(r.stop()) == 16000
-
-
 def test_long_recordings_stop_growing_and_say_so_once():
     audio, full = FakeAudio(), []
     r = recorder(audio, max_seconds=1, on_full=lambda: full.append(True))
@@ -90,11 +82,6 @@ def test_stream_is_closed_even_when_stopping_it_fails():
     r._stream.stop, r._stream.close = unplugged, lambda: closed.append(True)
     audio.speak(1)
     assert len(r.stop()) == 16000 and closed == [True]
-
-
-def test_no_microphone_is_explained():
-    with pytest.raises(MicError, match="No working microphone"):
-        recorder(FakeAudio(refuses=(16000, 48000))).start()
 
 
 @pytest.mark.parametrize("state, words", [("denied", "System Settings"),

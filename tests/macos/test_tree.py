@@ -8,10 +8,9 @@ from openskydive.desktop.macos_tree import (
     build,
     close_buttons,
     dialog_text,
-    list_infos,
     read_tree,
 )
-from openskydive.types import ListInfo, Rect
+from openskydive.types import Rect
 
 
 def node(role, x=0, y=0, w=100, h=20, *kids, **attrs):
@@ -87,17 +86,6 @@ def test_secure_fields_never_carry_a_value():
     assert "hunter2" not in repr(build([window(row)])[0])
 
 
-def test_toggles():
-    elements = build([window(
-        node("AXCheckBox", y=0, title="Dark", value=1),
-        node("AXRadioButton", y=30, title="Small", value=0),
-        node("AXTabGroup", 0, 60, 300, 100, node("AXRadioButton", 0, 60, title="Tab", value=1)),
-    )])[0]
-    assert [(e.role, e.checked, e.selected) for e in elements] == [
-        ("checkbox", True, False), ("radio", False, False), ("tab", None, True),
-    ]
-
-
 def test_a_mixed_or_unknown_checkbox_is_neither_on_nor_off():
     values = [0, False, "0", 1, True, 2, None]
     elements = build([window(*(
@@ -105,17 +93,6 @@ def test_a_mixed_or_unknown_checkbox_is_neither_on_nor_off():
     ))])[0]
     assert [e.checked for e in elements] == [False, False, False, True, True, None, None]
     assert {e.role for e in elements} == {"checkbox"}
-
-
-def test_noise_is_left_out():
-    assert listed(window(
-        node("AXButton", subrole="AXCloseButton", desc="close"),
-        node("AXScrollBar"),
-        node("AXButton", y=40, title="Hidden", visible=None),
-        node("AXButton", y=60, title="Sliver", visible=Rect(0, 60, 100, 2)),
-        text("Doc", title=""),
-        title="Doc",
-    )) == []
 
 
 def test_reading_order_finishes_a_sidebar_before_the_content():
@@ -141,17 +118,6 @@ def test_web_paragraph_is_one_text_and_clickable_groups_are_buttons():
         web=True,
     )
     assert listed(window(page)) == [("text", "Hello world"), ("button", "Open menu")]
-
-
-def test_containers_repeating_the_window_title_are_not_context():
-    toolbar = node("AXToolbar", 0, 0, 800, 50, node("AXButton", 0, 10, title="Back"))
-    group = node("AXGroup", 0, 0, 800, 600, toolbar, node("AXButton", 0, 80, title="Pay"),
-                 title="Shop")
-    elements = build([window(group, title="Shop - Browser")])[0]
-    assert [(e.name, e.context) for e in elements] == [("Back", "toolbar"), ("Pay", "")]
-    group.title, group.subrole = "Shop - Browser", "AXDialog"  # as Chromium does
-    page = window(group, title="Shop - Browser")
-    assert build([page])[0][1].context == "" and dialog_text(page) == ""
 
 
 def test_container_named_in_the_window_title_is_context_unless_it_fills_the_window():
@@ -202,39 +168,6 @@ def table(names, x=0, visible=3, **attrs):
     return node("AXTable", x, 0, 200, 90, *rows, **attrs)
 
 
-def test_a_list_reports_what_is_out_of_view():
-    root = window(table(["*Tom", "Anna", "Omar", "Lea", "*Noa"]))
-    elements = build([root])[0]
-    assert [e.name for e in elements] == ["*Tom", "Anna", "Omar"]
-    assert list_infos([root]) == {elements[0].list: ListInfo(selected=2, unseen=2)}
-
-
-def test_two_lists_without_names_stay_apart():
-    root = window(table(["*Work", "Recipes"]), table(["*Shopping", "Budget"], 210))
-    root.kids[1].focused = True
-    elements, infos = build([root])[0], list_infos([root])
-    side, notes = (next(e.list for e in elements if e.name == n) for n in ("*Work", "*Shopping"))
-    assert side != notes and infos[notes].focused and not infos[side].focused
-
-
-def test_nothing_is_said_about_a_list_that_was_not_read_completely():
-    half, whole = table(["Tom", "Anna"]), table(["Omar"], 210)
-    half.kids[1].unread = True
-    root = window(half, whole)
-    elements = build([root])[0]
-    assert list(list_infos([root])) == [next(e.list for e in elements if e.name == "Omar")]
-
-
-def test_a_collection_with_sections_has_an_unknown_length():
-    cells = [node("AXCell", 0, i * 30, 80, 28, text(f"Item {i}", 0, i * 30)) for i in range(4)]
-    sections = [node("AXList", 0, 0, 200, 90, *cells[:2]), node("AXList", 0, 60, 200, 90, *cells[2:])]
-    outer = node("AXList", 0, 0, 200, 200, *sections, selected_count=1, row_count=2)
-    elements = build([window(outer)])[0]
-    infos = list_infos([window(outer)])
-    assert {e.list for e in elements} == {next(k for k, i in infos.items() if i.selected == 1)}
-    assert infos[elements[0].list].unseen is None
-
-
 def test_rows_fields_and_the_selection_survive_a_long_window():
     many = MAX_ELEMENTS + 50
     rows = table([f"Row {i}" for i in range(many)], visible=many)
@@ -243,13 +176,6 @@ def test_rows_fields_and_the_selection_survive_a_long_window():
     elements, shortened = build([window(*buttons, rows, field)])
     assert shortened and sum(e.role == "row" for e in elements) == many
     assert any(e.name == "Body" for e in elements)
-
-
-def test_a_date_is_not_the_name_of_the_text_below_it():
-    (_, body) = build([window(
-        text("December 22, 2026 at 3:40 PM", 0, 0, 200), node("AXTextArea", 0, 20, 300, 200),
-    )])[0]
-    assert (body.role, body.name) == ("textarea", "")
 
 
 def test_a_long_text_of_a_page_is_also_kept_in_full():

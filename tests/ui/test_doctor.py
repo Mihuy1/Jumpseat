@@ -8,7 +8,6 @@ import pytest
 
 from openskydive import cli
 from openskydive.model import key, server
-from openskydive.model.client import Model, ModelError
 from openskydive.settings import Cloud
 from openskydive.ui import doctor
 
@@ -55,7 +54,7 @@ def service(config):
             pass
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, args=(0.02,), daemon=True).start()
     state.host = f"127.0.0.1:{httpd.server_port}"
     state.cloud = Cloud(f"http://{state.host}/v1", "some-model", "minimal")
     write(config, f'[cloud]\naddress = "{state.cloud.address}"\nmodel = "some-model"\n')
@@ -86,24 +85,6 @@ def test_all_is_well_after_exactly_one_tiny_call(service, keychain, no_local, ca
     assert body["messages"] == doctor.TRY_MESSAGES
 
 
-def test_without_a_key_nothing_is_sent(service, keychain, no_local, capsys):
-    code, out = run(capsys)
-    assert code == 1 and not service.requests
-    assert f"some-model at {service.host}, not tried" in out
-    assert f"There is no key for {service.host} yet" in out and "openskydive key" in out
-
-
-def test_a_refused_key_is_told_in_the_words_of_the_client(service, keychain, no_local, capsys):
-    service.status = 401
-    with pytest.raises(ModelError) as said:
-        Model.cloud(service.cloud, KEY).complete(doctor.TRY_MESSAGES, doctor.TRY_SCHEMA)
-    key.store(service.host, KEY)
-    service.requests.clear()
-    code, out = run(capsys)
-    assert code == 1 and len(service.requests) == 1
-    assert "FIX" in out and str(said.value) in out and "Speech" in out
-
-
 def test_a_service_that_is_not_there(keychain, no_local, config, capsys):
     write(config, '[cloud]\naddress = "http://127.0.0.1:9"')
     key.store("127.0.0.1:9", KEY)
@@ -118,14 +99,6 @@ def test_a_mistake_in_the_settings_is_told_and_the_rest_is_checked(service, keyc
     assert code == 1 and "FIX      Settings" in out and "Line 3 of " in out
     assert all(name in out for name in ("Accessibility", "Speech", "Memory"))
     assert not service.requests and not keychain.calls()
-
-
-def test_with_the_cloud_only_speech_needs_memory(service, keychain, no_local, monkeypatch, capsys):
-    key.store(service.host, KEY)
-    assert "ok       Memory" in run(capsys)[1]
-    monkeypatch.setattr(doctor, "available_gb", lambda: 0.5)
-    code, out = run(capsys)
-    assert code == 0 and "warning  Memory" in out and "about 1 GB needed" in out
 
 
 def test_local_is_checked_as_before_and_nothing_is_sent(service, keychain, monkeypatch, config):

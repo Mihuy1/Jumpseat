@@ -28,11 +28,6 @@ def test_an_answer_that_makes_no_sense_is_asked_for_in_the_same_way():
     assert r.model.how == [{"patience": PATIENCE}, {"thinking": "low"}]
 
 
-def test_every_decision_starts_afresh():
-    r = run(FakeDesktop(SHOP), lost, call("click", id=1), finish())
-    assert r.model.how == [{"patience": PATIENCE}, {"thinking": "low"}, {"patience": PATIENCE}]
-
-
 def test_twice_in_a_row_ends_the_request():
     r = run(FakeDesktop(SHOP), lost, lost)
     assert r.outcome.status == "failed" and len(r.model.how) == 2 and not r.sent

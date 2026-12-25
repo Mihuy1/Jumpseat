@@ -1,14 +1,9 @@
-import json
-import threading
 import time
 
 import pytest
 from fake import FakeDesktop, FakeModel, Watched, call, click, el, finish, go_to, last, run, screen
 
-from openskydive.agent import loop
 from openskydive.agent.loop import Agent
-from openskydive.agent.prompt import SYSTEM, SYSTEM_CLOUD, SYSTEM_DRAWS, schema
-from openskydive.desktop import base
 from openskydive.types import (
     Address,
     AppRef,
@@ -16,10 +11,7 @@ from openskydive.types import (
     Column,
     DesktopError,
     Passage,
-    Paused,
     Rect,
-    Stopped,
-    StopToken,
     Uncertain,
 )
 
@@ -87,42 +79,17 @@ def test_dry_run_sends_nothing():
     assert r.sent == [] and "Click “First video”" in r.outcome.message
 
 
-def test_a_question_ends_the_request():
-    r = run(FakeDesktop(LIST), call("ask", question="Which one?"))
-    assert (r.outcome.status, r.outcome.message) == ("needs_user", "Which one?")
-
-
 # Ending with the action
 
-def test_the_last_action_ends_the_request_without_another_look():
-    r = run(FakeDesktop(LIST, {("click", "First video"): VIDEO}), last(click(1)))
-    assert (r.outcome.status, r.outcome.message) == ("done", "Clicked “First video”.")
-    assert len(r.model.prompts) == 1
-
-
-def test_a_cookie_banner_first_and_two_steps():
-    banner = screen(el(1, "button", "Accept"), el(2, "link", "First video"))
-    r = run(FakeDesktop(banner, {("click", "Accept"): LIST, ("click", "First video"): VIDEO}),
-            click(1), last(click(1)))
-    assert r.sent == [("click", "Accept"), ("click", "First video")] and len(r.model.prompts) == 2
-    assert r.outcome.message == "Clicked “Accept”, then clicked “First video”."
-
-
 FIELD = screen(el(1, "textfield", "Search"), el(2, "button", "Like"))
-FOCUSED = screen(el(1, "textfield", "Search", focused=True), el(2, "button", "Like"), el(3, "row", "Recent"))
 TYPED = screen(el(1, "textfield", "Search", value="cats", focused=True), el(2, "button", "Like"))
-SUGGESTED = screen(*TYPED.elements, el(3, "row", "cats and dogs"))
-LIKED = screen(el(1, "textfield", "Search"), el(2, "button", "Like", focused=True))
 UNLOCK = screen(el(1, "button", "Allow"), app="SecurityAgent", app_id="com.apple.SecurityAgent")
 
 
 @pytest.mark.parametrize("action, sent, after", [
     (click(2), ("click", "Like"), None),  # nothing changed
-    (click(2), ("click", "Like"), LIKED),  # only the keyboard is somewhere else
     (click(2), ("click", "Like"), screen(el(1, "button", "OK"), dialog="Sign in to like this")),
     (click(2), ("click", "Like"), UNLOCK),
-    (click(1), ("click", "Search"), FOCUSED),
-    (call("type", id=1, text="cats", submit=False), ("set_text", "Search", "cats"), SUGGESTED),
     (call("type", id=1, text="cats", submit=True), ("set_text", "Search", "cats"), TYPED),  # Return did nothing
     (call("look", target="play"), ("click_at", 50, 60), VIDEO),
 ])
@@ -132,7 +99,7 @@ def test_looks_again_when_the_last_action_may_not_have_been_enough(action, sent,
 
 
 @pytest.mark.parametrize("request_text, looks", [
-    ("Can you open up Reddit, please?", 1), ("open the first post on Reddit", 2), ("go to Reddit and log in", 2),
+    ("Can you open up Reddit, please?", 1), ("open the first post on Reddit", 2),
 ])
 def test_opening_a_site_completes_only_a_request_for_that(request_text, looks):
     reddit = screen(el(1, "link", "First post"), window="Reddit")
@@ -140,15 +107,6 @@ def test_opening_a_site_completes_only_a_request_for_that(request_text, looks):
             request=request_text)
     assert len(r.model.prompts) == looks and r.outcome.status == "done"
     assert '"request_complete": true' not in r.model.prompts[-1]  # it would believe itself
-
-
-def test_looks_again_when_it_is_unclear_whether_the_last_action_worked():
-    def unclear():
-        desktop.now = VIDEO
-        raise Uncertain("no answer from the app")
-
-    desktop = FakeDesktop(LIST, {("click", "First video"): unclear})
-    assert len(run(desktop, last(click(1)), finish()).model.prompts) == 2
 
 
 def test_looks_again_when_the_last_action_was_interrupted():
@@ -161,24 +119,12 @@ def test_looks_again_when_the_last_action_was_interrupted():
     assert len(run(desktop, last(click(1)), finish()).model.prompts) == 2
 
 
-def test_a_search_that_shows_results_ends():
-    results = screen(el(1, "link", "Cats, a history"), window="cats - Search")
-    r = run(FakeDesktop(FIELD, {("key", "return"): results}), last(call("type", id=1, text="cats", submit=True)))
-    assert r.outcome.status == "done" and len(r.model.prompts) == 1
-
-
 # Typing
 
 def test_typing_with_return():
     r = run(FakeDesktop(screen(el(1, "textfield", "Search"))),
             call("type", id=1, text="cats", submit=True))
     assert r.sent == [("set_text", "Search", "cats"), ("key", "return")] and r.asked == []
-
-
-def test_a_longer_text_is_added_to_not_replaced():
-    r = run(FakeDesktop(screen(el(1, "textarea", "Body", value="Dear Anna"))),
-            call("type", id=1, text="hello", submit=False))
-    assert r.sent == [("click", "Body"), ("type_text", "hello")]
 
 
 def typed(field, existing=None, text="dogs", submit=True, **options):
@@ -225,11 +171,6 @@ def test_a_mix_of_old_and_new_text_is_never_sent():
     assert r.sent == [("set_text", "Search", "dogs")] and "did not press Return" in r.model.prompts[1]
 
 
-def test_only_a_cloud_model_is_asked_what_happens_to_the_old_text():
-    assert "existing" in json.dumps(schema(cloud=True)) and "existing" not in json.dumps(schema())
-    assert "existing" in SYSTEM_CLOUD and "existing" in SYSTEM_DRAWS and '"existing"' not in SYSTEM
-
-
 # Sight
 
 def test_sight_that_finds_something_else_than_what_is_further_down_is_not_followed():
@@ -261,8 +202,6 @@ def test_no_return_in_another_window():
 
 MAIL = AppRef("Mail", "com.apple.mail")
 SAFARI = AppRef("Safari", "com.apple.Safari", browser=True)
-CHROME = AppRef("Google Chrome", "com.google.Chrome", browser=True)
-OTHER = "default browser", AppRef("Ardia", "com.ardia.browser", browser=True)
 DEFAULT = "default browser", SAFARI
 GMAIL_TAB = el(3, "tab", "Inbox (3) - me@example.com - Gmail")
 
@@ -270,39 +209,12 @@ GMAIL_TAB = el(3, "tab", "Inbox (3) - me@example.com - Gmail")
 @pytest.mark.parametrize("name, url, tabs, apps, expected", [
     ("Gmail", "", [GMAIL_TAB], [AppRef("Gmail", "x")], ("click", GMAIL_TAB.name)),
     ("Mail", "https://mail.com", [GMAIL_TAB], [MAIL], ("open", "Mail")),
-    ("Gmail", "https://gmail.example", [], [MAIL], ("open", "https://mail.google.com")),
     ("Snow Report", "https://snow.example/today", [], [MAIL], ("open", "https://snow.example/today")),
-    ("t3 dot gg", "https://t3.example", [], [], ("open", "https://t3.gg")),
-    ("my browser", "", [], [AppRef("Default browser", "org.browser")], ("open", "Default browser")),
-    ("default browser", "https://a.example", [], [AppRef("Default browser", "org.browser", browser=True)],
-     ("open", "https://a.example")),
-    ("Safari", "https://a.example", [], [SAFARI, DEFAULT], ("open", "https://a.example")),
     ("Safari", "https://apple.com/safari", [], [SAFARI, DEFAULT], ("open", "Safari")),
-    ("Safari", "", [], [SAFARI, DEFAULT], ("open", "Safari")),
-    ("Safari", "https://www.a.example", [], [SAFARI, OTHER], ("open", "https://www.a.example")),
-    ("Safari", "https://www.apple.com/safari", [], [SAFARI, OTHER], ("open", "Safari")),
-    ("Chrome", "https://www.a.example", [], [("Chrome", CHROME), OTHER], ("open", "https://www.a.example")),
-    ("Chrome", "chrome://chrome", [], [("Chrome", CHROME), OTHER], ("open", "Google Chrome")),
-    ("Google Chrome", "https://www.google.com/chrome", [], [CHROME, OTHER], ("open", "Google Chrome")),
-    ("Google Chrome", "https://mail.google.com", [], [CHROME, OTHER], ("open", "https://mail.google.com")),
-    ("Mail", "https://a.example", [], [MAIL, OTHER], ("open", "Mail")),
 ])
 def test_order_of_places(name, url, tabs, apps, expected):
     r = run(FakeDesktop(screen(*tabs), apps=apps), go_to(name, url), finish())
     assert r.sent == [expected]
-
-
-@pytest.mark.parametrize("name, front, expected", [
-    ("Chrome", "Safari", CHROME),  # named
-    ("Snow Report", "Safari", SAFARI),  # in front
-    ("Snow Report", "Mail", None),  # the default one
-    ("Snow Report", "iTerm", None),
-])
-def test_which_browser_a_website_opens_in(name, front, expected):
-    iterm = AppRef("iTerm", "com.googlecode.iterm2", browser=True)
-    desktop = FakeDesktop(screen(app=front), apps=[SAFARI, ("Chrome", CHROME), OTHER, MAIL, iterm])
-    r = run(desktop, go_to(name, "https://a.example"), finish())
-    assert r.sent == [("open", "https://a.example")] and desktop.browser == expected
 
 
 def test_a_terminal_that_shows_websites_stays_blocked():
@@ -311,16 +223,10 @@ def test_a_terminal_that_shows_websites_stays_blocked():
     assert r.outcome.status == "refused" and r.sent == []
 
 
-@pytest.mark.parametrize("url", ["", "file:///etc/passwd", "javascript:alert(1)", "ssh://host"])
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "javascript:alert(1)"])
 def test_only_web_addresses(url):
     r = run(FakeDesktop(LIST), go_to("Snow Report", url), finish())
     assert r.sent == [] and "no app, tab or website" in r.model.prompts[1]
-
-
-def test_a_tab_that_is_open_already():
-    tab = el(1, "tab", "Gmail", selected=True)
-    r = run(FakeDesktop(screen(tab)), go_to("Gmail"), finish())
-    assert r.sent == [] and r.outcome.message == "“Gmail” was open already."
 
 
 # By sight
@@ -333,24 +239,6 @@ def test_look_clicks_what_is_at_the_point():
 
 
 # Pausing and stopping
-
-def test_token():
-    token = StopToken()
-    assert token.pause(0.05) and not token.pause(0.05)
-    with pytest.raises(Paused):
-        token.wait(1)
-    began = time.monotonic()
-    token.wait_for_quiet()
-    assert time.monotonic() - began > 0.02 and not token.paused
-    token.pause(60)
-    token.cut_pause_short()
-    token.wait_for_quiet()
-    token.pause(60)
-    threading.Timer(0.02, token.stop, ["esc"]).start()
-    with pytest.raises(Stopped, match="esc") as stopped:
-        token.wait_for_quiet()
-    assert not isinstance(stopped.value, Paused)
-
 
 def test_input_while_the_model_thinks_makes_it_decide_again():
     desktop = FakeDesktop(LIST, {("click", "Pause"): LIST})
@@ -404,15 +292,6 @@ def test_stop_while_the_model_thinks():
 
 # The log
 
-def test_trace_has_the_words_the_list_the_answer_and_the_time(runs):
-    run(FakeDesktop(LIST, {("click", "First video"): VIDEO}), click(1), finish(), request="play it")
-    lines = [json.loads(x) for x in next(runs.glob("*.jsonl")).read_text().splitlines()]
-    assert lines[0]["request"] == "play it"
-    decision = next(x for x in lines if x["kind"] == "decision")
-    assert "First video" in decision["screen"] and '"id": 1' in decision["answer"]
-    assert decision["model_seconds"] >= 0
-
-
 @pytest.mark.parametrize("request_text", ["type hunter2 as my password", "put hunter2 there"])
 def test_trace_never_has_a_password(runs, request_text):
     desktop = FakeDesktop(screen(el(1, "textfield", "Secret", secure=True)))
@@ -454,15 +333,6 @@ def test_a_page_that_is_not_there_yet_is_waited_for(monkeypatch):
     model = Watched(finish())
     run(desktop, model=model)
     assert "Latest mail" in model.given and "Extensions" not in model.given
-
-
-def test_a_page_that_never_comes_is_waited_for_once(monkeypatch):
-    monkeypatch.setattr(base, "PAGE_PATIENCE", 0.3)
-    waited, wait = [], base.observe_page
-    monkeypatch.setattr(loop, "observe_page", lambda *a: waited.append(1) or wait(*a))
-    desktop = FakeDesktop(screen(el(1, "button", "A"), el(2, "button", "B"), window_key="1", address=Address.UNREADABLE))
-    run(desktop, click(1), click(2), finish())
-    assert len(waited) == 1
 
 
 def test_what_cannot_be_done_is_tried_twice_and_not_eight_times(monkeypatch):

@@ -8,22 +8,19 @@ import sys
 import threading
 import time
 import traceback
-from email.utils import formatdate
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image
 
 from openskydive.model import client
 from openskydive.model.client import Model, ModelError
 from openskydive.settings import Cloud
-from openskydive.types import Capture, Stopped, StopToken
+from openskydive.types import Stopped, StopToken
 
 KEY = "AIza-secret_123"
 MESSAGES = [{"role": "user", "content": "Open app: Mail"}]
 OK = {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}]}
-CONFIG = "~/.config/openskydive/config.toml"
 
 
 def reply(status=200, body=OK, headers=None):
@@ -134,18 +131,11 @@ def test_a_busy_service_is_asked_twice_more_within_a_few_seconds(service, waits)
     assert service.requests == 3 and waits == [1.0, 3.0] and sum(waits) <= 5
 
 
-@pytest.mark.parametrize("busy", [1, 2])
+@pytest.mark.parametrize("busy", [2])
 def test_a_busy_service_that_then_answers(service, waits, busy):
     service.replies = [reply(503)] * busy + [reply()]
     assert ask(cloud(service)) == "ok"
     assert service.requests == busy + 1
-
-
-def test_pointing_is_tried_again_too(service, waits):
-    point = {"choices": [{"message": {"content": '{"x": 500, "y": 250}'}, "finish_reason": "stop"}]}
-    service.replies = [reply(503), reply(body=point)]
-    capture = Capture(Image.new("RGB", (100, 100)), (0, 0), 1)
-    assert cloud(service).point(capture, "x") == (50, 25) and service.requests == 2
 
 
 # Too many calls
@@ -155,20 +145,11 @@ def test_pointing_is_tried_again_too(service, waits):
     (reply(429, headers={"Retry-After": "7"}), 7),
     (reply(429, headers={"Retry-After": "0"}), 1),
     (limit("10s"), 10),
-    (limit("2.5s"), 2.5),
-    (reply(429, {"error": {"details": [{"retryDelay": "4s"}]}}), 4),
 ])
 def test_a_wait_of_a_few_seconds_is_waited(service, waits, answer, wait):
     service.replies = [answer, reply()]
     assert ask(cloud(service)) == "ok"
     assert service.requests == 2 and waits == [wait]
-
-
-def test_the_wait_can_be_given_as_a_date(service, waits):
-    service.replies = [reply(429, headers={"Retry-After": formatdate(time.time() + 8, usegmt=True)}),
-                       reply()]
-    assert ask(cloud(service)) == "ok"
-    assert 5 < waits[0] <= 8
 
 
 def test_a_limit_that_stays_is_given_up_on(service, waits):
@@ -179,9 +160,7 @@ def test_a_limit_that_stays_is_given_up_on(service, waits):
 
 
 @pytest.mark.parametrize("delay, when", [
-    ("10.5s", "in about 11 seconds"), ("40s", "in about 40 seconds"),
-    ("59.2s", "in about 60 seconds"), ("60s", "in about 1 minute"), ("61s", "in about 2 minutes"),
-    ("3600s", "in about 60 minutes"), ("7200s", "in about 2 hours"),
+    ("40s", "in about 40 seconds"),
 ])
 def test_a_longer_wait_is_told_instead(service, waits, delay, when):
     service.replies = [limit(delay)]
@@ -190,15 +169,7 @@ def test_a_longer_wait_is_told_instead(service, waits, delay, when):
 
 
 @pytest.mark.parametrize("headers, body", [
-    ({}, b""),
-    ({}, b"SERVER-WORDS <html>"),
     ({}, b"\xff\xfe\x00SERVER-WORDS"),
-    ({}, b"[" * 100_000),
-    ({}, b'{"retryDelay": "soon", "quotaId": 3}'),
-    ({}, b'{"retryDelay": "' + b"9" * 500 + b's"}'),
-    ({"Retry-After": "soon"}, b"null"),
-    ({"Retry-After": "-5"}, b"{}"),
-    ({"Retry-After": "inf"}, b"{}"),
     ({"Retry-After": "9" * 500}, b"{}"),
     ({"Retry-After": "Mon, 99 Foo 99999999999 99:99:99 GMT"}, b"{}"),
 ])
@@ -209,17 +180,12 @@ def test_without_a_usable_hint_it_is_said_in_general_terms(service, waits, heade
     assert service.requests == 1 and not waits
 
 
-@pytest.mark.parametrize("delay", [None, "17.3s"])
+@pytest.mark.parametrize("delay", ["17.3s"])
 def test_a_used_up_day_is_not_tried_again(service, waits, delay):
     service.replies = [limit(delay, DAILY)]
     said = f"Today’s free limit at {service.host} is used up. Try again tomorrow."
     assert failure(cloud(service)) == said
     assert service.requests == 1 and not waits
-
-
-def test_an_address_that_only_looks_like_one():
-    model = Model.cloud(Cloud("https://[:::]/v1"), "key")
-    assert "is not an address I can use" in failure(model)
 
 
 # The bounds
@@ -246,37 +212,15 @@ def test_no_try_starts_late(service, monkeypatch):
     assert (model.latest_try, model._timeout) == (25, 20)  # so a call ends within 45 s
 
 
-def test_who_wants_to_can_wait_longer_and_count(service):
-    """What the evals need for the free plan."""
-    class Patient(Model):
-        tries, longest_wait, latest_try, waited = 4, 90, 600, 0.0
-
-        def _wait(self, seconds, stop):
-            self.waited += seconds
-
-    service.replies = [limit("40s"), limit("40s"), limit("40s"), reply()]
-    model = Patient.cloud(Cloud(service.url, "m", ""), KEY)
-    assert ask(model) == "ok"
-    assert model.waited == 120 and service.requests == 4
-
-
 # Everything else
 
 
 @pytest.mark.parametrize("status, body, message", [
     (401, b"", "{host} refused the key."),
-    (403, b"SERVER-WORDS", "{host} refused the key."),
-    (400, {"error": {"message": "API key not valid. Please pass a valid API key."}},
-     "{host} refused the key."),
     (400, [{"error": {"details": [{"reason": "API_KEY_INVALID"}]}}], "{host} refused the key."),
-    (400, [{"error": {"message": "Please pass a valid API key"}}], "{host} refused the key."),
     (402, b"SERVER-WORDS", "The credit at {host} is used up."),
     (400, b"SERVER-WORDS", "{host} did not accept the request (400)."),
-    (404, b"SERVER-WORDS", "{host} has no such model or address (404)."),
-    (418, b"SERVER-WORDS", "{host} refused the request (418)."),
     (500, b"SERVER-WORDS", "{host} has a problem of its own (500)."),
-    (502, b"<html>", "{host} has a problem of its own (502)."),
-    (504, b"\xff", "{host} has a problem of its own (504)."),
 ])
 def test_other_refusals_are_said_at_once(service, waits, status, body, message):
     service.replies = [reply(status, body)]
@@ -284,14 +228,7 @@ def test_other_refusals_are_said_at_once(service, waits, status, body, message):
     assert service.requests == 1 and not waits
 
 
-def test_what_to_do_is_said(service):
-    for status, todo in [(401, "“openskydive key”"), (402, "“openskydive key”"),
-                         (400, CONFIG), (404, CONFIG)]:
-        service.replies = [reply(status, b"")]
-        assert todo in failure(cloud(service))
-
-
-@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+@pytest.mark.parametrize("status", [307])
 def test_a_redirect_is_not_followed(service, status):
     service.replies = [reply(status, b"", {"Location": service.elsewhere}), reply()]
     assert "which is not followed" in failure(cloud(service))
@@ -310,18 +247,7 @@ def test_an_answer_that_can_not_be_read(service):
         assert failure(cloud(service)) == f"{service.host} sent an answer that could not be read."
 
 
-def test_a_key_that_can_not_be_sent_is_not_quoted(service):
-    with pytest.raises(ModelError) as caught:
-        ask(cloud(service, f"{KEY}\nmore"))
-    assert KEY not in everything(caught.value) and service.requests == 0
-
-
 # No answer
-
-
-def test_no_service_to_connect_to():
-    message = failure(Model.cloud(Cloud("http://127.0.0.1:9"), KEY))
-    assert message.startswith("I can’t reach 127.0.0.1:9. Check your internet connection")
 
 
 def names(monkeypatch, lookup):
@@ -344,12 +270,6 @@ def test_no_internet(monkeypatch):
     assert failure(names(monkeypatch, unknown)).startswith("I can’t reach nowhere.invalid.")
 
 
-def test_a_connection_that_breaks_off(service, waits):
-    service.replies = ["hang up"]
-    assert failure(cloud(service)).startswith(f"The connection to {service.host} broke off.")
-    assert service.requests == 1
-
-
 def test_an_answer_that_only_trickles_is_given_up_on(service, waits):
     service.replies = ["trickle"]
     model = cloud(service)
@@ -363,7 +283,7 @@ def test_an_answer_that_only_trickles_is_given_up_on(service, waits):
 # The local model stays as it was
 
 
-@pytest.mark.parametrize("status", [429, 503])
+@pytest.mark.parametrize("status", [503])
 def test_the_local_model_is_not_asked_again(service, waits, status):
     service.replies = [reply(status, b"loading", {"Retry-After": "1"}), reply()]
     with pytest.raises(ModelError) as caught:
@@ -442,7 +362,7 @@ def test_after_esc_nothing_is_sent_or_waited_for(service):
     assert service.requests == 0
 
 
-@pytest.mark.parametrize("status", [200, 401, 503])
+@pytest.mark.parametrize("status", [503])
 def test_esc_as_the_answer_arrives_counts_as_stopped(service, status):
     stop = StopToken()
     service.on_request, service.replies = lambda: stop.stop("esc"), [reply(status)]
@@ -451,7 +371,8 @@ def test_esc_as_the_answer_arrives_counts_as_stopped(service, status):
     assert service.requests == 1
 
 
-def test_a_pause_is_no_stop(service):
+def test_a_pause_is_no_stop(service, monkeypatch):
+    monkeypatch.setattr(client, "BUSY_WAITS", (0.05,))
     stop = StopToken()
     stop.pause(60)
     service.replies = [reply(503), reply()]

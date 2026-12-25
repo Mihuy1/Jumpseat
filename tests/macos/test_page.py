@@ -139,27 +139,6 @@ def test_a_fold_that_is_out_of_view_is_known_by_what_comes_after_it(ax):
     assert {p.where for p in column.passages if p.tucked} == {"below"}
 
 
-def test_text_that_flows_around_a_caption_is_no_sign_of_a_fold(ax):
-    caption = text("A loaf", 1300, (900, 0), x=700)
-    beside = text("Bread is baked early and sold until noon.", 1100, (900, 0))
-    beside.place = (450, 1100)
-    group(PAGE, group((400, 100, 500, 800), HERE, group((400, 900, 500, 0), caption), group((400, 900, 500, 0), beside)),
-          role="AXWebArea")
-    assert not any(p.tucked for p in macos_page.read_column(HERE, "1:1", 5, None).passages)
-
-
-def test_without_time_the_rest_is_said_to_be_missing(ax):
-    job_page()
-    column = macos_page.read_column(HERE, "1:1", 0, None)
-    assert column.more_above and column.more_below and [p.text for p in column.passages] == ["Here is the job"]
-
-
-def test_outside_a_page_there_is_no_column(ax):
-    alone = text("Label", 10)
-    group((0, 0, 500, 500), alone, role="AXWindow")
-    assert macos_page.read_column(alone, "1:1", 1, None) is None
-
-
 def test_words_have_a_line_each_and_nothing_larger_is_given_instead(ax):
     desktop, long = macos.MacDesktop(), text("Bread is baked early and sold until noon.", 100)
     written = desktop.written(handled(long), "early and sold")
@@ -168,18 +147,6 @@ def test_words_have_a_line_each_and_nothing_larger_is_given_instead(ax):
     long.place = None  # an app that doesn't tell
     assert desktop.written(handled(long), "early and sold") is None
     assert desktop.written(handled(long)).lines == (long.rect,)
-
-
-def test_words_past_the_edge_have_their_real_place_and_are_not_shown(ax):
-    cut = text("Bread is baked early and sold until noon.", 100, (100, 25))
-    written = macos.MacDesktop().written(handled(cut), "sold until noon")
-    assert written.lines[0].y == 120 and not written.shown
-    assert macos.MacDesktop().written(handled(cut), "Bread is").shown
-
-
-def test_what_the_dock_covers_is_not_shown(ax, monkeypatch):
-    monkeypatch.setattr(macos_screen, "usable", lambda area: Rect(0, 0, 1000, 310))
-    assert not macos.MacDesktop().written(handled(text("Low", 300))).shown
 
 
 def test_revealing_uses_no_mouse_and_says_when_it_cannot(ax):
@@ -206,18 +173,6 @@ def test_the_first_answer_about_a_point_is_not_trusted(ax):
     assert macos._hit(None, 1, 1) is None
 
 
-def test_the_wheel_goes_into_the_column_and_by_the_asked_distance(ax, monkeypatch):
-    job_page()
-    desktop, turned = macos.MacDesktop(), []
-    monkeypatch.setattr(macos_read, "surfaces", list)
-    monkeypatch.setattr(desktop, "_check_point", lambda *a: None)
-    monkeypatch.setattr(desktop, "_wheel", lambda *a: turned.append(a))
-    monkeypatch.setattr(desktop, "_verify", lambda e: e.handle)
-    desktop.scroll("down", handled(HERE))
-    desktop.scroll("up", handled(DEEP), by=300)
-    assert [(x, y, round(dy)) for x, y, _, dy in turned] == [(650, 500, 560), (650, 500, -300)]
-
-
 def test_a_field_in_a_search_landmark_is_known_as_one_to_search():
     def field(name):
         rect = Rect(0, 10, 200, 20)
@@ -226,20 +181,6 @@ def test_a_field_in_a_search_landmark_is_known_as_one_to_search():
     form = Node("AXGroup", PAGE, PAGE, web=True, subrole="AXLandmarkSearch", kids=[field("Etsi")])
     page = Node("AXWebArea", PAGE, PAGE, web=True, kids=[form, field("Message")])
     assert [(e.name, e.search) for e in build([page])[0]] == [("Etsi", True), ("Message", False)]
-
-
-def test_a_sliver_of_text_is_not_listed_but_a_button_is():
-    def node(role, y, height, **more):
-        rect = Rect(0, y, 200, 20)
-        return Node(role, rect, Rect(0, y, 200, height), web=True, **more)
-
-    page = Node("AXWebArea", PAGE, PAGE, web=True, kids=[
-        node("AXStaticText", 100, 20, value="Whole line"), node("AXStaticText", 980, 5, value="Sliver"),
-        node("AXButton", 980, 5, title="Apply")])
-    assert [e.name for e in build([page])[0]] == ["Whole line", "Apply"]
-    low = Rect(0, 0, 1000, 110)
-    assert [e.name for e in macos.read_tree([page], low)[0]] == ["Whole line", "Apply"]
-    assert [e.name for e in macos.read_tree([page], Rect(0, 0, 1000, 105))[0]] == ["Apply"]  # behind the Dock
 
 
 def test_the_main_text_is_in_the_column_with_the_most_to_read():

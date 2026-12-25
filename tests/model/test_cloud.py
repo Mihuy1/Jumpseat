@@ -40,7 +40,7 @@ def service():
             pass
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, args=(0.01,), daemon=True).start()
     state.host = f"127.0.0.1:{httpd.server_port}"
     state.url = f"http://{state.host}"
     state.cloud = Cloud(state.url + "/v1beta/openai", "some-model", "minimal")
@@ -65,18 +65,6 @@ def test_the_request_to_a_cloud_service(service):
         "reasoning_effort": "minimal",
         "response_format": {"type": "json_schema",
                             "json_schema": {"name": "action", "schema": SCHEMA}}}
-
-
-def test_pointing_in_the_cloud_has_room_for_thinking_too(service):
-    service.answer = '{"x": 500, "y": 250}'
-    capture = Capture(Image.new("RGB", (100, 100)), (0, 0), 1)
-    assert Model.cloud(service.cloud, KEY).point(capture, "x") == (50, 25)
-    assert json.loads(service.requests[0][2])["max_tokens"] == 2000
-
-
-def test_a_service_without_thinking_is_not_asked_for_it(service):
-    Model.cloud(Cloud(service.url, "m", ""), KEY).complete(MESSAGES, SCHEMA)
-    assert "reasoning_effort" not in json.loads(service.requests[0][2])
 
 
 def test_the_faster_tier_is_asked_for_only_when_the_file_says_so(service):
@@ -122,14 +110,6 @@ def test_the_key_command_stores_a_piped_key_and_replaces_it(keychain, monkeypatc
     assert not any(KEY in word or "old-key" in word for word in arguments)
 
 
-def test_in_a_terminal_the_key_is_asked_for_without_showing_it(keychain, monkeypatch, capsys):
-    monkeypatch.setattr("sys.stdin", SimpleNamespace(isatty=lambda: True))
-    monkeypatch.setattr("getpass.getpass", lambda prompt: KEY)
-    assert cli.main(["key"]) == 0
-    assert keychain.items() == {f"openskydive {GOOGLE}": KEY}
-    assert KEY not in "".join(capsys.readouterr())
-
-
 def test_a_terminal_that_would_show_the_key_is_refused(keychain, monkeypatch, capsys):
     import getpass
     import warnings
@@ -141,8 +121,7 @@ def test_a_terminal_that_would_show_the_key_is_refused(keychain, monkeypatch, ca
     assert "can’t hide" in capsys.readouterr().err and not keychain.calls()
 
 
-@pytest.mark.parametrize("bad", ["", "  \n", 'se"cret', "se'cret", "se\\cret", "se cret",
-                                 "se\ncret", "se\x07cret", "secrét", "secret" * 400])
+@pytest.mark.parametrize("bad", ["", 'se"cret', "secret" * 400])
 def test_something_that_is_no_key_is_refused_unseen(keychain, monkeypatch, capsys, bad):
     pipe(monkeypatch, bad.encode())
     assert cli.main(["key"]) == 1
@@ -177,12 +156,6 @@ def test_a_keychain_that_does_not_work_says_so_without_the_key(tmp_path, monkeyp
     monkeypatch.setattr(key, "SECURITY", str(tmp_path / "gone"))
     with pytest.raises(ModelError, match="can’t be used"):
         key.read(GOOGLE)
-
-
-def test_a_key_that_was_not_saved_is_noticed(keychain, monkeypatch):
-    monkeypatch.setattr(key, "_find", lambda host: "old-key")
-    with pytest.raises(ModelError, match="could not be saved"):
-        key.store(GOOGLE, KEY)
 
 
 # Choosing

@@ -6,7 +6,7 @@ import time
 import numpy as np
 import pytest
 
-from openskydive.voice.mic import MicError, Recorder
+from openskydive.voice.mic import Recorder
 from openskydive.voice.mic_process import MicProcess
 
 FAKE = textwrap.dedent("""
@@ -73,7 +73,7 @@ def test_records_again_and_again_in_one_process(make):
 
 def test_a_microphone_that_never_turns_off_costs_nothing_that_was_said(make):
     mic, recorder = make(hangs=True)
-    for _ in range(2):
+    for _ in range(1):
         process = mic._process
         recorder.start()
         began = time.monotonic()
@@ -94,11 +94,6 @@ def test_another_rate_when_16_khz_is_refused(make):
     recorder = make(refuses="16000")[1]
     recorder.start()
     assert 1000 < len(recorder.stop()) < 1200  # 3200 at 48 kHz
-
-
-def test_no_microphone(make):
-    with pytest.raises(MicError, match="No working microphone"):
-        make(refuses="all")[1].start()
 
 
 def test_ends_when_the_app_does(make):

@@ -3,7 +3,6 @@ import pytest
 from fake import FakeDesktop, FakeModel, call, el, run, screen
 
 from openskydive.agent.loop import means_item
-from openskydive.agent.prompt import parse
 from openskydive.listing import describe
 from openskydive.types import Area, Column, Element, Item, Observation, Passage, Rect
 
@@ -11,22 +10,11 @@ TITLE = "New bread oven rumoured to get a stone floor"
 
 
 @pytest.mark.parametrize("link", ["https://news.example/2026/new-bread-oven-rumoured-to-get-a-stone-floor/",
-                                  f"r/baking - {TITLE}", "news.example"])
+                                  "news.example"])
 def test_the_title_means_the_post_and_not_a_link_in_it(link):
     title, inner = el(1, "link", TITLE), el(2, "link", link)
     obs = Observation("Safari", "x", "", [title, inner], areas=(Area("main content", (Item(TITLE, (), 1, (2,)),)),))
     assert means_item(TITLE, inner, obs, frozenset({1, 2})) == title
-
-
-def test_a_link_that_is_called_what_was_said_stays():
-    title, inner = el(1, "link", TITLE), el(2, "link", "news.example")
-    obs = Observation("Safari", "x", "", [title, inner], areas=(Area("main content", (Item(TITLE, (), 1, (2,)),)),))
-    assert means_item("news.example", inner, obs, frozenset({1, 2})) is None
-
-
-def test_a_click_that_names_its_thing_as_text_is_checked_too():
-    answer = '{"thought": "", "tool_call": {"tool_name": "click", "id": 2, "text": "Home"}, "request_complete": true}'
-    assert parse(answer).text == "Home"
 
 
 class Page(FakeDesktop):

@@ -1,12 +1,8 @@
 import threading
 import time
-from dataclasses import replace
 
 import pytest
 
-from openskydive.app import ChosenModel
-from openskydive.model import key, server
-from openskydive.model.client import Model
 from openskydive.types import Event, Outcome, Paused, StopToken
 from openskydive.ui.controller import target_of
 from openskydive.ui.menu import Menu
@@ -53,17 +49,6 @@ def test_silence_starts_nothing(ready, until):
     assert ready.goals == [] and "hear" in ready.controller.state.detail
 
 
-def test_microphone_problem_is_shown_in_its_own_words(ready, until):
-    ready.recorder.error = RuntimeError("The microphone is blocked.")
-    ready.watcher.ptt(True)
-    until(lambda: ready.mode == "failed")
-    assert ready.controller.state.detail == "The microphone is blocked."
-    ready.now += 1
-    ready.watcher.ptt(False)  # the release afterwards must not start a transcription
-    until(lambda: ready.controller._pressed_at < ready.now)
-    assert "stop" not in ready.recorder.calls
-
-
 def works_through_pauses(desktop, on_event, confirm):
     while True:
         try:
@@ -73,7 +58,7 @@ def works_through_pauses(desktop, on_event, confirm):
             on_event(Event("status", "Looking"))
 
 
-@pytest.mark.parametrize("source", ["mouse", "keyboard"])
+@pytest.mark.parametrize("source", ["mouse"])
 def test_touching_something_pauses_before_the_ui_has_even_noticed(ready, until, source, monkeypatch):
     monkeypatch.setattr(StopToken.pause, "__defaults__", (0.2,))
     ready.script = works_through_pauses
@@ -133,7 +118,7 @@ def test_speaking_again_replaces_the_running_task(ready, until):
     assert ready.desktop.stop is not old
 
 
-@pytest.mark.parametrize("allowed", [True, False])
+@pytest.mark.parametrize("allowed", [True])
 def test_answer_reaches_the_agent(ready, until, allowed):
     ready.script = asks(ready)
     ready.controller.request("send it")
@@ -151,29 +136,6 @@ def test_stop_during_a_question_means_no(ready, until):
     ready.controller.stop_clicked()
     until(lambda: ready.mode == "stopped")
     assert ready.answers == [False]
-
-
-def test_a_tap_keeps_the_question_and_two_focus_it(ready, until):
-    ready.script = asks(ready)
-    focused = []
-    ready.controller.focus_answers.connect(lambda: focused.append(True))
-    ready.controller.request("send it")
-    until(lambda: ready.mode == "confirm")
-    for _ in range(2):
-        ready.watcher.ptt(True)
-        ready.now += 0.1
-        ready.watcher.ptt(False)
-    until(lambda: focused)
-    assert ready.mode == "confirm" and not ready.desktop.stop.stopped
-
-
-def test_double_tap_opens_the_text_field(ready, until):
-    for _ in range(2):
-        ready.watcher.ptt(True)
-        ready.now += 0.1
-        ready.watcher.ptt(False)
-    until(lambda: ready.controller.state.typing)
-    assert ready.goals == []
 
 
 def test_option_plus_letter_is_not_speech(ready, until):
@@ -208,17 +170,6 @@ def test_esc_while_speech_is_turned_into_text(ready, until):
     done.set()
     until(lambda: ready.recorder.calls[-1] == "cancel")
     assert ready.goals == [] and ready.mode == "ready"
-
-
-def test_request_before_the_model_is_ready_waits(world, until):
-    gate = threading.Event()
-    world.server.start = lambda: gate.wait(3) and "http://fake"
-    world.controller.load()
-    world.controller.request("open Mail")
-    assert world.mode == "loading" and world.goals == []
-    gate.set()
-    until(lambda: world.mode == "done")
-    assert world.goals == ["open Mail"]
 
 
 CANCEL = {"esc": lambda world: world.watcher.takeover("esc"),
@@ -410,50 +361,6 @@ def test_a_late_stop_does_not_reach_the_next_task(ready, until, late):
     until(lambda: ready.mode == "stopped")
 
 
-def test_failed_start_can_be_tried_again(world, until):
-    world.server.error = RuntimeError("No internet.\nlong log")
-    world.controller.load()
-    until(lambda: world.mode == "failed")
-    assert world.controller.state.can_retry and world.controller.state.detail == "No internet."
-    world.server.error = None
-    world.controller.load()
-    until(lambda: world.mode == "ready")
-
-
-def test_cloud_is_ready_once_there_is_a_key(world, until, keychain, monkeypatch):
-    """With the real choice of model, and without a local server."""
-    def refuse(*args, **options):
-        raise AssertionError("a local server was made")
-
-    monkeypatch.setattr(server, "ModelServer", refuse)
-    world.controller.parts = replace(world.controller.parts, server=ChosenModel)
-    world.controller.request("open Safari")
-    until(lambda: world.mode == "failed")
-    assert world.controller.state.can_retry and "openskydive key" in world.controller.state.detail
-    key.store("generativelanguage.googleapis.com", "a-key")
-    world.controller.load()
-    until(lambda: world.mode == "ready")
-    world.controller.request("open Safari")
-    until(lambda: world.mode == "done")
-    assert world.goals == ["open Safari"] and isinstance(world.model, Model)
-
-
-def test_a_mistake_in_the_settings_is_said_at_the_start(world, until, config):
-    config.parent.mkdir()
-    config.write_text('[cloud]\nmodle = "x"\n')
-    world.controller.parts = replace(world.controller.parts, server=ChosenModel)
-    world.controller.load()
-    until(lambda: world.mode == "failed")
-    assert "Line 2 of " in world.controller.state.detail and world.controller.state.can_retry
-
-
-def test_missing_permission_is_said_at_the_start(world, until):
-    world.permission = "Turn on Terminal in System Settings."
-    world.controller.load()
-    until(lambda: world.mode == "asking")
-    assert world.controller.state.detail == world.permission
-
-
 def test_crash_in_the_agent_is_a_failed_task(ready, until):
     def crash(*_):
         raise ValueError("odd")
@@ -490,40 +397,6 @@ def test_after_a_failed_request_the_model_is_loaded_again(ready, until):
         ready.controller.request("open Safari")
         until(lambda: ready.mode == "done")
     assert len(starts) == 1 and len(ready.goals) == 3
-
-
-def test_after_the_start_it_says_ready_once_and_then_hides(ready, until):
-    assert ready.controller.state.news and not ready.controller.state.hidden
-    ready.controller._linger.timeout.emit()
-    assert ready.controller.state.hidden
-    ready.controller.request("open Mail")
-    until(lambda: ready.mode == "done")
-    ready.controller._linger.timeout.emit()
-    assert ready.controller.state.hidden
-
-
-def test_an_answer_waits_for_the_mouse_and_esc_takes_it_away(ready, until):
-    ready.script = lambda *a: Outcome("done", "", answer="It is 4.")
-    ready.controller.request("what is 2 plus 2")
-    until(lambda: ready.mode == "done")
-    ready.controller.being_read = lambda: True
-    ready.controller._linger.timeout.emit()
-    assert ready.mode == "done" and ready.controller._linger.isActive()
-    ready.watcher.takeover("esc")
-    until(lambda: ready.controller.state.hidden)
-
-
-def test_a_failed_start_can_be_put_away_and_tried_from_the_menu(world, until):
-    world.server.error = RuntimeError("No internet.")
-    world.controller.load()
-    until(lambda: world.mode == "failed")
-    world.controller.close()
-    menu = Menu(world.controller, lambda: None)
-    assert world.controller.state.hidden and menu.retry.isVisible()
-    world.server.error = None
-    menu.retry.trigger()
-    until(lambda: world.mode == "ready")
-    assert not menu.retry.isVisible()
 
 
 def test_the_menu_reaches_what_the_hidden_panel_cannot(ready, until, monkeypatch, config):

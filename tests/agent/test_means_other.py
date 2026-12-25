@@ -19,12 +19,8 @@ OBS = Observation("Safari", "x", "Block Game", [BACK, TAB, BLOB, VIDEO],
 @pytest.mark.parametrize(("said", "target", "other"), [
     ("Level 2", BACK, True),
     ("Start button in the game menu", TAB, True),
-    ("Back", BACK, False),
-    ("Settings", VIDEO, True),
     ("fern video", VIDEO, False),  # named by what belongs to it
     ("the first video", VIDEO, False),  # described, and no text on screen says it better
-    ("orange triangle", BACK, False),
-    ("", BACK, False),
 ])
 def test_a_text_without_a_number(said, target, other):
     assert means_other(said, target, OBS) is other
@@ -34,8 +30,6 @@ def test_a_text_without_a_number(said, target, other):
     ("Every Other Laptop is WEAK", "More", True),
     ("link to story #41 about laptops, every other", "example.com", True),
     ("More", "More", False),
-    ("More button of Every Other Laptop", "More", False),
-    ("the menu", "More", False),
 ])
 def test_the_title_with_the_number_of_a_part(said, part, whole):
     title, inner = el(1, "link", "Every Other Laptop is WEAK"), el(2, "button", part)

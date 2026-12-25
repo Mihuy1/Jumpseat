@@ -51,10 +51,8 @@ def state(desktop, roots, app="Browser", of=None, window_id=1):
 @pytest.mark.parametrize("address, app, url, expected", [
     ("https://a.example/", "Browser", "https://a.example/", Address.WEBSITE),
     ("chrome://newtab/", "Browser", "", Address.OTHER),
-    ("about:blank", "Browser", "", Address.OTHER),
-    ("file:///tmp/a.html", "Browser", "", Address.OTHER),
-    (None, "Browser", "", Address.UNREADABLE), ("", "Browser", "", Address.UNREADABLE),
-    (None, "Mail", "", Address.NONE), ("https://a.example/", "Mail", "https://a.example/", Address.WEBSITE),
+    (None, "Browser", "", Address.UNREADABLE),
+    (None, "Mail", "", Address.NONE),
 ])
 def test_a_page(desktop, address, app, url, expected):
     assert state(desktop, [window(page(address))], app)[:2] == (url, expected)
@@ -89,24 +87,11 @@ def test_the_page_behind_a_menu_or_sheet_is_found(desktop, sheet):
 
 
 @pytest.mark.parametrize("typed, expected", [
-    ("", Address.OTHER), ("mybank.example", Address.UNREADABLE), (None, Address.UNREADABLE)])
+    ("", Address.OTHER), ("mybank.example", Address.UNREADABLE)])
 def test_a_browser_window_without_a_page(desktop, typed, expected):
     field = ref("AXTextField", AXIdentifier=macos_read.SAFARI_ADDRESS, AXValue=typed)
     assert state(desktop, [window()], of=ref("AXWindow", ref("AXToolbar", field)))[1] is expected
     assert state(desktop, [window()], of=ref("AXWindow"))[1] is Address.UNREADABLE
-
-
-def test_a_browser_without_a_window_hides_nothing(desktop):
-    assert state(desktop, [], window_id=0)[1] is Address.NONE
-    assert state(desktop, [], window_id=5)[1] is Address.UNREADABLE  # one that can't be read
-
-
-def test_websites_installed_as_apps_count_as_browsers(monkeypatch):
-    monkeypatch.setattr(macos_apps, "is_browser", lambda bundle: False)
-    monkeypatch.setattr(macos_apps, "bundle_id", lambda bundle: bundle.stem)
-    for app_id, expected in {"com.google.Chrome.app.abc": True, "com.apple.Safari.WebApp.1-2": True,
-                             "com.brave.Browser.beta.app.abc": True, "com.apple.mail": False}.items():
-        assert macos_apps.shows_websites(Path(f"/{app_id}.app")) == expected
 
 
 def test_a_picture_of_the_window_alone(monkeypatch, desktop):
@@ -131,15 +116,6 @@ def test_a_picture_of_the_window_alone(monkeypatch, desktop):
     front.window_id = 0
     with pytest.raises(DesktopError):
         desktop.capture(alone=True)
-
-
-def test_the_tabs_are_not_known_while_only_a_menu_or_sheet_is_read(desktop):
-    front = macos_read.Front(1, {}, "window", 5)
-    tab = Node("AXRadioButton", HALF, HALF, subrole="AXTabButton", title="News")
-    whole = Node("AXWindow", WHOLE, WHOLE, kids=[tab], ref="window")
-    assert macos._tabs(front, [whole]) == (("News", HALF),)
-    for role in ("AXMenu", "AXSheet"):
-        assert macos._tabs(front, [Node(role, HALF, HALF)]) is None
 
 
 def test_a_long_page_leaves_time_for_what_is_around_it(desktop, monkeypatch):

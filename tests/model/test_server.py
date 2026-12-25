@@ -13,8 +13,8 @@ from PIL import Image
 
 from openskydive.model import server
 from openskydive.model.client import Model, ModelError
-from openskydive.model.server import ModelServer, model_files
-from openskydive.types import Capture, Stopped, StopToken
+from openskydive.model.server import ModelServer
+from openskydive.types import Capture
 
 PROPS = {
     "model_path": "/x/Holo-3.1-4B.Q4_K_M.gguf",
@@ -58,7 +58,7 @@ def fake():
             pass
 
     httpd = HTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=httpd.serve_forever, args=(0.02,), daemon=True).start()
     state["port"] = httpd.server_port
     state["url"] = f"http://127.0.0.1:{httpd.server_port}"
     yield state
@@ -129,34 +129,6 @@ def test_a_crash_is_reported_with_the_log(tmp_path, monkeypatch):
     s.log_path = tmp_path / "log"
     with pytest.raises(ModelError, match="(?s)code 3.*out of memory"):
         s.start()
-
-
-def test_wrong_checksum_is_refused(tmp_path, monkeypatch, fake):
-    with pytest.raises(ModelError, match="checksum"):
-        server._download(fake["url"] + "/health", tmp_path / "f", "0" * 64)
-
-
-def test_presets(monkeypatch):
-    assert model_files("9b").model == "Holo-3.1-9B.Q4_K_M.gguf"
-    with pytest.raises(ModelError):
-        model_files("70b")
-
-
-def test_point_maps_to_the_screen(fake):
-    fake["answer"] = '{"x": 500, "y": 250}'
-    capture = Capture(Image.new("RGB", (3000, 2000)), (100, 50), 2)
-    assert Model(fake["url"]).point(capture, "x") == (100 + 750, 50 + 250)
-
-
-def test_cut_off_answer_is_an_error(fake):
-    fake["finish"] = "length"
-    with pytest.raises(ModelError, match="cut off"):
-        Model(fake["url"]).complete([], {})
-
-
-def test_no_server():
-    with pytest.raises(ModelError, match="not answering"):
-        Model("http://127.0.0.1:9").complete([], {})
 
 
 @pytest.mark.parametrize("answer, finish", [(None, "stop"), (5, "stop"), (["a"], "stop"), ("a", 1)])
@@ -350,16 +322,3 @@ def test_an_interrupted_start_leaves_no_server(own, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         s.start()
     assert not running(json.loads(own.seen.read_text())["pid"])
-
-
-def test_stop_does_not_wait_for_the_answer(fake):
-    fake["slow"], stop = True, StopToken()
-    threading.Timer(0.2, stop.stop, ("esc",)).start()
-    began = time.monotonic()
-    with pytest.raises(Stopped, match="esc"):
-        Model(fake["url"]).complete([], {}, stop=stop)
-    assert time.monotonic() - began < 1
-    while "hung_up" not in fake:
-        assert time.monotonic() - began < 3
-        time.sleep(0.01)
-    assert fake["hung_up"]

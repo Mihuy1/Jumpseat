@@ -1,9 +1,8 @@
 import wave
 
 import numpy as np
-import pytest
 
-from openskydive.voice.audio import RATE, VoiceError, read_wav, resample
+from openskydive.voice.audio import RATE, read_wav
 
 
 def tone(rate, seconds=0.5, hz=440):
@@ -21,29 +20,8 @@ def write(path, pcm, rate, width, channels=1):
         f.writeframes(raw)
 
 
-@pytest.mark.parametrize("width", [1, 2, 3, 4])
-def test_every_sample_width_reads_the_same(tmp_path, width):
-    write(tmp_path / "a.wav", tone(RATE), RATE, width)
-    assert np.allclose(read_wav(tmp_path / "a.wav"), tone(RATE), atol=0.02)
-
-
 def test_stereo_at_another_rate(tmp_path):
     write(tmp_path / "a.wav", np.repeat(tone(48000), 2), 48000, 2, channels=2)
     pcm = read_wav(tmp_path / "a.wav")
     assert pcm.dtype == np.float32
     assert np.allclose(pcm, tone(RATE), atol=0.02)
-
-
-def test_resampling_drops_what_16_khz_cannot_hold():
-    assert np.abs(resample(tone(48000, hz=12000), 48000)).max() < 0.01
-
-
-def test_unreadable_files_say_what_to_do(tmp_path):
-    with pytest.raises(VoiceError, match="no file"):
-        read_wav(tmp_path / "missing.wav")
-    (tmp_path / "text.wav").write_text("hello")
-    with pytest.raises(VoiceError, match="afconvert"):
-        read_wav(tmp_path / "text.wav")
-    (tmp_path / "empty.wav").touch()
-    with pytest.raises(VoiceError, match="empty file"):
-        read_wav(tmp_path / "empty.wav")

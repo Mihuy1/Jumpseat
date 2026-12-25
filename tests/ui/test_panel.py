@@ -64,14 +64,6 @@ def test_it_appears_at_the_top_whatever_was_saved_before(app, tmp_path):
     again.close()
 
 
-def test_a_drawing_is_not_covered(panel):
-    panel.render_state(s.finished(RUN, Outcome("done", "", answer="Here.")))
-    area = panel.screen().availableGeometry()
-    marks = [QRectF(area.x(), area.y(), area.width(), 60), QRectF(area.x(), area.bottom() - 60, area.width(), 60)]
-    panel.avoid(*marks)
-    assert not any(QRectF(panel.geometry()).intersects(m) for m in marks)
-
-
 @pytest.mark.parametrize("state", [
     s.replace(s.show(RUN, s.Mode.LOADING, "Downloading the model, only this once"), news=True)])
 def test_stop_is_there_while_a_request_waits(panel, state):
@@ -146,16 +138,6 @@ def test_panel_moves_off_the_target_and_back(panel, until):
     until(lambda: panel.geometry() == home)
 
 
-def test_stays_on_screen_when_dropped_at_the_edge(panel, until):
-    panel.render_state(RUN)
-    panel.move(QPoint(-500, -500))
-    panel._drag = QPoint()
-    QTest.mouseRelease(panel, Qt.MouseButton.LeftButton)
-    panel.render_state(s.finished(RUN, Outcome("failed", "long text " * 40)))
-    until(lambda: panel.size() == panel.content.size())
-    assert QRect(panel.screen().availableGeometry()).contains(panel.geometry())
-
-
 def test_ring_surrounds_the_target_and_ignores_the_mouse(app):
     ring = Ring()
     ring.point_at(QRectF(100, 100, 80, 24))
@@ -174,21 +156,3 @@ def test_longer_text_makes_an_open_panel_grow(panel):
         QApplication.processEvents()
         assert panel.detail.height() >= panel.detail.heightForWidth(panel.detail.width()), text
         assert "…" not in panel.detail.text()
-
-
-def test_a_long_answer_fits_and_is_plain(panel):
-    panel.render_state(s.finished(RUN, Outcome("done", "Clicked “Mail”.", steps=1, answer="It says\u202e hello. " * 30)))
-    QApplication.processEvents()
-    assert panel.answer.height() >= panel.answer.heightForWidth(panel.answer.width())
-    assert panel.detail.text() == "Clicked “Mail”." and "\u202e" not in panel.answer.text()
-    panel.render_state(s.started(panel._state, "next"))
-    assert panel.content.isHidden()
-
-
-def test_long_action_report_and_answer_keep_the_title_on_screen(panel, monkeypatch):
-    area = QRect(0, 0, 1280, 720)
-    monkeypatch.setattr(panel, "_screen", lambda: area)
-    result = Outcome("done", "W" * 700, steps=6, answer="W" * 600)
-    panel.render_state(s.finished(RUN, result))
-    assert panel.content.height() <= area.height()
-    assert panel.answer.height() >= panel.answer.heightForWidth(panel.answer.width())

@@ -1,16 +1,8 @@
 import json
 
 from evals import run
-from evals.tasks import TASKS, by_id
+from evals.tasks import by_id
 from openskydive.types import Event, Outcome
-
-
-def test_select():
-    dev, test = run.select("dev", "", ""), run.select("test", "", "")
-    assert len(dev) + len(test) == len(TASKS)
-    shards = [run.select("all", "", f"{i}/3") for i in (1, 2, 3)]
-    assert sorted(t.id for s in shards for t in s) == sorted(t.id for t in TASKS)
-    assert [t.id for t in run.select("all", "bin-gym", "")] == ["bin-gym"]
 
 
 def test_confirmations_limits_and_report(browser):
@@ -37,8 +29,3 @@ def test_confirmations_limits_and_report(browser):
     report = {"date": "d", "agent": "x", "split": "dev", "summary": summary, "tasks": rows}
     assert "FALSE DONE" in run.markdown(report)
     json.dumps(report)
-
-
-def test_percentiles():
-    assert run.spread(list(range(1, 11))) == {"median": 5.5, "p90": 9}
-    assert run.spread([]) == {"median": None, "p90": None}

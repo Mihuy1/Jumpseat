@@ -13,7 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from evals.real import apps, run, service
+from evals.real import run, service
 from openskydive.agent import loop
 from openskydive.agent.prompt import messages, observation
 from openskydive.model import key
@@ -119,36 +119,7 @@ def test_a_url_needs_neither_settings_nor_keychain(fake, config, keychain):
         pass
 
 
-def test_with_the_local_setting_a_server_is_started_and_stopped(fake, config, keychain, monkeypatch):
-    config.parent.mkdir()
-    config.write_text('use = "local"')
-    calls = []
-    monkeypatch.setattr(service.signal, "signal", lambda *a: None)
-    monkeypatch.setattr(service, "ModelServer", lambda name: SimpleNamespace(
-        files=SimpleNamespace(model="Holo-4.gguf"), start=lambda: calls.append(name) or fake.url,
-        stop=lambda: calls.append("stop")))
-    with pytest.raises(KeyboardInterrupt), service.chosen(args(model="9b")) as model:
-        assert model.complete(MESSAGES, {}) == "ok" and model.name == "Holo-4"
-        raise KeyboardInterrupt
-    assert calls == ["9b", "stop"] and not keychain.calls()
-
-
-def test_without_a_key_nothing_starts(config, keychain):
-    with pytest.raises(SystemExit, match="openskydive key"), service.chosen(args()):
-        pass
-
-
 # Limits and failures
-
-
-def test_limits_are_waited_out_and_not_counted(cloud, waits):
-    real = loop.time
-    cloud.replies = [reply("busy", 503), reply("slow down", 429), reply()]  # the 429 names no time
-    with service.chosen(args()) as model:
-        assert model.complete(MESSAGES, {}) == "ok" and loop.time is model.clock
-        assert model.clock.monotonic() < time.monotonic() - 0.03
-    assert waits == [5, 31] and loop.time is real
-    assert model.report()["calls"]["number"] == 1 and not model.failed and not model.over
 
 
 def test_the_waiting_does_not_use_up_the_agents_time(cloud, monkeypatch, tmp_path):
@@ -166,7 +137,6 @@ def test_the_waiting_does_not_use_up_the_agents_time(cloud, monkeypatch, tmp_pat
     (reply("pay", 402), True),
     (DAILY, True),
     (reply("busy", 503), False),
-    (reply("broken", 500), False),
 ])
 def test_a_failing_service_is_noted_and_some_failures_end_the_run(cloud, waits, answer, over):
     cloud.replies = [answer]
@@ -220,15 +190,6 @@ def test_a_refused_key_or_a_used_up_day_ends_the_run_and_keeps_the_results(cloud
     assert "STOPPED EARLY" in out and "1/1 (1 not judged" in out and KEY not in out + file.read_text()
 
 
-def test_a_busy_service_is_not_a_wrong_action(cloud, waits, monkeypatch, tmp_path, capsys):
-    cloud.replies = [reply("busy", 503)]
-    ids = [t.id for t in run.USER[:2]]
-    _, report = evaluate(monkeypatch, tmp_path, "--only", ",".join(ids))
-    assert [bool(r["service_failure"]) for r in report["tasks"]] == [True, True] and not report["stopped"]
-    out = capsys.readouterr().out
-    assert "FAIL" in out and "MISS" not in out and "0/0 (2 not judged" in out
-
-
 # What may be sent
 
 
@@ -262,14 +223,3 @@ def test_a_model_on_this_mac_may_see_everything_and_one_elsewhere_may_not(fake):
     elsewhere = args("https://models.invalid")
     with service.chosen(elsewhere, frozenset({"Calculator"})) as model, pytest.raises(service.NotSent):
         model.point(PICTURE, "Go")  # refused before anything is sent
-
-
-def test_the_real_apps_run_names_what_may_be_sent(monkeypatch):
-    def chosen(given, allowed):
-        raise SystemExit(sorted(allowed))
-
-    monkeypatch.setattr(service, "chosen", chosen)
-    monkeypatch.setattr(sys, "argv", ["apps"])
-    with pytest.raises(SystemExit) as stopped:
-        apps.main()
-    assert stopped.value.code == sorted(apps.ALLOWED)
