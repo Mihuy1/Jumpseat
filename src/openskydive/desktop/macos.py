@@ -27,13 +27,14 @@ from ..types import (
     Element,
     Look,
     Observation,
+    Position,
     Rect,
     StaleTarget,
     StopToken,
     Uncertain,
     Written,
 )
-from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen
+from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen, macos_scroll
 from . import macos_ax as ax
 from .macos_keys import (
     NAMED,
@@ -538,6 +539,40 @@ class MacDesktop:
         # Most of what it shows, keeping some overlap so nothing is skipped.
         reach_x, reach_y = (by, by) if by else (max(area.w * 0.7, 60), max(area.h * 0.7, 60))
         self._wheel(*point, dx * reach_x, dy * reach_y)
+
+    @_pooled
+    def position(self, element: Element, main: bool = True) -> Position | None:
+        handle = element.handle
+        if not isinstance(handle, Handle) or not element.page or self._front().key != handle.window_key:
+            return None
+        found = self._part(handle, main)
+        return found.position() if found else None
+
+    @_pooled
+    def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
+        self.stop.check()
+        handle = element.handle
+        if not isinstance(handle, Handle) or not element.page:
+            raise DesktopError("only a web page can be scrolled to a place")
+        front = self._expect_window(handle.window_key)
+        found = self._part(handle, main)
+        if found is None:
+            raise DesktopError("there is nothing to scroll")
+        now = None if wheel else found.position()
+        text = found.toward(far, now) if now else None
+        if text is not None:
+            self.stop.check()
+            self._sending()
+            if ax.perform(text, "AXScrollToVisible", PRESS_TIMEOUT) in (ax.OK, ax.CANNOT_COMPLETE):
+                return "text"
+        point = self._free_point(found.view, front.pid)
+        self.stop.check()
+        self._sending()
+        self._wheel(*point, 0, far)
+        return "wheel"
+
+    def _part(self, handle: Handle, main: bool) -> macos_scroll.Part | None:
+        return macos_scroll.part(handle.ref, main, macos_screen.usable(self._window_rect(self._front())))
 
     def _free_point(self, area: Rect, pid: int) -> tuple[float, float]:
         """A spot in the area where the wheel reaches the app, not our own panel or another window."""

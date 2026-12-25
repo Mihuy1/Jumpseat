@@ -16,6 +16,8 @@ When something is built, take it off this page and record it in [decisions.md](d
 
 ## Known problems
 
+- **Scrolling** (entry 48): pages that load more at the end, native windows and choosing the part by its number are not built yet. A small
+  scrolling box can't be chosen. Holo has the new scroll tools but was never tried with them.
 - **A wrong result can be reported as done** (entry 43).
 - **"The first post", "the third post"** open the wrong thing at times (entry 41).
 - **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps

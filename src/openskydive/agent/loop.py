@@ -35,7 +35,7 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import approval, drawing, reveal, several
+from . import approval, drawing, reveal, scrolling, several
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, background
 from .prompt import messages, not_complete, observation, parse, schema
@@ -445,7 +445,9 @@ class Agent:
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
         self._shown = shown.ids
         private = bool(self.never.place(obs))
-        seen = observation(obs, shown.text, why, private)
+        if not why:
+            obs.position = scrolling.where(self.desktop, obs)
+        seen = observation(obs, shown.text, why, private, scrolling.line(obs.position))
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
@@ -931,9 +933,14 @@ class Agent:
         self._trace.write("action", action=words.ask)
         self._sent = time.monotonic()
         unclear, stays = "", False  # `stays`: the tab was to close and has not yet
+        went: scrolling.Went | None = None  # to a place: whether it got there is the check, not whether the screen changed
         try:
             if action.kind == Kind.SLIDE:
                 did, unclear = self._slide(action, element, words.did)
+                words = words._replace(did=did)
+            elif action.kind == Kind.SCROLL and action.percent is not None:
+                went = self._go_to(action, obs, element)
+                did, unclear = scrolling.told(went, element)
                 words = words._replace(did=did)
             else:
                 self._send(sent, obs, element, point, goal, browser, bool(question))
@@ -974,6 +981,8 @@ class Agent:
         same = _signature(after) == _signature(obs) and not scrolled
         self._last = (action, _signature(after)) if same else None
         self._sure = not same and not stays and not (unclear and action.kind == Kind.SLIDE)
+        if went is not None:
+            self._sure = went.reached
         if not self._same_screen(_things(obs), _things(after)):
             self._idle = -1  # `_loop` adds one
         changed = changes(obs, after, self.never)
@@ -984,8 +993,8 @@ class Agent:
             changed += ". It is a field: to write in it, use type"
         self._note(f"{words.did}. Result: {changed}")
         self._screen = after
-        if action.last and not unclear and not stays and _finished(
-                action, element, obs, after, self.never) and not (
+        finished = went.reached if went is not None else _finished(action, element, obs, after, self.never)
+        if action.last and not unclear and not stays and finished and not (
                 action.kind == Kind.OPEN and self._wants_more_than(f"{action.text} {words.did}")):
             return self._ended("done")
         return None
@@ -1019,11 +1028,27 @@ class Agent:
             case Kind.KEY:
                 desktop.key(action.text)
             case Kind.SCROLL:
-                desktop.scroll(action.direction, main_text(obs))
+                by = scrolling.distance(desktop, obs, element, action.screens)
+                desktop.scroll(action.direction, element or main_text(obs), by=by)
             case Kind.TYPE if element is None:
                 self._press_letters(action, obs)
             case Kind.TYPE:
                 self._type(action, obs, element)
+
+    def _go_to(self, action: Action, obs: Observation, element: Element | None) -> scrolling.Went:
+        """To a place in the part that `element` is in, or in the main part."""
+        part = element or scrolling.anchor(obs)
+        if part is None:
+            raise DesktopError("there is no page here that can be scrolled to a place. Use scroll instead")
+
+        def may() -> bool:
+            return self.desktop.window_key() == obs.window_key and self._may_scroll(obs)
+
+        went = scrolling.go_to(self.desktop, part, action.percent / 100, element is None, may)
+        self._trace.write("scroll", goal=action.percent, ways=went.ways, seconds=round(went.seconds, 2),
+                          before=round(went.before.share * 100, 1),
+                          after=None if went.after is None else round(went.after.share * 100, 1))
+        return went
 
     def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:
         """What to say was done, by the value the slider has afterwards, and what is unclear about it."""
@@ -1172,7 +1197,8 @@ class Agent:
         if status == "done" and self._doubt:
             status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
         # A group says itself what it saw, one by one.
-        if did and not self._sure and not extra and status == "unverified" and self._did[-1].kind != Kind.CLICK_ALL:
+        if (did and not self._sure and not extra and status == "unverified" and self._did[-1].kind != Kind.CLICK_ALL
+                and self._did[-1].clear):  # one that didn't go as it should says so itself
             extra = "I could not see that it changed anything."
         if not did and not answer:
             did = "I didn’t do anything."
@@ -1245,7 +1271,7 @@ def _step(action: Action, target: Element | None) -> tuple:
     """The same action, however the model words a click."""
     at = (target.role, target.name, *map(round, target.rect.center)) if target else action.id
     said = "" if action.kind == Kind.CLICK else action.text
-    return action.kind, at, said, action.url, action.direction, action.submit, action.picks
+    return action.kind, at, said, action.url, action.direction, action.submit, action.picks, action.screens, action.percent
 
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:

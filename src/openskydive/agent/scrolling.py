@@ -1,0 +1,181 @@
+"""Scrolling a part of the window to a place, and telling where it got. The model only says where to; code moves, reads the
+position again and says the truth, as for sliders. Measured in docs/research/scrolling.md; decision 48.
+
+The way to a place: up to MOVES moves, each by `Desktop.move` (which picks how), each followed by waiting until the part
+stands still. Before every move the agent checks the stop key, the window and its limits (`may`)."""
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+
+from ..desktop.base import Desktop
+from ..desktop.grouping import main_text
+from ..types import END, DesktopError, Element, Observation, Position, StaleTarget, number
+from .words import quote, to_place
+
+MOVES = 3  # one, and two corrections
+NEAR = 5.0  # percentage points from the goal that count as there; the ends must be reached
+STILL = 0.3  # seconds a part has to stand still after it jumped at once; with less a move came in the middle of an animation
+ANIMATED = 0.7  # the same when it moved later: while a page animates, Chrome tells new places only about every 0.5 s
+NOTHING = 1.0  # seconds after which a part that didn't begin to move counts as still; an animating page told its first new place after 0.5 s
+LONGEST = 3.0  # seconds of waiting after one move; pages that animate took up to 3.7 s for all moves
+CLOSE = 0.02  # of the length, and at most a tenth of a screen: near enough not to move again
+
+
+@dataclass
+class Went:
+    """How a request to go to a place went."""
+
+    goal: float  # 0 the top, 1 the bottom
+    before: Position
+    after: Position | None  # None: it could not be read afterwards
+    ways: list[str] = field(default_factory=list)  # of each move, as `Desktop.move` said
+    seconds: float = 0.0
+
+    @property
+    def reached(self) -> bool:
+        return self.after is not None and there(self.after, self.goal, NEAR)
+
+
+def there(now: Position, goal: float, near: float) -> bool:
+    """`near`: percentage points that are enough, for a goal that isn't an end."""
+    if goal <= 0:
+        return now.top
+    if goal >= 1:
+        return now.bottom
+    return abs(now.share - goal) * 100 <= near
+
+
+def anchor(obs: Observation) -> Element | None:
+    """What stands for the main part: the main text, or anything in the page when it has none."""
+    found = main_text(obs)
+    if found is not None and found.page:
+        return found
+    return next((e for e in obs.elements if e.page and not e.secure), None)
+
+
+def where(desktop: Desktop, obs: Observation) -> Position | None:
+    """Of the main part, for the line the model sees."""
+    part = anchor(obs)
+    try:
+        return desktop.position(part) if part is not None else None
+    except DesktopError:
+        return None
+
+
+def line(now: Position | None) -> str:
+    """What the model is told about where the main part is. Nothing when that isn't known, or when nothing could be found
+    further on: that may be all of it or not."""
+    if now is None or now.fits:
+        return ""
+    if now.top:
+        return f"Scrolled to: 0% of the main part (the top), {screens(now, now.below)} left below"
+    if now.bottom:
+        return f"Scrolled to: 100% of the main part (the bottom), {screens(now, now.above)} above"
+    return f"Scrolled to: {percent(now)} of the main part, {screens(now, now.below)} left below"
+
+
+def screens(now: Position, points: float) -> str:
+    count = max(0.1, round(now.screens(points), 1))
+    return f"{number(count)} screen{'' if count == 1 else 's'}"
+
+
+def percent(now: Position) -> str:
+    """Never 0 or 100 when it is not at that end."""
+    return "the top" if now.top else "the bottom" if now.bottom else f"{min(99, max(1, round(now.share * 100)))}%"
+
+
+def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None) -> float | None:
+    """Points for a number of screens, by what the part shows. None: the usual amount."""
+    if count is None:
+        return None
+    part = element or anchor(obs)
+    try:
+        now = desktop.position(part, main=element is None) if part is not None else None
+    except DesktopError:
+        now = None
+    height = now.view.h if now else obs.window_rect.h if obs.window_rect else 0
+    return count * height if height else None
+
+
+def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Callable[[], bool]) -> Went:
+    """Moves the part that `element` is in to `goal`, 0 to 1 of its length. `main`: it stands for the main part. `may`: whether
+    another move may be made; it raises Stopped or Paused itself. DesktopError when nothing was sent."""
+    began = time.monotonic()
+    before = desktop.position(element, main)
+    if before is None:
+        raise DesktopError("where this part is scrolled to can't be told here. Use scroll instead")
+    went, now = Went(goal, before, before), before
+    if before.fits:
+        if 0 < goal < 1:
+            raise DesktopError("nothing further up or down could be found here, so there is nothing to scroll")
+        return _probe(desktop, element, main, may, went)
+    for _ in range(MOVES):
+        far = goal * now.room - now.above
+        if there(now, goal, 0) or 0 < goal < 1 and abs(far) <= max(END, min(CLOSE * now.room, now.view.h / 10)):
+            break
+        if not may():
+            if went.ways:
+                break
+            raise StaleTarget("the window changed before it could be scrolled")
+        wheel = went.ways[-1:] == ["text"]  # a text was asked for and it isn't there yet: the rest is too near for another
+        try:
+            went.ways.append(desktop.move(element, far, main, wheel))
+        except DesktopError:
+            if not went.ways:
+                raise
+            break
+        moved = _still(desktop, element, main, now)
+        if moved is None or _same(moved, now) and went.ways[-1] == "wheel":
+            now = moved
+            break
+        now = moved
+    went.after, went.seconds = now, time.monotonic() - began
+    return went
+
+
+def _probe(desktop: Desktop, element: Element, main: bool, may: Callable[[], bool], went: Went) -> Went:
+    """Nothing could be found further on, which may be all there is. It is at that end only if the wheel moves nothing."""
+    if not may():
+        raise StaleTarget("the window changed before it could be scrolled")
+    began = time.monotonic()
+    went.ways.append(desktop.move(element, went.before.view.h * (1 if went.goal else -1), main, wheel=True))
+    moved = _still(desktop, element, main, went.before)
+    went.after = moved if moved is not None and _same(moved, went.before) else None
+    went.seconds = time.monotonic() - began
+    return went
+
+
+def told(went: Went, element: Element | None) -> tuple[str, str]:
+    """What was done, in words, and what is unclear about it."""
+    of = f" of the part with {quote(element.name, 40)}" if element is not None else " of the main part"
+    goal = to_place(went.goal * 100)
+    if went.reached and _same(went.after, went.before):
+        return f"It was at {goal}{of} already", ""
+    if went.after is None:
+        return f"Scrolled toward {goal}{of}, but could not check where it is now", "where it is can't be read now"
+    if went.reached:
+        return f"Scrolled to {goal}{of}", ""
+    at = percent(went.after)
+    return f"Tried to scroll to {goal}{of}, but it is at {at}", f"it is at {at}, not {goal}"
+
+
+def _still(desktop: Desktop, element: Element, main: bool, before: Position) -> Position | None:
+    """The position once the part has begun to move and then stands still, or when nothing seems to come."""
+    start = since = time.monotonic()
+    last, still, looks = before, NOTHING, 0
+    while time.monotonic() - start < LONGEST:
+        desktop.stop.wait(0.05)
+        now, looks = desktop.position(element, main), looks + 1
+        if now is None:
+            return None
+        if not _same(now, last):
+            last, since, still = now, time.monotonic(), STILL if looks == 1 else ANIMATED
+        elif time.monotonic() - since >= still:
+            break
+    return last
+
+
+def _same(a: Position, b: Position) -> bool:
+    return abs(a.above - b.above) < 1 and abs(a.below - b.below) < 1

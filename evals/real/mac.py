@@ -233,6 +233,11 @@ class TestMac(MacDesktop):
         self.log.append(f"reveal {element.name[:40]!r}")
         super().reveal(element)
 
+    def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
+        how = super().move(element, far, main, wheel)
+        self.log.append(f"move {far:.0f} by {how}")
+        return how
+
     def _check_point(self, x: float, y: float, pid: int) -> None:
         if not self._web_origin().contains(x, y):  # what covers our window doesn't matter: the mouse is pretended
             raise StaleTarget("that is outside the page")

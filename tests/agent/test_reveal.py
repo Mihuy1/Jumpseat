@@ -7,7 +7,7 @@ from test_drawing import mark, shows
 
 from openskydive import listing
 from openskydive.never import Never
-from openskydive.types import Area, Column, DesktopError, Passage, Rect, Written
+from openskydive.types import Area, Column, DesktopError, Passage, Position, Rect, Written
 
 LINE, VIEW = 20, Rect(400, 100, 500, 600)
 TEXTS = [f"Paragraph {i} about bread." for i in range(100)]
@@ -57,7 +57,7 @@ class Page(FakeDesktop):
         i = next((i for i, e in enumerate(self.things) if e.name == element.name), None)
         return Written((self.place(i),), self.shown(i)) if i is not None and words.casefold() in element.name.casefold() else None
 
-    def move(self, by):
+    def shift(self, by):
         self.top = min(max(self.top + by, 0), 30 * len(self.texts) - VIEW.h)
         if self.during:
             self.during()
@@ -69,12 +69,29 @@ class Page(FakeDesktop):
         self.sent.append(("reveal", element.name))
         i = next(i for i, e in enumerate(self.things) if e.name == element.name)
         if not self.shown(i):
-            self.move(self.place(i).center[1] - VIEW.y - self.lands * (VIEW.h - LINE))
+            self.shift(self.place(i).center[1] - VIEW.y - self.lands * (VIEW.h - LINE))
+
+    def position(self, element, main=True):
+        return Position(VIEW, self.top, max(0.0, self.place(len(self.texts) - 1).y + LINE - VIEW.y - VIEW.h))
+
+    def move(self, element, far, main=True, wheel=False):
+        """As the real one: the line nearest to where the middle should be, else the wheel."""
+        self.stop.check()
+        now = self.position(element)
+        goal = VIEW.center[1] + min(max(far, -now.above), now.below)
+        near = min(range(len(self.texts)), key=lambda i: abs(self.place(i).center[1] - goal))
+        if not wheel and self.reveals and abs(self.place(near).center[1] - VIEW.center[1] - far) < abs(far) / 2:
+            self.reveal(self.things[near])
+            return "text"
+        self.sent.append(("wheel", round(far)))
+        if self.wheel:
+            self.shift(far)
+        return "wheel"
 
     def scroll(self, direction, element=None, by=None):
         self.sent.append(("scroll", direction, round(by or 0)))
         if self.wheel:
-            self.move((by or VIEW.h * 0.7) * (1 if direction == "down" else -1))
+            self.shift((by or VIEW.h * 0.7) * (1 if direction == "down" else -1))
 
 
 def show(page, *marks, **options):

@@ -25,6 +25,7 @@ from ..types import (
     Element,
     ListInfo,
     Observation,
+    Position,
     Rect,
     StaleTarget,
     StopToken,
@@ -260,7 +261,7 @@ class BrowserDesktop:
 
         self._run(press)
 
-    def scroll(self, direction: str, element: Element | None = None) -> None:
+    def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
         dx, dy = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}.get(
             direction, (None, None))
         if dx is None:
@@ -274,10 +275,16 @@ class BrowserDesktop:
             self.stop.check()
             page.mouse.move(x - self.origin[0], y - self.origin[1])
             self.stop.check()
-            page.mouse.wheel(dx * 400, dy * 400)
+            page.mouse.wheel(dx * (by or 400), dy * (by or 400))
             page.wait_for_timeout(150)  # wheel events are applied asynchronously
 
         self._run(scroll)
+
+    def position(self, element: Element, main: bool = True) -> Position | None:
+        return None  # the made-up apps are judged by their state, and none of them needs to be scrolled to a place
+
+    def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
+        raise DesktopError("these made-up apps can only be scrolled by screens")
 
     def resolve_app(self, name: str) -> AppRef:
         wanted = name.strip().casefold()

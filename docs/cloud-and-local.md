@@ -37,6 +37,8 @@ These need no matching.
 
 - Speech to text, which always runs on the Mac, and typed requests
 - Click, type, press keys, scroll, open apps and websites, set sliders
+- Scrolling by screens and to a place, and the line saying where the main part is (decision 48). Only tried with the cloud model: if Holo gets
+  worse with it, it should keep the old `scroll(direction)` and be added above
 - Finding something on a screenshot when it isn't in the list
 - Requests with several steps, answers to questions, remembering the last request for 2 minutes
 - Questions before sending, deleting or buying, and the apps and websites it must stay out of

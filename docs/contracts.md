@@ -114,6 +114,15 @@ class InputWatcher:
   to replace (`False`), or nothing (`None`). `Element.search`: the page or the app marks the field as one to search.
 - `Desktop.covered(element, x, y)`: whether something else, such as a bar, is over it there.
 - `Desktop.scroll(direction, element=None, by=None)`: with the wheel, in the column of `element`, at a checked point. 70% of what it shows, or `by` points.
+- `Desktop.position(element, main=True)`: `Position(view, above, below)` of the part `element` is in, in points, read from that part. `main`: a box
+  lower than 40% of the page doesn't count, then it is the page. `share` is 0 to 1, `top`, `bottom` and `fits` say whether less than 2 points are
+  further on. `None` when it can't be told; never a guess.
+- `Desktop.move(element, far, main=True, wheel=False)`: one move of that part by about `far` points, down when positive, to the end when it is that
+  far or further. By the text nearest the goal where it can, never one in a fold; `wheel`: by the wheel exactly. Returns `"text"` or `"wheel"`.
+  Where it lands is up to the app: read the position until it stands still. `DesktopError` when nothing was sent.
+- `Observation.position`: of the main part, filled in by the agent before every question, for both models.
+- `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.
+  Both are `Kind.SCROLL`; `id` is the part, `None` for the main part.
 - `Action.show`: the user asked to be shown something. Only then, or without an answer, may the agent scroll to a mark.
 - `Mark.lines`: the lines of an underline.
 
@@ -154,8 +163,9 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 ## Trace
 
 `agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
-`decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `result` (what
-changed), `wait`, and `paused` and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
+`decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
+a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers), `result` (what changed), `wait`, and `paused`
+and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
 because traces contain whatever was on screen.
 
 `wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.

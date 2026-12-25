@@ -73,6 +73,12 @@ class FakeDesktop:
     def reveal(self, element):
         self._send("reveal", element.name)
 
+    def position(self, element, main=True):
+        return None
+
+    def move(self, element, far, main=True, wheel=False):
+        raise DesktopError("no page to scroll here")
+
     def capture(self, alone=False):
         self.captures += 1
         return Capture(Image.new("RGB", (100, 100)), (0, 0), 1)

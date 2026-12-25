@@ -205,6 +205,45 @@ class Column:
     more_below: bool = False
 
 
+END = 2.0  # points: with less of a part further on, it is at that end
+
+
+@dataclass(frozen=True, slots=True)
+class Position:
+    """How far a part of the window that scrolls is scrolled, as its own texts or its scroll bar say. Never a guess: a backend
+    that can't tell gives None instead."""
+
+    view: Rect  # where the part can be seen
+    above: float  # points of it above the view
+    below: float  # points below
+
+    @property
+    def room(self) -> float:
+        """How far it can scroll at all."""
+        return self.above + self.below
+
+    @property
+    def share(self) -> float:
+        """How far down it is, 0 at the top and 1 at the bottom."""
+        return 0.0 if self.top else 1.0 if self.bottom else self.above / self.room
+
+    @property
+    def top(self) -> bool:
+        return self.above < END
+
+    @property
+    def bottom(self) -> bool:
+        return self.below < END
+
+    @property
+    def fits(self) -> bool:
+        """All of it can be seen: there is nothing to scroll, or nothing could be found further on."""
+        return self.top and self.bottom
+
+    def screens(self, points: float) -> float:
+        return points / self.view.h if self.view.h > 0 else 0.0
+
+
 @dataclass(frozen=True, slots=True)
 class Written:
     """Where some words are."""
@@ -246,6 +285,7 @@ class Observation:
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
 
     column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
+    position: Position | None = None  # of the main part, filled in by the agent for every model; None: not known
 
     # Names and places of the tabs and tab groups outside the page, also those that `elements` lacks.
     # None: there may be more, because that part of the window was not read completely.
@@ -320,6 +360,8 @@ class Action:
     # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
     direction: str = "down"  # scroll
+    screens: float | None = None  # scroll: how far, in heights of what the part shows. None: the usual amount
+    percent: float | None = None  # scroll to a place in the whole length instead, 0 the top and 100 the bottom. id: in that part
     submit: bool = False  # type: press Return afterwards
     add: bool | None = None  # type: keep what is in the field and add to it. None: the model didn't say
     last: bool = field(default=False, compare=False)  # the model says that this completes the request

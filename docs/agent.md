@@ -81,7 +81,8 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
 | `press_keys(keys)` | |
-| `scroll(direction)` | By 70% of what the column with the main text shows, so some of the old text stays. A small move is told as one |
+| `scroll(direction, screens, id)` | By the wheel, `screens` heights of what the part shows, or 70% of it without a number. A small move is told as one |
+| `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
 | `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
@@ -176,6 +177,24 @@ deletes with them), so:
 
 Code works out the value from the percentage and the range. The message says where the slider ended up: "Set “Volume” to 75%", or "Tried
 to set “Volume” to 75%, but it is at 80", and then it is "Please check". Within 1% of the range counts as there. "Slide to pay" asks like a button.
+
+### Scrolling to a place
+
+`agent/scrolling.py` does it, by the position the page itself tells ([research/scrolling.md](research/scrolling.md), decision 48). `id` is any
+numbered thing in the part to scroll, 0 for the main part: the one with the main text, or the whole page when that is in a box lower than 40% of
+the page, such as a box of code.
+
+- **The line.** Before every question the main part's position is read, for both models, and the list begins with
+  `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known (outside web pages), or when nothing was found
+  further on.
+- **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
+  never one in a fold; else the wheel by what is left, and after a text always the wheel. Before each: the stop key, the same window, the
+  limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates.
+- **The check.** Within 5 points of the goal, or exactly at the end for 0 and 100, is "Scrolled to 50% of the main part" and counts as done,
+  also when the model said that this completes the request. Otherwise "Tried to scroll to 50% of the main part, but it is at 41%": the request
+  goes on, and if the model ends it, it is unverified.
+- Where the position can't be read, nothing is done and the model is told to use `scroll`. Where nothing was found further on, "top" and
+  "bottom" try one move by the wheel: if nothing moved, it was there already.
 
 ## Answers
 

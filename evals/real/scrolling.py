@@ -1,8 +1,10 @@
-"""Whether marked places are brought into view and boxed exactly, on made-up pages with real geometry. No model: its answers
-are written here. The truth is what the page itself says about where its words are.
+"""Whether marked places are brought into view and boxed exactly, and whether "scroll to" gets to its place, on made-up pages
+with real geometry. No model: its answers are written here. The truth is what the page itself says about where its words are
+and how far it is scrolled.
 
     uv run python -m evals.real.scrolling
     uv run python -m evals.real.scrolling --only far,quote --list     # also what a cloud model would read
+    uv run python -m evals.real.scrolling --places                     # only "scroll to"
 """
 from __future__ import annotations
 
@@ -137,6 +139,89 @@ CASES = [
 ]
 
 
+def code(count: int = 40) -> str:
+    """A page that scrolls as a whole, with a small box of code near its top that has more text than anything else in view."""
+    lines = "\n".join(f"result = bake(loaf_{i}, oven=hot, minutes={i + 20})  # the loaf of day {i}" for i in range(80))
+    return plain(count).replace("<h2>Chapter 0</h2>", f"<pre style='height:160px;overflow:auto'>{lines}</pre><h2>Chapter 0</h2>")
+
+
+# How far the part is scrolled, 0 to 1, and what scrolls: the column of details, or the page.
+SCROLLED = """box => { const e = box ? document.querySelector(box) : document.scrollingElement;
+return [e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight), e.scrollHeight - e.clientHeight] }"""
+
+
+@dataclass
+class Place:
+    name: str
+    page: str
+    goal: int  # percent
+    box: str = ""  # what scrolls; "" for the page
+    begin: str = ""
+
+
+PLACES = [
+    *(Place(f"jobs-{goal}", jobs(), goal, ".det") for goal in (50, 25, 100, 75)),
+    Place("jobs-0", jobs(), 0, ".det", DOWN % 1500),
+    *(Place(f"plain-{goal}", plain(), goal) for goal in (50, 25, 100, 67)),
+    Place("plain-0", plain(), 0, begin="scrollTo(0, 4000)"),
+    Place("smooth-50", plain().replace("<style>", "<style>html{scroll-behavior:smooth}"), 50),
+    Place("smooth-100", plain().replace("<style>", "<style>html{scroll-behavior:smooth}"), 100),
+    Place("code-50", code(), 50, begin="scrollTo(0, 0)"),  # the box of code is the main text then
+    Place("code-100", code(), 100, begin="scrollTo(0, 0)"),
+    Place("short-100", plain(3), 100),
+]
+
+
+class ScriptedPlace:
+    host = ""  # as the local model: no text out of view
+
+    def __init__(self, goal: int) -> None:
+        self.goal, self.seen = goal, []
+
+    def complete(self, messages, schema, stop=None, **how) -> str:
+        self.seen.append(messages[-1]["content"])
+        call = ({"tool_name": "scroll_to", "percent": self.goal, "id": 0} if len(self.seen) == 1
+                else {"tool_name": "answer", "asked_to_know": False, "content": ""})
+        return json.dumps({"thought": "", "tool_call": call, "request_complete": True})
+
+
+def places(mac: TestMac, only: str) -> tuple[int, int]:
+    """Each place from where the page begins; right when the page ends within 5 points, or exactly at an end, and the
+    status says done just then. The line the model saw first has to agree with the page too."""
+    right, cases = 0, [c for c in PLACES if not only or c.name in only.split(",")]
+    with TemporaryDirectory() as runs:
+        for case in cases:
+            mac.page.set_content(case.page)
+            mac.page.evaluate(case.begin or "0")
+            time.sleep(0.5)
+            mac.stop, mac.log = StopToken(), []
+            first, length = mac.page.evaluate(SCROLLED, case.box)
+            others = mac.page.evaluate(TOPS)
+            model = ScriptedPlace(case.goal)
+            outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
+                            max_actions=3).run("scroll")
+            time.sleep(0.6)  # anything that still moves
+            share, _ = mac.page.evaluate(SCROLLED, case.box)
+            said = next((line for line in model.seen[0].splitlines() if line.startswith("Scrolled to:")), "")
+            wrong = []
+            if case.goal in (0, 100):
+                if abs(share * length - case.goal / 100 * length) > 2:
+                    wrong.append(f"ended at {share:.1%}")
+            elif abs(share - case.goal / 100) > 0.05:
+                wrong.append(f"ended at {share:.1%}")
+            if (outcome.status == "done") == bool(wrong):
+                wrong.append(f"status {outcome.status}")
+            if said and abs(int(said.split()[2].rstrip("%")) / 100 - first) > 0.03:
+                wrong.append(f"the line said {said!r}, but it was at {first:.1%}")
+            if case.box and mac.page.evaluate(TOPS)[0] != others[0]:
+                wrong.append("the other column moved")
+            right += not wrong
+            print(f"{'OK  ' if not wrong else 'MISS'} {case.name:11} {outcome.seconds:4.1f}s; true {share:.3f} of {length:.0f}; "
+                  f"{'; '.join(mac.log)[:110]} | {outcome.message} | first: {said or 'no line'}"
+                  + (f"\n       -> {', '.join(wrong)}" if wrong else ""), flush=True)
+    return right, len(cases)
+
+
 class Scripted:
     host = "made.up"
 
@@ -184,9 +269,10 @@ def main() -> None:
     p.add_argument("--only", default="")
     p.add_argument("--list", action="store_true", help="print what a cloud model would read")
     p.add_argument("--no-reveal", action="store_true", help="as if the app couldn't scroll to a text: only the pretended wheel")
+    p.add_argument("--places", action="store_true", help="only the cases of scrolling to a place")
     args = p.parse_args()
-    cases = [c for c in CASES if not args.only or c.name in args.only.split(",")]
-    mac, right = TestMac(), 0
+    cases = [c for c in CASES if not args.places and (not args.only or c.name in args.only.split(","))]
+    mac, right, total = TestMac(), 0, 0
     if args.no_reveal:
         def refuse(element) -> None:
             raise DesktopError("no")
@@ -217,16 +303,21 @@ def main() -> None:
                 if args.list:
                     seen.column = mac.column(main_text(seen))
                     print(listing.describe(seen, more=listing.MORE).text)
-            if not args.only:  # the model's own "scroll": most of the column with the main text, and only that
+            if not args.only and not args.places:  # the model's own "scroll": most of the column with the main text, and only that
                 mac.page.set_content(jobs())
                 time.sleep(0.5)
                 for way in ("down", "up"):
                     mac.scroll(way, main_text(mac.observe()))
                     time.sleep(0.4)
                     print(f"scroll {way}: list and details are at {mac.page.evaluate(TOPS)[:2]}, the details show 693 points")
+        total = len(cases)
+        if args.places or any(c.name in args.only.split(",") for c in PLACES) or not args.only:
+            print("== places")
+            got, count = places(mac, args.only)
+            right, total = right + got, total + count
     finally:
         mac.shut()
-        print(f"== {right}/{len(cases)}")
+        print(f"== {right}/{total}")
 
 
 if __name__ == "__main__":

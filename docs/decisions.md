@@ -1016,3 +1016,52 @@ blocked sites, long speech, the highlight, marks left out). Four deleted tests a
 Some of the time was only waiting: pretend servers took 0.5 s to close, and blocked pages were waited for longer than needed.
 
 **Before adding a test:** which mistake would it catch that no other test does? One case per path through the code, not per wording.
+
+## 48. Scrolling to a place, and saying where it is
+2026-12-25. The user asked for scrolling that understands "all the way down", "half way", "a bit", and which part to scroll. Today the model
+could only say up or down, each scroll was 70% of the view, and "Scrolled down" counted as done wherever it ended. The research and the
+measurements behind this: [research/scrolling.md](research/scrolling.md). Built in four parts; this is the first.
+
+**Decided for all four:**
+- Two tools: `scroll(direction, screens, id)` and `scroll_to(percent, id)`. `id` is any numbered thing in the part to scroll, 0 for the main
+  part. One text field for both ("50%", "+1") broke 9 of 16 answers in the research; two tools broke none of 17.
+- The model sees one line at the top of the list, such as `Scrolled to: 40% of the main part, 2.1 screens left below`. With no line when it
+  isn't known: never a guess. The screens left, not the length, as "4 screens long" made "half way" into "2 screens".
+- Code moves, reads the position again and says the truth, as for sliders: "Tried to scroll to 50% of the main part, but it is at 41%".
+- Both models get the tools and the line. The prompt is 639 characters longer.
+- No rule for a phrase, a site or an app.
+
+**Built (part 1, going to a place on web pages):**
+- **Where the main part is** (`Desktop.position`, `desktop/macos_scroll.py`): Chrome gives all texts of a page in one question, with their real
+  places also out of view. The first and last 25 texts of the part tell how much is above and below. A part lower than 40% of the page, such
+  as a box of code that has the main text, doesn't count: then it is the page itself. 0.04 s per reading in the test browser.
+- **Moving** (`Desktop.move`): the page is asked to show the text nearest to where the middle of the view should be, never one in a fold;
+  for an end, the text furthest out there. The wheel by the distance left when no text gets within half of it.
+- **Up to three moves** (`agent/scrolling.py`), each after the stop key, the window and the limits were checked, and each followed by waiting
+  until the part stands still. After a move by a text the next is by the wheel.
+- **Done** only when it ended within 5 points of the goal, or exactly at the end for 0 and 100, also when the model called the request complete
+  with that action. Otherwise the request goes on, and if the model then ends it, it is unverified with the message above.
+- **Nothing could be found further on:** it may be all there is. For "top" or "bottom" one move by the wheel is tried; if nothing moved, "It was
+  at the bottom of the main part already" counts as done.
+- `scroll` with a number of screens goes by the wheel, by that many heights of what the part shows. Part 2 makes it exact.
+
+**Measured:**
+- `evals/real/scrolling.py --places`, 15 moves on made-up pages in the background test browser, the truth from the page itself: 15 of 15 within
+  5 points (most within 1), ends exact, the other column unmoved, the line agreeing with the page within 3 points. 1.3 to 3 s each, the whole
+  request; 3.5 s where the page animates its scrolling. All 24 cases with marks still right.
+- `evals/real/scroll_choice.py`, Flash-Lite, one question each, 12 calls: 10 of 10 requests right in effect, "go back up to the top" broken
+  once (a `scroll_to` without its percent, which the agent asks again for) and then right twice. "Two thirds" from the top came as 2 of the 3
+  screens left, which lands on 67% too. Holo was not tried.
+
+**Why the wait is longer on animating pages:** while a page animates, Chrome tells new places only about every 0.5 s. So a part counts as still
+after 0.3 s when the move showed at once, after 0.7 s when it showed later, and a move gets 1 s to show.
+
+**Open:**
+- Holo has the new tools and the line, untried. If it gets worse, it should keep the old `scroll`.
+- Pages that grow at the end (part 3), native windows (part 4), and choosing the part by `id`, which uses the old column for now (part 2).
+- A small box chosen by `id` is not found: its column is taken for the page.
+- If the main part can't be found (no main text) and the page has a column of its own, nothing out of view is found. Then "to the bottom"
+  probes with the wheel, which moves the column, and the reading can't see it.
+- With an animating page an extra wheel move was added once, in the same direction. The real wheel moves the pointer.
+- Esc between moves stops them, but the message is only "stopped", as for every action: where it got isn't told.
+- Not tried on real sites, signed-in pages or the user's own Chrome; the research measured those ways there.

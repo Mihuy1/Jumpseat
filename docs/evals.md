@@ -39,6 +39,12 @@ a click in it. `all` leaves them out.
 `scrolling` checks where things end up: 24 cases on made-up pages with a list and a column beside it, with written answers instead of a model.
 The page itself says where the words are, and the box has to fit them. The other column must not move. `--no-reveal` tests the way with the wheel, but the wheel is
 pretended by the test browser.
+`--places` runs only the 15 cases of `scroll_to` on the same pages, a long page with a box of code in it, one that animates its scrolling and a short one.
+Right is within 5 points of the goal, or exactly at the end, with done just then, the other column unmoved, and the line the model saw first agreeing
+with the page within 3 points.
+
+`scroll_choice` asks the model once for each of 10 requests about scrolling on the page with the list of jobs, and judges the tool it picked and
+its numbers. Nothing is done. A cloud model gets the text out of view as in the app. 10 calls a run; `--only 1,3`, `--times 2`, `--list`.
 
 `live` uses real websites, signed in nowhere (needs a network). Pages change, so compare runs of the same hour only. `apps`
 starts in Calculator and works in Discord and System Settings. Run one test at a time: they share the model.

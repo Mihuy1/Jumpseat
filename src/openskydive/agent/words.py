@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ..types import Action, Element, Item, Kind, Observation
+from ..types import Action, Element, Item, Kind, Observation, number
 
 
 class Phrase(NamedTuple):
@@ -35,6 +35,11 @@ def name_of(element: Element | None, obs: Observation) -> str:
     return f"{name} in {quote(owner)}" if owner and owner != element.name else name
 
 
+def to_place(percent: float) -> str:
+    """Where in the whole length: 0 is the top, 100 the bottom."""
+    return "the top" if percent <= 0 else "the bottom" if percent >= 100 else f"{number(percent)}%"
+
+
 def phrase(action: Action, obs: Observation, element: Element | None = None,
            place: str = "") -> Phrase:
     """`place`: where an open action turned out to go."""
@@ -55,8 +60,13 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             return Phrase(*(f"{verb} {name_of(element, obs)} to {action.text}"
                             for verb in ("Set", "Setting", "Set")))
         case Kind.SCROLL:
-            return Phrase(*(f"{verb} {action.direction}"
-                            for verb in ("Scroll", "Scrolling", "Scrolled")))
+            part = f" the part with {quote(element.name, 40)}" if element is not None else ""
+            if action.percent is not None:
+                where = f"to {to_place(action.percent)}"
+            else:
+                count = action.screens
+                where = action.direction + ("" if count is None else f" {number(count)} screen{'' if count == 1 else 's'}")
+            return Phrase(*(f"{verb}{part} {where}" for verb in ("Scroll", "Scrolling", "Scrolled")))
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))

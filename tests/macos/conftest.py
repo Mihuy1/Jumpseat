@@ -91,7 +91,7 @@ def require_quiet() -> None:
 class Guarded:
     """A MacDesktop that ends the whole run instead of acting when our window is not in front."""
 
-    INPUT = ("click", "click_at", "set_text", "type_text", "key", "scroll", "menu")
+    INPUT = ("click", "click_at", "set_text", "type_text", "key", "scroll", "move", "menu")
 
     def __init__(self, desktop, pid: int) -> None:
         self.desktop, self.pid = desktop, pid

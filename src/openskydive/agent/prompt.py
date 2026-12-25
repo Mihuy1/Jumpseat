@@ -24,6 +24,9 @@ but is not in the list, use look: it is searched for on a screenshot and clicked
 presses Return after it. type_keys does the same where there is no field but the window or on-screen keys take letters: \
 a whole word at once, never letter by letter.
 - set_slider takes a number in the slider's range, or a percentage such as "40%".
+- scroll moves by a number of screens: 1 is what the window shows, 0.3 a little. scroll_to goes to a place in the whole \
+length: 0 is the top, 50 the middle, 100 the bottom. In both, id is any numbered thing in the part of the window to scroll, \
+or 0 for the main part. "Scrolled to" in the list says where the main part is now.
 - If several things could be meant, take the likeliest. Use ask only when nothing fits.
 - The tool outputs say what you did and what it changed. As soon as that covers the request, use answer. Never do \
 more than was asked.
@@ -118,6 +121,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
              _tool("answer", asked_to_know={"const": True}, content=ANSWER, **marks),
              _tool("answer", asked_to_know={"const": False}, content={"type": "string", "maxLength": 10}, **marks)]
     id = {"type": "integer"} if ids is None else {"enum": sorted(ids)}
+    part = {"type": "integer"} if ids is None else {"enum": sorted(ids | {0})}  # 0: the main part
     submit = {"type": "boolean"}
     existing = {"existing": {"enum": ["replace", "add"]}} if cloud else {}
     here = [
@@ -134,7 +138,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         here.append(_tool("set_slider", id=id if ids is None else {"enum": sorted(sliders)}, value=NAME))
     here += [
         _tool("press_keys", keys=TEXT),
-        _tool("scroll", direction={"enum": ["up", "down"]}),
+        _tool("scroll", direction={"enum": ["up", "down"]}, screens={"type": "number"}, id=part),
+        _tool("scroll_to", percent={"type": "integer", "minimum": 0, "maximum": 100}, id=part),
         _tool("look", target=NAME),
     ]
     return {
@@ -171,9 +176,9 @@ HISTORY = 14_000  # characters of earlier actions; about as many as the longest 
 OLD = 5  # so many are shortened at once: a local server can only reuse a prompt that starts the same
 
 
-def observation(obs: Observation, listing: str, why: str = "", private: bool = False) -> str:
+def observation(obs: Observation, listing: str, why: str = "", private: bool = False, where: str = "") -> str:
     """The screen in words. `why`: this window is blocked, so what is in it is not told. `private`:
-    by the user, so not even which app or site it is."""
+    by the user, so not even which app or site it is. `where`: the line on how far the main part is scrolled."""
     if private:
         return ("This window is off limits: it is, or may be, something the user has blocked. "
                 "You can only open something else.")
@@ -184,6 +189,7 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
         lines.append(f"Window: {obs.window}")
         lines += [f"Address: {obs.url}"] if obs.url else []
         lines += [f"Dialog: {obs.dialog}"] if obs.dialog else []
+        lines += [where] if where else []
         lines.append(listing or "(nothing in this window could be read)")
     return "\n".join(lines)
 
@@ -241,6 +247,14 @@ def not_complete(answer: str) -> str:
     return json.dumps({**json.loads(answer), "request_complete": False}, ensure_ascii=False)
 
 
+MOST_SCREENS = 50.0
+
+
+def _part(call: dict[str, Any]) -> int | None:
+    """None for the main part."""
+    return int(call.get("id") or 0) or None
+
+
 def _action(call: dict[str, Any]) -> Action:
     match call["tool_name"]:
         case "click":
@@ -261,7 +275,11 @@ def _action(call: dict[str, Any]) -> Action:
         case "set_slider":
             return Action(Kind.SLIDE, id=int(call["id"]), text=str(call["value"]).strip())
         case "scroll":
-            return Action(Kind.SCROLL, direction=str(call["direction"]))
+            count = call.get("screens")
+            count = min(float(count), MOST_SCREENS) if type(count) in (int, float) and count > 0 else None
+            return Action(Kind.SCROLL, id=_part(call), direction=str(call["direction"]), screens=count)
+        case "scroll_to":
+            return Action(Kind.SCROLL, id=_part(call), percent=min(max(float(call["percent"]), 0.0), 100.0))
         case "open":
             return Action(Kind.OPEN, text=str(call["name"]).strip(), url=str(call["url"]).strip())
         case "look":
