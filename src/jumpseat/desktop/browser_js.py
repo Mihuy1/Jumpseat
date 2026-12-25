@@ -179,7 +179,7 @@ function assign([uid, text]) {
   return true;
 }
 
-window.__osd = {observe, at, assign,
+window.__jumpseat = {observe, at, assign,
   check: uid => { const e = nodes.get(uid); return e?.isConnected ? describe(e) : null; },
   connected: uid => !!nodes.get(uid)?.isConnected,
   hasFocus: uid => document.activeElement === nodes.get(uid),

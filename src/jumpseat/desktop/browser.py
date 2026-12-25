@@ -384,7 +384,7 @@ class BrowserDesktop:
         return page
 
     def _call(self, name: str, arg=None):
-        return self._pages[self._front].evaluate(f"a => window.__osd.{name}(a)", arg)
+        return self._pages[self._front].evaluate(f"a => window.__jumpseat.{name}(a)", arg)
 
     def _require_front(self) -> None:
         if not self._front:
