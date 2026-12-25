@@ -165,8 +165,9 @@ def _system(rules: str, draws: bool, cloud: bool) -> str:
 
 
 SYSTEM = _system(RULES, False, False)
-SYSTEM_CLOUD = _system(RULES + SCROLLING + IN_VIEW, False, True)
-SYSTEM_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
+SYSTEM_CLOUD = RULES + SCROLLING + IN_VIEW
+SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING
+SYSTEM_LOCAL_DRAWS = _system(SYSTEM_DRAWS, True, True)
 
 
 REMINDER = ("\nIf the tool outputs above cover the request, use answer now. "
@@ -182,6 +183,10 @@ STILL = (" You have taken {} steps. Go on only if you know what is left and are 
          "searching around, stop: use ask to say what you could not find.")
 HISTORY = 14_000  # characters of earlier actions; about as many as the longest request needs
 OLD = 5  # so many are shortened at once: a local server can only reuse a prompt that starts the same
+OLD_SCREEN = "<observation>\n[old screen left out]\n</observation>"
+TOOL_OUTPUT = "<tool_output>\n{}\n</tool_output>"
+HISTORY_WRAPPERS = len(OLD_SCREEN) + len(TOOL_OUTPUT.format(""))
+OMITTED = "\n[... omitted ...]\n"
 
 
 def observation(obs: Observation, listing: str, why: str = "", private: bool = False, where: str = "") -> str:
@@ -206,17 +211,82 @@ def messages(request: str, turns: list[tuple[str, str]], seen: str,
              before: str = "", draws: bool = False, cloud: bool = False) -> list[dict[str, str]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
     given in full. `before`: about the request before this one."""
-    system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD if cloud else SYSTEM
+    if cloud:
+        system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
+    else:
+        system = SYSTEM_LOCAL_DRAWS if draws else SYSTEM
     out = [_says("system", system), _says("user", before + request)]
     remind = REMINDER if turns else ""
     remind += TRACK if len(turns) >= SEVERAL else ""
     remind += STILL.format(len(turns)) if len(turns) >= MANY else ""
-    for answer, result in _within(turns):
-        out += [_says("user", "<observation>\n[old screen left out]\n</observation>"),
+    history = _cloud_history(turns) if cloud else _within(turns)
+    for answer, result in history:
+        out += [_says("user", OLD_SCREEN),
                 _says("assistant", answer),
-                _says("user", f"<tool_output>\n{result}\n</tool_output>")]
+                _says("user", TOOL_OUTPUT.format(result))]
     out.append(_says("user", f"<observation>\n{seen}\n</observation>" + remind))
     return out
+
+
+def _cloud_history(turns: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Keep the most recent turns first, charging the exact rendered content length."""
+    remaining = HISTORY
+    kept = []
+    for answer, result in reversed(turns):
+        room = remaining - HISTORY_WRAPPERS
+        if len(answer) + len(result) > room:
+            # Make room for both the action and what happened. Leave room for earlier
+            # turns when a single action or output is exceptionally large.
+            if room <= 0:
+                break
+            result_room = min(len(result), HISTORY // 4, room // 2)
+            answer_room = min(HISTORY // 4, room - result_room)
+            if len(answer) > answer_room:
+                answer = _compact_action(answer, answer_room)
+                if not answer:
+                    break
+            result = _excerpt(result, min(HISTORY // 4, room - len(answer)))
+        kept.append((answer, result))
+        remaining -= HISTORY_WRAPPERS + len(answer) + len(result)
+    return list(reversed(kept))
+
+
+def _excerpt(value: str, limit: int) -> str:
+    if len(value) <= limit:
+        return value
+    if limit < len(OMITTED):
+        return ""
+    head = (limit - len(OMITTED)) // 2
+    tail = limit - len(OMITTED) - head
+    return value[:head] + OMITTED + value[len(value) - tail:]
+
+
+def _compact_action(answer: str, limit: int) -> str:
+    said = json.loads(answer)
+    call = said["tool_call"]
+    # Keep progressively smaller samples of nested targets and marks, with their IDs.
+    for items, chars in ((24, 240), (8, 120), (2, 60)):
+        compact = _compact_value(said, items, chars)
+        compact["history_compacted"] = True
+        rendered = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
+        if len(rendered) <= limit:
+            return rendered
+    rendered = json.dumps({
+        "tool_call": {"tool_name": call["tool_name"]},
+        "request_complete": said.get("request_complete", False),
+        "history_compacted": True,
+    }, ensure_ascii=False, separators=(",", ":"))
+    return rendered if len(rendered) <= limit else ""
+
+
+def _compact_value(value: Any, items: int, chars: int) -> Any:
+    if isinstance(value, dict):
+        return {key: _compact_value(item, items, chars) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_compact_value(item, items, chars) for item in value[:items]]
+    if isinstance(value, str):
+        return _excerpt(value, chars)
+    return value
 
 
 def _within(turns: list[tuple[str, str]]) -> list[tuple[str, str]]:
