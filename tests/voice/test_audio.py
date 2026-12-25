@@ -2,7 +2,7 @@ import wave
 
 import numpy as np
 
-from openskydive.voice.audio import RATE, read_wav
+from jumpseat.voice.audio import RATE, read_wav
 
 
 def tone(rate, seconds=0.5, hz=440):

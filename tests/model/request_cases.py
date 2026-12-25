@@ -7,7 +7,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from openskydive.types import AppRef, Area, Element, Item, Observation, Rect
+from jumpseat.types import AppRef, Area, Element, Item, Observation, Rect
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "agent"))
 

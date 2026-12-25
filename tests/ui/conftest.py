@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from openskydive.types import Outcome, StopToken
-from openskydive.ui.controller import Controller, Parts
+from jumpseat.types import Outcome, StopToken
+from jumpseat.ui.controller import Controller, Parts
 
 
 @pytest.fixture(scope="session")
@@ -118,6 +118,14 @@ class World:
     @property
     def mode(self):
         return self.controller.state.mode
+
+
+@pytest.fixture(autouse=True)
+def runs(tmp_path, monkeypatch):
+    """Traces of UI tests never touch the user's own Application Support folder."""
+    folder = tmp_path / "runs"
+    monkeypatch.setenv("JUMPSEAT_RUNS", str(folder))
+    return folder
 
 
 @pytest.fixture

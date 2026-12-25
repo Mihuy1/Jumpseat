@@ -1,6 +1,6 @@
 # Google's Live audio models, 2026-12-22
 
-The user asked what they cost and whether they would make OpenSkydive faster. From Google's own documentation
+The user asked what they cost and whether they would make Jumpseat faster. From Google's own documentation
 (aistudio.google.com/docs); only the last part was measured by us. **Verdict: not now.**
 
 | Per 1M tokens | `gemini-4-live` | Flash-Lite, normal | Flash-Lite, priority |

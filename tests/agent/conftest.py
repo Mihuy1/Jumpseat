@@ -9,14 +9,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 @pytest.fixture(autouse=True)
 def runs(tmp_path, monkeypatch):
     """Traces of tests don't belong among the user's."""
-    monkeypatch.setenv("OPENSKYDIVE_RUNS", str(tmp_path))
+    monkeypatch.setenv("JUMPSEAT_RUNS", str(tmp_path))
     return tmp_path
 
 
 @pytest.fixture(autouse=True)
 def quick(request, monkeypatch):
     """A pretend screen settles at once."""
-    from openskydive.agent.loop import Agent
+    from jumpseat.agent.loop import Agent
 
     if "real_wait" in request.keywords:
         return
@@ -40,8 +40,8 @@ def clock(monkeypatch):
     """Scrolling waits for a part to stand still and for a feed to load more: in pretended time, so that it takes none."""
     from types import SimpleNamespace
 
-    from openskydive.agent import feeds, scrolling
-    from openskydive.types import StopToken
+    from jumpseat.agent import feeds, scrolling
+    from jumpseat.types import StopToken
 
     clock = Clock()
     for module in (scrolling, feeds):

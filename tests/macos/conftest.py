@@ -102,7 +102,7 @@ class Guarded:
         return getattr(self.desktop, name)
 
     def check(self) -> None:
-        from openskydive.desktop import macos_ax
+        from jumpseat.desktop import macos_ax
 
         require_quiet()
         if macos_ax.frontmost_pid() != self.pid:
@@ -153,9 +153,9 @@ def testapp(tmp_path_factory):
     each file, because the tests in a file build on the state they leave."""
     require_quiet()
     owner.track_our_posts()
-    from openskydive.desktop import macos_ax
-    from openskydive.desktop.macos import MacDesktop
-    from openskydive.types import StopToken
+    from jumpseat.desktop import macos_ax
+    from jumpseat.desktop.macos import MacDesktop
+    from jumpseat.types import StopToken
 
     folder = tmp_path_factory.mktemp("apps")
     state = folder / "state.json"
@@ -194,8 +194,8 @@ def testapp(tmp_path_factory):
 
 
 def watch_owner(desktop):
-    from openskydive.desktop.hotkeys_macos import InputWatcher
-    from openskydive.desktop.macos_input import is_ours
+    from jumpseat.desktop.hotkeys_macos import InputWatcher
+    from jumpseat.desktop.macos_input import is_ours
 
     watcher = InputWatcher(lambda down: None, lambda what: None)
     # Stricter than the product: a single pixel of real mouse movement counts.
@@ -209,9 +209,9 @@ def watch_owner(desktop):
 @pytest.fixture(scope="session")
 def start_guarded():
     """Context manager: starts a program of ours, waits until it is in front, closes it after."""
-    from openskydive.desktop import macos_ax
-    from openskydive.desktop.macos import MacDesktop
-    from openskydive.types import StopToken
+    from jumpseat.desktop import macos_ax
+    from jumpseat.desktop.macos import MacDesktop
+    from jumpseat.types import StopToken
 
     @contextlib.contextmanager
     def start(launch):
@@ -239,7 +239,7 @@ def start_guarded():
 @pytest.fixture
 def app(testapp):
     """The running test app, with a fresh stop token that the owner's input would set."""
-    from openskydive.types import StopToken
+    from jumpseat.types import StopToken
 
     require_quiet()
     testapp.desktop.desktop.stop = StopToken()

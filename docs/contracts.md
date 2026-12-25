@@ -3,10 +3,13 @@
 `types.py` and `desktop/base.py` are the source of truth for the desktop side. The rest:
 
 ```python
-# settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
-def load() -> Settings: ...             # makes the file if needed; SettingsError names the line
-class Settings: use: str; cloud: Cloud; never: Never    # use: "cloud" or "local"
-class Cloud: address: str; model: str; thinking: str; tier: str; host: str   # host: what the key is stored for
+# settings.py                           # ~/.config/jumpseat/config.toml, or JUMPSEAT_CONFIG
+def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a missing file
+def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
+def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
+class Local: model: str                 # "4b" by default, or "9b"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local    # use: "cloud" or "local"
+class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
 # never.py                              # frozen; empty when the user blocked nothing
 class Never:
@@ -24,11 +27,14 @@ def make_agent(..., *, never: Never, memory=None): ...   # never must be given, 
 class ChosenModel:                      # what the controller and `do` start and stop
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
-    never: Never                        # from the same reading; an error before start()
+    def reload_never(self) -> Never: ...  # updates rules independently of model startup
+    never: Never
 
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
+def has(host: str) -> bool: ...
 def read(host: str) -> str: ...         # ModelError when there is none
+def delete(account: str) -> bool: ...   # False when there was none
 
 # model/server.py
 class ModelServer:                      # owns one llama-server on a free loopback port
@@ -39,6 +45,8 @@ class ModelServer:                      # owns one llama-server on a free loopba
 # model/client.py
 class Model:
     def __init__(self, base_url: str, api_key: str | None = None): ...  # llama-server; finds our own key
+    @classmethod
+    def open_cloud(cls, service: Cloud) -> Model: ...  # API key or ChatGPT session
     @classmethod
     def cloud(cls, service: Cloud, api_key: str) -> Model: ...
     host: str                           # of the cloud service, "" for a llama-server
@@ -168,12 +176,13 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 ## Trace
 
-`agent/trace.py` writes one JSON object per line to `runs/<timestamp>.jsonl`: `request` (the user's words, and whether an earlier request was known), then per action
+`agent/trace.py` writes one JSON object per line to `~/Library/Application Support/Jumpseat/runs/<timestamp>.jsonl` on macOS (or
+`$JUMPSEAT_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
 `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
-and `outcome`. When a password may be involved, all words are left out. `runs/` is git-ignored
-because traces contain whatever was on screen.
+and `outcome`. When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
+from the menu.
 
 `wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.
 
@@ -216,7 +225,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | 429 with a wait of up to 10 s | waited, at least 1 s, and tried again |
 | 429 with a longer wait, or none | said, with the time if the service gave one |
 | 429 with `PerDay` in the quota's id | never tried again; "today's free limit is used up" |
-| 401, 403, or 400 saying the key is not valid | the key was refused; run `openskydive key` |
+| 401, 403, or 400 saying the key is not valid | the key was refused; replace it in Settings or run `jumpseat key` |
 | 402 | the credit is used up |
 | 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
 | other 5xx and codes | said, not tried again |
@@ -235,9 +244,10 @@ response with its token counts.
 
 ## The key of the cloud service
 
-It is in the Keychain under the service `openskydive`, with the host of the address (and its port, if given) as account.
-It goes to macOS's `security` on stdin, never as an argument. It is sent to that host only: redirects are not followed and
-proxies are not used. No message, log or `repr` may contain it. The address must be `https`, except on this machine.
+It is in the Keychain under the service `jumpseat`, with the host of the address (and its port, if given) as account.
+A custom path on a named service host uses a separate `custom:<host>` account. ChatGPT uses a chunked
+Keychain record for its session. The API key goes to macOS's `security` on stdin, never as an argument. It is sent to that host only: redirects are not followed and
+proxies are not used. No message, log or `repr` may contain it. The address must be `https`, except for HTTP on `localhost`, `127.0.0.1` or `[::1]`.
 
 Tests never see the user's settings or Keychain: `tests/conftest.py` puts others in their place.
 
@@ -245,4 +255,4 @@ Tests never see the user's settings or Keychain: `tests/conftest.py` puts others
 
 Our own server gets a random key through `LLAMA_API_KEY`, so other programs on this machine can't use
 it and nothing but a server we started ever receives screenshots. Another server is used only when
-asked for: `url=`/`OPENSKYDIVE_SERVER_URL`, with `api_key=`/`OPENSKYDIVE_API_KEY` if it needs one.
+asked for: `url=`/`JUMPSEAT_SERVER_URL`, with `api_key=`/`JUMPSEAT_API_KEY` if it needs one.

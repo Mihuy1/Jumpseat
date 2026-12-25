@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from openskydive.desktop.browser import BrowserDesktop
+from jumpseat.desktop.browser import BrowserDesktop
 
 
 @pytest.fixture(scope="module")

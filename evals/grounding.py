@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
-from openskydive.desktop.browser import BrowserDesktop
+from jumpseat.desktop.browser import BrowserDesktop
 
 # app -> (description, CSS selector, or a canvas hit box name)
 TARGETS = {
@@ -65,7 +65,7 @@ def box(desktop, app: str, where: str) -> tuple[float, float, float, float]:
 
 
 def main():
-    from openskydive.model.client import Model
+    from jumpseat.model.client import Model
 
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--port", type=int, default=8080)

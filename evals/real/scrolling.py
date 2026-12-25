@@ -22,10 +22,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-from openskydive import listing
-from openskydive.agent.loop import Agent
-from openskydive.desktop.grouping import main_text
-from openskydive.types import DesktopError, Outcome, Rect, StopToken
+from jumpseat import listing
+from jumpseat.agent.loop import Agent
+from jumpseat.desktop.grouping import main_text
+from jumpseat.types import DesktopError, Outcome, Rect, StopToken
 
 from .mac import TestMac
 
@@ -411,7 +411,7 @@ def serving(page: str) -> Callable[[Any], None]:
 
 def feeds(mac: TestMac, only: str, wait: float | None = None, verbose: bool = False) -> tuple[int, int]:
     """"To the bottom" on pages that load more at their end. The truth is the page's own scroll and how often it loaded."""
-    from openskydive.agent import feeds as module
+    from jumpseat.agent import feeds as module
     if wait is not None:
         module.WAIT = wait
     right, cases = 0, [c for c in FEEDS if not only or c.name in only.split(",")]
@@ -468,7 +468,7 @@ REAL_FEEDS = ["https://dev.to/", "https://mastodon.social/explore", "https://bsk
 
 def real_feeds(only: str) -> None:
     """Real public feeds, signed in nowhere: what "to the bottom" did. Judged by eye from the page's own numbers."""
-    from openskydive.agent import feeds as module
+    from jumpseat.agent import feeds as module
     mac, waited, wait = TestMac(port=9343, real_sites=True), [], module._wait
 
     def timed(*args: Any) -> Any:  # how long it took for more to come

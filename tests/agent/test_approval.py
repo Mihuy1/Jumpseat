@@ -1,8 +1,8 @@
 import pytest
 from fake import FakeDesktop, call, click, el, finish, go_to, run, screen
 
-from openskydive.agent import approval
-from openskydive.types import Action, AppRef, Area, Item, Kind
+from jumpseat.agent import approval
+from jumpseat.types import Action, AppRef, Area, Item, Kind
 
 MESSAGE = el(1, "textarea", "Message Anna", value="hi", focused=True)
 
@@ -111,7 +111,7 @@ PLACES = [
     {"app": "1Password", "app_id": "com.1password.1password"},
     {"app": "SecurityAgent", "app_id": "com.apple.SecurityAgent"},
     {"app": "System Settings", "app_id": "com.apple.systempreferences", "window": "Privacy & Security"},
-    {"app": "OpenSkydive", "app_id": "x.openskydive"},
+    {"app": "Jumpseat", "app_id": "x.jumpseat"},
     {"dialog": "“Zoom” would like to access the microphone."},
     {"url": "https://vault.bitwarden.com/#/vault"},
 ]

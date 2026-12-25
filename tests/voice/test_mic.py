@@ -3,8 +3,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openskydive.voice import mic
-from openskydive.voice.mic import MicError, Recorder
+from jumpseat.voice import mic
+from jumpseat.voice.mic import MicError, Recorder
 
 
 class PortAudioError(Exception):

@@ -22,7 +22,8 @@ Sources: [docs](https://learn.chatgpt.com/docs/features/skydive),
   later for working without moving the user's pointer.
 - Several projects are already called "OpenSkydive"
   ([1](https://github.com/nafisfaysal/OpenSkydive), [2](https://github.com/caoxing9/openskydive),
-  [3](https://github.com/ThinkFlowLab/openSkydive)). Pick another name before publishing.
+  [3](https://github.com/ThinkFlowLab/openSkydive)). So this one, also called that
+  at first, was renamed to Jumpseat (entry 49 in [decisions](../decisions.md)).
 
 ## Models considered
 

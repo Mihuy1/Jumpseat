@@ -13,10 +13,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openskydive.model import client
-from openskydive.model.client import Model, ModelError
-from openskydive.settings import Cloud
-from openskydive.types import Stopped, StopToken
+from jumpseat.model import client
+from jumpseat.model.client import Model, ModelError
+from jumpseat.settings import Cloud
+from jumpseat.types import Stopped, StopToken
 
 KEY = "AIza-secret_123"
 MESSAGES = [{"role": "user", "content": "Open app: Mail"}]
@@ -384,9 +384,9 @@ def test_a_pause_is_no_stop(service, monkeypatch):
 def test_a_look_up_that_hangs_does_not_keep_the_program_open():
     script = """
 import socket, threading, time
-from openskydive.model.client import Model
-from openskydive.settings import Cloud
-from openskydive.types import Stopped, StopToken
+from jumpseat.model.client import Model
+from jumpseat.settings import Cloud
+from jumpseat.types import Stopped, StopToken
 socket.getaddrinfo = lambda *a, **k: time.sleep(30)
 stop = StopToken()
 threading.Timer(0.2, stop.stop, ["esc"]).start()

@@ -3,7 +3,7 @@ next. All content is made up. The waits are in pretended time (the `clock` fixtu
 from fake import call, el, finish, last, run
 from test_reveal import TEXTS, VIEW, Page
 
-from openskydive.agent import feeds
+from jumpseat.agent import feeds
 
 
 class Feed(Page):

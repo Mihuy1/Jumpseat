@@ -5,10 +5,10 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from openskydive.types import Outcome
-from openskydive.ui import state as s
-from openskydive.ui.panel import BELOW_BAR, PILL, WIDTH, Panel
-from openskydive.ui.ring import Ring
+from jumpseat.types import Outcome
+from jumpseat.ui import state as s
+from jumpseat.ui.panel import BELOW_BAR, PILL, WIDTH, Panel
+from jumpseat.ui.ring import Ring
 
 READY = s.ready(s.PanelState())
 RUN = s.started(READY, "send the report")
@@ -156,3 +156,17 @@ def test_longer_text_makes_an_open_panel_grow(panel):
         QApplication.processEvents()
         assert panel.detail.height() >= panel.detail.heightForWidth(panel.detail.width()), text
         assert "…" not in panel.detail.text()
+
+
+def test_clicking_request_field_reclaims_native_keyboard_focus(panel, monkeypatch):
+    """After another window (like Settings) takes focus and closes, clicking the visible
+    request field must make the non-activating panel key again."""
+    from jumpseat.ui import native
+
+    panel.render_state(s.replace(READY, typing=True))
+    QApplication.processEvents()
+    reclaimed: list[object] = []
+    monkeypatch.setattr(native, "take_keyboard", reclaimed.append)
+    QTest.mouseClick(panel.field, Qt.MouseButton.LeftButton)
+    QApplication.processEvents()
+    assert reclaimed == [panel]

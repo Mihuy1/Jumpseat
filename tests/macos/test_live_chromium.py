@@ -11,7 +11,7 @@ import pytest
 
 pytestmark = pytest.mark.live
 
-PAGE = """<!doctype html><title>Skydive page</title><meta charset=utf-8>
+PAGE = """<!doctype html><title>Jumpseat page</title><meta charset=utf-8>
 <style>body{font:15px sans-serif;margin:16px;height:3000px}.card{margin:6px 0}</style>
 <h1>Orders</h1><p>Two <b>open</b> orders today</p>
 <label for=who>Customer</label> <input id=who><br>

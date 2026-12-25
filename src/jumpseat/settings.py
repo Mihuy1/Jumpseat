@@ -1,0 +1,533 @@
+"""The user's settings: ~/.config/jumpseat/config.toml, or the file JUMPSEAT_CONFIG names.
+
+A mistake in the file is an error with its line, never skipped."""
+from __future__ import annotations
+
+import ipaddress
+import os
+import re
+import tempfile
+import tomllib
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .never import Never, plain_app, site_host, words
+
+DEFAULT = Path.home() / ".config/jumpseat/config.toml"
+
+TEMPLATE = """\
+# Settings of Jumpseat. The Settings window writes this file and applies its changes at once.
+# What you change here by hand is read at the next start.
+
+use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
+
+# The cloud model. Your Request and the text of the Current window are sent to this address,
+# and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
+# Other services work too (change address, model and thinking, then run: jumpseat key;
+# pick a model with vision support if you want screenshot clicking to work):
+#   OpenAI:     https://api.openai.com/v1     (API key, or auth = "chatgpt" with: jumpseat login)
+#   OpenRouter: https://openrouter.ai/api/v1  (key, or sign in with: jumpseat login openrouter)
+#   Cerebras:   https://api.cerebras.ai/v1    (e.g. thinking = "low" or "")
+# Keys and sign-in tokens are not kept here. Store a key with: jumpseat key
+[cloud]
+address = "https://generativelanguage.googleapis.com/v1beta/openai"
+model = "gemini-3.5-flash-lite"
+thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
+tier = ""                 # "priority": Google may answer faster when it is busy. Free on the free plan,
+                          # else about 1.8 times the price.
+# auth = "key"            # "key" (default) or "chatgpt" (Sign in with ChatGPT on https://api.openai.com/v1)
+
+# The local model on this Mac. Used when use = "local".
+# [local]
+# model = "4b"            # "4b" (default, ~4 GB) or "9b" (~7 GB)
+
+# Apps and websites Jumpseat must stay out of, such as your bank. It doesn't open them, click or
+# type in them, and what they show is not sent to the model. Take away the # in front of a line to
+# use it, and put your own between the quotes, with a comma between two.
+# Password managers, Terminal and permission prompts are always blocked, also when they aren't here.
+[never]
+# The whole name, as in the Dock, or the app's id.
+# apps = ["Discord", "com.apple.MobileSMS"]
+# "mybank.example" also covers www.mybank.example, login.mybank.example and every page on them.
+# Tabs with "mybank" in their name are hidden from the model too.
+# sites = ["mybank.example"]
+# More words that hide a tab, for sites whose tabs are called something else. They only hide tabs:
+# what blocks the page itself is its address above.
+# tab_words = ["Netbank"]
+"""
+
+ADDRESS = re.compile(r"(https?)://([a-z0-9.-]+|\[[0-9a-f:]+\])(?::(\d{1,5}))?(/[\w.~/%@:+-]*)?",
+                     re.IGNORECASE | re.ASCII)
+LOOPBACK = re.compile(r"localhost|127\.0\.0\.1|\[::1\]", re.IGNORECASE | re.ASCII)
+THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
+AUTH = ("", "key", "chatgpt")
+LOCAL_MODELS = ("4b", "9b")
+OPENAI_ADDRESS = "https://api.openai.com/v1"
+
+
+class SettingsError(Exception):
+    """Something is wrong with the settings file. The message is for the user."""
+
+
+@dataclass(frozen=True, slots=True)
+class Cloud:
+    address: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    model: str = "gemini-3.5-flash-lite"
+    thinking: str = "minimal"
+    tier: str = ""
+    auth: str = ""
+
+    @property
+    def key_account(self) -> str:
+        """A custom path on a named host must never inherit the named service's key."""
+        host = self.host
+        if service_for_address(self.address) is None and any(s.host == host for s in CLOUD_SERVICES):
+            return f"custom:{host}"
+        return host
+
+    @property
+    def host(self) -> str:
+        """With the port, if there is one. The key is stored for this and sent nowhere else."""
+        _, host, port, _ = ADDRESS.fullmatch(self.address).groups()
+        return host.lower() + (f":{port}" if port else "")
+
+
+@dataclass(frozen=True, slots=True)
+class Local:
+    model: str = "4b"
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    use: str = "cloud"
+    cloud: Cloud = field(default_factory=Cloud)
+    never: Never = field(default_factory=Never)
+    local: Local = field(default_factory=Local)
+
+
+def _use(value: Any) -> str:
+    return "" if value in ("cloud", "local") else 'must be "cloud" or "local"'
+
+
+def _address(value: Any) -> str:
+    found = ADDRESS.fullmatch(value) if isinstance(value, str) else None
+    if not found or not 0 < int(found[3] or 443) < 65536:
+        return 'must be a web address in quotes, such as "https://example.com/v1"'
+    host = found[2].lower()
+    if host.startswith("[") or re.fullmatch(r"[0-9.]+", host):
+        try:
+            ipaddress.ip_address(host.strip("[]"))
+        except ValueError:
+            return "must be a web address with a valid IP address"
+    elif len(host) > 253 or not all(
+        re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+        for label in host.split(".")
+    ):
+        return "must be a web address with a valid host name"
+    if found[1].lower() == "http" and not LOOPBACK.fullmatch(found[2]):
+        return "must start with https://, or anyone on the way could read what is sent"
+    return ""
+
+
+def _model(value: Any) -> str:
+    good = isinstance(value, str) and re.fullmatch(r"[!-~]+", value)
+    return "" if good else "must be the name of a model in quotes, without spaces"
+
+
+def _thinking(value: Any) -> str:
+    return "" if value in THINKING else f'must be one of "{'", "'.join(THINKING[1:])}", or ""'
+
+
+def _tier(value: Any) -> str:
+    good = isinstance(value, str) and re.fullmatch(r"[a-z_]*", value)
+    return "" if good else 'must be a word in quotes such as "priority", or ""'
+
+
+def _auth(value: Any) -> str:
+    return "" if value in AUTH else 'must be "key", "chatgpt", or ""'
+
+
+def _local_model(value: Any) -> str:
+    return "" if value in LOCAL_MODELS else 'must be "4b" or "9b"'
+
+
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(v, str) for v in value)
+
+
+def _apps(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of names in quotes, such as ["Discord"]'
+    for name in value:
+        if not plain_app(name):
+            return "has an empty name in it"
+        if "/" in name:
+            return f"has {name!r} in it. Write only the name of the app, as in the Dock"
+    return ""
+
+
+def _sites(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of websites in quotes, such as ["mybank.example"]'
+    for site in value:
+        host = site_host(site)
+        if "." not in host and host != "localhost":
+            return f'has {site!r} in it, which is not a website such as "mybank.example"'
+    return ""
+
+
+def _tab_words(value: Any) -> str:
+    if not _texts(value):
+        return 'must be a list of words in quotes, such as ["Netbank"]'
+    for word in value:
+        if not words(word):
+            return f"has {word!r} in it, which has no letters or digits"
+    return ""
+
+
+# What may be in the file. Each check returns what is wrong with a value, or "".
+Checks = dict[str, Callable[[Any], str]]
+TOP: Checks = {"use": _use}
+SECTIONS: dict[str, Checks] = {
+    "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
+              "auth": _auth},
+    "local": {"model": _local_model},
+    "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
+}
+
+
+def path() -> Path:
+    return Path(os.environ.get("JUMPSEAT_CONFIG") or DEFAULT)
+
+
+def read_existing() -> Settings:
+    """Read the current file without ever creating one during setup."""
+    if not os.path.lexists(path()):
+        return Settings()
+    return load(create=False)
+
+
+def load(*, create: bool = True) -> Settings:
+    """Makes the file, with explanations in it, when there is none."""
+    file = path()
+    try:
+        if create and not os.path.lexists(file):
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(TEMPLATE, encoding="utf-8")
+        text = file.read_text(encoding="utf-8")
+    except UnicodeDecodeError as error:
+        line = error.object[:error.start].count(b"\n") + 1
+        raise _mistake(line, "this is not plain text (UTF-8)") from None
+    except OSError as error:
+        raise SettingsError(f"Could not use the settings in {_shown(file)}: {error.strerror}.") from error
+    return parse(text)
+
+
+def parse(text: str) -> Settings:
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        reason = re.sub(r" \(at .*\)$", "", str(error))
+        raise _mistake(_line(text), f"this can’t be read ({reason}). Write settings as "
+                                    'name = "value", with the quotes') from None
+    for name, value in data.items():
+        if name in TOP:
+            if wrong := TOP[name](value):
+                raise _mistake(_line(text, name), f"{name} {wrong}")
+        elif name not in SECTIONS:
+            kind = "section" if isinstance(value, dict) else "setting"
+            known = ", ".join([*TOP, *(f"[{s}]" for s in SECTIONS)])
+            raise _mistake(_line(text, name), f"there is no {kind} {name!r}, only {known}")
+        elif not isinstance(value, dict):
+            raise _mistake(_line(text, name), f"{name} must be a section: [{name}]")
+        else:
+            _check_section(text, name, value)
+    cloud_data = data.get("cloud", {})
+    cloud = Cloud(**cloud_data)
+    if cloud.auth == "chatgpt" and not _is_openai_address(cloud.address):
+        where = "address" if "address" in cloud_data else "auth"
+        raise _mistake(_line(text, "cloud", where),
+                       f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
+    never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
+    local = Local(**data.get("local", {}))
+    return Settings(data.get("use", "cloud"), cloud, Never(**never, file=_shown(path())), local)
+
+
+def _is_openai_address(address: str) -> bool:
+    found = ADDRESS.fullmatch(address)
+    if not found:
+        return False
+    scheme, host, port, tail = found.groups()
+    return (scheme.lower() == "https" and host.lower() == "api.openai.com" and not port
+            and (tail or "").rstrip("/") == "/v1")
+
+
+def _check_section(text: str, section: str, values: dict[str, Any]) -> None:
+    checks = SECTIONS[section]
+    for name, value in values.items():
+        if name not in checks:
+            wrong = f"there is no setting {name!r} in [{section}], only {', '.join(checks)}"
+            raise _mistake(_line(text, section, name), wrong)
+        if wrong := checks[name](value):
+            raise _mistake(_line(text, section, name), f"{name} {wrong}")
+
+
+def _line(text: str, *names: str) -> int:
+    """Where a setting is, or without names where the text stops being TOML. tomllib doesn't tell,
+    so this reads one line more each time. What ends in the middle of a value can't be read."""
+    lines = text.split("\n")
+    start = 1
+    for end in range(1, len(lines) + 1):
+        try:
+            found: Any = tomllib.loads("\n".join(lines[:end]))
+        except tomllib.TOMLDecodeError:
+            continue
+        for name in names:
+            found = found.get(name) if isinstance(found, dict) else None
+        if names and found is not None:
+            return start
+        start = end + 1
+    return min(start, len(lines))
+
+
+def _mistake(line: int, what: str) -> SettingsError:
+    return SettingsError(f"Line {line} of {_shown(path())}: {what}.")
+
+
+@dataclass(frozen=True, slots=True)
+class TestedModel:
+    id: str
+    label: str
+
+
+@dataclass(frozen=True, slots=True)
+class CloudService:
+    """One named cloud service in the catalog shared by Settings and Onboarding."""
+
+    id: str
+    label: str
+    address: str
+    host: str
+    default_model: str
+    default_thinking: str
+    tested_models: tuple[TestedModel, ...]
+    auth_modes: tuple[str, ...] = ("key",)
+    has_tier: bool = False
+    hint: str = ""
+
+
+CLOUD_SERVICES: tuple[CloudService, ...] = (
+    CloudService(
+        id="gemini",
+        label="Gemini",
+        address="https://generativelanguage.googleapis.com/v1beta/openai",
+        host="generativelanguage.googleapis.com",
+        default_model="gemini-3.5-flash-lite",
+        default_thinking="minimal",
+        tested_models=(
+            TestedModel("gemini-3.5-flash-lite", "gemini-3.5-flash-lite (Default · fast)"),
+            TestedModel("gemini-3.6-flash", "gemini-3.6-flash (More accurate)"),
+        ),
+        auth_modes=("key",),
+        has_tier=True,
+        hint="Tested models from our evals. Choose “Other model…” to try a newer one.",
+    ),
+    CloudService(
+        id="openai",
+        label="OpenAI",
+        address=OPENAI_ADDRESS,
+        host="api.openai.com",
+        default_model="gpt-5.4-mini",
+        default_thinking="low",
+        tested_models=(
+            TestedModel("gpt-5.4-mini", "gpt-5.4-mini (Default)"),
+            TestedModel("gpt-5.4", "gpt-5.4"),
+        ),
+        auth_modes=("chatgpt", "key"),
+        hint="Tested OpenAI models. Choose “Other model…” for another vision model.",
+    ),
+    CloudService(
+        id="openrouter",
+        label="OpenRouter",
+        address="https://openrouter.ai/api/v1",
+        host="openrouter.ai",
+        default_model="google/gemini-3.5-flash-lite",
+        default_thinking="minimal",
+        tested_models=(
+            TestedModel("google/gemini-3.5-flash-lite",
+                        "google/gemini-3.5-flash-lite (Recommended)"),
+            TestedModel("openai/gpt-5.4-mini", "openai/gpt-5.4-mini (Vision)"),
+        ),
+        auth_modes=("oauth", "key"),
+        hint="Tested picks on top. Choose “Other model…” to use another OpenRouter model.",
+    ),
+    CloudService(
+        id="cerebras",
+        label="Cerebras",
+        address="https://api.cerebras.ai/v1",
+        host="api.cerebras.ai",
+        default_model="qwen-3.8-27b",
+        default_thinking="low",
+        tested_models=(
+            TestedModel("qwen-3.8-27b", "qwen-3.8-27b (Tested · very fast)"),
+        ),
+        auth_modes=("key",),
+        hint="Tested Cerebras picks on top. Choose “Other model…” for newly added models.",
+    ),
+)
+
+
+def service_by_id(service_id: str) -> CloudService | None:
+    return next((s for s in CLOUD_SERVICES if s.id == service_id), None)
+
+
+def _norm_address(address: str) -> str:
+    scheme, _, rest = address.strip().rstrip("/").partition("://")
+    host, sep, tail = rest.partition("/")
+    return scheme.lower() + "://" + host.lower() + sep + tail
+
+
+def service_for_address(address: str) -> CloudService | None:
+    target = _norm_address(address)
+    return next((s for s in CLOUD_SERVICES if _norm_address(s.address) == target), None)
+
+
+def validate_cloud(cloud: Cloud) -> dict[str, str]:
+    """Field -> user-facing error message for a Cloud draft. Empty dict means valid."""
+    errors: dict[str, str] = {}
+    for name, value in (
+        ("address", cloud.address),
+        ("model", cloud.model),
+        ("thinking", cloud.thinking),
+        ("tier", cloud.tier),
+        ("auth", cloud.auth),
+    ):
+        if wrong := SECTIONS["cloud"][name](value):
+            errors[name] = f"{name} {wrong}"
+    if (
+        "address" not in errors
+        and "auth" not in errors
+        and cloud.auth == "chatgpt"
+        and not _is_openai_address(cloud.address)
+    ):
+        errors["address"] = f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"'
+    return errors
+
+
+def validate_local(local: Local) -> dict[str, str]:
+    """Field -> user-facing error message for a Local draft. Empty dict means valid."""
+    errors: dict[str, str] = {}
+    if wrong := SECTIONS["local"]["model"](local.model):
+        errors["model"] = f"model {wrong}"
+    return errors
+
+
+def _toml_str(value: str) -> str:
+    out = ['"']
+    for ch in value:
+        code = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\b":
+            out.append("\\b")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\f":
+            out.append("\\f")
+        elif ch == "\r":
+            out.append("\\r")
+        elif code < 0x20 or code == 0x7F:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _toml_list(values: tuple[str, ...]) -> str:
+    return "[" + ", ".join(_toml_str(v) for v in values) + "]"
+
+
+def format_toml(settings: Settings) -> str:
+    """Canonical commented TOML. Never contains API keys or sign-in tokens."""
+    cloud = settings.cloud
+    never = settings.never
+    lines = [
+        "# Settings of Jumpseat. The Settings window writes this file and applies its changes at once.",
+        "# What you change here by hand is read at the next start.",
+        "",
+        f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
+        "",
+        "# The cloud model. Your Request and the text of the Current window are sent to this",
+        "# address, and sometimes a picture of that window.",
+        "# Keys and sign-in tokens are not kept here. Store a key in Settings or: jumpseat key",
+        "[cloud]",
+        f"address = {_toml_str(cloud.address)}",
+        f"model = {_toml_str(cloud.model)}",
+        f"thinking = {_toml_str(cloud.thinking)}  # none, minimal, low, medium, high, xhigh, or \"\"",
+        f"tier = {_toml_str(cloud.tier)}  # \"priority\" (Gemini) or \"\"",
+    ]
+    if cloud.auth:
+        lines.append(f"auth = {_toml_str(cloud.auth)}  # \"key\" or \"chatgpt\"")
+    else:
+        lines.append('# auth = "key"  # "key" (default) or "chatgpt" (Sign in with ChatGPT)')
+    local = settings.local
+    lines.extend([
+        "",
+        '# The local model on this Mac. Used when use = "local".',
+        "[local]",
+        f'model = {_toml_str(local.model)}  # "4b" (~4 GB, default) or "9b" (~7 GB)',
+    ])
+    lines.extend([
+        "",
+        "# Apps and websites Jumpseat must stay out of, such as your bank.",
+        "# Password managers, Terminal and permission prompts are always blocked.",
+        "[never]",
+        "# The whole name, as in the Dock, or the app's id.",
+        f"apps = {_toml_list(never.apps)}" if never.apps
+        else '# apps = ["Discord", "com.apple.MobileSMS"]',
+        '# "mybank.example" covers subdomains and hides matching tabs too.',
+        f"sites = {_toml_list(never.sites)}" if never.sites
+        else '# sites = ["mybank.example"]',
+        "# More words that hide a tab (only hides tabs; address above blocks the page itself).",
+        f"tab_words = {_toml_list(never.tab_words)}" if never.tab_words
+        else '# tab_words = ["Netbank"]',
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def save(settings: Settings) -> Path:
+    """Validates and atomically writes canonical TOML to the configured settings path."""
+    text = format_toml(settings)
+    parse(text)
+    file = path()
+    tmp: Path | None = None
+    try:
+        file = Path(os.path.realpath(file))  # a symlink, as in a dotfiles folder, stays one
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=file.parent, prefix=".config-", suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp = Path(handle.name)
+            handle.write(text)
+        os.replace(tmp, file)
+    except OSError as error:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+        raise SettingsError(
+            f"Could not save the settings in {_shown(path())}: {error.strerror}."
+        ) from error
+    return path()
+
+
+def _shown(file: Path) -> str:
+    home = Path.home()
+    return f"~/{file.relative_to(home)}" if file.is_relative_to(home) else str(file)

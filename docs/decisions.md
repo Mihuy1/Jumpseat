@@ -730,7 +730,7 @@ pretends them. **Not solved:** Safari's address field was not on the list, also 
 2026-12-24. At the user's wish: [Skyfall](https://github.com/PycKamil/skyfall) 0.3.1 with its own local model against us with Flash-Lite. 30 requests
 to each, one try, on the same real screens with real input (`evals/real/versus.py`): System Settings, and nine websites in a Chrome signed in nowhere.
 
-| | OpenSkydive | Skyfall |
+| | Jumpseat | Skyfall |
 |---|---|---|
 | Ended in the right place | 22 of 30 | 6 of 30 |
 | System Settings | 5 of 7 | 3 of 7 |
@@ -1186,3 +1186,14 @@ letter for letter, and scrolls up or down by 0.7 screens. Only the check afterwa
 - Not tried on real sites, signed-in pages or the user's own Chrome, apart from the three public feeds; the research measured those ways there.
 - Native windows: only AppKit's own lists and text in a test window. Not tried in real apps, SwiftUI, Catalyst or apps built like a web page
   (Slack, Discord): those may have no bar or one that can't be set, and then it is the wheel as before. Sideways is still the wheel.
+
+## 49. Called Jumpseat, not OpenSkydive
+2026-12-25. Several public projects were already called OpenSkydive. The user chose Jumpseat, after the spare seat for crew: you ride along
+while it works. In the lists of Skydive alternatives we searched, and on PyPI and Homebrew, nothing had that name. Trademarks, domains and
+the App Store were not checked.
+
+**Changed:** the package, the command (`jumpseat`), the environment variables (`JUMPSEAT_*`), the name in the app, and where it keeps
+things: `~/.config/jumpseat`, `~/Library/Application Support/Jumpseat`, `~/Library/Caches/jumpseat` and the Keychain service `jumpseat`.
+
+**No code moves data from the old places**, as the only user's data was copied by hand. The old name stays only in links to other projects
+and in the paths of research files outside the repo. Older entries here use the new name too.

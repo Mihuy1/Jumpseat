@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from openskydive.agent import prompt
-from openskydive.model.client import (
+from jumpseat.agent import prompt
+from jumpseat.model.client import (
     CEREBRAS_MAX_ENUM_VALUES,
     CEREBRAS_MAX_SCHEMA_CHARS,
     OPENAI_MAX_ENUM_VALUES,
@@ -22,9 +22,9 @@ from openskydive.model.client import (
     json_format,
     normalize_schema,
 )
-from openskydive.settings import Cloud
-from openskydive.types import Capture
-from openskydive.ui import doctor
+from jumpseat.settings import Cloud
+from jumpseat.types import Capture
+from jumpseat.ui import doctor
 
 KEY = "test-secret-key"
 MESSAGES = [{"role": "user", "content": "Open app: Mail"}]

@@ -11,7 +11,8 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
-| Click the wave in the menu bar | Type, stop, try again, what needs a yes, settings, quit |
+| Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
+| Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
 | Press Esc while speech is turned into text | It is thrown away |
 | Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
@@ -34,7 +35,7 @@ otherwise be typed into fields.
   turning it off can hang for good. After 1 s without an answer that process is replaced. What was said is kept.
 - Nobody spoke: the trimmed clip is empty and the speech model never sees it.
 - A press shorter than 0.25 s is a tap, not speech.
-- Recording ends by itself after 60 s. Longer files given to `openskydive listen` are cut in pauses.
+- Recording ends by itself after 60 s. Longer files given to `jumpseat listen` are cut in pauses.
 - The microphone opens when the key goes down, not before. The first syllable can be lost if a device
   is slow to open.
 - ggml prints to stderr while the library is being imported, before its log callback can be set. Only
@@ -75,7 +76,10 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait for the drawing it came with.
 
 `ui/menu.py` is the menu: under an icon in the menu bar and behind the three dots of the panel. If other icons push it behind the
-notch, tap right Option twice and use the three dots.
+notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 completed, non-concealed Requests read from
+the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
+(when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
+opens `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS` if set).
 
 `ui/state.py` holds everything the panel shows as a plain value, with functions that turn one state
 into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/controller.py` decides which
@@ -147,7 +151,8 @@ during a task also ends the pause that the way to the menu caused. [agent.md](ag
 ### A request that waits
 
 With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
-in the settings is shown under "Couldn’t start"; Try again reads both anew.
+in the settings is shown under "Couldn’t start"; correct it with Open Settings, and Try again
+reads both anew.
 
 A new request waits while the local model loads, or while the previous task is still stopping. Stop is in the menu all
 that time, and Stop or Esc cancels it. Moving the mouse or typing doesn't, in both cases: the request hasn't
@@ -164,12 +169,63 @@ System font, one accent colour, light and dark follow the system. Each state has
 its text, so colour carries nothing alone. The panel changes size in 170 ms, or at once when Reduce motion
 is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; look at them after a change.
 
+## Onboarding and Settings
+
+Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
+interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a
+regular macOS app; closing the last one returns it to accessory background mode (`native.leave_interactive`). Both
+support `⌘W` to close and `Esc` to cancel an active browser sign-in wait, inline key edit, or local model download.
+All external side effects (Keychain, connection tests, browser OAuth, local downloads, system checks, and System
+Settings links) go through `ui/setup_actions.py`.
+
+### First-run Onboarding
+
+- When `config.toml` does not exist yet at startup, `app.py` opens Onboarding instead of calling `settings.load()`
+  (which would silently write a default file and fail for a missing key). `doctor.check_system()` also skips creating
+  `config.toml` when none exists.
+- Closing an unfinished first-run Onboarding window quits Jumpseat cleanly without creating `config.toml`.
+- When `config.toml` already exists, Onboarding is skipped and Jumpseat starts normally.
+- Screen 1 (**Model**) compares **Cloud model** (disclosing that requests, current window text, and occasional
+  screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory, nothing sent), and notes
+  that passwords, permission pop-ups, security settings, and Terminal stay Blocked in any Approval mode.
+  If `JUMPSEAT_SERVER_URL` is set, both forms warn that the external server receives Request and Current window data.
+- Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
+  only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
+  cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
+  models plus **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
+  **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
+  Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
+- Screen 3 reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required), **Screen
+  Recording** (recommended), and **Microphone** (optional) with **Open System Settings** links, **Re-check**, a quick
+  usage hint, and **Finish setup** (which writes `config.toml`, closes Onboarding, and starts the running app).
+
+### Settings window and live reload
+
+- Top toolbar tabs: **Model**, **Blocked**, and **Permissions & System**.
+- **Model** switches between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`, `model = "4b"` or `"9b"`).
+  It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
+  and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
+  even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
+  Going to another service and back shows the saved model again. Values written by hand that the form can't show,
+  such as another `tier`, are kept. A `config.toml` that is a symlink stays one. `llama-server` is only checked while
+  **Local** is shown.
+  When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
+- **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
+  `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.
+- **Permissions & System** (`ui/permissions_tab.py`) shows live diagnostics, **Re-check**, System Settings links,
+  **Open config.toml in text editor**, and **Run setup again…**. Re-entering Onboarding from Settings preserves
+  existing settings if closed early and keeps the app running; finishing writes the updated file (preserving `[never]`),
+  reloads live, and refreshes Settings.
+- `Controller.reload_model()` reloads settings and swaps or stops the local `ModelServer` without restarting. If a
+  Request is running, the reload waits until it finishes. A completed answer stays visible during the swap.
+
 ## Threads
 
 | Thread | Does |
 |---|---|
 | main | Qt, all state |
-| `load` | starts the input watcher, then reads settings and key, or starts the local model server |
+| `load` / `reload-model` | starts the input watcher if needed, reads settings and credentials or starts the local model server |
+| setup workers | connection tests, browser sign-in, model listing, downloads and permission checks report to Qt through signals |
 | `voice` | loads speech, opens and closes the microphone, transcribes; one job at a time |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
 | input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |
@@ -185,14 +241,14 @@ starts only after the end was handled.
 
 Quitting, Ctrl-C and `kill` take the same path: stop token, server, watcher, threads. If a thread is still
 stuck after 4 s the process leaves anyway, with the server already stopped. A lock file allows one
-OpenSkydive at a time, the app and `openskydive do` together.
+Jumpseat at a time, the app and `jumpseat do` together.
 
 ## Command line
 
 `cli.py` imports nothing heavy until a command runs. `ui/terminal.py` runs one request with the same stop rules; only
 the whole word `yes` allows. `ui/doctor.py` shows no window of its own and never downloads. With the cloud model it
 reads the key, for which macOS may ask to unlock the Keychain, and makes one tiny call to the service; the local model,
-its server and its memory are not checked. `openskydive key` asks for the key of the cloud service without showing it,
+its server and its memory are not checked. `jumpseat key` asks for the key of the cloud service without showing it,
 or takes it from a pipe.
 
 ## Known limits
@@ -203,12 +259,13 @@ or takes it from a pipe.
 - Not yet tried with a real microphone or a real voice.
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
 - Nobody has tried pausing and the switch on a real screen yet.
-- When a long task ended well but some steps were unclear, its message says so, but a task that is done shows only the tick. The message
-  is in the log in `runs/`, and `openskydive do` prints it.
+- When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
+  is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.
-- The first download shows no percentage.
+- The first headless/automatic download shows no percentage; downloads started inside Onboarding or Settings show
+  progress and can be cancelled.
 - `kill -9` on the app leaves the model server running.
 - Speech is English only. The talk key can't be changed.
 

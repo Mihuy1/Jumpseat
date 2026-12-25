@@ -13,8 +13,8 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from openskydive.model import key, oauth
-from openskydive.model.client import ModelError
+from jumpseat.model import key, oauth
+from jumpseat.model.client import ModelError
 
 # PKCE & LoopbackCallback
 
@@ -69,6 +69,79 @@ def test_loopback_callback_times_out_cleanly():
         listener.wait(timeout=0.05)
 
 
+def test_loopback_callback_cancels_promptly_and_closes_server():
+    cancel = threading.Event()
+    listener = oauth.LoopbackCallback(expected_path="/callback", expected_state="s")
+    port = listener.port
+
+    def cancel_soon():
+        time.sleep(0.05)
+        cancel.set()
+
+    started = time.monotonic()
+    t = threading.Thread(target=cancel_soon)
+    t.start()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        listener.wait(timeout=180.0, cancel_event=cancel)
+    elapsed = time.monotonic() - started
+    t.join()
+
+    assert elapsed < 2.0
+    assert listener._closed is True
+    with pytest.raises(httpx.HTTPError), httpx.Client(trust_env=False, timeout=0.3) as http:
+        http.get(f"http://127.0.0.1:{port}/callback?code=late&state=s")
+
+
+def test_login_chatgpt_cancels_via_cancel_event_and_exposes_url(keychain, fake_openai_oauth):
+    cancel = threading.Event()
+    seen_urls: list[str] = []
+
+    def cancel_on_open(url: str) -> None:
+        threading.Timer(0.05, cancel.set).start()
+
+    started = time.monotonic()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        oauth.login_chatgpt(
+            open_browser=cancel_on_open,
+            on_url=seen_urls.append,
+            cancel_event=cancel,
+            timeout=180.0,
+            discovery_url=f"{fake_openai_oauth.url}/.well-known/openid-configuration",
+            models_url=f"{fake_openai_oauth.url}/v1/models",
+        )
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 2.0
+    assert len(seen_urls) == 1
+    assert "code_challenge=" in seen_urls[0]
+    assert not oauth.has_chatgpt_session()
+
+
+def test_login_openrouter_cancels_via_cancel_event_and_exposes_url(keychain, fake_openrouter_oauth):
+    cancel = threading.Event()
+    seen_urls: list[str] = []
+
+    def cancel_on_open(url: str) -> None:
+        threading.Timer(0.05, cancel.set).start()
+
+    started = time.monotonic()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        oauth.login_openrouter(
+            open_browser=cancel_on_open,
+            on_url=seen_urls.append,
+            cancel_event=cancel,
+            timeout=180.0,
+            auth_url=f"{fake_openrouter_oauth.url}/auth",
+            keys_url=f"{fake_openrouter_oauth.url}/api/v1/auth/keys",
+        )
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 2.0
+    assert len(seen_urls) == 1
+    assert seen_urls[0].startswith(f"{fake_openrouter_oauth.url}/auth?")
+    assert not key.has("openrouter.ai")
+
+
 # Chunked Keychain storage for long JWTs
 
 
@@ -86,12 +159,12 @@ def test_keychain_blob_handles_long_jwts_and_cleans_up_on_shrink_and_delete(keyc
 
     # Multiple chunks were written, none passed via argv, each chunk <= BLOB_CHUNK.
     items = keychain.items()
-    manifest = items[f"openskydive {oauth.CHATGPT_ACCOUNT}"]
+    manifest = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}"]
     assert manifest.startswith("v1:")
     chunk_count = int(manifest.split(":")[1])
     assert chunk_count >= 5
     for idx in range(chunk_count):
-        chunk = items[f"openskydive {oauth.CHATGPT_ACCOUNT}#{idx}"]
+        chunk = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}#{idx}"]
         assert len(chunk) <= key.BLOB_CHUNK
     argv_words = [w for argv, _ in keychain.calls() for w in argv]
     assert not any(long_access[:40] in w or long_refresh[:40] in w for w in argv_words)
@@ -101,7 +174,7 @@ def test_keychain_blob_handles_long_jwts_and_cleans_up_on_shrink_and_delete(keyc
     small = {"client_id": "oaiapp_test123", "access_token": "short"}
     key.store_blob(oauth.CHATGPT_ACCOUNT, small)
     assert key.read_blob(oauth.CHATGPT_ACCOUNT) == small
-    assert f"openskydive {oauth.CHATGPT_ACCOUNT}#1" not in keychain.items()
+    assert f"jumpseat {oauth.CHATGPT_ACCOUNT}#1" not in keychain.items()
 
     # Delete removes manifest and chunks.
     assert key.delete_blob(oauth.CHATGPT_ACCOUNT) is True
@@ -257,7 +330,7 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
     # First login: dynamic_agent_client + agent_name_hint + ext_agent_host_id + PKCE S256 + scopes.
     first = opened[0]
     assert first["client_id"] == "dynamic_agent_client"
-    assert first["agent_name_hint"] == "OpenSkydive"
+    assert first["agent_name_hint"] == "Jumpseat"
     assert first["ext_agent_host_id"]
     assert first["code_challenge_method"] == "S256"
     assert first["resource"] == "https://api.openai.com/v1"
@@ -305,7 +378,7 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
         "token": session.refresh_token,
     }]
     assert oauth.logout_chatgpt() is False
-    with pytest.raises(ModelError, match="openskydive login"):
+    with pytest.raises(ModelError, match="jumpseat login"):
         oauth.read_chatgpt_session()
 
 
@@ -379,7 +452,7 @@ def test_chatgpt_proactive_refresh_rotation_and_invalid_grant(keychain, fake_ope
 
     # invalid_grant clears tokens while preserving client_id & ext_agent_host_id for re-auth.
     fake_openai_oauth.refresh_response = (400, {"error": "invalid_grant"})
-    with pytest.raises(ModelError, match="openskydive login") as caught:
+    with pytest.raises(ModelError, match="jumpseat login") as caught:
         auth.refresh_after_unauthorized("new-access-token")
     assert "rotated-refresh-token" not in str(caught.value)
     retained = key.read_blob(oauth.CHATGPT_ACCOUNT)
@@ -495,3 +568,26 @@ def test_unconfirmed_revocation_still_clears_tokens(keychain, monkeypatch):
         oauth.logout_chatgpt()
     with pytest.raises(ModelError, match="login"):
         oauth.read_chatgpt_session()
+
+
+def test_cancel_after_browser_callback_preserves_existing_key(keychain, fake_openrouter_oauth,
+                                                              monkeypatch):
+    cancel = threading.Event()
+    key.store("openrouter.ai", "old-key")
+    usable = key.usable
+
+    def validate(value):
+        if value == fake_openrouter_oauth.response["key"]:
+            cancel.set()
+        return usable(value)
+
+    def browser(url):
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        httpx.get(params["callback_url"][0], params={"code": "one"}, trust_env=False)
+
+    monkeypatch.setattr(key, "usable", validate)
+    with pytest.raises(oauth.OAuthCancelledError):
+        oauth.login_openrouter(open_browser=browser, cancel_event=cancel,
+                               auth_url=f"{fake_openrouter_oauth.url}/auth",
+                               keys_url=f"{fake_openrouter_oauth.url}/api/v1/auth/keys")
+    assert key.read("openrouter.ai") == "old-key"

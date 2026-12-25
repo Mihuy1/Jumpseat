@@ -2,7 +2,7 @@
 import pytest
 from fake import FakeDesktop, call, el, last, run, screen
 
-from openskydive.types import Area, Position, Rect
+from jumpseat.types import Area, Position, Rect
 
 pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 

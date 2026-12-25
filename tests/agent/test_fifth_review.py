@@ -2,8 +2,8 @@
 import pytest
 from fake import FakeDesktop, call, click, el, finish, run, screen
 
-from openskydive.agent import approval
-from openskydive.types import Action, Area, Item, Kind, Paused
+from jumpseat.agent import approval
+from jumpseat.types import Action, Area, Item, Kind, Paused
 
 TERMINAL = screen(el(1, "textarea", "shell", focused=True), app="Terminal", app_id="com.apple.Terminal")
 MAIL = "https://mail.google.com/"
@@ -38,7 +38,7 @@ def test_a_spot_that_became_a_password_field_is_not_clicked():
 
     from fake import FakeModel
 
-    from openskydive.agent.loop import Agent
+    from jumpseat.agent.loop import Agent
     agent = Agent(desktop, FakeModel(call("look", target="Send"), finish()), on_event=lambda e: None, confirm=allow)
     agent.run("send it")
     assert desktop.sent == []

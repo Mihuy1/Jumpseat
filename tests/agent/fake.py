@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 from PIL import Image
 
-from openskydive.agent.loop import Agent
-from openskydive.types import (
+from jumpseat.agent.loop import Agent
+from jumpseat.types import (
     AppRef,
     Capture,
     DesktopError,

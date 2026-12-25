@@ -9,11 +9,11 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from openskydive import app, cli
-from openskydive.model import key, server
-from openskydive.model.client import POINT_PROMPT, POINT_SCHEMA, Model, ModelError
-from openskydive.settings import Cloud, SettingsError
-from openskydive.types import Capture
+from jumpseat import app, cli
+from jumpseat.model import key, server
+from jumpseat.model.client import POINT_PROMPT, POINT_SCHEMA, Model, ModelError
+from jumpseat.settings import Cloud, SettingsError
+from jumpseat.types import Capture
 
 KEY = "AIza-secret_123"
 GOOGLE = "generativelanguage.googleapis.com"
@@ -103,7 +103,7 @@ def test_the_key_command_stores_a_piped_key_and_replaces_it(keychain, monkeypatc
     for value in ("old-key", KEY):
         pipe(monkeypatch, value.encode() + b"\n")
         assert cli.main(["key"]) == 0
-    assert keychain.items() == {f"openskydive {GOOGLE}": KEY} and key.read(GOOGLE) == KEY
+    assert keychain.items() == {f"jumpseat {GOOGLE}": KEY} and key.read(GOOGLE) == KEY
     out, err = capfd.readouterr()
     assert GOOGLE in out and KEY not in out + err and "old-key" not in out + err
     arguments = [word for argv, _ in keychain.calls() for word in argv]
@@ -138,7 +138,7 @@ def test_a_piped_key_that_is_not_text_is_refused(keychain, monkeypatch, capsys):
 def test_a_key_is_only_for_its_own_host(keychain, config):
     key.store(GOOGLE, KEY)
     write(config, '[cloud]\naddress = "https://other.example:8443/v1"')
-    with pytest.raises(ModelError, match="no key for other.example:8443 yet.*openskydive key"):
+    with pytest.raises(ModelError, match="no key for other.example:8443 yet.*jumpseat key"):
         app.ChosenModel().start()
     key.store("other.example:8443", "theirs")
     assert key.read(GOOGLE) == KEY and key.read("other.example:8443") == "theirs"
@@ -189,7 +189,7 @@ def test_with_the_setting_cloud_a_request_reaches_the_service(service, keychain,
 
 def test_trying_again_sees_a_new_key_and_corrected_settings(keychain, no_server, config):
     chosen = app.ChosenModel()
-    with pytest.raises(ModelError, match="openskydive key"):
+    with pytest.raises(ModelError, match="jumpseat key"):
         chosen.start()
     write(config, "use = cloud")
     assert app.loading_text() == "Getting ready"
@@ -210,3 +210,69 @@ def test_local_uses_a_server_and_never_the_keychain(keychain, monkeypatch, confi
     assert chosen.start()._url == "http://127.0.0.1:1"
     chosen.stop()
     assert calls == ["start", "stop"] and not keychain.calls()
+
+
+def test_chosen_model_lifecycle_local_cloud_and_4b_9b_swap(keychain, monkeypatch, config):
+    key.store(GOOGLE, KEY)
+    events = []
+
+    class FakeServer:
+        def __init__(self, model=None):
+            self.model = model
+            events.append(("init", model))
+
+        def start(self):
+            events.append(("start", self.model))
+            return f"http://127.0.0.1:{9000 if self.model == '9b' else 4000}"
+
+        def stop(self):
+            events.append(("stop", self.model))
+
+    monkeypatch.setattr(server, "ModelServer", FakeServer)
+    chosen = app.ChosenModel()
+
+    # Start in Cloud -> no local server.
+    write(config, 'use = "cloud"\n')
+    assert chosen.start()._url == Cloud().address
+    assert events == []
+
+    # Cloud -> Local (4b default) -> starts local server.
+    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events == [("init", None), ("start", None)]
+
+    # Same 4b again -> reuses existing server.
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events == [("init", None), ("start", None), ("start", None)]
+
+    # 4b -> 9b -> stops old server and starts new 9b server.
+    write(config, 'use = "local"\n[local]\nmodel = "9b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:9000"
+    assert events[-3:] == [("stop", None), ("init", "9b"), ("start", "9b")]
+
+    # 9b -> 4b -> stops 9b server and starts 4b server.
+    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
+    assert chosen.start()._url == "http://127.0.0.1:4000"
+    assert events[-3:] == [("stop", "9b"), ("init", None), ("start", None)]
+
+    # JUMPSEAT_MODEL env overrides config [local].model.
+    monkeypatch.setenv("JUMPSEAT_MODEL", "9b")
+    assert chosen.start()._url == "http://127.0.0.1:4000"  # env requested 9b, swapped!
+    assert events[-3:] == [("stop", None), ("init", None), ("start", None)]
+    monkeypatch.delenv("JUMPSEAT_MODEL")
+
+    # Local -> Cloud -> stops local server cleanly.
+    write(config, 'use = "cloud"\n')
+    assert chosen.start()._url == Cloud().address
+    assert events[-1] == ("stop", None)
+
+
+def test_custom_path_key_cli_uses_same_account_as_model(keychain, config, monkeypatch):
+    key.store("openrouter.ai", "named")
+    write(config, '[cloud]\naddress = "https://openrouter.ai/other"\n')
+    pipe(monkeypatch, b"custom")
+    assert cli.main(["key"]) == 0
+    assert key.read("custom:openrouter.ai") == "custom"
+    assert cli.main(["logout"]) == 0
+    assert not key.has("custom:openrouter.ai")
+    assert key.read("openrouter.ai") == "named"

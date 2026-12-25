@@ -1,7 +1,7 @@
-# OpenSkydive
+# Jumpseat
 
-Say or type what you want done on your Mac, and watch it happen. A cloud model decides each step, so your
-request and the text of the window in front are sent to it. Your voice is turned into text on your Mac. You can
+Say or type what you want done on your Mac, and watch it happen. A cloud model plans each Action. It receives your
+Request, text from the Current window and occasional screenshots. Your voice is turned into text on your Mac. You can
 also choose a model that runs on your Mac; then nothing is sent.
 
 ![The panel asking before it sends an email](docs/images/panel-confirm-light.png)
@@ -11,36 +11,68 @@ can undo, and stay at the computer while it works. macOS on Apple silicon only; 
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/), about 1 GB of disk space, and a key for the cloud model. For the default, Google's
-Gemini, a key comes from [AI Studio](https://aistudio.google.com/apikey).
+You need [uv](https://docs.astral.sh/uv/) and about 1 GB of disk space. Starting Jumpseat without an existing
+configuration file opens guided setup (**Onboarding**) automatically so you can choose a cloud service (Gemini, OpenAI,
+OpenRouter, or Cerebras) or a local model on your Mac (`4b` or `9b`), sign in or save an API key in macOS Keychain,
+and check permissions.
 
 ```sh
 uv sync
-uv run openskydive key      # asks for the key and stores it in the macOS Keychain
-uv run openskydive          # starts it; look for the wave in the menu bar
+uv run jumpseat          # opens Onboarding on first run; later, look for the wave in the menu bar
 ```
 
-The first start downloads the speech model. `uv run openskydive doctor` checks the permissions and speech. With the
+If you prefer the terminal, you can still store a cloud key with `uv run jumpseat key` (for Google's Gemini, a key
+comes from [AI Studio](https://aistudio.google.com/apikey)) or use `uv run jumpseat login chatgpt` or `uv run jumpseat login openrouter`
+with the matching service settings below.
+
+The first start downloads the speech model. `uv run jumpseat doctor` checks the permissions and speech. With the
 cloud model it also tries your key and the model with one tiny call, with nothing from the screen in it.
 
 ## Settings
 
-`~/.config/openskydive/config.toml` is made at the first start, with explanations in it. Restart OpenSkydive after a
-change. A mistake in it is reported with its line.
+`~/.config/jumpseat/config.toml` is the single source of truth for your configuration and never stores API keys or
+sign-in tokens. On first launch, **Finish setup** creates the file. Closing setup early quits without creating it.
+Terminal commands such as `doctor` and `key` can create the default file before the first launch. Set
+`JUMPSEAT_CONFIG` to use another path. Saving from the app replaces the file with a commented template,
+so custom comments and formatting are lost. Keychain edits take effect immediately, even if you close setup.
 
-- **Another cloud model or service:** change `model`, `thinking`, or `address` for OpenAI (`https://api.openai.com/v1`),
-  OpenRouter (`https://openrouter.ai/api/v1`), Cerebras (`https://api.cerebras.ai/v1`), or another OpenAI-style service.
-  Choose a model with vision support for screenshot clicking. Each service has its own key: run `openskydive key` again
-  after changing the address.
-- **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, you can sign in through your browser.
-  - For your ChatGPT plan: set `address = "https://api.openai.com/v1"`, `auth = "chatgpt"`, and a supported `model`
-    under `[cloud]`, then run `openskydive login`.
-  - For OpenRouter: set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run `openskydive login openrouter`
-    (stores a key for `openrouter.ai` in the Keychain).
-  - Run `openskydive logout` to remove tokens or the OpenRouter key from the Keychain.
+After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across three tabs, with live reload
+so you do not need to restart Jumpseat:
+
+- **Model**: switch between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`), manage per-host API keys in
+  macOS Keychain, sign in with ChatGPT or OpenRouter in your browser, pick a tested model (or **"Other model…"** with a
+  caution note), run **Test connection**, and apply changes with **Apply**. If a request is running when you apply, the
+  model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
+  which requires `https://` except on loopback addresses.
+- **Blocked** (`[never]`): view always-blocked protections and edit your own blocked apps, websites, and extra tab
+  words. Changes validate inline and save immediately.
+- **Permissions & System**: check live permissions, speech, and memory status, click **Re-check**, jump to System
+  Settings, **Run setup again…** (closing early keeps your existing settings and leaves Jumpseat running), or open
+  `config.toml` directly.
+
+If an existing `config.toml` is missing credentials or fails to start, the failed-start panel includes **Open Settings**
+alongside **Try again**. A mistake in `config.toml` is reported with its line.
+
+- **Another cloud model or service:** in Settings or `config.toml`, change `model`, `thinking`, or `address` for
+  OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Cerebras
+  (`https://api.cerebras.ai/v1`), or another OpenAI-compatible service. Choose a model with vision support for
+  screenshot clicking. Each host and explicit port has its own Keychain entry. A custom path on a named
+  service host uses a separate key. If you previously used the named service’s key there, add it again for that path.
+- **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, sign in through your browser in Onboarding,
+  Settings, or from the terminal.
+  - For terminal setup with your ChatGPT plan: set `address = "https://api.openai.com/v1"`, `auth = "chatgpt"`, and a supported `model`
+    under `[cloud]`, then run `jumpseat login`.
+  - For terminal setup with OpenRouter, set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run
+    `jumpseat login openrouter` (stores a key for `openrouter.ai` in the Keychain).
+  - Run `jumpseat logout` to remove tokens or the OpenRouter key from the Keychain.
     ChatGPT logout also requests remote revocation and keeps the registration for the next sign-in.
-- **A model on your Mac:** set `use = "local"`. That needs about 5 GB of disk space and preferably 16 GB of memory or
-  more. The first start downloads the model; after that no internet connection is needed.
+- **A model on your Mac:** choose **Local** in Onboarding or Settings, or set `use = "local"` and `[local]` with
+  `model = "4b"` (default, ~4 GB download) or `"9b"` (~7 GB download). That needs about 5 GB of disk space (more for
+  `9b`) and preferably 16 GB of memory or more. Onboarding and Settings show readiness checks and a cancellable download
+  progress bar; after the download no internet connection is needed. `JUMPSEAT_MODEL` and `JUMPSEAT_MODEL_REPO`
+  override `[local]`. A custom repository takes precedence and needs both `JUMPSEAT_MODEL_FILE` and
+  `JUMPSEAT_MMPROJ_FILE`. The download buttons prepare the named presets. An external
+  `JUMPSEAT_SERVER_URL` directs Requests to that server instead of starting one on this Mac.
 
 - **Apps and websites it must stay out of**, such as your bank: list them under `[never]`.
 
@@ -48,7 +80,7 @@ change. A mistake in it is reported with its line.
 [never]
 apps = ["Discord"]           # the name as in the Dock
 sites = ["mybank.example"]   # also covers login.mybank.example
-tab_words = ["Netbank"]      # hides tabs whose name doesn't have the site's name in it
+tab_words = ["Netbank"]      # hides tabs with Netbank in the title
 ```
 
 What they show isn't sent, and nothing is opened, clicked or typed there. Tabs of blocked sites are hidden from the model. A
@@ -57,13 +89,14 @@ is left alone too. An app name that is misspelled blocks nothing, so try it once
 
 ## What is sent
 
-With the cloud model, at every step: your request, the one before it if that ended less than 2 minutes ago, and the text of the window in front, including mails or messages in
-it and the names of open tabs, except those of sites you blocked. Sometimes also a picture of that window. Not sent: other windows, sound, what is in password
-fields, and the content of password managers, terminals, permission prompts and what you blocked. A password you say in the request itself is sent.
+The cloud model receives your Request and the Screen list for the Current window. That can include messages and
+open tab titles. It may also receive a screenshot of that window and a summary of the previous Request within
+two minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs,
+skips Blocked windows and keeps voice audio on your Mac. A password you say in the Request itself is sent.
 
 ## Permissions
 
-macOS gives these to the app you start OpenSkydive from, such as Terminal. They are in System Settings >
+macOS gives these to the app you start Jumpseat from, such as Terminal. They are in System Settings >
 Privacy & Security.
 
 | Permission | Why | Needed |
@@ -73,14 +106,17 @@ Privacy & Security.
 | Microphone | Hear you; macOS asks the first time you talk | only for voice |
 
 An app with these permissions passes them on to everything started from it. Consider a separate terminal app
-for OpenSkydive.
+for Jumpseat.
 
 ## Use it
 
 - **Talk:** hold the right Option key, speak, let go.
 - **Type:** tap right Option twice, or choose it in the menu.
 - **Stop:** press Esc.
-- **Menu:** the wave in the menu bar has typing, settings and quit. The panel itself shows up only when there is something to show.
+- **Menu** — click the wave in the menu bar or the three dots on the panel. Hover over one of the five most
+  recent Requests to see its Actions and answer. Choose **Copy answer**, **Open log** or **Run again…**.
+  Run again opens the Request for editing. Press Return to send it. The menu also includes **Settings…**,
+  **Open logs folder** and **Quit Jumpseat**.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
 - **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
@@ -91,14 +127,14 @@ for OpenSkydive.
 From a terminal:
 
 ```sh
-uv run openskydive do "open Safari"
-uv run openskydive do "click Save" --wait 3    # three seconds to switch to the right app
-uv run openskydive do "send it" --approve nothing  # never asks
-uv run openskydive --dry-run do "open Safari"  # shows the first thing it would do
-uv run openskydive key                         # stores or replaces the key of the cloud service
-uv run openskydive login                       # signs in with ChatGPT or OpenRouter in your browser
-uv run openskydive logout                      # removes stored sign-in credentials from the Keychain
-uv run openskydive listen recording.wav        # only turns speech into text
+uv run jumpseat do "open Safari"
+uv run jumpseat do "click Save" --wait 3    # three seconds to switch to the right app
+uv run jumpseat do "send it" --approve nothing  # never asks
+uv run jumpseat --dry-run do "open Safari"  # shows the first thing it would do
+uv run jumpseat key                         # stores or replaces the key of the cloud service
+uv run jumpseat login                       # signs in with ChatGPT or OpenRouter in your browser
+uv run jumpseat logout                      # removes stored sign-in credentials from the Keychain
+uv run jumpseat listen recording.wav        # only turns speech into text
 ```
 
 ## Safety
@@ -110,8 +146,7 @@ uv run openskydive listen recording.wav        # only turns speech into text
   has no say in them.
 - Password fields are never read or typed into.
 - A coloured outline shows the target before each action.
-- `runs/` keeps a step-by-step log of each task on your computer, including text that was on screen. Delete
-  it whenever you like.
+- `~/Library/Application Support/Jumpseat/runs` (or the folder `JUMPSEAT_RUNS` names) keeps a detailed log of each request on your computer, including text that was on screen. Delete it whenever you like. Requests involving passwords or PINs are concealed and left out of the Recent requests menu.
 
 None of this makes it safe to leave alone. The rules can miss a risky button with an unusual name.
 
@@ -127,11 +162,11 @@ Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, 
 
 | Folder | What it does |
 |---|---|
-| `src/openskydive/agent` | Lets the model pick one action at a time, checks it and does it |
-| `src/openskydive/desktop` | Reads and controls the computer |
-| `src/openskydive/model` | Talks to the model, runs the local one, keeps the key |
-| `src/openskydive/voice` | Turns speech into text |
-| `src/openskydive/ui` | Panel, outline, terminal, doctor |
+| `src/jumpseat/agent` | Lets the model pick one action at a time, checks it and does it |
+| `src/jumpseat/desktop` | Reads and controls the computer |
+| `src/jumpseat/model` | Talks to the model, runs the local one, keeps the key |
+| `src/jumpseat/voice` | Turns speech into text |
+| `src/jumpseat/ui` | Onboarding, Settings, panel, menu bar, outline, terminal, doctor |
 | `evals` | Tests with real tasks in a sandboxed browser |
 
 [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·

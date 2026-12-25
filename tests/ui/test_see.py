@@ -1,5 +1,5 @@
-from openskydive.types import Element, Observation, Rect
-from openskydive.ui.see import describe
+from jumpseat.types import Element, Observation, Rect
+from jumpseat.ui.see import describe
 
 BOX = Rect(0, 0, 10, 10)
 

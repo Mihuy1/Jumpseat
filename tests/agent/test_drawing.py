@@ -4,8 +4,8 @@ import json
 import pytest
 from fake import FakeDesktop, call, el, run, screen
 
-from openskydive.never import Never
-from openskydive.types import Area, Item, Rect, Written
+from jumpseat.never import Never
+from jumpseat.types import Area, Item, Rect, Written
 
 CHEAP, PRICE, OTHER = el(1, "link", "USB hub"), el(2, "text", "39 €"), el(3, "link", "Keyboard")
 BUY, BUY2 = el(4, "button", "Buy"), el(5, "button", "Buy")

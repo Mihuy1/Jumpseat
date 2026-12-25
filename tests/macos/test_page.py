@@ -10,10 +10,10 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from openskydive.desktop import macos, macos_ax, macos_page, macos_read, macos_screen
-from openskydive.desktop.grouping import main_text
-from openskydive.desktop.macos_tree import Handle, Node, build
-from openskydive.types import Area, DesktopError, Element, Observation, Rect
+from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, macos_screen
+from jumpseat.desktop.grouping import main_text
+from jumpseat.desktop.macos_tree import Handle, Node, build
+from jumpseat.types import Area, DesktopError, Element, Observation, Rect
 
 PAGE = Rect(0, 0, 1000, 1000)
 

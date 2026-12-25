@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from openskydive.types import DesktopError, StaleTarget, Stopped
+from jumpseat.types import DesktopError, StaleTarget, Stopped
 
 pytestmark = pytest.mark.live
 
@@ -291,7 +291,7 @@ def test_stop_takes_effect_between_keystrokes(app):
 def test_watcher_ignores_our_events_only(app):
     import Quartz
 
-    from openskydive.desktop.hotkeys import InputWatcher
+    from jumpseat.desktop.hotkeys import InputWatcher
 
     d, owner, noticed = app.desktop, app.owner, []
     watcher = InputWatcher(lambda down: None, noticed.append)

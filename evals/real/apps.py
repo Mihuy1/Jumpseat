@@ -15,10 +15,10 @@ from pathlib import Path
 
 import Quartz
 
-from openskydive.agent.loop import Agent
-from openskydive.desktop.hotkeys_macos import InputWatcher
-from openskydive.desktop.macos import MacDesktop
-from openskydive.types import StopToken
+from jumpseat.agent.loop import Agent
+from jumpseat.desktop.hotkeys_macos import InputWatcher
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.types import StopToken
 
 from . import service
 

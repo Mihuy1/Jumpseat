@@ -20,8 +20,8 @@ sys.path[:0] = [str(ROOT)]
 
 from evals.judge import judge
 from evals.tasks import TASKS, Task
-from openskydive.desktop.browser import APPS, BrowserDesktop
-from openskydive.types import Outcome, StopToken
+from jumpseat.desktop.browser import APPS, BrowserDesktop
+from jumpseat.types import Outcome, StopToken
 
 RESULTS = ROOT / "evals" / "results"
 
@@ -84,12 +84,12 @@ def oracle_solver():
 
 
 def agent_solver(url: str | None):
-    from openskydive.agent.loop import Agent
-    from openskydive.model.client import Model
+    from jumpseat.agent.loop import Agent
+    from jumpseat.model.client import Model
 
     server = None
     if url is None:
-        from openskydive.model.server import ModelServer
+        from jumpseat.model.server import ModelServer
 
         server = ModelServer()
         url = server.start()

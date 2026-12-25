@@ -16,8 +16,8 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
-from openskydive.agent import loop
-from openskydive.model.client import (
+from jumpseat.agent import loop
+from jumpseat.model.client import (
     CHATGPT_USAGE_LIMIT_MESSAGE,
     Garbled,
     Model,
@@ -25,8 +25,8 @@ from openskydive.model.client import (
     _chatgpt_usage_limit,
     _daily,
 )
-from openskydive.model.server import ModelServer
-from openskydive.settings import ADDRESS, LOOPBACK, SettingsError, load
+from jumpseat.model.server import ModelServer
+from jumpseat.settings import ADDRESS, LOOPBACK, SettingsError, load
 
 BACKOFF = (5, 10, 20, 40, 60)  # seconds; the least that is waited before each further try, the last one for good
 NO_HINT = "30"  # seconds; for a limit that doesn't say how long
@@ -121,7 +121,7 @@ class Measured(Model):
             raise
         except ModelError as error:
             self.failed = str(error)
-            if str(error) == CHATGPT_USAGE_LIMIT_MESSAGE or "openskydive login" in str(error):
+            if str(error) == CHATGPT_USAGE_LIMIT_MESSAGE or "jumpseat login" in str(error):
                 self.over = str(error)
             raise
 

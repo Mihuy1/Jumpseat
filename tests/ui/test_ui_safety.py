@@ -1,9 +1,9 @@
 """Stopping and confirming, without Qt."""
 import threading
 
-from openskydive.types import StopToken
-from openskydive.ui.confirmation import Confirmation
-from openskydive.ui.takeover import (
+from jumpseat.types import StopToken
+from jumpseat.ui.confirmation import Confirmation
+from jumpseat.ui.takeover import (
     KEY_GRACE,
     NOTHING,
     PANEL_GRACE,

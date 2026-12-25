@@ -12,16 +12,16 @@ if sys.platform != "darwin":
 
 import Quartz as Q
 
-from openskydive.desktop import macos_ax
-from openskydive.desktop.hotkeys_macos import (
+from jumpseat.desktop import macos_ax
+from jumpseat.desktop.hotkeys_macos import (
     MOVE_THRESHOLD,
     RIGHT_OPTION,
     InputWatcher,
     Interpreter,
 )
-from openskydive.desktop.macos_input import TAG, _source, is_ours
-from openskydive.desktop.macos_screen import pick_region
-from openskydive.types import Capture, Rect
+from jumpseat.desktop.macos_input import TAG, _source, is_ours
+from jumpseat.desktop.macos_screen import pick_region
+from jumpseat.types import Capture, Rect
 
 
 def test_region_on_a_display_left_of_the_main_one():

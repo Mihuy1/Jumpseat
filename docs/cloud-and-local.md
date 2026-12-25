@@ -1,11 +1,18 @@
 # What works with the cloud model and with the local one
 
-As of 2026-12-24. The goal for later is that both can do the same. Until then this page keeps track of the difference.
+As of 2026-12-25. The goal for later is that both can do the same. Until then this page keeps track of the difference.
 
 **Adding or changing something that only one of them gets? Add it here in the same change**, with where the code decides it and why the
 other one doesn't have it.
 
-Cloud: tuned with `gemini-3.5-flash-lite`. Other cloud models get the same features, but are hardly tested. Local: Holo-3.1-4B.
+Cloud: tuned with `gemini-3.5-flash-lite`. Other cloud models get the same features, but are hardly tested. Local supports Holo 3.1 4B (default) and 9B.
+
+Choose Cloud or Local in Onboarding or Settings → Model. Cloud uses a Keychain API key or browser sign-in.
+Only Settings offers Custom OpenAI-compatible cloud servers. Local uses `[local].model` (`"4b"` or `"9b"`),
+unless a model environment override is set. Both forms show local memory, cache and disk checks and offer
+a cancellable download. **Apply** waits for any running Request before changing models. Blocked rules and
+recent Requests work with either choice. The Local column assumes the built-in server. Setting
+`JUMPSEAT_SERVER_URL` sends data to the chosen server, which can run on a different computer.
 
 ## Only with a cloud model
 

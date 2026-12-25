@@ -1,8 +1,8 @@
 import pytest
 
-from openskydive.types import Event, Outcome
-from openskydive.ui import state as s
-from openskydive.ui.panel_text import clean
+from jumpseat.types import Event, Outcome
+from jumpseat.ui import state as s
+from jumpseat.ui.panel_text import clean
 
 RUNNING = s.started(s.ready(s.PanelState()), "open the invoice")
 

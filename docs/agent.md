@@ -1,6 +1,6 @@
 # The agent
 
-How a request becomes actions. Code: `src/openskydive/agent/`. Why it is built this way: entry 15 in
+How a request becomes actions. Code: `src/jumpseat/agent/`. Why it is built this way: entry 15 in
 [decisions.md](decisions.md). It is deliberately small: the question is whether Holo-3.1-4B with a grouped list, and
 sight as backup, is good enough. Don't add a rule for one phrase or one app; the 6,000 lines before it failed that way.
 
@@ -299,7 +299,7 @@ the log loses the earlier words too.
 ## The last request (`memory.py`)
 
 For "no, the other one", "go back", or a reply to a question of ours. Every request gets a new `Agent`, so the `Memory` is made once in
-`app.py` and given to each. `openskydive do` runs one request and remembers nothing.
+`app.py` and given to each. `jumpseat do` runs one request and remembers nothing.
 
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to. Only
   of the last request, also when it was stopped, denied or failed: that is when "the other one" is said.
@@ -358,7 +358,7 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   - With `look`, the window is checked before the picture, again before it is sent, and again before the name of what was found is
     used. The picture has only this window and its menus in it, not what lies over or beside it.
   - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
-    settings pages and files are not websites and go on working. `openskydive see` prints what is known about the address.
+    settings pages and files are not websites and go on working. `jumpseat see` prints what is known about the address.
   - Tabs whose name has the main part of a listed site's address in it, or one of `tab_words`, are left out (`tabs.py`), right after
     the screen is read, so that the list, the notes, `open` and the log never have them. Their pages are blocked by address once in front.
     What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.

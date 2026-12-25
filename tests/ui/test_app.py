@@ -1,18 +1,42 @@
 import signal
 
 import pytest
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QTimer
 
-from openskydive import app as openskydive
-from openskydive.ui import native, single
+from jumpseat import app as jumpseat
+from jumpseat import settings
+from jumpseat.ui import native, single
+from jumpseat.ui.doctor import Check
+from jumpseat.ui.onboarding import OnboardingWindow
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
+
+
+def _fake_actions() -> SetupActions:
+    return SetupActions(
+        has_key=lambda host: False,
+        save_key=lambda host, value: None,
+        delete_key=lambda host: False,
+        test_cloud=lambda cloud: Check("Model", True, "answers"),
+        local_model_missing=lambda size: [],
+        check_local_server=lambda: Check("Model server", True, "ok"),
+        available_memory_gb=lambda: 16.0,
+        check_system=lambda: [Check("Accessibility", True, "allowed")],
+        open_system_settings=lambda pane: None,
+    )
 
 
 @pytest.fixture
-def signals():
+def signals(monkeypatch, tmp_path):
+    # app.run imports QSettings at startup. Never read or remove real panel preferences.
+    prefs = QtCore.QSettings(str(tmp_path / "panel.ini"), QtCore.QSettings.Format.IniFormat)
+    monkeypatch.setattr(QtCore, "QSettings", lambda *_: prefs)
+    trays = []
+    monkeypatch.setattr("jumpseat.ui.menu.tray", lambda menu: trays.append(menu) or menu)
     names = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
     before = [signal.getsignal(name) for name in names]
-    yield
+    yield trays
     signal.set_wakeup_fd(-1)
     for name, handler in zip(names, before):
         signal.signal(name, handler)
@@ -30,19 +54,307 @@ def test_signals_are_not_written_to_a_closed_socket_after_quitting(
     monkeypatch.setattr(native, "before_app", lambda: None)
     monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
     QTimer.singleShot(0, app.quit)
-    assert openskydive.run(world.controller.parts) == 0
+    assert jumpseat.run(world.controller.parts, setup_actions=_fake_actions()) == 0
     assert lock.wakeup != -1  # still listening while shutting down
     assert signal.set_wakeup_fd(-1) == -1
 
 
 def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
-    monkeypatch.setattr("openskydive.model.key.read", lambda host: "k")
+    monkeypatch.setattr("jumpseat.model.key.read", lambda host: "k")
     config.parent.mkdir()
     config.write_text('[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
-    parts = openskydive.real_parts()
+    parts = jumpseat.real_parts()
     with pytest.raises(RuntimeError):  # never an agent that doesn't know the list
         parts.agent(None, None, None, None, "some")
     parts.server().start()
     never = parts.agent(None, None, None, None, "some").never
     assert (never.apps, never.sites) == (("Discord",), ("mybank.example",))
     assert never.file == str(config)
+
+
+def _run_with_callback(app, callback, *, timeout_ms: int = 5000):
+    errors: list[BaseException] = []
+    finished = False
+
+    def invoke():
+        nonlocal finished
+        try:
+            callback()
+            finished = True
+        except BaseException as exc:  # noqa: BLE001 - captured and re-raised after app.quit()
+            errors.append(exc)
+        finally:
+            app.quit()
+
+    def on_timeout():
+        if not finished and not errors:
+            errors.append(TimeoutError(f"Qt event loop callback did not finish within {timeout_ms} ms"))
+        app.quit()
+
+    safety = QTimer()
+    safety.setSingleShot(True)
+    safety.timeout.connect(on_timeout)
+    safety.start(timeout_ms)
+    QTimer.singleShot(0, invoke)
+    return errors, safety
+
+
+def _assert_no_errors(errors: list[BaseException], safety: QTimer) -> None:
+    safety.stop()
+    if errors:
+        raise errors[0]
+
+
+def test_first_run_without_config_opens_onboarding_and_unfinished_close_quits(
+        world, app, config, signals, monkeypatch):
+    class Lock:
+        def unlock(self):
+            pass
+
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+    seen = {}
+
+    def close_unfinished():
+        windows = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(windows) == 1
+        seen["onboarding"] = windows[0]
+        assert world.server.started == 0
+        assert signals == []
+        assert not config.exists()
+        from jumpseat.ui.menu import Menu
+
+        menus = [w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu)]
+        assert menus
+        menus[0].settings.trigger()
+        assert not any(isinstance(w, SettingsWindow) for w in set(app.topLevelWidgets()) - before_widgets)
+        windows[0].close()
+
+    errors, safety = _run_with_callback(app, close_unfinished)
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert "onboarding" in seen
+    assert world.server.started == 0
+    assert not config.exists()
+
+
+def test_first_run_finish_writes_config_and_starts_controller(
+        world, app, config, signals, monkeypatch, until):
+    class Lock:
+        def unlock(self):
+            pass
+
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+
+    def complete_and_quit():
+        windows = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(windows) == 1
+        win = windows[0]
+        assert not config.exists()
+        win.select_use("local")
+        assert win.finish()
+        assert len(signals) == 1
+        assert config.exists()
+        until(lambda: world.server.started >= 1)
+
+    errors, safety = _run_with_callback(app, complete_and_quit)
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert config.exists()
+    assert world.server.started >= 1
+
+
+def test_existing_config_skips_onboarding_and_settings_can_reenter(
+        world, app, config, signals, monkeypatch, until):
+    class Lock:
+        def unlock(self):
+            pass
+
+    settings.save(settings.Settings())
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+
+    def check_and_reenter():
+        onboard = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert onboard == []
+        until(lambda: world.server.started == 1)
+
+        # Open Settings -> Permissions & System -> Run setup again…
+        settings_wins = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, SettingsWindow)
+        ]
+        assert settings_wins == []
+        # Trigger via the tray menu's Settings action.
+        from jumpseat.ui.menu import Menu
+
+        menus = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, Menu)
+        ]
+        assert menus
+        menus[0].settings.trigger()
+        app.processEvents()
+        settings_win = next(
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, SettingsWindow)
+        )
+        settings_win.select_tab("system")
+        settings_win.permissions_tab.run_setup_button.click()
+        app.processEvents()
+
+        rerun = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        ]
+        assert len(rerun) == 1
+        assert not rerun[0].first_run
+
+        # Early close must NOT quit the app and must NOT alter config.
+        before = config.read_text(encoding="utf-8")
+        rerun[0].close()
+        app.processEvents()
+        assert config.read_text(encoding="utf-8") == before
+        assert not app.closingDown()
+
+        # Re-open and finish -> saves and reloads controller live.
+        settings_win.permissions_tab.run_setup_button.click()
+        app.processEvents()
+        rerun2 = next(
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, OnboardingWindow) and w.isVisible()
+        )
+        rerun2.select_use("local")
+        assert rerun2.finish()
+        until(lambda: world.server.started == 2)
+        assert settings.parse(config.read_text(encoding="utf-8")).use == "local"
+        assert settings_win.selected_use() == "local"
+
+    errors, safety = _run_with_callback(app, check_and_reenter)
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+    assert world.server.started == 2
+
+
+def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
+    import sys
+    from types import SimpleNamespace
+    from weakref import WeakSet
+
+    scheduled, policies = [], []
+    fake_app = SimpleNamespace(setActivationPolicy_=policies.append)
+    monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(
+        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_app)))
+    monkeypatch.setattr(native, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
+    monkeypatch.setattr(native, "QTimer", SimpleNamespace(singleShot=lambda _, f: scheduled.append(f)))
+    monkeypatch.setattr(native, "_INTERACTIVE", WeakSet())
+    window = QtWidgets.QWidget()
+    native.after_app()
+    native._INTERACTIVE.add(window)
+    scheduled.pop()()
+    assert policies == [2]
+    native.leave_interactive(window)
+    assert policies == [2, 1]
+
+
+def test_app_icon_and_macos_identity_set_jumpseat_name_and_icon(monkeypatch, app):
+    import sys
+    from types import SimpleNamespace
+
+    from jumpseat.ui import theme
+
+    icon = theme.app_icon()
+    assert not icon.isNull()
+    png = theme.app_icon_png(128)
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+
+    info = {"CFBundleName": "Python"}
+    proc_names: list[str] = []
+    icon_images: list[object] = []
+
+    class FakeMenuItem:
+        def __init__(self, title: str, submenu=None):
+            self._title = title
+            self._submenu = submenu
+
+        def title(self) -> str:
+            return self._title
+
+        def setTitle_(self, value: str) -> None:
+            self._title = value
+
+        def submenu(self):
+            return self._submenu
+
+    class FakeMenu:
+        def __init__(self, title: str, items: list[FakeMenuItem]):
+            self._title = title
+            self._items = items
+
+        def title(self) -> str:
+            return self._title
+
+        def setTitle_(self, value: str) -> None:
+            self._title = value
+
+        def numberOfItems(self) -> int:
+            return len(self._items)
+
+        def itemAtIndex_(self, idx: int) -> FakeMenuItem:
+            return self._items[idx]
+
+    quit_item = FakeMenuItem("Quit Python")
+    app_submenu = FakeMenu("Python", [quit_item])
+    main_menu = FakeMenu("", [FakeMenuItem("Python", app_submenu)])
+
+    fake_ns_app = SimpleNamespace(
+        setApplicationIconImage_=icon_images.append,
+        mainMenu=lambda: main_menu,
+    )
+    fake_proc = SimpleNamespace(
+        respondsToSelector_=lambda sel: sel == "setProcessName:",
+        setProcessName_=proc_names.append,
+    )
+    monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(
+        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_ns_app),
+        NSImage=SimpleNamespace(alloc=lambda: SimpleNamespace(initWithData_=lambda d: ("img", d))),
+    ))
+    monkeypatch.setitem(sys.modules, "Foundation", SimpleNamespace(
+        NSBundle=SimpleNamespace(mainBundle=lambda: SimpleNamespace(infoDictionary=lambda: info)),
+        NSProcessInfo=SimpleNamespace(processInfo=lambda: fake_proc),
+        NSData=SimpleNamespace(dataWithBytes_length_=lambda b, n: (b, n)),
+    ))
+    monkeypatch.setattr(native, "sys", SimpleNamespace(platform="darwin"))
+    monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
+
+    native.apply_app_identity(png)
+    assert info["CFBundleName"] == "Jumpseat"
+    assert info["CFBundleDisplayName"] == "Jumpseat"
+    assert proc_names == ["Jumpseat"]
+    assert len(icon_images) == 1
+    assert main_menu.itemAtIndex_(0).title() == "Jumpseat"
+    assert app_submenu.title() == "Jumpseat"
+    assert quit_item.title() == "Quit Jumpseat"

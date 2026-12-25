@@ -1,8 +1,24 @@
 
 import pytest
 
-from openskydive.never import Never
-from openskydive.settings import Cloud, Settings, SettingsError, load, parse
+from jumpseat import settings
+from jumpseat.model import key
+from jumpseat.never import Never
+from jumpseat.settings import (
+    CLOUD_SERVICES,
+    Cloud,
+    Local,
+    Settings,
+    SettingsError,
+    format_toml,
+    load,
+    parse,
+    save,
+    service_by_id,
+    service_for_address,
+    validate_cloud,
+    validate_local,
+)
 
 
 def test_the_examples_of_blocking_in_the_file_work_without_the_hash(config):
@@ -80,3 +96,136 @@ def test_chatgpt_auth_requires_openai_address():
 
     with pytest.raises(SettingsError, match='Line 2 .*https://api.openai.com/v1'):
         parse('[cloud]\naddress = "https://api.openai.com:8443/v1"\nauth = "chatgpt"\n')
+
+
+def test_cloud_services_catalog_and_lookups():
+    ids = [s.id for s in CLOUD_SERVICES]
+    assert ids == ["gemini", "openai", "openrouter", "cerebras"]
+    for svc in CLOUD_SERVICES:
+        assert svc.default_model in [m.id for m in svc.tested_models]
+        assert service_by_id(svc.id) is svc
+        assert service_for_address(svc.address) is svc
+        assert service_for_address(svc.address + "/") is svc
+        assert validate_cloud(Cloud(svc.address, svc.default_model, svc.default_thinking)) == {}
+    assert service_by_id("unknown") is None
+    assert service_for_address("https://custom.example/v1") is None
+    assert service_by_id("gemini").has_tier is True
+    assert service_by_id("openai").has_tier is False
+
+
+def test_validate_cloud_reports_field_errors():
+    assert validate_cloud(Cloud()) == {}
+    errors = validate_cloud(Cloud("http://example.com/v1", "bad model", "extreme", "123", "oauth"))
+    assert set(errors) == {"address", "model", "thinking", "tier", "auth"}
+    assert "https://" in errors["address"]
+    chatgpt_err = validate_cloud(Cloud("https://generativelanguage.googleapis.com/v1beta/openai",
+                                       "gemini-3.5-flash-lite", "minimal", "", "chatgpt"))
+    assert "api.openai.com" in chatgpt_err["address"]
+
+
+@pytest.mark.parametrize("target", [
+    Settings(),
+    Settings(
+        use="cloud",
+        cloud=Cloud(
+            address="https://api.openai.com/v1",
+            model="gpt-5.4-mini",
+            thinking="low",
+            tier="",
+            auth="chatgpt",
+        ),
+        never=Never(("Discord", 'Weird "App"'), ("mybank.example",), tab_words=("Netbank",)),
+    ),
+    Settings(
+        use="cloud",
+        cloud=Cloud(
+            address="https://generativelanguage.googleapis.com/v1beta/openai",
+            model="gemini-3.6-flash",
+            thinking="medium",
+            tier="priority",
+            auth="key",
+        ),
+    ),
+    Settings(
+        use="local",
+        cloud=Cloud(
+            address="https://api.cerebras.ai/v1",
+            model="qwen-3.8-27b",
+            thinking="",
+        ),
+        never=Never(("Terminal",)),
+    ),
+])
+def test_format_toml_and_save_round_trip(config, target):
+    text = format_toml(target)
+    assert "# Settings of Jumpseat." in text
+    assert "# Keys and sign-in tokens are not kept here." in text
+    parsed = parse(text)
+    assert parsed.use == target.use
+    assert parsed.cloud == target.cloud
+    assert parsed.never.apps == target.never.apps
+    assert parsed.never.sites == target.never.sites
+    assert parsed.never.tab_words == target.never.tab_words
+
+    written = save(target)
+    assert written == config
+    assert load() == parsed
+    assert not list(config.parent.glob("*.tmp"))
+
+
+def test_save_refuses_invalid_settings_without_touching_file(config):
+    config.parent.mkdir(parents=True)
+    original = 'use = "cloud"\n'
+    config.write_text(original, encoding="utf-8")
+    bad = Settings(cloud=Cloud(address="http://insecure.example/v1"))
+    with pytest.raises(SettingsError):
+        save(bad)
+    assert config.read_text(encoding="utf-8") == original
+
+
+def test_key_has_checks_existence_without_exposing_secret(keychain):
+    host = "generativelanguage.googleapis.com"
+    assert key.has(host) is False
+    key.store(host, "super-secret-value")
+    assert key.has(host) is True
+    assert key.has("api.openai.com") is False
+    assert key.delete(host) is True
+    assert key.has(host) is False
+
+
+def test_local_section_defaults_parsing_and_validation(config):
+    assert parse('use = "local"\n').local == Local(model="4b")
+    assert parse('use = "local"\n[local]\nmodel = "4b"\n').local == Local(model="4b")
+    assert parse('use = "local"\n[local]\nmodel = "9b"\n').local == Local(model="9b")
+    assert validate_local(Local("4b")) == {}
+    assert validate_local(Local("9b")) == {}
+    assert "model" in validate_local(Local("7b"))
+
+    with pytest.raises(SettingsError, match=r'Line 2 .*model must be "4b" or "9b"'):
+        parse('[local]\nmodel = "7b"\n')
+    with pytest.raises(SettingsError, match=r'Line 2 .*model must be "4b" or "9b"'):
+        parse('[local]\nmodel = "4B"\n')
+    with pytest.raises(SettingsError, match="Line 2 .*no setting 'size' in \\[local\\]"):
+        parse('[local]\nsize = "9b"\n')
+    with pytest.raises(SettingsError, match="Line 1 .*must be a section"):
+        parse('local = "9b"\n')
+
+
+def test_local_section_round_trips_in_canonical_toml(config):
+    target = Settings(use="local", local=Local(model="9b"))
+    text = format_toml(target)
+    assert "[local]" in text
+    assert 'model = "9b"' in text
+    assert parse(text) == target
+    save(target)
+    assert load().use == "local"
+    assert load().local == Local(model="9b")
+
+
+def test_save_keeps_a_symlinked_file_a_symlink(tmp_path, monkeypatch):
+    real, link = tmp_path / "dotfiles.toml", tmp_path / "config.toml"
+    real.write_text(settings.TEMPLATE, encoding="utf-8")
+    link.symlink_to(real)
+    monkeypatch.setenv("JUMPSEAT_CONFIG", str(link))
+    settings.save(settings.Settings(use="local"))
+    assert link.is_symlink() and 'use = "local"' in real.read_text(encoding="utf-8")

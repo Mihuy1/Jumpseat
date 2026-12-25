@@ -3,7 +3,7 @@ behind the user's windows (`native_window.py`). No model: its answers are writte
 says about how far each part is scrolled. The wheel is pretended: the test window moves itself when told where.
 
     uv run python -m evals.real.native_scrolling
-    OPENSKYDIVE_CONFIG=... uv run python -m evals.real.native_scrolling --choice   # which tool the model picks, one call each
+    JUMPSEAT_CONFIG=... uv run python -m evals.real.native_scrolling --choice   # which tool the model picks, one call each
 """
 from __future__ import annotations
 
@@ -23,14 +23,14 @@ from typing import Any
 
 from PIL import Image
 
-from openskydive import listing
-from openskydive.agent import scrolling
-from openskydive.agent.loop import Agent
-from openskydive.agent.prompt import messages, observation, schema
-from openskydive.desktop import macos_ax as ax
-from openskydive.desktop import macos_read, macos_scroll
-from openskydive.desktop.macos import MacDesktop
-from openskydive.types import Capture, DesktopError, Observation, Rect
+from jumpseat import listing
+from jumpseat.agent import scrolling
+from jumpseat.agent.loop import Agent
+from jumpseat.agent.prompt import messages, observation, schema
+from jumpseat.desktop import macos_ax as ax
+from jumpseat.desktop import macos_read, macos_scroll
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.types import Capture, DesktopError, Observation, Rect
 
 from . import service
 

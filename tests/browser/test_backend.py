@@ -1,8 +1,8 @@
 
 import pytest
 
-from openskydive.desktop.browser import BrowserDesktop
-from openskydive.types import DesktopError, StaleTarget, Stopped, StopToken
+from jumpseat.desktop.browser import BrowserDesktop
+from jumpseat.types import DesktopError, StaleTarget, Stopped, StopToken
 
 
 def find(desktop, name, role=None):

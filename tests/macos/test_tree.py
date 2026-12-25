@@ -1,7 +1,7 @@
 """Choosing and naming elements, on hand-made trees. Runs anywhere."""
 from __future__ import annotations
 
-from openskydive.desktop.macos_tree import (
+from jumpseat.desktop.macos_tree import (
     MAX_ELEMENTS,
     MAX_TEXTS,
     Node,
@@ -10,7 +10,7 @@ from openskydive.desktop.macos_tree import (
     dialog_text,
     read_tree,
 )
-from openskydive.types import Rect
+from jumpseat.types import Rect
 
 
 def node(role, x=0, y=0, w=100, h=20, *kids, **attrs):

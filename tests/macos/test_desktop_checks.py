@@ -11,9 +11,9 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from openskydive.desktop import macos, macos_ax, macos_read
-from openskydive.desktop.macos_tree import Handle, Node
-from openskydive.types import AppRef, DesktopError, Element, Rect, StaleTarget, Uncertain
+from jumpseat.desktop import macos, macos_ax, macos_read
+from jumpseat.desktop.macos_tree import Handle, Node
+from jumpseat.types import AppRef, DesktopError, Element, Rect, StaleTarget, Uncertain
 
 APP, OTHER = 11, 22
 SPOT = Rect(10, 10, 100, 20)
@@ -361,7 +361,7 @@ def test_quitting_does_not_depend_on_holding_the_keys(world, monkeypatch, app_id
     assert world.sent == sent
 
 
-@pytest.mark.parametrize("now, clicked", [("OpenSkydive", True), ("semma", False)])
+@pytest.mark.parametrize("now, clicked", [("Jumpseat", True), ("semma", False)])
 def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkeypatch, now, clicked):
     """VS Code's folders: when the screen was read, there was no time left to ask what can be pressed."""
     ref = Ref(AXRole="AXRow")
@@ -371,8 +371,8 @@ def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkey
         return Node("AXRow", SPOT, SPOT, ref=ref, kids=[
             Node("AXGroup", SPOT, SPOT, desc=f"~/{name}", pressable=pressable, kids=[text])])
 
-    [seen] = [e for e in macos.build([row("OpenSkydive", False)])[0] if e.role == "row"]
-    assert seen.name == "OpenSkydive"
+    [seen] = [e for e in macos.build([row("Jumpseat", False)])[0] if e.role == "row"]
+    assert seen.name == "Jumpseat"
     seen.handle.window_key = f"{APP}:1"
     monkeypatch.setattr(macos_read, "walk", lambda *a, **k: (row(now, True), False))
     if clicked:

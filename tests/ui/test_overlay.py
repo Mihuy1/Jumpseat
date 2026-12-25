@@ -6,9 +6,9 @@ import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 
-from openskydive.types import Drawing, Element, Event, Mark, Outcome, Rect, StaleTarget
-from openskydive.ui import drawing as module
-from openskydive.ui.drawing import Drawings, Watch
+from jumpseat.types import Drawing, Element, Event, Mark, Outcome, Rect, StaleTarget
+from jumpseat.ui import drawing as module
+from jumpseat.ui.drawing import Drawings, Watch
 
 WINDOW = Rect(0, 0, 700, 500)
 
@@ -117,7 +117,7 @@ def test_the_controller_shows_it_and_esc_or_a_new_request_takes_it_away(ready, u
 @pytest.mark.skipif(sys.platform != "darwin", reason="about macOS windows")
 def test_macos_gives_our_windows_every_click_and_leaves_the_users_app_in_front(monkeypatch):
     """Qt makes windows resizable, and macOS kept every click on the small x for resizing."""
-    from openskydive.ui import native
+    from jumpseat.ui import native
 
     class Window:
         mask, prevents = 14, False  # as Qt makes it

@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import pytest
 
-from openskydive.desktop.macos_apps import (
+from jumpseat.desktop.macos_apps import (
     NoMatch,
     looks_like_path_or_scheme,
     match_app,
     web_url,
 )
-from openskydive.desktop.macos_keys import (
+from jumpseat.desktop.macos_keys import (
     COMMAND,
     CONTROL,
     OPTION,

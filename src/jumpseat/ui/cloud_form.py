@@ -1,0 +1,1539 @@
+"""Reusable cloud model picker form shared by Settings (#3/#4/#5) and Onboarding (#8)."""
+from __future__ import annotations
+
+import threading
+from collections.abc import Callable
+
+from PySide6.QtCore import QObject, QPointF, QSize, Qt, Signal, Slot
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QListView,
+    QPushButton,
+    QSizePolicy,
+    QStyledItemDelegate,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..settings import (
+    CLOUD_SERVICES,
+    THINKING,
+    Cloud,
+    CloudService,
+    service_by_id,
+    service_for_address,
+    validate_cloud,
+)
+from . import theme
+from .doctor import Check
+from .setup_actions import SetupActions
+
+OTHER_MODEL = "__other__"
+CUSTOM_SERVICE = "custom"
+CUSTOM_LABEL = "Custom (OpenAI-compatible)…"
+CUSTOM_MODEL_HINT = (
+    "Enter the model ID served by this endpoint. Vision and structured JSON output are required."
+)
+OTHER_CAUTION = (
+    "Untested model — make sure it supports vision (for screenshot clicking) "
+    "and structured JSON output, then run Test connection."
+)
+THINKING_LABELS = {
+    "": "Service default",
+    "none": "None",
+    "minimal": "Minimal",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "xhigh": "Extra high",
+}
+
+
+class _EscLineEdit(QLineEdit):
+    """QLineEdit that emits escaped() instead of letting Escape bubble out."""
+
+    escaped = Signal()
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.escaped.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+
+class _ComboItemDelegate(QStyledItemDelegate):
+    """Renders compact 1px separators in non-native QComboBox popups."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._divider = QColor(theme.current().border)
+
+    def set_divider_color(self, color: QColor) -> None:
+        self._divider = QColor(color)
+
+    @staticmethod
+    def _is_separator(index) -> bool:
+        return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "separator"
+
+    def sizeHint(self, option, index) -> QSize:
+        if self._is_separator(index):
+            return QSize(0, 9)
+        return super().sizeHint(option, index)
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        if self._is_separator(index):
+            painter.save()
+            y = option.rect.center().y()
+            painter.setPen(QPen(self._divider, 1.0))
+            painter.drawLine(option.rect.left() + 8, y, option.rect.right() - 8, y)
+            painter.restore()
+            return
+        super().paint(painter, option, index)
+
+
+class _StyledComboBox(QComboBox):
+    """QComboBox with a theme-matched non-native popup, no text truncation, and vector chevron."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._chevron_color = QColor(theme.current().muted)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        view = QListView(self)
+        view.setObjectName("comboPopupView")
+        view.setSpacing(2)
+        view.setUniformItemSizes(False)
+        view.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._delegate = _ComboItemDelegate(view)
+        view.setItemDelegate(self._delegate)
+        self.setView(view)
+
+    def restyle(self, t: theme.Theme) -> None:
+        self._chevron_color = QColor(t.muted)
+        self._delegate.set_divider_color(t.border)
+        pal = theme.palette(t)
+        self.setPalette(pal)
+        view = self.view()
+        if view is not None:
+            view.setPalette(pal)
+            view.setStyleSheet(
+                f"QListView#comboPopupView {{"
+                f" background: {theme.css(t.surface)}; color: {theme.css(t.text)};"
+                f" border: 1px solid {theme.css(t.border)}; border-radius: 8px;"
+                f" padding: 4px; outline: 0; }}"
+                f"QListView#comboPopupView::item {{"
+                f" padding: 6px 10px; border-radius: 5px; min-height: 20px;"
+                f" color: {theme.css(t.text)}; }}"
+                f"QListView#comboPopupView::item:hover {{"
+                f" background: {theme.css(t.hover)}; color: {theme.css(t.text)}; }}"
+                f"QListView#comboPopupView::item:selected {{"
+                f" background: {theme.css(t.hover)}; color: {theme.css(t.text)}; }}"
+                + theme.scrollbar_qss(t)
+            )
+            container = view.window()
+            if container is not None and container is not self.window():
+                container.setPalette(pal)
+        self.update()
+
+    def showPopup(self) -> None:
+        view = self.view()
+        if view is not None:
+            fm = QFontMetrics(self.font())
+            widest = max(
+                (fm.horizontalAdvance(self.itemText(i)) for i in range(self.count())),
+                default=0,
+            )
+            # Generous padding for item margins + rounded border so long labels never truncate.
+            view.setMinimumWidth(max(self.width(), widest + 48))
+        super().showPopup()
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(
+            self._chevron_color,
+            1.6,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+        p.setPen(pen)
+        cx = self.width() - 14.5
+        cy = self.height() / 2.0 + 0.5
+        p.drawPolyline([
+            QPointF(cx - 4.0, cy - 2.0),
+            QPointF(cx, cy + 2.2),
+            QPointF(cx + 4.0, cy - 2.0),
+        ])
+        p.end()
+
+
+def semantic_colors(t: theme.Theme) -> dict[str, str]:
+    """Warm harmonized derived tokens matching the Settings mockup in Light and Dark."""
+    dark = t.surface.lightness() < 128
+    if dark:
+        return {
+            "group_bg": "#262624",
+            "toolbar_bg": "#252523",
+            "input_bg": theme.css(t.surface),
+            "divider": "rgba(244, 243, 239, 0.10)",
+            "accent_soft": "rgba(255, 157, 71, 0.14)",
+            "accent_ring": "rgba(255, 157, 71, 0.35)",
+            "ok": "#6cd090",
+            "ok_soft": "rgba(108, 208, 144, 0.14)",
+            "warn": "#ffbe78",
+        }
+    return {
+        "group_bg": "#f8f6f2",
+        "toolbar_bg": "#f4f2ed",
+        "input_bg": theme.css(t.surface),
+        "divider": "rgba(28, 27, 25, 0.10)",
+        "accent_soft": "rgba(184, 74, 0, 0.10)",
+        "accent_ring": "rgba(184, 74, 0, 0.28)",
+        "ok": "#1f6f3d",
+        "ok_soft": "rgba(31, 111, 61, 0.10)",
+        "warn": "#8a5200",
+    }
+
+
+class _TestSignals(QObject):
+    finished = Signal(int, object)
+
+
+class _OAuthSignals(QObject):
+    url_ready = Signal(int, str)
+    finished = Signal(int, str, bool, object)
+    models_loaded = Signal(int, object)
+
+
+class CloudModelForm(QWidget):
+    """Cloud service, auth (API key or browser OAuth), model picker, thinking, and speed tier."""
+
+    changed = Signal()
+    key_changed = Signal(str)
+    test_state_changed = Signal(bool, str, bool)  # (running, message, ok)
+
+    def __init__(
+        self,
+        actions: SetupActions,
+        *,
+        allow_custom: bool = False,
+        show_advanced: bool = True,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.actions = actions
+        self.allow_custom = allow_custom
+        self.show_advanced = show_advanced
+        self._baseline = Cloud()
+        self._loading = False
+        self._closed = False
+        self._test_seq = 0
+        self._testing = False
+        self._key_present = False
+        self._last_key_host = ""
+        self._oauth_seq = 0
+        self._oauth_running = False
+        self._oauth_provider = ""
+        self._oauth_cancel: threading.Event | None = None
+        self._oauth_url = ""
+        self._oauth_signing_out = False
+        self._chatgpt_signed_in = False
+        self._chatgpt_models: list[tuple[str, str]] = []
+        self._models_seq = 0
+        self._auth_modes: dict[str, str] = {"openai": "chatgpt", "openrouter": "oauth"}
+        self._openai_auth_touched = False
+        self._tier_touched = False
+        self._theme = theme.current()
+        # Workers can finish after the parent window's deleteLater(). Keep the signal
+        # bridges alive with the worker; Qt disconnects deleted receivers automatically.
+        self._test_signals = _TestSignals()
+        self._test_signals.finished.connect(self._on_test_finished)
+        self._oauth_signals = _OAuthSignals()
+        self._oauth_signals.url_ready.connect(self._on_oauth_url)
+        self._oauth_signals.finished.connect(self._on_oauth_finished)
+        self._oauth_signals.models_loaded.connect(self._on_chatgpt_models_loaded)
+        self._build()
+        self.key_changed.connect(self._invalidate_test)
+        self.restyle()
+        self.load_cloud(Cloud())
+
+    def _build(self) -> None:
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(10)
+
+        self.card = QFrame()
+        self.card.setObjectName("groupCard")
+        card_layout = QVBoxLayout(self.card)
+        card_layout.setContentsMargins(0, 0, 0, 0)
+        card_layout.setSpacing(0)
+
+        # Service row
+        self.service_row = QWidget()
+        svc_layout = QHBoxLayout(self.service_row)
+        svc_layout.setContentsMargins(14, 11, 14, 11)
+        svc_layout.setSpacing(14)
+        svc_meta = _meta(
+            "Service",
+            "Receives your Request, Current window text, and occasional screenshots.",
+        )
+        self.service_title, self.service_hint = svc_meta[1], svc_meta[2]
+        self.service_combo = _StyledComboBox()
+        self.service_combo.setAccessibleName("Cloud service")
+        self.service_combo.setMinimumWidth(224)
+        for svc in CLOUD_SERVICES:
+            self.service_combo.addItem(svc.label, svc.id)
+        if self.allow_custom:
+            self.service_combo.insertSeparator(self.service_combo.count())
+            self.service_combo.addItem(CUSTOM_LABEL, CUSTOM_SERVICE)
+        self.service_combo.currentIndexChanged.connect(self._on_service_changed)
+        svc_layout.addLayout(svc_meta[0], 1)
+        svc_layout.addWidget(self.service_combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        card_layout.addWidget(self.service_row)
+        card_layout.addWidget(_divider())
+
+        # Custom OpenAI-compatible Base URL & trust warning (Settings only, allow_custom=True)
+        self.custom_url_row = QWidget()
+        url_outer = QVBoxLayout(self.custom_url_row)
+        url_outer.setContentsMargins(14, 11, 14, 11)
+        url_outer.setSpacing(8)
+        url_head = QHBoxLayout()
+        url_head.setSpacing(14)
+        url_meta = _meta(
+            "Base URL",
+            "Use https:// (plain http:// is allowed only for localhost, 127.0.0.1, or [::1]).",
+        )
+        self.custom_url_title, self.custom_url_hint = url_meta[1], url_meta[2]
+        self.custom_url_input = QLineEdit()
+        self.custom_url_input.setObjectName("monoInput")
+        self.custom_url_input.setPlaceholderText("https://example.com/v1")
+        self.custom_url_input.setAccessibleName("Custom base URL")
+        self.custom_url_input.setMinimumWidth(224)
+        self.custom_url_input.textChanged.connect(self._on_custom_url_changed)
+        url_head.addLayout(url_meta[0], 1)
+        url_head.addWidget(self.custom_url_input, 0, Qt.AlignmentFlag.AlignVCenter)
+        url_outer.addLayout(url_head)
+        self.custom_url_error = QLabel("")
+        self.custom_url_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.custom_url_error.setWordWrap(True)
+        self.custom_url_error.setFont(theme.font(11.5))
+        self.custom_url_error.hide()
+        url_outer.addWidget(self.custom_url_error)
+        self.custom_trust_warning = QLabel("")
+        self.custom_trust_warning.setObjectName("cautionBanner")
+        self.custom_trust_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.custom_trust_warning.setWordWrap(True)
+        self.custom_trust_warning.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
+        self.custom_trust_warning.setFont(theme.font(11.5))
+        url_outer.addWidget(self.custom_trust_warning)
+        self.custom_url_divider = _divider()
+        self.custom_url_row.hide()
+        self.custom_url_divider.hide()
+        card_layout.addWidget(self.custom_url_row)
+        card_layout.addWidget(self.custom_url_divider)
+
+        # Auth mode row (shown for services supporting browser sign-in: OpenAI & OpenRouter)
+        self.auth_mode_row = QWidget()
+        auth_layout = QHBoxLayout(self.auth_mode_row)
+        auth_layout.setContentsMargins(14, 10, 14, 10)
+        auth_layout.setSpacing(14)
+        auth_meta = _meta("Credentials", "Choose how to connect to this service.")
+        self.auth_mode_title, self.auth_mode_hint = auth_meta[1], auth_meta[2]
+        self.auth_mode_frame = QFrame()
+        self.auth_mode_frame.setObjectName("segmented")
+        self.auth_mode_frame.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        auth_seg = QHBoxLayout(self.auth_mode_frame)
+        auth_seg.setContentsMargins(2, 2, 2, 2)
+        auth_seg.setSpacing(2)
+        self.auth_chatgpt_button = QPushButton("Sign in with ChatGPT")
+        self.auth_chatgpt_button.setCheckable(True)
+        self.auth_chatgpt_button.setObjectName("segBtn")
+        self.auth_chatgpt_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.auth_oauth_button = QPushButton("Sign in")
+        self.auth_oauth_button.setCheckable(True)
+        self.auth_oauth_button.setObjectName("segBtn")
+        self.auth_oauth_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.auth_key_button = QPushButton("API key")
+        self.auth_key_button.setCheckable(True)
+        self.auth_key_button.setObjectName("segBtn")
+        self.auth_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._auth_group = QButtonGroup(self)
+        self._auth_group.setExclusive(True)
+        self._auth_group.addButton(self.auth_chatgpt_button, 0)
+        self._auth_group.addButton(self.auth_oauth_button, 1)
+        self._auth_group.addButton(self.auth_key_button, 2)
+        self._auth_group.idClicked.connect(self._on_auth_mode_clicked)
+        auth_seg.addWidget(self.auth_chatgpt_button)
+        auth_seg.addWidget(self.auth_oauth_button)
+        auth_seg.addWidget(self.auth_key_button)
+        auth_layout.addLayout(auth_meta[0], 1)
+        auth_layout.addWidget(self.auth_mode_frame, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.auth_mode_row.hide()
+        self.auth_mode_divider = _divider()
+        self.auth_mode_divider.hide()
+        card_layout.addWidget(self.auth_mode_row)
+        card_layout.addWidget(self.auth_mode_divider)
+
+        # Browser sign-in row (OpenAI ChatGPT & OpenRouter OAuth PKCE)
+        self.oauth_row = QWidget()
+        oauth_outer = QVBoxLayout(self.oauth_row)
+        oauth_outer.setContentsMargins(14, 11, 14, 11)
+        oauth_outer.setSpacing(8)
+        oauth_head = QHBoxLayout()
+        oauth_head.setSpacing(10)
+        self.oauth_status = QLabel("Not signed in")
+        self.oauth_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_status.setWordWrap(True)
+        self.oauth_status.setFont(theme.font(12))
+        self.oauth_action_button = QPushButton("Sign in with ChatGPT")
+        self.oauth_action_button.setObjectName("accentBtn")
+        self.oauth_action_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.oauth_action_button.clicked.connect(self._on_oauth_action_clicked)
+        oauth_head.addWidget(self.oauth_status, 1)
+        oauth_head.addWidget(self.oauth_action_button)
+        oauth_outer.addLayout(oauth_head)
+
+        self.oauth_wait_row = QFrame()
+        self.oauth_wait_row.setObjectName("otherBox")
+        wait_layout = QHBoxLayout(self.oauth_wait_row)
+        wait_layout.setContentsMargins(10, 8, 10, 8)
+        wait_layout.setSpacing(8)
+        self.oauth_wait_label = QLabel("Waiting for browser sign-in…")
+        self.oauth_wait_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_wait_label.setFont(theme.font(12))
+        self.copy_link_button = QPushButton("Copy link")
+        self.copy_link_button.setObjectName("secondaryBtn")
+        self.copy_link_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.copy_link_button.setEnabled(False)
+        self.copy_link_button.clicked.connect(self.copy_oauth_link)
+        self.oauth_cancel_button = QPushButton("Cancel")
+        self.oauth_cancel_button.setObjectName("secondaryBtn")
+        self.oauth_cancel_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.oauth_cancel_button.clicked.connect(self.cancel_oauth)
+        wait_layout.addWidget(self.oauth_wait_label, 1)
+        wait_layout.addWidget(self.copy_link_button)
+        wait_layout.addWidget(self.oauth_cancel_button)
+        self.oauth_wait_row.hide()
+        oauth_outer.addWidget(self.oauth_wait_row)
+
+        self.oauth_error = QLabel("")
+        self.oauth_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.oauth_error.setWordWrap(True)
+        self.oauth_error.setFont(theme.font(11.5))
+        self.oauth_error.hide()
+        oauth_outer.addWidget(self.oauth_error)
+        self.oauth_row.hide()
+        card_layout.addWidget(self.oauth_row)
+
+        # Credentials row (per-host macOS Keychain)
+        self.key_row = QWidget()
+        key_outer = QVBoxLayout(self.key_row)
+        key_outer.setContentsMargins(14, 11, 14, 11)
+        key_outer.setSpacing(8)
+        key_head = QHBoxLayout()
+        key_head.setSpacing(10)
+        key_meta = _meta("API key", "Stored in macOS Keychain for this host only.")
+        self.key_title, self.key_status = key_meta[1], key_meta[2]
+        self.key_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.add_key_button = QPushButton("Add key…")
+        self.add_key_button.setObjectName("secondaryBtn")
+        self.add_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.add_key_button.clicked.connect(self._open_key_editor)
+        self.remove_key_button = QPushButton("Remove")
+        self.remove_key_button.setObjectName("quietBtn")
+        self.remove_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.remove_key_button.clicked.connect(self._remove_key)
+        key_head.addLayout(key_meta[0], 1)
+        key_head.addWidget(self.remove_key_button)
+        key_head.addWidget(self.add_key_button)
+        key_outer.addLayout(key_head)
+
+        self.key_editor = QWidget()
+        edit_col = QVBoxLayout(self.key_editor)
+        edit_col.setContentsMargins(0, 2, 0, 0)
+        edit_col.setSpacing(6)
+        edit_row = QHBoxLayout()
+        edit_row.setSpacing(6)
+        self.key_input = _EscLineEdit()
+        self.key_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.key_input.setPlaceholderText("Paste API key…")
+        self.key_input.setAccessibleName("API key")
+        self.key_input.returnPressed.connect(self._save_key)
+        self.key_input.escaped.connect(self.cancel_inline_edit)
+        self.save_key_button = QPushButton("Save")
+        self.save_key_button.setObjectName("accentBtn")
+        self.save_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.save_key_button.clicked.connect(self._save_key)
+        self.cancel_key_button = QPushButton("Cancel")
+        self.cancel_key_button.setObjectName("secondaryBtn")
+        self.cancel_key_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.cancel_key_button.clicked.connect(self.cancel_inline_edit)
+        edit_row.addWidget(self.key_input, 1)
+        edit_row.addWidget(self.save_key_button)
+        edit_row.addWidget(self.cancel_key_button)
+        edit_col.addLayout(edit_row)
+        self.key_error = QLabel("")
+        self.key_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.key_error.setWordWrap(True)
+        self.key_error.setFont(theme.font(11.5))
+        self.key_error.hide()
+        edit_col.addWidget(self.key_error)
+        self.key_editor.hide()
+        key_outer.addWidget(self.key_editor)
+        card_layout.addWidget(self.key_row)
+        card_layout.addWidget(_divider())
+
+        # Model row (tested dropdown + "Other model…" reveal)
+        self.model_row = QWidget()
+        model_outer = QVBoxLayout(self.model_row)
+        model_outer.setContentsMargins(14, 11, 14, 11)
+        model_outer.setSpacing(8)
+        model_head = QHBoxLayout()
+        model_head.setSpacing(14)
+        model_meta = _meta(
+            "Model",
+            "Vision support lets Jumpseat click Items apps don’t describe.",
+        )
+        self.model_title, self.model_hint = model_meta[1], model_meta[2]
+        self.model_combo = _StyledComboBox()
+        self.model_combo.setAccessibleName("Model")
+        self.model_combo.setMinimumWidth(224)
+        self.model_combo.currentIndexChanged.connect(self._on_model_changed)
+        self.custom_model_input = QLineEdit()
+        self.custom_model_input.setObjectName("monoInput")
+        self.custom_model_input.setPlaceholderText("e.g. my-vision-model")
+        self.custom_model_input.setAccessibleName("Custom model ID")
+        self.custom_model_input.setMinimumWidth(224)
+        self.custom_model_input.textChanged.connect(self._on_draft_changed)
+        self.custom_model_input.hide()
+        model_head.addLayout(model_meta[0], 1)
+        model_head.addWidget(self.model_combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        model_head.addWidget(self.custom_model_input, 0, Qt.AlignmentFlag.AlignVCenter)
+        model_outer.addLayout(model_head)
+
+        self.other_box = QFrame()
+        self.other_box.setObjectName("otherBox")
+        other_layout = QVBoxLayout(self.other_box)
+        other_layout.setContentsMargins(10, 9, 10, 9)
+        other_layout.setSpacing(6)
+        other_label = QLabel("Model ID")
+        other_label.setFont(theme.font(11.5, QFont.Weight.DemiBold))
+        self.other_label = other_label
+        self.other_input = QLineEdit()
+        self.other_input.setObjectName("monoInput")
+        self.other_input.setPlaceholderText("e.g. gemini-3.8-flash")
+        self.other_input.setAccessibleName("Custom model ID")
+        self.other_input.textChanged.connect(self._on_draft_changed)
+        self.other_caution = QLabel(OTHER_CAUTION)
+        self.other_caution.setObjectName("cautionBanner")
+        self.other_caution.setWordWrap(True)
+        self.other_caution.setFont(theme.font(11.5))
+        other_layout.addWidget(other_label)
+        other_layout.addWidget(self.other_input)
+        other_layout.addWidget(self.other_caution)
+        self.other_box.hide()
+        model_outer.addWidget(self.other_box)
+        card_layout.addWidget(self.model_row)
+
+        # Thinking row
+        self.thinking_divider = _divider()
+        self.thinking_row = QWidget()
+        think_layout = QHBoxLayout(self.thinking_row)
+        think_layout.setContentsMargins(14, 11, 14, 11)
+        think_layout.setSpacing(14)
+        think_meta = _meta(
+            "Thinking",
+            "More thinking helps tricky Requests, with slightly longer waits.",
+        )
+        self.thinking_title, self.thinking_hint = think_meta[1], think_meta[2]
+        self.thinking_combo = _StyledComboBox()
+        self.thinking_combo.setAccessibleName("Thinking level")
+        self.thinking_combo.setMinimumWidth(152)
+        for value in THINKING:
+            self.thinking_combo.addItem(THINKING_LABELS[value], value)
+        self.thinking_combo.currentIndexChanged.connect(self._on_draft_changed)
+        think_layout.addLayout(think_meta[0], 1)
+        think_layout.addWidget(self.thinking_combo, 0, Qt.AlignmentFlag.AlignVCenter)
+        card_layout.addWidget(self.thinking_divider)
+        card_layout.addWidget(self.thinking_row)
+
+        # Speed tier row (Gemini only)
+        self.tier_divider = _divider()
+        self.tier_row = QWidget()
+        tier_layout = QHBoxLayout(self.tier_row)
+        tier_layout.setContentsMargins(14, 11, 14, 11)
+        tier_layout.setSpacing(14)
+        tier_meta = _meta(
+            "Speed tier",
+            "Faster when busy; about 1.8× cost on paid plans.",
+        )
+        self.tier_title, self.tier_hint = tier_meta[1], tier_meta[2]
+        self.tier_group_frame = QFrame()
+        self.tier_group_frame.setObjectName("segmented")
+        self.tier_group_frame.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        seg_layout = QHBoxLayout(self.tier_group_frame)
+        seg_layout.setContentsMargins(2, 2, 2, 2)
+        seg_layout.setSpacing(2)
+        self.standard_tier_button = QPushButton("Standard")
+        self.standard_tier_button.setCheckable(True)
+        self.standard_tier_button.setObjectName("segBtn")
+        self.standard_tier_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.priority_tier_button = QPushButton("Priority")
+        self.priority_tier_button.setCheckable(True)
+        self.priority_tier_button.setObjectName("segBtn")
+        self.priority_tier_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._tier_group = QButtonGroup(self)
+        self._tier_group.setExclusive(True)
+        self._tier_group.addButton(self.standard_tier_button, 0)
+        self._tier_group.addButton(self.priority_tier_button, 1)
+        self.standard_tier_button.setChecked(True)
+        self._tier_group.idClicked.connect(self._on_tier_clicked)
+        seg_layout.addWidget(self.standard_tier_button)
+        seg_layout.addWidget(self.priority_tier_button)
+        tier_layout.addLayout(tier_meta[0], 1)
+        tier_layout.addWidget(self.tier_group_frame, 0, Qt.AlignmentFlag.AlignVCenter)
+        card_layout.addWidget(self.tier_divider)
+        card_layout.addWidget(self.tier_row)
+
+        if not self.show_advanced:
+            self.thinking_divider.hide()
+            self.thinking_row.hide()
+            self.tier_divider.hide()
+            self.tier_row.hide()
+
+        outer.addWidget(self.card)
+
+        self.validation_label = QLabel("")
+        self.validation_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.validation_label.setWordWrap(True)
+        self.validation_label.setFont(theme.font(11.5))
+        self.validation_label.hide()
+        outer.addWidget(self.validation_label)
+
+    # Public API
+
+    def is_custom(self) -> bool:
+        return self.allow_custom and self.service_combo.currentData() == CUSTOM_SERVICE
+
+    def current_service(self) -> CloudService | None:
+        if self.is_custom():
+            return None
+        service_id = str(self.service_combo.currentData() or CLOUD_SERVICES[0].id)
+        return service_by_id(service_id) or CLOUD_SERVICES[0]
+
+    def current_host(self) -> str:
+        service = self.current_service()
+        if service is not None:
+            return service.host
+        address = self.custom_url_input.text()
+        return "" if service_for_address(address) else _host_for_address(address)
+
+    def _key_account(self) -> str:
+        return self.draft_cloud().key_account
+
+    def load_cloud(self, cloud: Cloud) -> None:
+        self.cancel_oauth(show_message=False)
+        self._invalidate_test()
+        self._models_seq += 1
+        self._loading = True
+        try:
+            if not self.allow_custom and service_for_address(cloud.address) is None:
+                cloud = Cloud()
+            self._baseline = cloud
+            service = service_for_address(cloud.address)
+            self._refresh_chatgpt_state()
+            self._openai_auth_touched = self._tier_touched = False
+            if service is None and self.allow_custom:
+                self.service_combo.setCurrentIndex(self.service_combo.findData(CUSTOM_SERVICE))
+                self.custom_url_input.setText(cloud.address)
+                self.custom_model_input.setText(cloud.model)
+                think_idx = self.thinking_combo.findData(cloud.thinking)
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                self.standard_tier_button.setChecked(True)
+                self._update_custom_trust_warning()
+            else:
+                service = service or CLOUD_SERVICES[0]
+                self.service_combo.setCurrentIndex(self.service_combo.findData(service.id))
+                if service.id == "openai":
+                    self._auth_modes["openai"] = "chatgpt" if cloud.auth == "chatgpt" else "key"
+                    if not self._chatgpt_signed_in:
+                        self._chatgpt_models = []
+                elif service.id == "openrouter":
+                    self._auth_modes["openrouter"] = "oauth"
+                self._populate_models(service, selected=cloud.model)
+                think_idx = self.thinking_combo.findData(cloud.thinking)
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                if cloud.tier == "priority":
+                    self.priority_tier_button.setChecked(True)
+                else:
+                    self.standard_tier_button.setChecked(True)
+            self._set_oauth_error("")
+            self.cancel_inline_edit()
+            self.refresh_key_status()
+            self._sync_service_ui(service)
+        finally:
+            self._loading = False
+        self._update_validation()
+        self.changed.emit()
+        self._fetch_if_signed_in()
+
+    def mark_saved(self, cloud: Cloud) -> None:
+        self._baseline = cloud
+        self._openai_auth_touched = self._tier_touched = False
+        self.changed.emit()
+
+    def draft_cloud(self) -> Cloud:
+        service = self.current_service()
+        thinking = str(self.thinking_combo.currentData() or "")
+        saved = self._baseline
+        if service is None:
+            address = self.custom_url_input.text().strip()
+            same = address == saved.address
+            return Cloud(
+                address=address,
+                model=self.custom_model_input.text().strip(),
+                thinking=thinking,
+                tier=saved.tier if same else "",
+                auth=saved.auth if same else "",
+            )
+        # Values written by hand that this form can't show are kept until the user changes them.
+        same = service_for_address(saved.address) == service
+        selected_model = self.model_combo.currentData()
+        if selected_model == OTHER_MODEL:
+            model_name = self.other_input.text().strip()
+        else:
+            model_name = str(selected_model or service.default_model)
+        if service.has_tier and self.priority_tier_button.isChecked():
+            tier = "priority"
+        else:
+            tier = saved.tier if same and not self._tier_touched else ""
+        if service.id == "openai":
+            if self._auth_modes["openai"] == "chatgpt":
+                auth = "chatgpt"
+            elif same and saved.auth == "" and not self._openai_auth_touched:
+                auth = ""
+            else:
+                auth = "key"
+        else:
+            auth = saved.auth if same else ""
+        return Cloud(
+            address=saved.address if same else service.address,
+            model=model_name,
+            thinking=thinking,
+            tier=tier,
+            auth=auth,
+        )
+
+    def validation_error(self) -> str:
+        draft = self.draft_cloud()
+        if self.is_custom() and (named := service_for_address(draft.address)):
+            return f"Choose {named.label} in the service list for this Base URL."
+        errors = validate_cloud(draft)
+        if not errors:
+            return ""
+        field, raw = next(iter(errors.items()))
+        if self.is_custom() or field == "model":
+            value = draft.address if field == "address" else draft.model if field == "model" else ""
+            return _format_validation_error(field, raw, value)
+        return raw
+
+    def is_dirty(self) -> bool:
+        return self.draft_cloud() != self._baseline
+
+    def connected(self) -> bool:
+        if self._oauth_running or self._oauth_signing_out or self.has_inline_edit():
+            return False
+        return self._chatgpt_signed_in if self.draft_cloud().auth == "chatgpt" else self._key_present
+
+    def has_inline_edit(self) -> bool:
+        return not self.key_editor.isHidden()
+
+    def is_oauth_running(self) -> bool:
+        return self._oauth_running
+
+    def oauth_url(self) -> str:
+        return self._oauth_url
+
+    def cancel_inline_edit(self) -> bool:
+        """Closes inline key entry and wipes any typed secret. Returns True if it was open."""
+        was_open = not self.key_editor.isHidden()
+        self.key_input.clear()
+        self.key_error.clear()
+        self.key_error.hide()
+        self.key_editor.hide()
+        if was_open and not self._loading:
+            self.changed.emit()
+        return was_open
+
+    def cancel_oauth(self, *, show_message: bool = True) -> bool:
+        """Aborts an in-progress browser sign-in immediately. Returns True if one was active."""
+        if not self._oauth_running:
+            return False
+        cancel_event = self._oauth_cancel
+        self._oauth_seq += 1
+        self._oauth_running = False
+        self._oauth_cancel = None
+        self._oauth_url = ""
+        self._oauth_provider = ""
+        if cancel_event is not None:
+            cancel_event.set()
+        self.oauth_wait_row.hide()
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        self.oauth_action_button.setEnabled(True)
+        if show_message:
+            self._set_oauth_error("Sign-in cancelled.")
+        self._sync_oauth_controls()
+        self.changed.emit()
+        return True
+
+    def end_session(self) -> None:
+        self.cancel_active()
+        self._models_seq += 1
+        self._invalidate_test()
+
+    def cancel_active(self) -> bool:
+        """Cancels an active OAuth wait or inline key edit. Returns True if anything closed."""
+        return self.cancel_oauth() or self.cancel_inline_edit()
+
+    def copy_oauth_link(self) -> bool:
+        """Copies the current browser sign-in URL to the clipboard."""
+        if not self._oauth_url:
+            return False
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(self._oauth_url)
+        self.copy_link_button.setText("Copied")
+        return True
+
+    def start_oauth(self, provider: str | None = None) -> None:
+        if self._oauth_running or self._oauth_signing_out:
+            return
+        service = self.current_service()
+        target = provider or (service.id if service is not None else "")
+        if target not in ("openai", "openrouter"):
+            return
+        login_fn = (
+            self.actions.login_chatgpt if target == "openai" else self.actions.login_openrouter
+        )
+        if login_fn is None:
+            self._set_oauth_error("Browser sign-in isn’t available here.")
+            return
+        self._oauth_seq += 1
+        seq = self._oauth_seq
+        cancel_event = threading.Event()
+        self._oauth_running = True
+        self._oauth_provider = target
+        self._oauth_cancel = cancel_event
+        self._oauth_url = ""
+        self._set_oauth_error("")
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        self.oauth_wait_label.setText("Waiting for browser sign-in…")
+        self.oauth_wait_row.show()
+        self.changed.emit()
+        self.oauth_action_button.setEnabled(False)
+
+        def on_url(url: str) -> None:
+            if not self._closed:
+                self._oauth_signals.url_ready.emit(seq, url)
+
+        def worker() -> None:
+            try:
+                result = login_fn(on_url=on_url, cancel_event=cancel_event)
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                if not self._closed:
+                    self._oauth_signals.finished.emit(seq, target, False, _first_line(error))
+                return
+            if not self._closed:
+                models = []
+                if target == "openai" and isinstance(result, tuple) and len(result) == 2:
+                    models = result[1]
+                self._oauth_signals.finished.emit(seq, target, True, models)
+
+        threading.Thread(target=worker, name=f"oauth-{target}", daemon=True).start()
+
+    def sign_out_oauth(self, provider: str | None = None) -> None:
+        if self._oauth_running or self._oauth_signing_out:
+            return
+        service = self.current_service()
+        target = provider or (service.id if service is not None else "")
+        if target not in ("openai", "openrouter"):
+            return
+        if target == "openrouter":
+            logout_fn = self.actions.logout_openrouter
+            try:
+                if logout_fn is not None:
+                    logout_fn()
+                else:
+                    self.actions.delete_key("openrouter.ai")
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                self._set_oauth_error(_first_line(error))
+            else:
+                self._set_oauth_error("")
+            self.refresh_key_status()
+            self._sync_oauth_controls()
+            self.key_changed.emit("openrouter.ai")
+            return
+
+        logout_fn = self.actions.logout_chatgpt
+        if logout_fn is None:
+            self._set_oauth_error("Sign-out isn’t available here.")
+            return
+        self._oauth_seq += 1
+        seq = self._oauth_seq
+        self._models_seq += 1
+        self._oauth_signing_out = True
+        self.changed.emit()
+        self.oauth_action_button.setEnabled(False)
+        self.oauth_action_button.setText("Signing out…")
+
+        def worker() -> None:
+            err = ""
+            try:
+                logout_fn()
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                err = _first_line(error)
+            if not self._closed:
+                self._oauth_signals.finished.emit(seq, "logout_chatgpt", not err, err)
+
+        threading.Thread(target=worker, name="oauth-logout-chatgpt", daemon=True).start()
+
+    def refresh_oauth_status(self) -> None:
+        self._refresh_chatgpt_state()
+        self.refresh_key_status()
+        self._sync_oauth_controls()
+
+    def refresh_key_status(self) -> None:
+        host = self.current_host()
+        self._last_key_host = host
+        if not host:
+            self._key_present = False
+            self.key_status.setText("Enter a valid Base URL to manage its Keychain key.")
+            self.add_key_button.setText("Add key…")
+            self.add_key_button.setEnabled(False)
+            self.remove_key_button.setVisible(False)
+            self._apply_key_status_style()
+            return
+        self.add_key_button.setEnabled(True)
+        try:
+            present = bool(self.actions.has_key(self._key_account()))
+        except Exception as error:  # noqa: BLE001 - Keychain error shown cleanly
+            present = False
+            self.key_status.setText(f"Could not check Keychain for {host}: {_first_line(error)}")
+        else:
+            if present:
+                self.key_status.setText(f"Saved in macOS Keychain for {host}")
+            else:
+                self.key_status.setText(f"No key saved for {host}")
+        self._key_present = present
+        self.add_key_button.setText("Replace key…" if present else "Add key…")
+        self.remove_key_button.setVisible(present)
+        self._apply_key_status_style()
+
+    def test_connection(self, on_done: Callable[[Check], None] | None = None) -> None:
+        if self._testing or self.validation_error():
+            return
+        self._test_seq += 1
+        seq = self._test_seq
+        cloud = self.draft_cloud()
+        self._testing = True
+        self.test_state_changed.emit(True, "Checking…", False)
+
+        def worker() -> None:
+            try:
+                result = self.actions.test_cloud(cloud)
+            except Exception as error:  # noqa: BLE001 - surfaced inline
+                result = Check("Model", False, _first_line(error))
+            if not self._closed:
+                self._test_signals.finished.emit(seq, (result, on_done))
+
+        threading.Thread(target=worker, name="test-cloud", daemon=True).start()
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape and self.cancel_active():
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
+    def closeEvent(self, event) -> None:
+        self._closed = True
+        self.end_session()
+        super().closeEvent(event)
+
+    def restyle(self) -> None:
+        t = self._theme = theme.current()
+        c = semantic_colors(t)
+        self.card.setStyleSheet(
+            f"QFrame#groupCard {{ background: {c['group_bg']};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 10px; }}"
+            f"QFrame#divider {{ background: {c['divider']}; max-height: 1px; border: 0; }}"
+            f"QFrame#otherBox {{ background: {theme.css(t.raised)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; }}"
+            f"QLabel#cautionBanner {{ background: {c['accent_soft']};"
+            f" border: 1px solid {c['accent_ring']}; border-radius: 6px;"
+            f" padding: 6px 8px; color: {theme.css(t.text)}; }}"
+            f"QComboBox {{ combobox-popup: 0; background: {c['input_bg']};"
+            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
+            f" border-radius: 7px; padding: 4px 28px 4px 10px; min-height: 22px; }}"
+            f"QComboBox:hover {{ border-color: {theme.css(t.muted)}; }}"
+            f"QComboBox:focus {{ border-color: {theme.css(t.accent)}; }}"
+            f"QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right;"
+            f" width: 24px; border: 0; background: transparent; }}"
+            f"QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}"
+            f"QLineEdit {{ background: {c['input_bg']}; color: {theme.css(t.text)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 7px;"
+            f" padding: 4px 9px; min-height: 22px; }}"
+            f"QLineEdit:hover {{ border-color: {theme.css(t.muted)}; }}"
+            f"QLineEdit:focus {{ border-color: {theme.css(t.accent)}; }}"
+            f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
+            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
+            f" border-radius: 7px; padding: 4px 11px; min-height: 22px; }}"
+            f"QPushButton#secondaryBtn:hover {{ background: {theme.css(t.hover)}; }}"
+            f"QPushButton#secondaryBtn:disabled {{ color: {theme.css(t.muted)}; }}"
+            f"QPushButton#accentBtn {{ background: {theme.css(t.accent)};"
+            f" color: {theme.css(t.on_accent)}; border: 1px solid transparent;"
+            f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 600; }}"
+            f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
+            f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
+            f"QPushButton#quietBtn {{ background: transparent; color: {theme.css(t.muted)};"
+            f" border: 1px solid transparent; border-radius: 7px; padding: 4px 8px; }}"
+            f"QPushButton#quietBtn:hover {{ background: {theme.css(t.hover)};"
+            f" color: {theme.css(t.text)}; }}"
+            f"QFrame#segmented {{ background: {theme.css(t.raised)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; }}"
+            f"QPushButton#segBtn {{ background: transparent; color: {theme.css(t.muted)};"
+            f" border: 1px solid transparent; border-radius: 6px; padding: 3px 11px;"
+            f" min-height: 20px; font-size: 12px; font-weight: 500; }}"
+            f"QPushButton#segBtn:hover {{ color: {theme.css(t.text)}; }}"
+            f"QPushButton#segBtn:checked {{ background: {theme.css(t.surface)};"
+            f" color: {theme.css(t.text)}; border-color: {theme.css(t.border)};"
+            f" font-weight: 600; }}"
+        )
+        for combo in (self.service_combo, self.model_combo, self.thinking_combo):
+            combo.restyle(t)
+        for title in (self.service_title, self.custom_url_title, self.auth_mode_title,
+                      self.key_title, self.model_title, self.thinking_title, self.tier_title,
+                      self.other_label, self.oauth_wait_label):
+            title.setStyleSheet(f"color: {theme.css(t.text)}")
+        for hint in (self.service_hint, self.custom_url_hint, self.auth_mode_hint, self.model_hint,
+                     self.thinking_hint, self.tier_hint):
+            hint.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.custom_url_error.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self.key_error.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self.oauth_error.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self.validation_label.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self._apply_key_status_style()
+        self._apply_oauth_status_style()
+
+    def _apply_key_status_style(self) -> None:
+        c = semantic_colors(self._theme)
+        color = c["ok"] if self._key_present else c["warn"]
+        self.key_status.setStyleSheet(f"color: {color}")
+
+    def _apply_oauth_status_style(self) -> None:
+        c = semantic_colors(self._theme)
+        service = self.current_service()
+        signed_in = (
+            self._chatgpt_signed_in
+            if (service is not None and service.id == "openai")
+            else self._key_present
+        )
+        color = c["ok"] if signed_in else theme.css(self._theme.muted)
+        self.oauth_status.setStyleSheet(f"color: {color}")
+
+    # Internal slots
+
+    def _model_choices(self, service: CloudService) -> tuple[tuple[str, str], ...]:
+        if (
+            service.id == "openai"
+            and self._auth_modes["openai"] == "chatgpt"
+            and self._chatgpt_models
+        ):
+            return tuple(self._chatgpt_models)
+        return tuple((m.id, m.label) for m in service.tested_models)
+
+    def _populate_models(self, service: CloudService, *, selected: str) -> None:
+        was_loading = self._loading
+        self._loading = True
+        try:
+            self.model_combo.clear()
+            choices = self._model_choices(service)
+            known_ids = {slug for slug, _ in choices}
+            for slug, label in choices:
+                self.model_combo.addItem(label, slug)
+            self.model_combo.insertSeparator(self.model_combo.count())
+            self.model_combo.addItem("Other model…", OTHER_MODEL)
+            if selected in known_ids:
+                self.model_combo.setCurrentIndex(self.model_combo.findData(selected))
+                self.other_input.clear()
+                self.other_box.hide()
+            else:
+                self.model_combo.setCurrentIndex(self.model_combo.findData(OTHER_MODEL))
+                self.other_input.setText(selected)
+                self.other_box.show()
+            self.model_hint.setText(service.hint)
+        finally:
+            self._loading = was_loading
+
+    def _update_custom_trust_warning(self) -> None:
+        target = self.current_host() or "that server"
+        self.custom_trust_warning.setText(
+            f"Your Request, the text of the Current window, and occasional screenshots "
+            f"are sent to {target}."
+        )
+
+    def _sync_service_ui(self, service: CloudService | None) -> None:
+        custom = service is None
+        self.custom_url_row.setVisible(custom)
+        self.custom_url_divider.setVisible(custom)
+        self.custom_model_input.setVisible(custom)
+        self.model_combo.setVisible(not custom)
+        if custom:
+            self.other_box.hide()
+            self.model_hint.setText(CUSTOM_MODEL_HINT)
+            self.tier_divider.hide()
+            self.tier_row.hide()
+        else:
+            show_tier = self.show_advanced and service.has_tier
+            self.tier_divider.setVisible(show_tier)
+            self.tier_row.setVisible(show_tier)
+
+        has_oauth = service is not None and service.id in ("openai", "openrouter")
+        self.auth_mode_row.setVisible(has_oauth)
+        self.auth_mode_divider.setVisible(has_oauth)
+        if service is not None and service.id == "openai":
+            self.auth_chatgpt_button.show()
+            self.auth_oauth_button.hide()
+            mode = self._auth_modes["openai"]
+            self.auth_chatgpt_button.setChecked(mode == "chatgpt")
+            self.auth_key_button.setChecked(mode == "key")
+            use_oauth = mode == "chatgpt"
+        elif service is not None and service.id == "openrouter":
+            self.auth_chatgpt_button.hide()
+            self.auth_oauth_button.show()
+            mode = self._auth_modes["openrouter"]
+            self.auth_oauth_button.setChecked(mode == "oauth")
+            self.auth_key_button.setChecked(mode == "key")
+            use_oauth = mode == "oauth"
+        else:
+            self.auth_chatgpt_button.hide()
+            self.auth_oauth_button.hide()
+            use_oauth = False
+
+        self.oauth_row.setVisible(use_oauth)
+        self.key_row.setVisible(not use_oauth)
+        if use_oauth:
+            self.cancel_inline_edit()
+        self._sync_oauth_controls()
+
+    def _sync_oauth_controls(self) -> None:
+        service = self.current_service()
+        if service is not None and service.id == "openai":
+            signed_in = self._chatgpt_signed_in
+            self.oauth_status.setText(
+                "Signed in with ChatGPT" if signed_in else "Not signed in with ChatGPT"
+            )
+            action_text = "Sign out" if signed_in else "Sign in with ChatGPT"
+        elif service is not None and service.id == "openrouter":
+            signed_in = self._key_present
+            self.oauth_status.setText(
+                "Signed in with OpenRouter"
+                if signed_in
+                else "Sign in to create a scoped key for Jumpseat."
+            )
+            action_text = "Sign out" if signed_in else "Sign in with OpenRouter"
+        else:
+            signed_in = False
+            action_text = "Sign in"
+        if not self._oauth_signing_out:
+            self.oauth_action_button.setText(action_text)
+        self.oauth_action_button.setObjectName("secondaryBtn" if signed_in else "accentBtn")
+        self.oauth_action_button.style().unpolish(self.oauth_action_button)
+        self.oauth_action_button.style().polish(self.oauth_action_button)
+        self.oauth_action_button.setEnabled(
+            not self._oauth_running and not self._oauth_signing_out
+        )
+        self._apply_oauth_status_style()
+
+    def _refresh_chatgpt_state(self) -> None:
+        try:
+            self._chatgpt_signed_in = bool(self.actions.has_chatgpt_session())
+        except Exception:  # noqa: BLE001 - treat unreadable Keychain as signed out
+            self._chatgpt_signed_in = False
+
+    def _set_oauth_error(self, message: str) -> None:
+        self.oauth_error.setText(message)
+        self.oauth_error.setVisible(bool(message))
+
+    def _current_model_id(self) -> str:
+        if self.model_combo.currentData() == OTHER_MODEL:
+            return self.other_input.text().strip()
+        return str(self.model_combo.currentData() or "")
+
+    def _apply_live_chatgpt_models(self, *, preserve_custom: bool) -> None:
+        service = self.current_service()
+        if (
+            service is None
+            or service.id != "openai"
+            or self._auth_modes["openai"] != "chatgpt"
+            or not self._chatgpt_models
+        ):
+            return
+        current = self._current_model_id()
+        known_ids = {slug for slug, _ in self._chatgpt_models}
+        was_other = self.model_combo.currentData() == OTHER_MODEL
+        if current in known_ids or ((preserve_custom or was_other) and current):
+            target = current
+        else:
+            target = self._chatgpt_models[0][0]
+        self._populate_models(service, selected=target)
+        self._on_draft_changed()
+
+    def _fetch_if_signed_in(self) -> None:
+        if self.draft_cloud().auth == "chatgpt" and self._chatgpt_signed_in:
+            self._fetch_chatgpt_models()
+
+    def _fetch_chatgpt_models(self) -> None:
+        list_fn = self.actions.list_chatgpt_models
+        if list_fn is None:
+            return
+        self._models_seq += 1
+        seq = self._models_seq
+
+        def worker() -> None:
+            try:
+                models = list_fn()
+            except Exception:  # noqa: BLE001 - fall back to tested models
+                models = []
+            if not self._closed:
+                self._oauth_signals.models_loaded.emit(seq, models)
+
+        threading.Thread(target=worker, name="chatgpt-models", daemon=True).start()
+
+    def _on_auth_mode_clicked(self, button_id: int) -> None:
+        if self._loading:
+            return
+        service = self.current_service()
+        if service is None:
+            return
+        self.cancel_oauth(show_message=False)
+        self._set_oauth_error("")
+        if service.id == "openai":
+            new_mode = "chatgpt" if button_id == 0 else "key"
+            if self._auth_modes["openai"] != new_mode:
+                self._auth_modes["openai"] = new_mode
+                self._openai_auth_touched = True
+                selected = self._current_model_id() or service.default_model
+                self._populate_models(service, selected=selected)
+        elif service.id == "openrouter":
+            self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
+        self._sync_service_ui(service)
+        self._fetch_if_signed_in()
+        self._on_draft_changed()
+
+    def _on_oauth_action_clicked(self) -> None:
+        service = self.current_service()
+        if service is None:
+            return
+        signed_in = self._chatgpt_signed_in if service.id == "openai" else self._key_present
+        if signed_in:
+            self.sign_out_oauth(service.id)
+        else:
+            self.start_oauth(service.id)
+
+    @Slot(int, str)
+    def _on_oauth_url(self, seq: int, url: str) -> None:
+        if seq != self._oauth_seq or self._closed or not self._oauth_running:
+            return
+        self._oauth_url = url
+        self.copy_link_button.setEnabled(bool(url))
+
+    @Slot(int, str, bool, object)
+    def _on_oauth_finished(self, seq: int, provider: str, ok: bool, payload: object) -> None:
+        if seq != self._oauth_seq or self._closed:
+            return
+        if provider == "logout_chatgpt":
+            self._oauth_signing_out = False
+            self._refresh_chatgpt_state()
+            self._chatgpt_models = []
+            service = self.current_service()
+            if service is not None and service.id == "openai":
+                self._populate_models(
+                    service, selected=self._current_model_id() or service.default_model
+                )
+            self._set_oauth_error("" if ok else str(payload))
+            self._sync_oauth_controls()
+            self.key_changed.emit("api.openai.com")
+            return
+
+        self._oauth_running = False
+        self._oauth_cancel = None
+        self._oauth_url = ""
+        self._oauth_provider = ""
+        self.oauth_wait_row.hide()
+        self.copy_link_button.setText("Copy link")
+        self.copy_link_button.setEnabled(False)
+        if not ok:
+            self.changed.emit()
+            self._set_oauth_error(str(payload) or "Sign-in did not complete.")
+            self._sync_oauth_controls()
+            return
+
+        self._set_oauth_error("")
+        if provider == "openai":
+            self._chatgpt_signed_in = True
+            models: list[tuple[str, str]] = []
+            if isinstance(payload, list):
+                models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
+            if models:
+                self._chatgpt_models = models
+                self._apply_live_chatgpt_models(preserve_custom=False)
+            self._sync_oauth_controls()
+            self.key_changed.emit("api.openai.com")
+        else:
+            self.refresh_key_status()
+            self._sync_oauth_controls()
+            self.key_changed.emit("openrouter.ai")
+
+    @Slot(int, object)
+    def _on_chatgpt_models_loaded(self, seq: int, payload: object) -> None:
+        if seq != self._models_seq or self._closed or not isinstance(payload, list):
+            return
+        models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
+        if models:
+            self._chatgpt_models = models
+            self._apply_live_chatgpt_models(preserve_custom=True)
+
+    def _on_service_changed(self) -> None:
+        if self._loading:
+            return
+        self.cancel_oauth(show_message=False)
+        self._set_oauth_error("")
+        service = self.current_service()
+        saved = self._baseline
+        # Back at the saved service: show what was saved, not the defaults.
+        back = service_for_address(saved.address) == service
+        self._loading = True
+        try:
+            self._refresh_chatgpt_state()
+            self.refresh_key_status()
+            self._tier_touched = False
+            if service is None:
+                think_idx = self.thinking_combo.findData(saved.thinking if back else "")
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                self.standard_tier_button.setChecked(True)
+                self._update_custom_trust_warning()
+            else:
+                if service.id == "openai" and back:
+                    self._auth_modes["openai"] = "chatgpt" if saved.auth == "chatgpt" else "key"
+                    self._openai_auth_touched = False
+                elif service.id == "openai":
+                    if self._chatgpt_signed_in:
+                        self._auth_modes["openai"] = "chatgpt"
+                    elif self._key_present:
+                        self._auth_modes["openai"] = "key"
+                    else:
+                        self._auth_modes["openai"] = "chatgpt"
+                    self._openai_auth_touched = True
+                elif service.id == "openrouter":
+                    self._auth_modes["openrouter"] = "oauth"
+                self._populate_models(
+                    service, selected=saved.model if back else service.default_model
+                )
+                think_idx = self.thinking_combo.findData(
+                    saved.thinking if back else service.default_thinking
+                )
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                priority = back and service.has_tier and saved.tier == "priority"
+                (self.priority_tier_button if priority else self.standard_tier_button).setChecked(True)
+            self.cancel_inline_edit()
+            self._sync_service_ui(service)
+        finally:
+            self._loading = False
+        self._fetch_if_signed_in()
+        self._on_draft_changed()
+
+    def _on_custom_url_changed(self) -> None:
+        if self._loading:
+            return
+        self._update_custom_trust_warning()
+        if self.current_host() != self._last_key_host:
+            self.cancel_inline_edit()
+            self.refresh_key_status()
+        self._on_draft_changed()
+
+    def _on_model_changed(self) -> None:
+        if self._loading:
+            return
+        is_other = self.model_combo.currentData() == OTHER_MODEL
+        self.other_box.setVisible(is_other)
+        if is_other and not self.other_input.text().strip():
+            self.other_input.setFocus(Qt.FocusReason.OtherFocusReason)
+        self._on_draft_changed()
+
+    def _on_tier_clicked(self, _button_id: int) -> None:
+        self._tier_touched = True
+        self._on_draft_changed()
+
+    def _on_draft_changed(self) -> None:
+        if self._loading:
+            return
+        self._invalidate_test()
+        self._update_validation()
+        self.changed.emit()
+
+    def _invalidate_test(self) -> None:
+        self._test_seq += 1
+        self._testing = False
+        self.test_state_changed.emit(False, "", True)
+
+    def _update_validation(self) -> None:
+        if self.is_custom():
+            draft = self.draft_cloud()
+            errors = validate_cloud(draft)
+            if service_for_address(draft.address):
+                self.custom_url_error.setText(self.validation_error())
+                self.custom_url_error.show()
+            elif "address" in errors:
+                self.custom_url_error.setText(
+                    _format_validation_error("address", errors["address"], draft.address)
+                )
+                self.custom_url_error.show()
+            else:
+                self.custom_url_error.clear()
+                self.custom_url_error.hide()
+            other_errors = [(k, v) for k, v in errors.items() if k != "address"]
+            if other_errors:
+                field, raw = other_errors[0]
+                value = draft.model if field == "model" else ""
+                self.validation_label.setText(_format_validation_error(field, raw, value))
+                self.validation_label.show()
+            else:
+                self.validation_label.clear()
+                self.validation_label.hide()
+            return
+        self.custom_url_error.clear()
+        self.custom_url_error.hide()
+        err = self.validation_error()
+        self.validation_label.setText(err)
+        self.validation_label.setVisible(bool(err))
+
+    def _open_key_editor(self) -> None:
+        if not self.current_host():
+            return
+        self.key_error.clear()
+        self.key_error.hide()
+        self.key_input.clear()
+        self.key_editor.show()
+        self.changed.emit()
+        self.key_input.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _save_key(self) -> None:
+        host = self.current_host()
+        if not host:
+            return
+        secret = self.key_input.text().strip()
+        try:
+            self.actions.save_key(self._key_account(), secret)
+        except Exception as error:  # noqa: BLE001 - shown without echoing secret
+            message = _first_line(error)
+            if secret and secret in message:
+                message = "The key could not be saved."
+            self.key_error.setText(message)
+            self.key_error.show()
+            return
+        self.cancel_inline_edit()
+        self.refresh_key_status()
+        self.key_changed.emit(host)
+
+    def _remove_key(self) -> None:
+        host = self.current_host()
+        if not host:
+            return
+        try:
+            self.actions.delete_key(self._key_account())
+        except Exception as error:  # noqa: BLE001 - surfaced inline
+            self.key_status.setText(_first_line(error))
+            return
+        self.refresh_key_status()
+        self.key_changed.emit(host)
+
+    @Slot(int, object)
+    def _on_test_finished(self, seq: int, payload: object) -> None:
+        if seq != self._test_seq or self._closed:
+            return
+        result, on_done = payload
+        assert isinstance(result, Check)
+        self._testing = False
+        detail = result.detail if result.ok or not result.fix else result.fix
+        self.test_state_changed.emit(False, detail, result.ok)
+        if on_done is not None:
+            on_done(result)
+
+
+def _meta(title: str, hint: str) -> tuple[QVBoxLayout, QLabel, QLabel]:
+    col = QVBoxLayout()
+    col.setContentsMargins(0, 0, 0, 0)
+    col.setSpacing(2)
+    title_label = QLabel(title)
+    title_label.setFont(theme.font(13, QFont.Weight.Medium))
+    hint_label = QLabel(hint)
+    hint_label.setFont(theme.font(11.5))
+    hint_label.setWordWrap(True)
+    hint_label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+    col.addWidget(title_label)
+    col.addWidget(hint_label)
+    return col, title_label, hint_label
+
+
+def _divider() -> QFrame:
+    line = QFrame()
+    line.setObjectName("divider")
+    line.setFixedHeight(1)
+    return line
+
+
+def _host_for_address(address: str) -> str:
+    cleaned = address.strip()
+    if not cleaned:
+        return ""
+    if "address" in validate_cloud(Cloud(address=cleaned, model="x")):
+        return ""
+    return Cloud(address=cleaned, model="x").host
+
+
+def _format_validation_error(field: str, raw: str, value: str) -> str:
+    if field == "address":
+        if not value.strip():
+            return "Base URL is required (e.g. https://example.com/v1)."
+        if "https://" in raw:
+            return (
+                "Base URL must start with https:// (http:// is allowed only for "
+                "localhost, 127.0.0.1, or [::1])."
+            )
+        return "Enter a valid Base URL such as https://example.com/v1."
+    if field == "model":
+        if not value.strip():
+            return "Enter a model ID without spaces."
+        return "Model ID cannot contain spaces or unsupported characters."
+    return raw
+
+
+def _first_line(error: Exception) -> str:
+    from ..model.client import ModelError
+
+    if isinstance(error, ModelError):
+        return str(error).strip().split("\n")[0] or "Couldn’t connect. Try again."
+    return "Couldn’t complete that operation. Try again."

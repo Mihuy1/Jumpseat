@@ -1,8 +1,8 @@
 """The model names one thing and gives the number of another."""
 import pytest
 
-from openskydive.agent.loop import means_item, means_other
-from openskydive.types import Area, Element, Item, Observation, Rect
+from jumpseat.agent.loop import means_item, means_other
+from jumpseat.types import Area, Element, Item, Observation, Rect
 
 
 def el(id, role, name, context=""):

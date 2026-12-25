@@ -8,13 +8,13 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from openskydive.agent.tabs import hide
-from openskydive.desktop.grouping import group
-from openskydive.desktop.macos_read import mark_tab_lists
-from openskydive.desktop.macos_tree import Node, dialog_text, read_tree, tab_places
-from openskydive.listing import describe
-from openskydive.never import Never
-from openskydive.types import Address, Observation, Rect
+from jumpseat.agent.tabs import hide
+from jumpseat.desktop.grouping import group
+from jumpseat.desktop.macos_read import mark_tab_lists
+from jumpseat.desktop.macos_tree import Node, dialog_text, read_tree, tab_places
+from jumpseat.listing import describe
+from jumpseat.never import Never
+from jumpseat.types import Address, Observation, Rect
 
 NEVER = Never(sites=("mybank.example",))
 

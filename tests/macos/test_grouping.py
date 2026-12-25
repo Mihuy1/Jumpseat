@@ -1,10 +1,10 @@
 """Areas, items and the screen list, on made-up trees. Runs anywhere."""
 from __future__ import annotations
 
-from openskydive.desktop.grouping import group
-from openskydive.desktop.macos_tree import Node, read_tree
-from openskydive.listing import describe
-from openskydive.types import Item, Observation, Rect
+from jumpseat.desktop.grouping import group
+from jumpseat.desktop.macos_tree import Node, read_tree
+from jumpseat.listing import describe
+from jumpseat.types import Item, Observation, Rect
 
 
 def node(role, x=0, y=0, w=100, h=20, *kids, **attrs):

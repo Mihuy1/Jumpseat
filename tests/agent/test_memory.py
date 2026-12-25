@@ -4,11 +4,11 @@ from types import SimpleNamespace
 import pytest
 from fake import FakeDesktop, Watched, call, click, el, finish, go_to, last, run, screen
 
-from openskydive.agent import memory as module
-from openskydive.agent.memory import Memory
-from openskydive.agent.prompt import SYSTEM
-from openskydive.never import Never
-from openskydive.types import Address, AppRef
+from jumpseat.agent import memory as module
+from jumpseat.agent.memory import Memory
+from jumpseat.agent.prompt import SYSTEM
+from jumpseat.never import Never
+from jumpseat.types import Address, AppRef
 
 LIST = screen(el(1, "link", "First video"), el(2, "link", "Second video"), el(3, "button", "Send"))
 VIDEO = screen(el(1, "button", "Pause"), window="First video")

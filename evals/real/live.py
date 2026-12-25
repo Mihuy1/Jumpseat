@@ -14,8 +14,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from openskydive.agent.loop import Agent
-from openskydive.types import StopToken
+from jumpseat.agent.loop import Agent
+from jumpseat.types import StopToken
 
 from . import service
 from .mac import TestMac

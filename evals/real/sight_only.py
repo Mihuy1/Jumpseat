@@ -27,12 +27,12 @@ from urllib.parse import urlsplit
 
 from PIL import Image
 
-from openskydive.agent import prompt
-from openskydive.agent.loop import Agent
-from openskydive.desktop.hotkeys_macos import InputWatcher
-from openskydive.desktop.macos import MacDesktop
-from openskydive.model.client import OVERVIEW_WIDTH, Garbled, ModelError
-from openskydive.types import Action, DesktopError, Kind, StopToken
+from jumpseat.agent import prompt
+from jumpseat.agent.loop import Agent
+from jumpseat.desktop.hotkeys_macos import InputWatcher
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.model.client import OVERVIEW_WIDTH, Garbled, ModelError
+from jumpseat.types import Action, DesktopError, Kind, StopToken
 
 from . import apps, live, service
 

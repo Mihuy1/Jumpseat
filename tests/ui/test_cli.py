@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openskydive import cli
-from openskydive.types import Event, Outcome, StopToken
-from openskydive.ui import terminal
+from jumpseat import cli
+from jumpseat.types import Event, Outcome, StopToken
+from jumpseat.ui import terminal
 
 
 def test_approval_mode_starts_at_some():
@@ -67,7 +67,7 @@ def test_no_answer_and_no_terminal_mean_no():
 
 
 def test_login_and_logout_cli_for_chatgpt_and_openrouter(config, keychain, monkeypatch, capsys):
-    from openskydive.model import key, oauth
+    from jumpseat.model import key, oauth
 
     config.parent.mkdir()
     config.write_text('[cloud]\naddress = "https://api.openai.com/v1"\nauth = "chatgpt"\nmodel = "gpt-6-luna"\n')
@@ -93,9 +93,9 @@ def test_login_and_logout_cli_for_chatgpt_and_openrouter(config, keychain, monke
     assert "Signed in with ChatGPT" in out and "gpt-6-luna" in out
     assert "secret-access-token" not in out + err
 
-    # `openskydive key` with auth = "chatgpt" directs the user to `openskydive login`.
+    # `jumpseat key` with auth = "chatgpt" directs the user to `jumpseat login`.
     assert cli.main(["key"]) == 1
-    assert "openskydive login" in capsys.readouterr().err
+    assert "jumpseat login" in capsys.readouterr().err
 
     assert cli.main(["logout"]) == 0
     assert "Signed out of ChatGPT." in capsys.readouterr().out
