@@ -28,8 +28,10 @@ cloud model it also tries your key and the model with one tiny call, with nothin
 `~/.config/openskydive/config.toml` is made at the first start, with explanations in it. Restart OpenSkydive after a
 change. A mistake in it is reported with its line.
 
-- **Another cloud model or service:** change `model`, or `address` for any service with an OpenAI-style interface. Each
-  service has its own key: run `openskydive key` again after changing the address.
+- **Another cloud model or service:** change `model`, `thinking`, or `address` for OpenAI (`https://api.openai.com/v1`),
+  OpenRouter (`https://openrouter.ai/api/v1`), Cerebras (`https://api.cerebras.ai/v1`), or another OpenAI-style service.
+  Choose a model with vision support for screenshot clicking. Each service has its own key: run `openskydive key` again
+  after changing the address.
 - **A model on your Mac:** set `use = "local"`. That needs about 5 GB of disk space and preferably 16 GB of memory or
   more. The first start downloads the model; after that no internet connection is needed.
 

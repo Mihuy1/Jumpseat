@@ -35,6 +35,21 @@ BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy ser
 HARDLY = ("none", "minimal")  # thinking settings that a second try may raise
 QUICK = "flash-lite"  # in the name of models that answer in 3 s or are lost; others may just need longer
 LONGEST_HINT = 7 * 24 * 3600  # seconds; a service that asks for more is not believed
+STRICT_PROVIDERS = frozenset({"openai", "openrouter", "cerebras"})
+STRICT_STRIPPED = frozenset({"maxLength", "minLength", "minItems", "maxItems", "minimum", "maximum"})
+OPENAI_MAX_ENUM_VALUES = 1000
+CEREBRAS_MAX_SCHEMA_CHARS = 5000
+CEREBRAS_MAX_ENUM_VALUES = 500
+OPENAI_NO_MINIMAL = re.compile(r"^(?:gpt-5\.[1-9]|gpt-6)", re.IGNORECASE)
+OPENAI_O_SERIES = re.compile(r"^o[1-9](?:$|[-.])", re.IGNORECASE)
+OPENAI_GPT5_BASE = re.compile(r"^gpt-5(?![.])", re.IGNORECASE)
+IMAGE_UNSUPPORTED = re.compile(
+    rb"\b(?:does not support|doesn't support|unsupported)\s+"
+    rb"(?:images?(?:_url)?|vision|multimodal)\b(?!\s+(?:inputs?\s+)?(?:formats?|types?|sizes?|resolution|encoding))"
+    rb"|\b(?:images?(?:_url)?|vision|multimodal)(?:\s+inputs?)?\s+(?:is|are)\s+not\s+supported"
+    rb"|\bunsupported\s+content\s+type[: ]+['\"]?image_url\b",
+    re.IGNORECASE,
+)
 
 POINT_SCHEMA = {
     "type": "object",
@@ -71,7 +86,219 @@ def local_client(api_key: str = "", **options: Any) -> httpx.Client:
     return httpx.Client(**_options(api_key), **options)
 
 
-def json_format(name: str, schema: dict) -> dict:
+def _provider(host: str) -> str:
+    name = host.split(":", 1)[0].lower()
+    if name == "api.openai.com":
+        return "openai"
+    if name == "openrouter.ai" or name.endswith(".openrouter.ai"):
+        return "openrouter"
+    if name == "api.cerebras.ai" or name.endswith(".cerebras.ai"):
+        return "cerebras"
+    return ""
+
+
+def _value_type(value: Any) -> str | None:
+    if isinstance(value, bool):
+        return "boolean"
+    if isinstance(value, int):
+        return "integer"
+    if isinstance(value, float):
+        return "number"
+    if isinstance(value, str):
+        return "string"
+    if value is None:
+        return "null"
+    return None
+
+
+def _enum_type(values: list[Any]) -> str | None:
+    if not values:
+        return None
+    types = {_value_type(v) for v in values}
+    if len(types) == 1:
+        return next(iter(types))
+    if types == {"integer", "number"}:
+        return "number"
+    return None
+
+
+def _adapt_openai_effort(model: str, effort: str) -> str:
+    if OPENAI_NO_MINIMAL.match(model):
+        return "none" if effort == "minimal" else effort
+    if OPENAI_O_SERIES.match(model):
+        if effort == "none":
+            return ""
+        if effort == "minimal":
+            return "low"
+        if effort == "xhigh":
+            return "high"
+        return effort
+    if OPENAI_GPT5_BASE.match(model):
+        if effort == "none":
+            return "minimal"
+        if effort == "xhigh":
+            return "high"
+        return effort
+    # Non-reasoning OpenAI models (e.g. gpt-4o, gpt-4.1) reject reasoning_effort altogether.
+    return ""
+
+
+def _adapt_effort(provider: str, model: str, effort: str) -> str:
+    """Map OpenSkydive's `thinking` setting onto a value the provider and model accept."""
+    if not effort:
+        return ""
+    if provider == "cerebras":
+        if effort == "none":
+            return ""
+        if effort == "minimal":
+            return "low"
+        if effort == "xhigh":
+            return "high"
+        return effort
+    if provider == "openai":
+        return _adapt_openai_effort(model, effort)
+    if provider == "openrouter" and model.lower().startswith("openai/"):
+        return _adapt_openai_effort(model.split("/", 1)[1], effort)
+    return effort
+
+
+def _omits_temperature(provider: str, model: str, effort: str) -> bool:
+    # OpenAI support varies by model and OpenRouter can exclude endpoints for unsupported parameters.
+    return provider == "openai" or (
+        provider == "openrouter" and (model.lower().startswith("openai/") or effort not in ("", "none"))
+    )
+
+
+def _merge_boolean_branches(branches: list[Any]) -> list[Any]:
+    """Merge pairs of strict object branches that differ only in a single boolean enum [True]/[False],
+    avoiding duplicate discriminator branches such as two `tool_name: "answer"` entries."""
+    merged: list[Any] = []
+    for branch in branches:
+        if not (isinstance(branch, dict) and branch.get("type") == "object"
+                and isinstance(branch.get("properties"), dict)):
+            merged.append(branch)
+            continue
+        props = branch["properties"]
+        matched = False
+        for index, existing in enumerate(merged):
+            if not (isinstance(existing, dict) and existing.get("type") == "object"
+                    and isinstance(existing.get("properties"), dict)):
+                continue
+            if ({k: v for k, v in existing.items() if k != "properties"}
+                    != {k: v for k, v in branch.items() if k != "properties"}):
+                continue
+            ex_props = existing["properties"]
+            if ex_props.keys() != props.keys():
+                continue
+            diffs = [k for k in props if ex_props[k] != props[k]]
+            if len(diffs) != 1:
+                continue
+            key = diffs[0]
+            pair = (ex_props[key], props[key])
+            if all(isinstance(item, dict) and item.get("type") == "boolean"
+                   and isinstance(item.get("enum"), list) and len(item["enum"]) == 1
+                   for item in pair) and {pair[0]["enum"][0], pair[1]["enum"][0]} == {True, False}:
+                combined = dict(existing)
+                combined_props = dict(ex_props)
+                combined_props[key] = {"type": "boolean"}
+                combined["properties"] = combined_props
+                merged[index] = combined
+                matched = True
+                break
+        if not matched:
+            merged.append(branch)
+    return merged
+
+
+def normalize_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Copy a JSON schema into the strict subset accepted by OpenAI, OpenRouter and Cerebras."""
+    out: dict[str, Any] = {}
+    for key, value in schema.items():
+        if key in STRICT_STRIPPED:
+            continue
+        if key == "const":
+            out["enum"] = [value]
+            if "type" not in schema and (kind := _value_type(value)):
+                out["type"] = kind
+        elif key == "properties" and isinstance(value, dict):
+            out[key] = {k: normalize_schema(v) if isinstance(v, dict) else v
+                        for k, v in value.items()}
+        elif key == "items" and isinstance(value, dict):
+            out[key] = normalize_schema(value)
+        elif key in ("anyOf", "oneOf", "allOf") and isinstance(value, list):
+            items = [normalize_schema(v) if isinstance(v, dict) else v for v in value]
+            out[key] = _merge_boolean_branches(items) if key == "anyOf" else items
+        elif key in ("$defs", "definitions") and isinstance(value, dict):
+            out[key] = {k: normalize_schema(v) if isinstance(v, dict) else v
+                        for k, v in value.items()}
+        elif key == "enum" and isinstance(value, list):
+            out[key] = list(value)
+            if "type" not in schema and (kind := _enum_type(value)):
+                out["type"] = kind
+        else:
+            out[key] = value
+    if out.get("type") == "object":
+        out["additionalProperties"] = False
+        if isinstance(out.get("properties"), dict):
+            out["required"] = list(out["properties"])
+    return out
+
+
+def _enum_count(node: Any) -> int:
+    if isinstance(node, dict):
+        own = len(node["enum"]) if isinstance(node.get("enum"), list) else 0
+        return own + sum(_enum_count(v) for k, v in node.items() if k != "enum")
+    if isinstance(node, list):
+        return sum(_enum_count(v) for v in node)
+    return 0
+
+
+def _schema_char_count(node: Any) -> int:
+    """Cerebras counts property names, definition names and string enum/const values toward 5,000."""
+    if isinstance(node, dict):
+        total = 0
+        if isinstance(node.get("properties"), dict):
+            total += sum(len(k) for k in node["properties"])
+        for defs_key in ("$defs", "definitions"):
+            if isinstance(node.get(defs_key), dict):
+                total += sum(len(k) for k in node[defs_key])
+        if isinstance(node.get("enum"), list):
+            total += sum(len(v) for v in node["enum"] if isinstance(v, str))
+        if isinstance(node.get("const"), str):
+            total += len(node["const"])
+        return total + sum(_schema_char_count(v) for k, v in node.items() if k not in ("enum", "const"))
+    if isinstance(node, list):
+        return sum(_schema_char_count(v) for v in node)
+    return 0
+
+
+def _relax_integer_enums(node: Any) -> Any:
+    if isinstance(node, dict):
+        if node.get("type") == "integer" and isinstance(node.get("enum"), list):
+            return {k: v for k, v in node.items() if k != "enum"}
+        return {k: _relax_integer_enums(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_relax_integer_enums(v) for v in node]
+    return node
+
+
+def json_format(name: str, schema: dict, *, provider: str = "") -> dict:
+    if provider in STRICT_PROVIDERS:
+        normalized = normalize_schema(schema)
+        if provider == "cerebras":
+            if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
+                    or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
+                normalized = _relax_integer_enums(normalized)
+            if (_schema_char_count(normalized) > CEREBRAS_MAX_SCHEMA_CHARS
+                    or _enum_count(normalized) > CEREBRAS_MAX_ENUM_VALUES):
+                raise ModelError("The action schema is too large for Cerebras.")
+        elif provider in ("openai", "openrouter"):
+            if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
+                normalized = _relax_integer_enums(normalized)
+            if _enum_count(normalized) > OPENAI_MAX_ENUM_VALUES:
+                raise ModelError("The action schema has too many enum values for this service.")
+        return {"type": "json_schema",
+                "json_schema": {"name": name, "strict": True, "schema": normalized}}
     return {"type": "json_schema", "json_schema": {"name": name, "schema": schema}}
 
 
@@ -168,6 +395,7 @@ class Model:
         self._timeout = 90  # seconds
         self._max_tokens: int | None = None  # None: what the caller asks for
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
+        self._thinking = ""  # configured thinking setting, for cloud services
         self.host = ""  # only for a cloud service
         self.tried = 0  # how often the last question was asked
 
@@ -178,11 +406,19 @@ class Model:
         model._timeout = 20
         model._max_tokens = CLOUD_MAX_TOKENS
         model._extra = {"model": service.model}
-        if service.thinking:
-            model._extra["reasoning_effort"] = service.thinking
+        model._thinking = service.thinking
+        model.host = service.host
+        provider = _provider(service.host)
+        effort = _adapt_effort(provider, service.model, service.thinking)
+        if effort:
+            if provider == "openrouter":
+                model._extra["reasoning"] = {"effort": effort}
+            else:
+                model._extra["reasoning_effort"] = effort
+        if provider == "openrouter":
+            model._extra["provider"] = {"require_parameters": True}
         if service.tier:
             model._extra["service_tier"] = service.tier
-        model.host = service.host
         return model
 
     def complete(self, messages: list[dict], schema: dict, max_tokens: int = 400, *,
@@ -192,11 +428,19 @@ class Model:
         `thinking`: instead of the setting, for this question. `patience`: seconds from when the question
         is sent, then it is given up as Garbled. Both only count for a cloud model that is set to hardly
         think, and patience only for a QUICK one: any other may need the time."""
-        constraint: dict[str, Any] = {"response_format": json_format("action", schema)}
-        if not self.host or self._extra.get("reasoning_effort") not in HARDLY:
+        provider = _provider(self.host)
+        constraint: dict[str, Any] = {
+            "response_format": json_format("action", schema, provider=provider),
+        }
+        if not self.host or self._thinking not in HARDLY:
             thinking = patience = None
         if thinking:
-            constraint["reasoning_effort"] = thinking
+            effort = _adapt_effort(provider, self._extra.get("model", ""), thinking)
+            if effort:
+                if provider == "openrouter":
+                    constraint["reasoning"] = {"effort": effort}
+                else:
+                    constraint["reasoning_effort"] = effort
         if QUICK not in self._extra.get("model", ""):
             patience = None
         return self._chat(messages, max_tokens, stop, patience, bool(self.host), **constraint)
@@ -230,7 +474,7 @@ class Model:
             ],
             60,
             stop,
-            response_format=json_format("point", POINT_SCHEMA),
+            response_format=json_format("point", POINT_SCHEMA, provider=_provider(self.host)),
         )
         try:
             point = json.loads(answer)
@@ -275,17 +519,19 @@ class Model:
     def _chat(self, messages: list[dict], max_tokens: int, stop: StopToken | None,
               patience: float | None = None, whole: bool = False, **constraint: Any) -> str:
         """`whole`: an answer that ends at the limit counts if nothing is missing."""
-        r = self._ask(
-            {
-                "messages": messages,
-                "max_tokens": self._max_tokens or max_tokens,
-                "temperature": 0,
-                **self._extra,
-                **constraint,
-            },
-            stop,
-            patience,
-        )
+        provider = _provider(self.host)
+        limit_key = "max_completion_tokens" if provider == "openai" else "max_tokens"
+        body: dict[str, Any] = {
+            "messages": messages,
+            limit_key: self._max_tokens or max_tokens,
+            "temperature": 0,
+            **self._extra,
+            **constraint,
+        }
+        effort = body.get("reasoning", {}).get("effort", "")
+        if _omits_temperature(provider, self._extra.get("model", ""), effort):
+            body.pop("temperature", None)
+        r = self._ask(body, stop, patience)
         text = finish = None
         try:
             choice = r.json()["choices"][0]
@@ -385,6 +631,9 @@ class Model:
             what = f"{host} has a problem of its own ({code}). Try again in a moment."
         elif code == 404:
             what = f"{host} has no such model or address (404). Check “model” and “address” {where}."
+        elif code == 400 and IMAGE_UNSUPPORTED.search(r.content):
+            what = (f"{host} says this model can’t read screenshots. Choose a model with vision "
+                    f"support {where}.")
         elif code == 400:
             what = (f"{host} did not accept the request (400). Check “model”, “address” and "
                     f"“thinking” {where}.")

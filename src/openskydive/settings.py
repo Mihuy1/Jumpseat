@@ -22,6 +22,11 @@ use = "cloud"      # "cloud": a service on the internet. "local": a model on thi
 
 # The cloud model. Your request and the text of the window in front are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
+# Other services work too (change address, model and thinking, then run: openskydive key;
+# pick a model with vision support if you want screenshot clicking to work):
+#   OpenAI:     https://api.openai.com/v1     (e.g. gpt-5.4 with thinking = "none" or "low")
+#   OpenRouter: https://openrouter.ai/api/v1  (e.g. anthropic/claude-sonnet-4.6)
+#   Cerebras:   https://api.cerebras.ai/v1    (e.g. thinking = "low" or "")
 # The key is not kept here. Store it with: openskydive key
 [cloud]
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
