@@ -120,7 +120,7 @@ class SettingsWindow(QMainWindow):
         header.addWidget(self.section_pill, 0, Qt.AlignmentFlag.AlignTop)
         page_layout.addLayout(header)
 
-        self.model_form = CloudModelForm(self.actions, allow_custom=False, show_advanced=True)
+        self.model_form = CloudModelForm(self.actions, allow_custom=True, show_advanced=True)
         self.model_form.changed.connect(self._sync_footer)
         self.model_form.test_state_changed.connect(self._on_test_state)
         page_layout.addWidget(self.model_form)

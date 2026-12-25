@@ -32,6 +32,11 @@ from .doctor import Check
 from .setup_actions import SetupActions
 
 OTHER_MODEL = "__other__"
+CUSTOM_SERVICE = "custom"
+CUSTOM_LABEL = "Custom (OpenAI-compatible)…"
+CUSTOM_MODEL_HINT = (
+    "Enter the model ID served by this endpoint. Vision and structured JSON output are required."
+)
 OTHER_CAUTION = (
     "Untested model — make sure it supports vision (for screenshot clicking) "
     "and structured JSON output, then run Test connection."
@@ -117,6 +122,7 @@ class CloudModelForm(QWidget):
         self._test_seq = 0
         self._testing = False
         self._key_present = False
+        self._last_key_host = ""
         self._theme = theme.current()
         self._test_signals = _TestSignals(self)
         self._test_signals.finished.connect(self._on_test_finished)
@@ -150,11 +156,53 @@ class CloudModelForm(QWidget):
         self.service_combo.setMinimumWidth(224)
         for svc in CLOUD_SERVICES:
             self.service_combo.addItem(svc.label, svc.id)
+        if self.allow_custom:
+            self.service_combo.insertSeparator(self.service_combo.count())
+            self.service_combo.addItem(CUSTOM_LABEL, CUSTOM_SERVICE)
         self.service_combo.currentIndexChanged.connect(self._on_service_changed)
         svc_layout.addLayout(svc_meta[0], 1)
         svc_layout.addWidget(self.service_combo)
         card_layout.addWidget(self.service_row)
         card_layout.addWidget(_divider())
+
+        # Custom OpenAI-compatible Base URL & trust warning (Settings only, allow_custom=True)
+        self.custom_url_row = QWidget()
+        url_outer = QVBoxLayout(self.custom_url_row)
+        url_outer.setContentsMargins(14, 11, 14, 11)
+        url_outer.setSpacing(8)
+        url_head = QHBoxLayout()
+        url_head.setSpacing(14)
+        url_meta = _meta(
+            "Base URL",
+            "Use https:// (plain http:// is allowed only for localhost, 127.0.0.1, or [::1]).",
+        )
+        self.custom_url_title, self.custom_url_hint = url_meta[1], url_meta[2]
+        self.custom_url_input = QLineEdit()
+        self.custom_url_input.setObjectName("monoInput")
+        self.custom_url_input.setPlaceholderText("https://example.com/v1")
+        self.custom_url_input.setAccessibleName("Custom base URL")
+        self.custom_url_input.setMinimumWidth(224)
+        self.custom_url_input.textChanged.connect(self._on_custom_url_changed)
+        url_head.addLayout(url_meta[0], 1)
+        url_head.addWidget(self.custom_url_input)
+        url_outer.addLayout(url_head)
+        self.custom_url_error = QLabel("")
+        self.custom_url_error.setTextFormat(Qt.TextFormat.PlainText)
+        self.custom_url_error.setWordWrap(True)
+        self.custom_url_error.setFont(theme.font(11.5))
+        self.custom_url_error.hide()
+        url_outer.addWidget(self.custom_url_error)
+        self.custom_trust_warning = QLabel("")
+        self.custom_trust_warning.setObjectName("cautionBanner")
+        self.custom_trust_warning.setTextFormat(Qt.TextFormat.PlainText)
+        self.custom_trust_warning.setWordWrap(True)
+        self.custom_trust_warning.setFont(theme.font(11.5))
+        url_outer.addWidget(self.custom_trust_warning)
+        self.custom_url_divider = _divider()
+        self.custom_url_row.hide()
+        self.custom_url_divider.hide()
+        card_layout.addWidget(self.custom_url_row)
+        card_layout.addWidget(self.custom_url_divider)
 
         # Credentials row (per-host macOS Keychain)
         self.key_row = QWidget()
@@ -230,8 +278,16 @@ class CloudModelForm(QWidget):
         self.model_combo.setAccessibleName("Model")
         self.model_combo.setMinimumWidth(224)
         self.model_combo.currentIndexChanged.connect(self._on_model_changed)
+        self.custom_model_input = QLineEdit()
+        self.custom_model_input.setObjectName("monoInput")
+        self.custom_model_input.setPlaceholderText("e.g. my-vision-model")
+        self.custom_model_input.setAccessibleName("Custom model ID")
+        self.custom_model_input.setMinimumWidth(224)
+        self.custom_model_input.textChanged.connect(self._on_draft_changed)
+        self.custom_model_input.hide()
         model_head.addLayout(model_meta[0], 1)
         model_head.addWidget(self.model_combo)
+        model_head.addWidget(self.custom_model_input)
         model_outer.addLayout(model_head)
 
         self.other_box = QFrame()
@@ -334,24 +390,46 @@ class CloudModelForm(QWidget):
 
     # Public API
 
-    def current_service(self) -> CloudService:
+    def is_custom(self) -> bool:
+        return self.allow_custom and self.service_combo.currentData() == CUSTOM_SERVICE
+
+    def current_service(self) -> CloudService | None:
+        if self.is_custom():
+            return None
         service_id = str(self.service_combo.currentData() or CLOUD_SERVICES[0].id)
         return service_by_id(service_id) or CLOUD_SERVICES[0]
+
+    def current_host(self) -> str:
+        service = self.current_service()
+        if service is not None:
+            return service.host
+        return _host_for_address(self.custom_url_input.text())
 
     def load_cloud(self, cloud: Cloud) -> None:
         self._loading = True
         try:
             self._baseline = cloud
-            service = service_for_address(cloud.address) or CLOUD_SERVICES[0]
-            self.service_combo.setCurrentIndex(self.service_combo.findData(service.id))
-            self._populate_models(service, selected=cloud.model)
-            think_idx = self.thinking_combo.findData(cloud.thinking)
-            self.thinking_combo.setCurrentIndex(max(0, think_idx))
-            if cloud.tier == "priority":
-                self.priority_tier_button.setChecked(True)
-            else:
+            service = service_for_address(cloud.address)
+            if service is None and self.allow_custom:
+                self.service_combo.setCurrentIndex(self.service_combo.findData(CUSTOM_SERVICE))
+                self.custom_url_input.setText(cloud.address)
+                self.custom_model_input.setText(cloud.model)
+                think_idx = self.thinking_combo.findData(cloud.thinking)
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 self.standard_tier_button.setChecked(True)
-            self._sync_service_ui(service)
+                self._sync_service_ui(None)
+                self._update_custom_trust_warning()
+            else:
+                service = service or CLOUD_SERVICES[0]
+                self.service_combo.setCurrentIndex(self.service_combo.findData(service.id))
+                self._populate_models(service, selected=cloud.model)
+                think_idx = self.thinking_combo.findData(cloud.thinking)
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                if cloud.tier == "priority":
+                    self.priority_tier_button.setChecked(True)
+                else:
+                    self.standard_tier_button.setChecked(True)
+                self._sync_service_ui(service)
             self.cancel_inline_edit()
             self.refresh_key_status()
         finally:
@@ -365,12 +443,20 @@ class CloudModelForm(QWidget):
 
     def draft_cloud(self) -> Cloud:
         service = self.current_service()
+        thinking = str(self.thinking_combo.currentData() or "")
+        if service is None:
+            return Cloud(
+                address=self.custom_url_input.text().strip(),
+                model=self.custom_model_input.text().strip(),
+                thinking=thinking,
+                tier="",
+                auth="",
+            )
         selected_model = self.model_combo.currentData()
         if selected_model == OTHER_MODEL:
             model_name = self.other_input.text().strip()
         else:
             model_name = str(selected_model or service.default_model)
-        thinking = str(self.thinking_combo.currentData() or "")
         tier = "priority" if (service.has_tier and self.priority_tier_button.isChecked()) else ""
         # Preserve auth only when still on the baseline service (OAuth editing arrives in #4).
         auth = self._baseline.auth if service_for_address(self._baseline.address) == service else ""
@@ -383,10 +469,15 @@ class CloudModelForm(QWidget):
         )
 
     def validation_error(self) -> str:
-        errors = validate_cloud(self.draft_cloud())
+        draft = self.draft_cloud()
+        errors = validate_cloud(draft)
         if not errors:
             return ""
-        return next(iter(errors.values()))
+        field, raw = next(iter(errors.items()))
+        if self.is_custom():
+            value = draft.address if field == "address" else draft.model if field == "model" else ""
+            return _format_validation_error(field, raw, value)
+        return raw
 
     def is_dirty(self) -> bool:
         return self.draft_cloud() != self._baseline
@@ -404,7 +495,17 @@ class CloudModelForm(QWidget):
         return was_open
 
     def refresh_key_status(self) -> None:
-        host = self.current_service().host
+        host = self.current_host()
+        self._last_key_host = host
+        if not host:
+            self._key_present = False
+            self.key_status.setText("Enter a valid Base URL to manage its Keychain key.")
+            self.add_key_button.setText("Add key…")
+            self.add_key_button.setEnabled(False)
+            self.remove_key_button.setVisible(False)
+            self._apply_key_status_style()
+            return
+        self.add_key_button.setEnabled(True)
         try:
             present = bool(self.actions.has_key(host))
         except Exception as error:  # noqa: BLE001 - Keychain error shown cleanly
@@ -464,6 +565,7 @@ class CloudModelForm(QWidget):
             f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
             f" border-radius: 7px; padding: 4px 11px; min-height: 22px; }}"
             f"QPushButton#secondaryBtn:hover {{ background: {theme.css(t.hover)}; }}"
+            f"QPushButton#secondaryBtn:disabled {{ color: {theme.css(t.muted)}; }}"
             f"QPushButton#accentBtn {{ background: {theme.css(t.accent)};"
             f" color: {theme.css(t.on_accent)}; border: 1px solid transparent;"
             f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 600; }}"
@@ -478,11 +580,13 @@ class CloudModelForm(QWidget):
             f"QPushButton#segBtn:checked {{ background: {theme.css(t.surface)};"
             f" color: {theme.css(t.text)}; font-weight: 600; }}"
         )
-        for title in (self.service_title, self.key_title, self.model_title,
+        for title in (self.service_title, self.custom_url_title, self.key_title, self.model_title,
                       self.thinking_title, self.tier_title, self.other_label):
             title.setStyleSheet(f"color: {theme.css(t.text)}")
-        for hint in (self.service_hint, self.model_hint, self.thinking_hint, self.tier_hint):
+        for hint in (self.service_hint, self.custom_url_hint, self.model_hint,
+                     self.thinking_hint, self.tier_hint):
             hint.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.custom_url_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.key_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.validation_label.setStyleSheet(f"color: {theme.css(t.accent)}")
         self._apply_key_status_style()
@@ -516,10 +620,28 @@ class CloudModelForm(QWidget):
         finally:
             self._loading = was_loading
 
-    def _sync_service_ui(self, service: CloudService) -> None:
-        show_tier = self.show_advanced and service.has_tier
-        self.tier_divider.setVisible(show_tier)
-        self.tier_row.setVisible(show_tier)
+    def _update_custom_trust_warning(self) -> None:
+        target = self.current_host() or "that server"
+        self.custom_trust_warning.setText(
+            f"Your Request, the text of the Current window, and occasional screenshots "
+            f"are sent to {target}."
+        )
+
+    def _sync_service_ui(self, service: CloudService | None) -> None:
+        custom = service is None
+        self.custom_url_row.setVisible(custom)
+        self.custom_url_divider.setVisible(custom)
+        self.custom_model_input.setVisible(custom)
+        self.model_combo.setVisible(not custom)
+        if custom:
+            self.other_box.hide()
+            self.model_hint.setText(CUSTOM_MODEL_HINT)
+            self.tier_divider.hide()
+            self.tier_row.hide()
+        else:
+            show_tier = self.show_advanced and service.has_tier
+            self.tier_divider.setVisible(show_tier)
+            self.tier_row.setVisible(show_tier)
 
     def _on_service_changed(self) -> None:
         if self._loading:
@@ -527,16 +649,33 @@ class CloudModelForm(QWidget):
         service = self.current_service()
         self._loading = True
         try:
-            self._populate_models(service, selected=service.default_model)
-            think_idx = self.thinking_combo.findData(service.default_thinking)
-            self.thinking_combo.setCurrentIndex(max(0, think_idx))
-            if not service.has_tier:
+            if service is None:
+                think_idx = self.thinking_combo.findData("")
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 self.standard_tier_button.setChecked(True)
-            self._sync_service_ui(service)
+                self._sync_service_ui(None)
+                self._update_custom_trust_warning()
+            else:
+                self._populate_models(service, selected=service.default_model)
+                think_idx = self.thinking_combo.findData(service.default_thinking)
+                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                if not service.has_tier:
+                    self.standard_tier_button.setChecked(True)
+                self._sync_service_ui(service)
             self.cancel_inline_edit()
             self.refresh_key_status()
         finally:
             self._loading = False
+        self.test_state_changed.emit(False, "", True)
+        self._on_draft_changed()
+
+    def _on_custom_url_changed(self) -> None:
+        if self._loading:
+            return
+        self._update_custom_trust_warning()
+        if self.current_host() != self._last_key_host:
+            self.cancel_inline_edit()
+            self.refresh_key_status()
         self.test_state_changed.emit(False, "", True)
         self._on_draft_changed()
 
@@ -556,11 +695,36 @@ class CloudModelForm(QWidget):
         self.changed.emit()
 
     def _update_validation(self) -> None:
+        if self.is_custom():
+            draft = self.draft_cloud()
+            errors = validate_cloud(draft)
+            if "address" in errors:
+                self.custom_url_error.setText(
+                    _format_validation_error("address", errors["address"], draft.address)
+                )
+                self.custom_url_error.show()
+            else:
+                self.custom_url_error.clear()
+                self.custom_url_error.hide()
+            other_errors = [(k, v) for k, v in errors.items() if k != "address"]
+            if other_errors:
+                field, raw = other_errors[0]
+                value = draft.model if field == "model" else ""
+                self.validation_label.setText(_format_validation_error(field, raw, value))
+                self.validation_label.show()
+            else:
+                self.validation_label.clear()
+                self.validation_label.hide()
+            return
+        self.custom_url_error.clear()
+        self.custom_url_error.hide()
         err = self.validation_error()
         self.validation_label.setText(err)
         self.validation_label.setVisible(bool(err))
 
     def _open_key_editor(self) -> None:
+        if not self.current_host():
+            return
         self.key_error.clear()
         self.key_error.hide()
         self.key_input.clear()
@@ -568,7 +732,9 @@ class CloudModelForm(QWidget):
         self.key_input.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _save_key(self) -> None:
-        host = self.current_service().host
+        host = self.current_host()
+        if not host:
+            return
         secret = self.key_input.text().strip()
         try:
             self.actions.save_key(host, secret)
@@ -584,7 +750,9 @@ class CloudModelForm(QWidget):
         self.key_changed.emit(host)
 
     def _remove_key(self) -> None:
-        host = self.current_service().host
+        host = self.current_host()
+        if not host:
+            return
         try:
             self.actions.delete_key(host)
         except Exception as error:  # noqa: BLE001 - surfaced inline
@@ -624,6 +792,32 @@ def _divider() -> QFrame:
     line.setObjectName("divider")
     line.setFixedHeight(1)
     return line
+
+
+def _host_for_address(address: str) -> str:
+    cleaned = address.strip()
+    if not cleaned:
+        return ""
+    if "address" in validate_cloud(Cloud(address=cleaned, model="x")):
+        return ""
+    return Cloud(address=cleaned, model="x").host
+
+
+def _format_validation_error(field: str, raw: str, value: str) -> str:
+    if field == "address":
+        if not value.strip():
+            return "Base URL is required (e.g. https://example.com/v1)."
+        if "https://" in raw:
+            return (
+                "Base URL must start with https:// (http:// is allowed only for "
+                "localhost, 127.0.0.1, or [::1])."
+            )
+        return "Enter a valid Base URL such as https://example.com/v1."
+    if field == "model":
+        if not value.strip():
+            return "Enter a model ID without spaces."
+        return "Model ID cannot contain spaces or unsupported characters."
+    return raw
 
 
 def _first_line(error: Exception) -> str:
