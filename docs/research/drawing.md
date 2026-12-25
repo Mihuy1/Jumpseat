@@ -71,4 +71,4 @@ repaint draws the same line. On the screen the pen draws one mark after the othe
 
 This is our own idea of a hand-drawn look: no description of what Skydive's marks look like was found (one more search;
 [MediaPost](https://www.mediapost.com/publications/article/420110/openai-voice-vision-app-can-run-a-marketers-mac.html) only says it
-circles things on an overlay). Tried on saved answers, offscreen; not yet on a real screen. Pictures: `runs/drawing-pen/`.
+circles things on an overlay). Tried on saved answers, offscreen; not yet on a real screen.

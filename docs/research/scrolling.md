@@ -1,7 +1,7 @@
 # How scrolling should work
 
-Research of 2026-12-24/25. Nothing is built. Measured in the test browser (Chromium, in the background, signed in nowhere), in a small native
-test window, and with 39 calls to Flash-Lite. The scripts are outside the repo, in `~/.local/share/openskydive-research/scrolling/`.
+Research of 2026-12-24/25, before it was built: what was built is in [decisions.md](../decisions.md), entry 48. Measured in the test browser (Chromium, in the background, signed in nowhere), in a small native
+test window, and with 39 calls to Flash-Lite.
 
 ## In short
 
@@ -170,12 +170,6 @@ About 300 lines and tests: the tools and the line (`prompt.py`, `types.py`, `wor
 - Jumping skips what lies between, so pages that load on the way may stay empty there for a moment.
 
 Could come first alone: the two tools with today's wheel and a known distance. It fixes "half way" and "bottom", but takes up to 5 s on long pages.
-
-## To decide
-
-1. **What "to the bottom" means in an endless feed.** Recommended: up to 5 rounds or 10 s, then say that it keeps loading. The other way: once to the end of
-   what is there now.
-2. **Holo as well, or cloud first?** Recommended: both, after a try with Holo.
 
 ## Not tested
 

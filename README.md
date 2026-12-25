@@ -4,7 +4,10 @@ Say or type what you want done on your Mac, and watch it happen. A cloud model p
 Request, text from the Current window and occasional screenshots. Your voice is turned into text on your Mac. You can
 also choose a model that runs on your Mac; then nothing is sent.
 
-![The panel asking before it sends an email](docs/images/panel-confirm-light.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+  <img src="docs/images/settings-light.png" width="620" alt="The Model tab of Jumpseat's Settings window">
+</picture>
 
 **Status: prototype.** It controls the real mouse and keyboard and it makes mistakes. Use it on things you
 can undo, and stay at the computer while it works. macOS on Apple silicon only; Windows is planned.
@@ -39,12 +42,12 @@ so custom comments and formatting are lost. Keychain edits take effect immediate
 After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across three tabs, with live reload
 so you do not need to restart Jumpseat:
 
-- **Model**: switch between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`), manage per-host API keys in
+- **Model**: switch between **Cloud** and **Local (On this Mac)**, manage per-host API keys in
   macOS Keychain, sign in with ChatGPT or OpenRouter in your browser, pick a tested model (or **"Other model…"** with a
   caution note), run **Test connection**, and apply changes with **Apply**. If a request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses.
-- **Blocked** (`[never]`): view always-blocked protections and edit your own blocked apps, websites, and extra tab
+- **Blocked**: view always-blocked protections and edit your own blocked apps, websites, and extra tab
   words. Changes validate inline and save immediately.
 - **Permissions & System**: check live permissions, speech, and memory status, click **Re-check**, jump to System
   Settings, **Run setup again…** (closing early keeps your existing settings and leaves Jumpseat running), or open
@@ -152,11 +155,11 @@ None of this makes it safe to leave alone. The rules can miss a risky button wit
 
 ## Limits
 
-- Speech is English only and has been tested with synthetic voices, not yet with people.
+- Speech is English only.
 - Apps that describe themselves poorly to macOS are slower and less reliable to control.
 - Expect short, concrete requests to work better than long tasks with many steps. It is not a good puzzle solver.
 
-Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, [docs/ui.md](docs/ui.md).
+Measured results are in [docs/decisions.md](docs/decisions.md).
 
 ## Layout
 
@@ -169,7 +172,7 @@ Measured results are in [docs/decisions.md](docs/decisions.md) and, for speech, 
 | `src/jumpseat/ui` | Onboarding, Settings, panel, menu bar, outline, terminal, doctor |
 | `evals` | Tests with real tasks in a sandboxed browser |
 
-[Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·
+[Architecture](docs/architecture.md) · [How a request becomes actions](docs/agent.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·
 [Voice and UI](docs/ui.md) · [Cloud and local compared](docs/cloud-and-local.md) · [Later](docs/later.md)
 
 Tests: `uv run pytest tests/ui tests/voice` needs no microphone, model or screen.

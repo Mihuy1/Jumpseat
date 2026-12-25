@@ -86,24 +86,4 @@ Most early reads have 15 things or more: a page that is half there (New York Tim
 ## Not known
 
 - Really bad connections, the user's own Chrome, Safari, signed-in pages.
-- 84 more pages with big menus (`pages2.py`) were listed but not opened, to keep the number of openings down. s-kaupat.fi shows that the kind exists.
-
-## Scripts and samples
-
-In `~/.local/share/openskydive-research/page-loading/`, outside the repo.
-
-| File | What |
-|---|---|
-| `pages.py`, `pages4.py`, `pages5.py` | The pages: fast, 50 Mbps, s-kaupat.fi again |
-| `sample.py`, `sample3.py` | Take samples. In the repo: `PYTHONPATH=. uv run python sample3.py out.jsonl times pages4 port shots-folder [kbps ms seconds]` |
-| `lib.py` | Loads samples, says when the content was there, plays a rule back |
-| `risk.py`, `g.py`, `pred.py`, `rules.py` | Questions 1, 2, 3, and the ideas |
-| `s1.jsonl`, `net50.jsonl`, `again.jsonl` | Fast, 50 Mbps, s-kaupat.fi again |
-| `aside/`, `unused/` | The stopped runs |
-
-One line per opening: `kind`, `url`, `run`, `looks`. Each look: `t` and `end` (seconds since opening, when the read began and ended), `things` (on the
-page, in view), `loading` (as `Observation.loading`), `url`, `cut`, `names` (role and name of each thing; `null`: as in the look before), `m` and `marks`.
-In `m`: `texts` (pieces of text, also out of view), `nodes`, `chars` (names of all nodes), `tchars` (texts; only those in view have words), `bottom`
-(lowest point). In `marks`, not in `s1`: how many things inside the page say they are busy, or are a progress mark, in view or out of it.
-
-The comparison with the real code: `uv run python -m evals.real.loading texts [--real]`.
+- 84 more pages with big menus were listed but not opened, to keep the number of openings down. s-kaupat.fi shows that the kind exists.

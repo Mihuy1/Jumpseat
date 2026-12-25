@@ -37,7 +37,7 @@ which would be dangerous on this machine.
 
 ## 6. Speech: Parakeet Unified 0.6B through transcribe-cpp
 25–57 ms per short command and about 1 GB including the model file. Same package on Windows.
-Measured on synthetic voices only, so accuracy with a real voice is unknown. English only.
+Measured on synthetic voices; since used with a real one, without measuring. English only.
 
 ## 7. Safety is plain code outside the model
 The model reads whatever is on screen, so text on screen can try to steer it. A prompt asking it to
@@ -155,7 +155,8 @@ Rules added failure by failure did not carry over to new apps. The rebuild follo
 
 ## 15. The rebuild: agreed so far
 2026-12-22, decided with the user, who answered every question. Built in entry 16; the limit of 8 actions was raised in entry 32.
-Why it was needed: [research/why-the-first-try-failed.md](research/why-the-first-try-failed.md). Words: [GLOSSARY.md](../GLOSSARY.md).
+Why it was needed: the reader took linked titles, such as videos on YouTube, for plain text, and the list was then cut to 45 things, so the right
+answer was often not on offer. Words: [GLOSSARY.md](../GLOSSARY.md).
 
 - **Test.** The user's 25 real requests are the main test. The rebuild counts as better at 20 of 25 or more, plus about
   10 new requests from the user that nobody building it has seen.
@@ -258,8 +259,7 @@ Without it the median of the 9 requests that got that far would have been 7.1 s,
 
 - "Open YouTube" in Safari: Holo answered Safari with youtube.com, but the address is only used when the named browser is the default
   one, so just Safari was opened. After that the address field was missing from the list, and it clicked New Tab instead.
-- Gmail: opened the 12:05 mail as the latest and the 12:52 one as the latest unread, while an unread one from 16:42 was on top of the
-  list. Every mail is listed four or five times (checkbox, star, link, row), which is the likely reason, not a proven one.
+- Gmail: opened older mails as the latest and as the latest unread, while a newer unread one was on top of the list. Every mail is listed four or five times (checkbox, star, link, row), which is the likely reason, not a proven one.
 
 ## 20. Faster, and compared with a cloud model
 2026-12-22. The user asked for the speed fixes, then for the same tasks with Gemini 3.5 Flash-Lite (free plan, minimal thinking) and Holo.
@@ -288,11 +288,11 @@ Without it the median of the 9 requests that got that far would have been 7.1 s,
   like 3.8 and 3.6 Flash, was mostly overloaded. Whether paying makes it steadier is unknown.
 - `evals/real/cloud.py` runs any set with a Google model, `live.py --wide` the user's websites, `apps.py` real apps.
 
-**Decided after this:** the cloud model becomes the default and a local one stays possible, see [spec-cloud.md](spec-cloud.md). Built in
+**Decided after this:** the cloud model becomes the default and a local one stays possible. Built in
 entries 21–27.
 
 ## 21. The cloud model is the default: first slice
-2026-12-22. First part of [spec-cloud.md](spec-cloud.md): settings, the key, one client for both, and no local server with the cloud.
+2026-12-22. First part of the cloud version: settings, the key, one client for both, and no local server with the cloud.
 Tested with a fake service and a fake `security` only, not with the real service or the real Keychain.
 
 - **Settings are a TOML file, read with `tomllib`.** No new dependency. Any mistake stops the start and names the line, because a
@@ -311,7 +311,7 @@ Tested with a fake service and a fake `security` only, not with the real service
 - **The local model gets the same request as before**, to the letter; a test compares it.
 
 ## 22. A failing cloud model is explained
-2026-12-22. Second part of [spec-cloud.md](spec-cloud.md): a message for each failure, and trying again. The table is in
+2026-12-22. Second part of the cloud version: a message for each failure, and trying again. The table is in
 [contracts.md](contracts.md). Tested against a fake service on this Mac. A wrong key, model
 and thinking setting were also tried with Google; a wrong key gave 400 with words we didn't expect, now added.
 
@@ -333,7 +333,7 @@ and thinking setting were also tried with Google; a wrong key gave 400 with word
 The panel shows nothing special while it waits, at most 20 s.
 
 ## 23. The user's own blocked apps and sites
-2026-12-22. `[never]` with `apps` and `sites`, slice 3 of [spec-cloud.md](spec-cloud.md). The rules were tested with a pretend desktop and model.
+2026-12-22. `[never]` with `apps` and `sites`, slice 3 of the cloud version. The rules were tested with a pretend desktop and model.
 
 - **The model isn't told what was blocked**, only that something was. The name of a site or app on the list already says which bank the user has.
   The user is told the entry and the file.
@@ -357,7 +357,7 @@ Not covered: names of background tabs (next slice), links to a blocked site, a b
 translation or archive service under that service's address, and a tab that is named after a site while its page is still blank.
 
 ## 24. `doctor` tries the cloud model with one call
-2026-12-22. Fourth slice of [spec-cloud.md](spec-cloud.md). Tested with a fake service and a fake `security` only.
+2026-12-22. Fourth slice of the cloud version. Tested with a fake service and a fake `security` only.
 
 - **One real call, through the client that requests use.** A wrong key, address, model or thinking setting shows only when the
   service is asked, and a second way of asking could work where requests fail. The message shown is the client's own. The call
@@ -368,7 +368,7 @@ translation or archive service under that service's address, and a tab that is n
 - **The Keychain may ask to be unlocked.** `doctor` shows no window of its own, but it can't prevent that one.
 
 ## 25. Tabs of blocked sites are hidden
-2026-12-22. Fifth slice of [spec-cloud.md](spec-cloud.md), with `tab_words`. Tested with a pretend desktop and model, and the reading part with a test
+2026-12-22. Fifth slice of the cloud version, with `tab_words`. Tested with a pretend desktop and model, and the reading part with a test
 Chromium in the background. The picture was tested with made-up images only.
 
 - **The main part of the address** is what stands before the ending: `mybank` in `login.mybank.example`, `mybank.co.uk` and `mybank.github.io`.
@@ -393,7 +393,7 @@ Safari's sidebar; browsers that don't mark their tabs as tabs (perhaps Arc), als
 they stand alone; `ü` written as `ue`. Safari was not tried.
 
 ## 26. The evals use the model the app uses
-2026-12-22. Last slice of [spec-cloud.md](spec-cloud.md). `evals/real` reads the settings and the key as the app does
+2026-12-22. Last slice of the cloud version. `evals/real` reads the settings and the key as the app does
 ([evals.md](evals.md)), and `cloud.py` is gone. Tested with a fake service and a fake `security` only.
 
 - **The app's own client, made patient.** A small subclass changes how long it waits for limits and counts the calls, so what
@@ -451,7 +451,7 @@ from a page that is not readable yet, and a picture of that could show the bank.
   Free on the free plan, about 1.8 times the price when paid.
   In the 24 replayed requests there was no gain (24 right; 1.21 s per call, 1.25 s without it 40 minutes earlier), so it seems to help
   mostly when the service is busy.
-- **The free plan allows 500 requests a day**, both tiers together, until midnight in California (10:00 in Finland). This day's testing
+- **The free plan allows 500 requests a day**, both tiers together, until midnight in California. This day's testing
   used them up: 7 of the 15 extra tasks ran (all right), the other 8 did not.
 - Keeping the connection open between calls gained nothing (1.4 against 1.15 s), so that stays as it was.
 - The log now says how often a call was tried, because waiting for a busy service looked like a slow model.
@@ -460,7 +460,7 @@ Seen, not changed: a question ("what's 2 plus 2?") ends with "I didn't do anythi
 one" couldn't work, because earlier requests weren't remembered (both changed in entry 30). A server described by its icon was
 chosen by name, without a look.
 
-Google's Live audio models: not now, see [research/live-audio.md](research/live-audio.md).
+Google's Live audio models: not now. They cost more, can't be held to our answer format, and the voice would leave the Mac.
 
 ## 30. Answers are shown, and the last request is remembered
 2026-12-22. Both came from the user's own try (entry 29). How they work: "Answers" and "The last request" in [agent.md](agent.md).
@@ -566,7 +566,7 @@ was still changed after some of them:
 
 - **Short requests take a little longer**: a needless look in three more of the 24, and one detour through a search. Not looked into further.
 - **The standard misses**: the known detour to Wikipedia; clicking on after the owl story was open; and "Björk" typed without its ö, which the model garbled.
-- **420 calls in all**, about 1.1 million tokens in and 50,000 out, roughly $0.45 at the prices in [cloud-model.md](research/cloud-model.md).
+- **420 calls in all**, about 1.1 million tokens in and 50,000 out, roughly $0.45 at the prices of that day.
 - **Not measured:** Holo, whose prompt changed too; the long tasks and sliders with the final prompt, or often enough for a rate; the made-up screens with
   an unrelated memory; `sight`; anything on real sites or apps.
 
@@ -641,8 +641,8 @@ have the answer, 4 of 4 said it isn't mentioned, though there could be more out 
 says when such a text is partly out of view or folded.
 
 ## 36. Giving up early on a model lost in thought
-2026-12-23. Answers were cut off now and then: 4 to 7 s each, and two in a row ended a request. The cause is hidden thinking up to the limit
-([cloud-model.md](research/cloud-model.md)). The second try without marks (entry 34) didn't prevent it.
+2026-12-23. Answers were cut off now and then: 4 to 7 s each, and two in a row ended a request. The cause is hidden thinking up to the limit:
+on three saved screens it happened in 14 of 30 calls at `minimal`, and in 0 of 5 at `low` on one of them. The second try without marks (entry 34) didn't prevent it.
 
 - **3 s for the first try, then once more at `low`** with the normal time. The time starts when the question is sent, so connecting doesn't count.
 - **Only for Flash-Lite.** A bigger model may need longer for a normal answer: `gemini-3.6-flash` took 8 s for a highlight.

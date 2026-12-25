@@ -44,8 +44,8 @@ otherwise be typed into fields.
 
 ### Measurements
 
-MacBook Pro M3 Pro, 2026-12-22, while other work was running. All audio is synthetic (`say`), so this
-says nothing about accuracy with a real voice, a real microphone or a noisy room.
+MacBook Pro M3 Pro, 2026-12-22, while other work was running, with synthetic audio (`say`). It has since been used with a
+real voice too, but accuracy with one hasn't been measured.
 
 | | |
 |---|---|
@@ -253,12 +253,7 @@ or takes it from a pipe.
 
 ## Known limits
 
-- Not yet tried on a real screen: that showing the panel leaves the user's app in front, that the keyboard
-  goes back after typing, the shadow, and dragging between displays. The window flags were read back from
-  macOS on a panel that was never shown, and are right.
-- Not yet tried with a real microphone or a real voice.
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
-- Nobody has tried pausing and the switch on a real screen yet.
 - When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
   is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
@@ -268,13 +263,3 @@ or takes it from a pipe.
   progress and can be cancelled.
 - `kill -9` on the app leaves the model server running.
 - Speech is English only. The talk key can't be changed.
-
-## Checked on a real screen
-2026-12-23, with events sent to our own windows only, no real mouse: hidden means no window on the screen; the pill is under the menu
-bar 12 ms after it was asked for; the x of the panel and of a drawing work; the user's app stays in front. Not checked: a click
-with the real mouse, typing, the menu itself, several displays, full-screen apps, and a hidden menu bar.
-
-2026-12-22: started from a terminal, the panel (then at the bottom) appears above other windows and the app
-in use stays in front. Qt activates the app at startup regardless of its accessory policy, so
-`native.after_app` forbids activation for the first 0.4 s. Ready 6 s after launch with the models already
-downloaded. Not checked: the real microphone, a held right Option key, and several displays.

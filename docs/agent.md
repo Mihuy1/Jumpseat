@@ -1,13 +1,14 @@
 # The agent
 
-How a request becomes actions. Code: `src/jumpseat/agent/`. Why it is built this way: entry 15 in
-[decisions.md](decisions.md). It is deliberately small: the question is whether Holo-3.1-4B with a grouped list, and
-sight as backup, is good enough. Don't add a rule for one phrase or one app; the 6,000 lines before it failed that way.
+The part of Jumpseat that turns a request into actions: it shows the model the screen, checks the action the model picks, does it
+and looks again. Code: `src/jumpseat/agent/`. Why it is built this way: entry 15 in [decisions.md](decisions.md). "The model" is the
+cloud or the local one, whichever is chosen; Holo is the local one. The agent is deliberately small. Don't add a rule for one phrase or
+one app; the 6,000 lines before it failed that way.
 
 ## The loop (`loop.py`)
 
 1. **Look.** `desktop.observe()`, written out by `listing.describe()` ([screen-list.md](screen-list.md)).
-2. **Decide.** Holo gets the user's exact words, its earlier actions with what each changed, and the screen now. It
+2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short thought, one action, and whether that action completes the request (`request_complete`), as JSON under a
    schema. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
@@ -15,19 +16,19 @@ sight as backup, is good enough. Don't add a rule for one phrase or one app; the
 4. **Do it**, after showing the outline.
 5. **Wait** until two looks in a row agree and something changed: up to 4 s, or 10 s after opening something. A new page also gets
    time to load, see below.
-6. **End, or back to 2.** If Holo said that the action completes the request and it visibly worked, the request ends there,
-   without another call. Otherwise it goes on until Holo answers `answer`, or one of the limits below is reached.
+6. **End, or back to 2.** If the model said that the action completes the request and it visibly worked, the request ends there,
+   without another call. Otherwise it goes on until the model answers `answer`, or one of the limits below is reached.
 
-Holo's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
+The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
 only clicked or filled in a field without Return. After `open` also when the request has words that are not about what was opened
-("the first **post** on Reddit", `_wants_more_than`): that is where Holo is wrong most often. The words that don't count are a
+("the first **post** on Reddit", `_wants_more_than`): that is where Holo was wrong most often. The words that don't count are a
 short English list. A word missing there costs one more call, nothing else. In the earlier answers it is shown,
 `request_complete` is always false: otherwise it believes its own claim.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
-shown apart from it, see below. "Done" means that Holo
+shown apart from it, see below. "Done" means that the model
 called it finished, before or after seeing the result, and the last action visibly changed something; otherwise it says "Please check".
 It also says so when a click by sight hit something else than the text it looked for, although that text is on the page (`missed_words`):
 half of the words or fewer in the name of what was clicked, and the click not on the words. No later step takes that back.
@@ -84,7 +85,7 @@ it knows and what is left. Past 14,000 characters the oldest steps are shortened
 | `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
 | `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `open(name, url)` | Code picks the place, see below |
-| `look(target)` | Screenshot, Holo points, `element_at` says what is there, then the same checks as a click |
+| `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
@@ -99,8 +100,8 @@ code scrolls it into view and the model then picks its number. Once per text in 
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
-"Gmail" is never Mail), a site known by name (`addresses.py`), the address Holo guessed. "My browser" is the default one.
-If Holo names a browser but gives the address of something else ("Safari", youtube.com), the address counts. An address that has the
+"Gmail" is never Mail), a site known by name (`addresses.py`), the address the model guessed. "My browser" is the default one.
+If the model names a browser but gives the address of something else ("Safari", youtube.com), the address counts. An address that has the
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
@@ -321,9 +322,9 @@ says about the thing asked, scroll or open "show more" if it is likely there, el
 doesn't exist or make it up. Holo isn't told, as it couldn't be tested. The model doesn't always follow this (decision 35). A cloud
 model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
-## What Holo is told (`prompt.py`)
+## What the model is told (`prompt.py`)
 
-The layout is the one it was trained on ([guide](https://hub.hcompany.ai/agent-loop)): request, then per action an
+The layout is the one Holo was trained on ([guide](https://hub.hcompany.ai/agent-loop)): request, then per action an
 `<observation>`, its answer and a `<tool_output>`, and a tool called `answer` to end. This matters more than wording.
 Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished or go on?":
 
@@ -399,4 +400,4 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Words that are in view and also further down, such as an entry in a table of contents and its heading: the one in view is marked,
   unless the model says that it means the one further down.
 - Very long pages are read only as far as the time allows, so words far down may not be found.
-- Holo sees no screenshot when deciding; sight only finds something it already asked for.
+- The model sees no screenshot when deciding; sight only finds something it already asked for.
