@@ -386,14 +386,17 @@ class Panel(QWidget):
     # Keyboard
 
     def _keyboard_after(self, before: PanelState) -> None:
-        if self._state.typing != before.typing or (before.mode is Mode.CONFIRM and self._state.mode is not Mode.CONFIRM):
+        if (self._state.typing != before.typing
+                or (self._state.typing and self._state.draft != before.draft)
+                or (before.mode is Mode.CONFIRM and self._state.mode is not Mode.CONFIRM)):
             self._move_keyboard(self._state)
 
     def _move_keyboard(self, state: PanelState) -> None:
         if not self.isVisible():
             return
         if state.typing:
-            self.field.clear()
+            self.field.setText(state.draft)
+            self.field.setCursorPosition(len(state.draft))
             native.take_keyboard(self)
             self.field.setFocus(Qt.FocusReason.OtherFocusReason)
         else:

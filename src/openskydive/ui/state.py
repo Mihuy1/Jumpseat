@@ -54,6 +54,7 @@ class PanelState:
     detail: str = ""  # the current step, the question, or how it ended
     answer: str = ""  # to a question of the user, in the model's words
     typing: bool = False  # the text field is open
+    draft: str = ""  # initial text for the typing field (e.g. Run again…)
     stopping: bool = False
     deadline: float = 0.0  # clock time at which a confirmation turns into "no"
     timeout: float = 0.0
@@ -125,7 +126,7 @@ def broken(state: PanelState, message: str) -> PanelState:
 
 
 def started(state: PanelState, goal: str) -> PanelState:
-    return replace(show(state, Mode.THINKING, heard=goal), typing=False)
+    return replace(show(state, Mode.THINKING, heard=goal), typing=False, draft="")
 
 
 def confirm(state: PanelState, question: str, now: float, timeout: float) -> PanelState:

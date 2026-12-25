@@ -11,7 +11,7 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
-| Click the wave in the menu bar | Type, stop, try again, what needs a yes, settings, quit |
+| Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
 | Press Esc while speech is turned into text | It is thrown away |
 | Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
@@ -75,7 +75,10 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait for the drawing it came with.
 
 `ui/menu.py` is the menu: under an icon in the menu bar and behind the three dots of the panel. If other icons push it behind the
-notch, tap right Option twice and use the three dots.
+notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 non-concealed requests read from
+the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
+(when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
+opens `~/Library/Application Support/OpenSkydive/runs` (or `OPENSKYDIVE_RUNS` if set).
 
 `ui/state.py` holds everything the panel shows as a plain value, with functions that turn one state
 into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/controller.py` decides which
@@ -203,8 +206,8 @@ or takes it from a pipe.
 - Not yet tried with a real microphone or a real voice.
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
 - Nobody has tried pausing and the switch on a real screen yet.
-- When a long task ended well but some steps were unclear, its message says so, but a task that is done shows only the tick. The message
-  is in the log in `runs/`, and `openskydive do` prints it.
+- When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
+  is in the log in `~/Library/Application Support/OpenSkydive/runs` (or `OPENSKYDIVE_RUNS`), and `openskydive do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
 - If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.

@@ -80,7 +80,7 @@ for OpenSkydive.
 - **Talk:** hold the right Option key, speak, let go.
 - **Type:** tap right Option twice, or choose it in the menu.
 - **Stop:** press Esc.
-- **Menu:** the wave in the menu bar has typing, settings and quit. The panel itself shows up only when there is something to show.
+- **Menu:** the wave in the menu bar has typing, recent requests (hover one to see its actions and answer, copy an answer, run it again, or open its log), settings, Open logs folder and quit. The panel itself shows up only when there is something to show.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
 - **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
@@ -110,8 +110,7 @@ uv run openskydive listen recording.wav        # only turns speech into text
   has no say in them.
 - Password fields are never read or typed into.
 - A coloured outline shows the target before each action.
-- `runs/` keeps a step-by-step log of each task on your computer, including text that was on screen. Delete
-  it whenever you like.
+- `~/Library/Application Support/OpenSkydive/runs` (or the folder `OPENSKYDIVE_RUNS` names) keeps a detailed log of each request on your computer, including text that was on screen. Delete it whenever you like. Requests involving passwords or PINs are concealed and left out of the Recent requests menu.
 
 None of this makes it safe to leave alone. The rules can miss a risky button with an unusual name.
 
