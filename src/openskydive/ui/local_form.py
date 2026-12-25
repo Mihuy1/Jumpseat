@@ -112,7 +112,7 @@ class LocalModelForm(QWidget):
         self._signals.finished.connect(self._on_download_finished)
         self._build()
         self.restyle()
-        self.load_local(Local())
+        self.load_local(Local(), refresh=False)
 
     def _build(self) -> None:
         outer = QVBoxLayout(self)
@@ -234,7 +234,8 @@ class LocalModelForm(QWidget):
     def draft_local(self) -> Local:
         return Local(model=self.selected_model())
 
-    def load_local(self, local: Local) -> None:
+    def load_local(self, local: Local, *, refresh: bool = True) -> None:
+        """`refresh` starts llama-server for its version, so not while this form is out of view."""
         self._loading = True
         try:
             self._baseline = local
@@ -246,7 +247,10 @@ class LocalModelForm(QWidget):
             self.download_message.hide()
         finally:
             self._loading = False
-        self.refresh_status()
+        if refresh:
+            self.refresh_status()
+        else:
+            self._render_status()
         self.changed.emit()
 
     def mark_saved(self, local: Local) -> None:

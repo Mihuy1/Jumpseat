@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import Qt
@@ -442,3 +443,61 @@ def test_deleted_window_ignores_late_results(until, app):
         if worker.name == "test-cloud":
             worker.join(1)
     app.processEvents()
+
+
+@pytest.mark.parametrize("cloud", [
+    settings.Cloud("https://openrouter.ai/api/v1", "a/b", "low", "", "key"),
+    settings.Cloud(tier="flex"),
+    settings.Cloud("https://api.openai.com/v1/", "gpt-5.4", "low", "", "key"),
+    settings.Cloud("http://localhost:8080/v1", "m", "low", "flex", "key"),
+])
+def test_values_written_by_hand_are_kept_and_are_no_change(cloud, config, make_window):
+    settings.save(settings.Settings(cloud=cloud))
+    win = make_window(FakeActions().actions)
+    assert not win.apply_button.isEnabled()
+    form = win.model_form
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("high"))
+    assert win.apply()
+    assert settings.load().cloud == replace(cloud, thinking="high")
+
+
+def test_standard_replaces_a_tier_written_by_hand(config, make_window):
+    settings.save(settings.Settings(cloud=settings.Cloud(tier="flex")))
+    win = make_window(FakeActions().actions)
+    win.model_form.priority_tier_button.click()
+    win.model_form.standard_tier_button.click()
+    assert win.apply() and settings.load().cloud.tier == ""
+
+
+def test_going_to_another_service_and_back_shows_what_was_saved(config, make_window):
+    saved = settings.Cloud(model="gemini-unlisted", thinking="high", tier="priority")
+    settings.save(settings.Settings(cloud=saved))
+    win = make_window(FakeActions().actions)
+    combo = win.model_form.service_combo
+    combo.setCurrentIndex(combo.findData("cerebras"))
+    assert win.model_form.draft_cloud().model == "qwen-3.8-27b"
+    combo.setCurrentIndex(combo.findData("gemini"))
+    assert win.model_form.draft_cloud() == saved
+    assert win.model_form.model_combo.currentData() == OTHER_MODEL
+    assert not win.apply_button.isEnabled()
+
+
+def test_server_is_only_checked_while_local_is_shown(config, make_window):
+    checks: list[int] = []
+
+    def check() -> Check:
+        checks.append(1)
+        return Check("Model server", True, "ok")
+
+    win = make_window(replace(FakeActions().actions, check_local_server=check))
+    assert not checks
+    win.use_local_button.click()
+    assert checks
+
+
+def test_opening_settings_again_brings_it_back_from_the_dock(config, make_window, app):
+    win = make_window(FakeActions().actions)
+    win.showMinimized()
+    app.processEvents()
+    win.present()
+    assert win.isVisible() and not win.isMinimized()

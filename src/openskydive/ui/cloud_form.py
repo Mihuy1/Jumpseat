@@ -140,6 +140,7 @@ class CloudModelForm(QWidget):
         self._models_seq = 0
         self._auth_modes: dict[str, str] = {"openai": "chatgpt", "openrouter": "oauth"}
         self._openai_auth_touched = False
+        self._tier_touched = False
         self._theme = theme.current()
         # Workers can finish after the parent window's deleteLater(). Keep the signal
         # bridges alive with the worker; Qt disconnects deleted receivers automatically.
@@ -481,7 +482,7 @@ class CloudModelForm(QWidget):
         self._tier_group.addButton(self.standard_tier_button, 0)
         self._tier_group.addButton(self.priority_tier_button, 1)
         self.standard_tier_button.setChecked(True)
-        self._tier_group.idClicked.connect(lambda _: self._on_draft_changed())
+        self._tier_group.idClicked.connect(self._on_tier_clicked)
         seg_layout.addWidget(self.standard_tier_button)
         seg_layout.addWidget(self.priority_tier_button)
         tier_layout.addLayout(tier_meta[0], 1)
@@ -536,7 +537,7 @@ class CloudModelForm(QWidget):
             self._baseline = cloud
             service = service_for_address(cloud.address)
             self._refresh_chatgpt_state()
-            self._openai_auth_touched = False
+            self._openai_auth_touched = self._tier_touched = False
             if service is None and self.allow_custom:
                 self.service_combo.setCurrentIndex(self.service_combo.findData(CUSTOM_SERVICE))
                 self.custom_url_input.setText(cloud.address)
@@ -573,41 +574,45 @@ class CloudModelForm(QWidget):
 
     def mark_saved(self, cloud: Cloud) -> None:
         self._baseline = cloud
-        self._openai_auth_touched = False
+        self._openai_auth_touched = self._tier_touched = False
         self.changed.emit()
 
     def draft_cloud(self) -> Cloud:
         service = self.current_service()
         thinking = str(self.thinking_combo.currentData() or "")
+        saved = self._baseline
         if service is None:
+            address = self.custom_url_input.text().strip()
+            same = address == saved.address
             return Cloud(
-                address=self.custom_url_input.text().strip(),
+                address=address,
                 model=self.custom_model_input.text().strip(),
                 thinking=thinking,
-                tier="",
-                auth="",
+                tier=saved.tier if same else "",
+                auth=saved.auth if same else "",
             )
+        # Values written by hand that this form can't show are kept until the user changes them.
+        same = service_for_address(saved.address) == service
         selected_model = self.model_combo.currentData()
         if selected_model == OTHER_MODEL:
             model_name = self.other_input.text().strip()
         else:
             model_name = str(selected_model or service.default_model)
-        tier = "priority" if (service.has_tier and self.priority_tier_button.isChecked()) else ""
+        if service.has_tier and self.priority_tier_button.isChecked():
+            tier = "priority"
+        else:
+            tier = saved.tier if same and not self._tier_touched else ""
         if service.id == "openai":
             if self._auth_modes["openai"] == "chatgpt":
                 auth = "chatgpt"
-            elif (
-                service_for_address(self._baseline.address) == service
-                and self._baseline.auth == ""
-                and not self._openai_auth_touched
-            ):
+            elif same and saved.auth == "" and not self._openai_auth_touched:
                 auth = ""
             else:
                 auth = "key"
         else:
-            auth = ""
+            auth = saved.auth if same else ""
         return Cloud(
-            address=service.address,
+            address=saved.address if same else service.address,
             model=model_name,
             thinking=thinking,
             tier=tier,
@@ -622,7 +627,7 @@ class CloudModelForm(QWidget):
         if not errors:
             return ""
         field, raw = next(iter(errors.items()))
-        if self.is_custom():
+        if self.is_custom() or field == "model":
             value = draft.address if field == "address" else draft.model if field == "model" else ""
             return _format_validation_error(field, raw, value)
         return raw
@@ -1187,17 +1192,24 @@ class CloudModelForm(QWidget):
         self.cancel_oauth(show_message=False)
         self._set_oauth_error("")
         service = self.current_service()
+        saved = self._baseline
+        # Back at the saved service: show what was saved, not the defaults.
+        back = service_for_address(saved.address) == service
         self._loading = True
         try:
             self._refresh_chatgpt_state()
             self.refresh_key_status()
+            self._tier_touched = False
             if service is None:
-                think_idx = self.thinking_combo.findData("")
+                think_idx = self.thinking_combo.findData(saved.thinking if back else "")
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
                 self.standard_tier_button.setChecked(True)
                 self._update_custom_trust_warning()
             else:
-                if service.id == "openai":
+                if service.id == "openai" and back:
+                    self._auth_modes["openai"] = "chatgpt" if saved.auth == "chatgpt" else "key"
+                    self._openai_auth_touched = False
+                elif service.id == "openai":
                     if self._chatgpt_signed_in:
                         self._auth_modes["openai"] = "chatgpt"
                     elif self._key_present:
@@ -1207,11 +1219,15 @@ class CloudModelForm(QWidget):
                     self._openai_auth_touched = True
                 elif service.id == "openrouter":
                     self._auth_modes["openrouter"] = "oauth"
-                self._populate_models(service, selected=service.default_model)
-                think_idx = self.thinking_combo.findData(service.default_thinking)
+                self._populate_models(
+                    service, selected=saved.model if back else service.default_model
+                )
+                think_idx = self.thinking_combo.findData(
+                    saved.thinking if back else service.default_thinking
+                )
                 self.thinking_combo.setCurrentIndex(max(0, think_idx))
-                if not service.has_tier:
-                    self.standard_tier_button.setChecked(True)
+                priority = back and service.has_tier and saved.tier == "priority"
+                (self.priority_tier_button if priority else self.standard_tier_button).setChecked(True)
             self.cancel_inline_edit()
             self._sync_service_ui(service)
         finally:
@@ -1235,6 +1251,10 @@ class CloudModelForm(QWidget):
         self.other_box.setVisible(is_other)
         if is_other and not self.other_input.text().strip():
             self.other_input.setFocus(Qt.FocusReason.OtherFocusReason)
+        self._on_draft_changed()
+
+    def _on_tier_clicked(self, _button_id: int) -> None:
+        self._tier_touched = True
         self._on_draft_changed()
 
     def _on_draft_changed(self) -> None:

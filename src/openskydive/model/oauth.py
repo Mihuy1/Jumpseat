@@ -164,13 +164,13 @@ class LoopbackCallback:
                     raise OAuthCancelledError("Sign-in was cancelled.")
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    raise ModelError("Sign-in timed out. Run “openskydive login” to try again.")
+                    raise ModelError("Sign-in timed out. Try again.")
                 wait_for = min(0.05, remaining) if cancel_event is not None else remaining
                 if self._done.wait(wait_for):
                     break
             if self._error == "state_mismatch":
                 raise ModelError("Sign-in failed security verification (state mismatch). "
-                                 "Run “openskydive login” to try again.")
+                                 "Try again.")
             assert self._params is not None
             return dict(self._params)
         finally:
@@ -296,7 +296,7 @@ def _verified_subject(token: Any, client_id: str, nonce: str, jwks_uri: str) -> 
                 return claims["sub"]
     except (jwt.PyJWTError, httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
         pass
-    raise ModelError("Could not verify the ChatGPT account. Run “openskydive login” again.")
+    raise ModelError("Could not verify the ChatGPT account. Try again.")
 
 
 def _valid_access_token(payload: Any) -> bool:
@@ -357,17 +357,17 @@ def read_chatgpt_session(account: str = CHATGPT_ACCOUNT) -> ChatGPTSession:
 def _read_session(account: str) -> ChatGPTSession:
     record = key.read_blob(account)
     if not record:
-        raise ModelError("You are not signed in with ChatGPT yet. Run “openskydive login” in a "
-                         "terminal, then try again.")
+        raise ModelError("You are not signed in with ChatGPT yet. Sign in under Settings, or run "
+                         "“openskydive login” in a terminal, then try again.")
     try:
         session = ChatGPTSession.from_record(record)
     except (ValueError, TypeError, OverflowError):
-        raise ModelError("Invalid ChatGPT credentials. Run “openskydive login” again.") from None
+        raise ModelError("Invalid ChatGPT credentials. Sign in again in Settings, or run “openskydive login”.") from None
     if session.access_token and not _valid_access_token(record):
-        raise ModelError("Invalid ChatGPT credentials. Run “openskydive login” again.")
+        raise ModelError("Invalid ChatGPT credentials. Sign in again in Settings, or run “openskydive login”.")
     if not session.access_token and not session.refresh_token:
-        raise ModelError("Your ChatGPT sign-in expired. Run “openskydive login” in a terminal, "
-                         "then try again.")
+        raise ModelError("Your ChatGPT sign-in expired. Sign in again in Settings, or run "
+                         "“openskydive login” in a terminal, then try again.")
     return session
 
 
@@ -466,7 +466,7 @@ def login_chatgpt(
     if err := callback.get("error"):
         if err == "access_denied":
             raise ModelError("ChatGPT sign-in was cancelled.")
-        raise ModelError("ChatGPT sign-in did not complete. Run “openskydive login” to try again.")
+        raise ModelError("ChatGPT sign-in did not complete. Try again.")
 
     code = callback.get("code", "")
     if not code:
@@ -502,7 +502,7 @@ def login_chatgpt(
                 if key.read_blob(account) == existing:
                     key.store_blob(account, {**existing, "client_id": issued_client_id})
         raise ModelError(f"OpenAI refused to finish signing in ({response.status_code}). "
-                         "Run “openskydive login” to try again.")
+                         "Try again.")
     try:
         payload = response.json()
     except ValueError:
@@ -513,7 +513,7 @@ def login_chatgpt(
     granted_scope = str(payload.get("scope") or "")
     if OPENAI_DIRECT_SCOPE not in granted_scope.split():
         raise ModelError("ChatGPT plan access was not granted during sign-in. Make sure your "
-                         "ChatGPT plan supports direct app access, then run “openskydive login” again.")
+                         "ChatGPT plan supports direct app access, then try again.")
 
     subject = _verified_subject(payload.get("id_token"), issued_client_id, nonce,
                                 endpoints["jwks_uri"])
@@ -554,8 +554,8 @@ def refresh_chatgpt_session(
     """Refreshes a ChatGPT OAuth access token and persists the rotated refresh token."""
     if not session.refresh_token or not session.client_id:
         _clear_chatgpt_tokens(session, account=account)
-        raise ModelError("Your ChatGPT sign-in expired. Run “openskydive login” in a terminal, "
-                         "then try again.")
+        raise ModelError("Your ChatGPT sign-in expired. Sign in again in Settings, or run "
+                         "“openskydive login” in a terminal, then try again.")
 
     form = {
         "grant_type": "refresh_token",
@@ -575,8 +575,8 @@ def refresh_chatgpt_session(
         if err in ("invalid_grant", "invalid_refresh_token", "token_expired",
                    "refresh_token_expired", "refresh_token_invalidated", "refresh_token_reused"):
             _clear_chatgpt_tokens(session, account=account)
-            raise ModelError("Your ChatGPT sign-in expired or was revoked. Run “openskydive login” "
-                             "in a terminal, then try again.")
+            raise ModelError("Your ChatGPT sign-in expired or was revoked. Sign in again in Settings, "
+                             "or run “openskydive login” in a terminal, then try again.")
         raise ModelError(f"OpenAI refused to refresh your ChatGPT sign-in ({response.status_code}). "
                          "Run “openskydive login” in a terminal, then try again.")
     if response.status_code != 200:
@@ -741,8 +741,7 @@ def login_openrouter(
 
     _check_cancelled(cancel_event)
     if callback.get("error"):
-        raise ModelError("OpenRouter sign-in did not complete. Run “openskydive login openrouter” "
-                         "to try again.")
+        raise ModelError("OpenRouter sign-in did not complete. Try again.")
 
     code = callback.get("code", "")
     if not code:
@@ -762,7 +761,7 @@ def login_openrouter(
 
     if response.status_code != 200:
         raise ModelError(f"OpenRouter refused to create an API key ({response.status_code}). "
-                         "Run “openskydive login openrouter” to try again.")
+                         "Try again.")
     try:
         payload = response.json()
     except ValueError:

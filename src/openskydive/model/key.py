@@ -42,11 +42,11 @@ def has(host: str) -> bool:
 def read(host: str) -> str:
     key = _find(host)
     if key is None:
-        raise ModelError(f"There is no key for {host} yet. Run “openskydive key” in a terminal, "
-                         "then try again.")
+        raise ModelError(f"There is no key for {host} yet. Add it in Settings, or run "
+                         "“openskydive key” in a terminal, then try again.")
     if not usable(key):
-        raise ModelError(f"The key for {host} in the Keychain can’t be used. Run “openskydive key” "
-                         "to replace it.")
+        raise ModelError(f"The key for {host} in the Keychain can’t be used. Replace it in "
+                         "Settings, or run “openskydive key” in a terminal.")
     return key
 
 

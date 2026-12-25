@@ -272,7 +272,7 @@ class SettingsWindow(QMainWindow):
             self.load_error.show()
         self._loaded_settings = loaded
         self.model_form.load_cloud(loaded.cloud)
-        self.local_form.load_local(loaded.local)
+        self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
             self.use_local_button.setChecked(True)
         else:

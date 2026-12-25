@@ -166,6 +166,8 @@ _INTERACTIVE: WeakSet[QWidget] = WeakSet()
 def show_interactive(widget: QWidget) -> None:
     """Opens a normal interactive window (Settings or Onboarding) with full keyboard focus."""
     _INTERACTIVE.add(widget)
+    if widget.isMinimized():  # show() would leave it in the Dock
+        widget.setWindowState(widget.windowState() & ~Qt.WindowState.WindowMinimized)
     if sys.platform == "darwin" and QGuiApplication.platformName() == "cocoa":
         from AppKit import NSApplication
 

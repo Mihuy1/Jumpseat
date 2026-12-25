@@ -396,7 +396,7 @@ class PermissionsSystemTab(QWidget):
         self._on_run_setup = handler
         self.run_setup_button.setEnabled(handler is not None)
         self.run_setup_button.setToolTip(
-            "" if handler is not None else "Guided setup will be connected in a future update."
+            "" if handler is not None else "Setup isn’t available here."
         )
 
     def ensure_checked(self) -> None:

@@ -18,7 +18,8 @@ from .never import Never, plain_app, site_host, words
 DEFAULT = Path.home() / ".config/openskydive/config.toml"
 
 TEMPLATE = """\
-# Settings of OpenSkydive. They are read when it starts.
+# Settings of OpenSkydive. The Settings window writes this file and applies its changes at once.
+# What you change here by hand is read at the next start.
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 
@@ -458,7 +459,8 @@ def format_toml(settings: Settings) -> str:
     cloud = settings.cloud
     never = settings.never
     lines = [
-        "# Settings of OpenSkydive. They are read when it starts.",
+        "# Settings of OpenSkydive. The Settings window writes this file and applies its changes at once.",
+        "# What you change here by hand is read at the next start.",
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         "",
@@ -508,6 +510,7 @@ def save(settings: Settings) -> Path:
     file = path()
     tmp: Path | None = None
     try:
+        file = Path(os.path.realpath(file))  # a symlink, as in a dotfiles folder, stays one
         file.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=file.parent, prefix=".config-", suffix=".tmp",
@@ -520,9 +523,9 @@ def save(settings: Settings) -> Path:
         if tmp is not None:
             tmp.unlink(missing_ok=True)
         raise SettingsError(
-            f"Could not save the settings in {_shown(file)}: {error.strerror}."
+            f"Could not save the settings in {_shown(path())}: {error.strerror}."
         ) from error
-    return file
+    return path()
 
 
 def _shown(file: Path) -> str:

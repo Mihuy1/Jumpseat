@@ -1,6 +1,7 @@
 
 import pytest
 
+from openskydive import settings
 from openskydive.model import key
 from openskydive.never import Never
 from openskydive.settings import (
@@ -219,3 +220,12 @@ def test_local_section_round_trips_in_canonical_toml(config):
     save(target)
     assert load().use == "local"
     assert load().local == Local(model="9b")
+
+
+def test_save_keeps_a_symlinked_file_a_symlink(tmp_path, monkeypatch):
+    real, link = tmp_path / "dotfiles.toml", tmp_path / "config.toml"
+    real.write_text(settings.TEMPLATE, encoding="utf-8")
+    link.symlink_to(real)
+    monkeypatch.setenv("OPENSKYDIVE_CONFIG", str(link))
+    settings.save(settings.Settings(use="local"))
+    assert link.is_symlink() and 'use = "local"' in real.read_text(encoding="utf-8")

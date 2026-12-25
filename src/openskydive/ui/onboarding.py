@@ -621,7 +621,7 @@ class OnboardingWindow(QMainWindow):
         except settings.SettingsError:
             loaded = settings.Settings()
         self.cloud_form.load_cloud(loaded.cloud)
-        self.local_form.load_local(loaded.local)
+        self.local_form.load_local(loaded.local, refresh=False)  # step 2 does
         if loaded.use == "local":
             self.mode_local_card.setChecked(True)
         else:

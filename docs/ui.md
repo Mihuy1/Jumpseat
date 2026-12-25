@@ -151,7 +151,8 @@ during a task also ends the pause that the way to the menu caused. [agent.md](ag
 ### A request that waits
 
 With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
-in the settings is shown under "Couldn’t start"; Try again reads both anew.
+in the settings is shown under "Couldn’t start"; correct it with Open Settings, and Try again
+reads both anew.
 
 A new request waits while the local model loads, or while the previous task is still stopping. Stop is in the menu all
 that time, and Stop or Esc cancels it. Moving the mouse or typing doesn't, in both cases: the request hasn't
@@ -205,6 +206,9 @@ Settings links) go through `ui/setup_actions.py`.
   It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
   and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
   even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
+  Going to another service and back shows the saved model again. Values written by hand that the form can't show,
+  such as another `tier`, are kept. A `config.toml` that is a symlink stays one. `llama-server` is only checked while
+  **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.

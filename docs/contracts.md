@@ -6,7 +6,7 @@
 # settings.py                           # ~/.config/openskydive/config.toml, or OPENSKYDIVE_CONFIG
 def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a missing file
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
-def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML
+def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
 class Settings: use: str; cloud: Cloud; never: Never; local: Local    # use: "cloud" or "local"
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
@@ -34,6 +34,7 @@ class ChosenModel:                      # what the controller and `do` start and
 def store(host: str, key: str) -> None: ...
 def has(host: str) -> bool: ...
 def read(host: str) -> str: ...         # ModelError when there is none
+def delete(account: str) -> bool: ...   # False when there was none
 
 # model/server.py
 class ModelServer:                      # owns one llama-server on a free loopback port
@@ -224,7 +225,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | 429 with a wait of up to 10 s | waited, at least 1 s, and tried again |
 | 429 with a longer wait, or none | said, with the time if the service gave one |
 | 429 with `PerDay` in the quota's id | never tried again; "today's free limit is used up" |
-| 401, 403, or 400 saying the key is not valid | the key was refused; run `openskydive key` |
+| 401, 403, or 400 saying the key is not valid | the key was refused; replace it in Settings or run `openskydive key` |
 | 402 | the credit is used up |
 | 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
 | other 5xx and codes | said, not tried again |

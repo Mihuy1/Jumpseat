@@ -895,18 +895,18 @@ class Model:
         where = "under [cloud] in ~/.config/openskydive/config.toml"
         asked = _asked_wait(r)
         if self._auth is not None and code == 401:
-            what = ("Your ChatGPT sign-in is no longer accepted. Run “openskydive login” in a "
-                    "terminal, then try again.")
+            what = ("Your ChatGPT sign-in is no longer accepted. Sign in again in Settings, "
+                    "or run “openskydive login” in a terminal, then try again.")
         elif self._auth is not None and code == 403:
-            what = ("OpenAI refused access with your ChatGPT sign-in. Run “openskydive login” in "
-                    "a terminal, then try again.")
+            what = ("OpenAI refused access with your ChatGPT sign-in. Sign in again in Settings, "
+                    "or run “openskydive login” in a terminal, then try again.")
         elif code in (401, 403) or (code == 400 and re.search(rb"API_KEY_INVALID|valid API key"
                                                               rb"|API key not valid", r.content)):
-            what = (f"{host} refused the key. Run “openskydive key” in a terminal, paste a working "
-                    "one, then try again.")
+            what = (f"{host} refused the key. Replace it in Settings, or run “openskydive key” in a "
+                    "terminal, then try again.")
         elif code == 402:
-            what = (f"The credit at {host} is used up. Add credit there, or store another key with "
-                    "“openskydive key”.")
+            what = (f"The credit at {host} is used up. Add credit there, or store another key in "
+                    "Settings or with “openskydive key”.")
         elif code == 429 and _chatgpt_usage_limit(r):
             what = CHATGPT_USAGE_LIMIT_MESSAGE
         elif code == 429 and _daily(r):
