@@ -50,6 +50,9 @@ class ChosenModel:
 
         settings = self._settings = load_settings()
         if settings.use == "cloud":
+            if self._server is not None:
+                self._server.stop()
+                self._server = None
             return Model.open_cloud(settings.cloud)
         if self._server is None:
             from .model.server import ModelServer
@@ -140,6 +143,8 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     from PySide6.QtWidgets import QApplication
 
     from .ui.menu import Menu, tray
+    from .ui.settings_window import SettingsWindow
+    from .ui.setup_actions import real_setup_actions
 
     app = QApplication(sys.argv[:1])
     native.after_app()
@@ -148,10 +153,22 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 
     controller = Controller(parts or real_parts(dry_run))
-    panel, ring, drawing = connect(controller, QSettings("OpenSkydive", "OpenSkydive"))
-    panel.menu = Menu(controller, app.quit)
+    settings_window: SettingsWindow | None = None
+
+    def open_settings() -> None:
+        nonlocal settings_window
+        if settings_window is None:
+            settings_window = SettingsWindow(
+                real_setup_actions(),
+                on_applied=controller.reload_model,
+            )
+        settings_window.present()
+
+    panel, ring, drawing = connect(controller, QSettings("OpenSkydive", "OpenSkydive"),
+                                   open_settings=open_settings)
+    panel.menu = Menu(controller, app.quit, open_settings=open_settings)
     # A menu of its own for the icon, as macOS turns that one into a native menu.
-    icon_menu = Menu(controller, app.quit)
+    icon_menu = Menu(controller, app.quit, open_settings=open_settings)
     icon = tray(icon_menu)
     notifier = quit_on_signals(app)
 
@@ -159,6 +176,8 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     try:
         code = app.exec()
     finally:
+        if settings_window is not None:
+            settings_window.close()
         panel.hide()
         icon.hide()
         ring.clear()
@@ -175,7 +194,8 @@ def run(parts: Parts | None = None, dry_run: bool = False) -> int:
     return code
 
 
-def connect(controller: Controller, settings: Any = None) -> tuple[Any, Any, Any]:
+def connect(controller: Controller, settings: Any = None, *,
+            open_settings: Any = None) -> tuple[Any, Any, Any]:
     from .ui.drawing import Drawings
     from .ui.panel import Panel
     from .ui.ring import Ring
@@ -198,6 +218,8 @@ def connect(controller: Controller, settings: Any = None) -> tuple[Any, Any, Any
     panel.typing_requested.connect(controller.open_typing)
     panel.close_clicked.connect(controller.close)
     panel.retry_clicked.connect(controller.load)
+    if open_settings is not None:
+        panel.settings_requested.connect(open_settings)
     controller.being_read = panel.under_mouse
     return panel, ring, drawing
 

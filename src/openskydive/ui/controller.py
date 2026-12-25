@@ -96,6 +96,7 @@ class Controller(QObject):
         self._asked_voice = False
         self._voice_problem: str | None = None  # None: still loading
         self._model_problem = ""
+        self._reload_pending = False
         self._quitting = False
         self._clip = 0
         self._recording = self._mic_open = False
@@ -179,9 +180,32 @@ class Controller(QObject):
         if self.state.mode is Mode.READY:
             self._idle()
 
+    def reload_model(self) -> None:
+        """Reloads settings and the active model live. Defers if a Request is running."""
+        if self._quitting:
+            return
+        if self._task or self._loader:
+            self._reload_pending = True
+            return
+        self._reload_pending = False
+        self._failed = False
+        self._model_problem = ""
+        if self.desktop is None:
+            self.load()
+            return
+        self._loader = threading.Thread(target=self._load_model, name="reload-model", daemon=True)
+        self._loader.start()
+
+    @property
+    def reload_pending(self) -> bool:
+        return self._reload_pending
+
     @Slot(str)
     def _on_model_loaded(self, problem: str) -> None:
         self._loader = None
+        if self._reload_pending and not self._quitting:
+            self.reload_model()
+            return
         self._model_problem = problem
         if problem:
             self._model, self._next = None, None
@@ -528,6 +552,9 @@ class Controller(QObject):
         self.gate.finish()
         self.highlight_cleared.emit()
         if self._quitting:
+            return
+        if self._reload_pending:
+            self.reload_model()
             return
         if self._launch_next():
             return

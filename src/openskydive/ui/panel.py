@@ -46,6 +46,7 @@ class Panel(QWidget):
     typing_requested = Signal()
     close_clicked = Signal()
     retry_clicked = Signal()
+    settings_requested = Signal()
 
     def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
@@ -83,6 +84,8 @@ class Panel(QWidget):
         self.stop_button.clicked.connect(self.stop_clicked)
         self.retry_button = Button("Try again")
         self.retry_button.clicked.connect(self.retry_clicked)
+        self.settings_button = Button("Open Settings")
+        self.settings_button.clicked.connect(self.settings_requested)
         self.type_button = IconButton("keyboard", "Type a request")
         self.type_button.clicked.connect(self.typing_requested)
         self.more_button = IconButton("more", "More")
@@ -99,8 +102,8 @@ class Panel(QWidget):
         header.addWidget(self.hint)
         header.addStretch()
         header.addSpacing(10)
-        for button in (self.stop_button, self.retry_button, self.type_button, self.more_button,
-                       self.close_button):
+        for button in (self.stop_button, self.retry_button, self.settings_button,
+                       self.type_button, self.more_button, self.close_button):
             header.addWidget(button)
 
         self.heard = _label(13, wrap=True)
@@ -142,8 +145,9 @@ class Panel(QWidget):
 
     def restyle(self) -> None:
         t = self._theme = theme.current()
-        for widget in (self.indicator, self.pill, self.stop_button, self.retry_button, self.type_button,
-                       self.more_button, self.close_button, self.countdown, self.deny_button, self.allow_button):
+        for widget in (self.indicator, self.pill, self.stop_button, self.retry_button,
+                       self.settings_button, self.type_button, self.more_button, self.close_button,
+                       self.countdown, self.deny_button, self.allow_button):
             widget.theme = t
         self.indicator.still = self.pill.still = theme.reduced_motion()
         for label, color in ((self.title, t.text), (self.hint, t.muted), (self.heard, t.muted),
@@ -191,6 +195,7 @@ class Panel(QWidget):
         self.hint.setVisible(bool(self.hint.text()))
         self.stop_button.setVisible(state.can_stop)
         self.retry_button.setVisible(state.can_retry)
+        self.settings_button.setVisible(state.can_retry)
         self.type_button.setVisible(not (state.typing or state.can_retry or asked))
         self.more_button.setVisible(not asked)
         self.close_button.setVisible(state.typing or mode in RESULTS | {Mode.READY})

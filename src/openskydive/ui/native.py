@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from weakref import WeakSet
 
 from PySide6.QtCore import QRect, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QScreen
@@ -130,3 +131,38 @@ def give_back_keyboard(widget: QWidget) -> None:
         # Leaving the screen is what makes macOS hand the keyboard back to the active app.
         window.orderOut_(None)
         window.orderFrontRegardless()
+
+
+_INTERACTIVE: WeakSet[QWidget] = WeakSet()
+
+
+def show_interactive(widget: QWidget) -> None:
+    """Opens a normal interactive window (Settings or Onboarding) with full keyboard focus."""
+    _INTERACTIVE.add(widget)
+    if sys.platform == "darwin" and QGuiApplication.platformName() == "cocoa":
+        from AppKit import NSApplication
+
+        app = NSApplication.sharedApplication()
+        app.setActivationPolicy_(0)  # regular while a normal window is open
+        widget.show()
+        widget.raise_()
+        widget.activateWindow()
+        app.activateIgnoringOtherApps_(True)
+        window = _window(widget)
+        if window is not None:
+            window.makeKeyAndOrderFront_(None)
+        return
+    widget.show()
+    widget.raise_()
+    widget.activateWindow()
+
+
+def leave_interactive(widget: QWidget) -> None:
+    """Returns macOS to accessory background mode when the last interactive window closes."""
+    _INTERACTIVE.discard(widget)
+    if any(w.isVisible() for w in list(_INTERACTIVE)):
+        return
+    if sys.platform == "darwin" and QGuiApplication.platformName() == "cocoa":
+        from AppKit import NSApplication
+
+        NSApplication.sharedApplication().setActivationPolicy_(1)  # accessory

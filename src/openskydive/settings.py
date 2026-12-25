@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -248,6 +249,219 @@ def _line(text: str, *names: str) -> int:
 
 def _mistake(line: int, what: str) -> SettingsError:
     return SettingsError(f"Line {line} of {_shown(path())}: {what}.")
+
+
+@dataclass(frozen=True, slots=True)
+class TestedModel:
+    id: str
+    label: str
+
+
+@dataclass(frozen=True, slots=True)
+class CloudService:
+    """One named cloud service in the catalog shared by Settings and Onboarding."""
+
+    id: str
+    label: str
+    address: str
+    host: str
+    default_model: str
+    default_thinking: str
+    tested_models: tuple[TestedModel, ...]
+    auth_modes: tuple[str, ...] = ("key",)
+    has_tier: bool = False
+    hint: str = ""
+
+
+CLOUD_SERVICES: tuple[CloudService, ...] = (
+    CloudService(
+        id="gemini",
+        label="Gemini",
+        address="https://generativelanguage.googleapis.com/v1beta/openai",
+        host="generativelanguage.googleapis.com",
+        default_model="gemini-3.5-flash-lite",
+        default_thinking="minimal",
+        tested_models=(
+            TestedModel("gemini-3.5-flash-lite", "gemini-3.5-flash-lite (Default · fast)"),
+            TestedModel("gemini-3.6-flash", "gemini-3.6-flash (More accurate)"),
+        ),
+        auth_modes=("key",),
+        has_tier=True,
+        hint="Tested models from our evals. Choose “Other model…” to try a newer one.",
+    ),
+    CloudService(
+        id="openai",
+        label="OpenAI",
+        address=OPENAI_ADDRESS,
+        host="api.openai.com",
+        default_model="gpt-5.4-mini",
+        default_thinking="low",
+        tested_models=(
+            TestedModel("gpt-5.4-mini", "gpt-5.4-mini (Default)"),
+            TestedModel("gpt-5.4", "gpt-5.4"),
+        ),
+        auth_modes=("chatgpt", "key"),
+        hint="Tested OpenAI models. Choose “Other model…” for another vision model.",
+    ),
+    CloudService(
+        id="openrouter",
+        label="OpenRouter",
+        address="https://openrouter.ai/api/v1",
+        host="openrouter.ai",
+        default_model="google/gemini-3.5-flash-lite",
+        default_thinking="minimal",
+        tested_models=(
+            TestedModel("google/gemini-3.5-flash-lite",
+                        "google/gemini-3.5-flash-lite (Recommended)"),
+            TestedModel("openai/gpt-5.4-mini", "openai/gpt-5.4-mini (Vision)"),
+        ),
+        auth_modes=("oauth", "key"),
+        hint="Tested picks on top. Choose “Other model…” to use another OpenRouter model.",
+    ),
+    CloudService(
+        id="cerebras",
+        label="Cerebras",
+        address="https://api.cerebras.ai/v1",
+        host="api.cerebras.ai",
+        default_model="qwen-3.8-27b",
+        default_thinking="low",
+        tested_models=(
+            TestedModel("qwen-3.8-27b", "qwen-3.8-27b (Tested · very fast)"),
+        ),
+        auth_modes=("key",),
+        hint="Tested Cerebras picks on top. Choose “Other model…” for newly added models.",
+    ),
+)
+
+
+def service_by_id(service_id: str) -> CloudService | None:
+    return next((s for s in CLOUD_SERVICES if s.id == service_id), None)
+
+
+def _norm_address(address: str) -> str:
+    return address.strip().rstrip("/").lower()
+
+
+def service_for_address(address: str) -> CloudService | None:
+    target = _norm_address(address)
+    return next((s for s in CLOUD_SERVICES if _norm_address(s.address) == target), None)
+
+
+def validate_cloud(cloud: Cloud) -> dict[str, str]:
+    """Field -> user-facing error message for a Cloud draft. Empty dict means valid."""
+    errors: dict[str, str] = {}
+    for name, value in (
+        ("address", cloud.address),
+        ("model", cloud.model),
+        ("thinking", cloud.thinking),
+        ("tier", cloud.tier),
+        ("auth", cloud.auth),
+    ):
+        if wrong := SECTIONS["cloud"][name](value):
+            errors[name] = f"{name} {wrong}"
+    if (
+        "address" not in errors
+        and "auth" not in errors
+        and cloud.auth == "chatgpt"
+        and not _is_openai_address(cloud.address)
+    ):
+        errors["address"] = f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"'
+    return errors
+
+
+def _toml_str(value: str) -> str:
+    out = ['"']
+    for ch in value:
+        code = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\b":
+            out.append("\\b")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\f":
+            out.append("\\f")
+        elif ch == "\r":
+            out.append("\\r")
+        elif code < 0x20 or code == 0x7F:
+            out.append(f"\\u{code:04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def _toml_list(values: tuple[str, ...]) -> str:
+    return "[" + ", ".join(_toml_str(v) for v in values) + "]"
+
+
+def format_toml(settings: Settings) -> str:
+    """Canonical commented TOML. Never contains API keys or sign-in tokens."""
+    cloud = settings.cloud
+    never = settings.never
+    lines = [
+        "# Settings of OpenSkydive. They are read when it starts.",
+        "",
+        f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
+        "",
+        "# The cloud model. Your request and the text of the window in front are sent to this",
+        "# address, and sometimes a picture of that window.",
+        "# Keys and sign-in tokens are not kept here. Store a key in Settings or: openskydive key",
+        "[cloud]",
+        f"address = {_toml_str(cloud.address)}",
+        f"model = {_toml_str(cloud.model)}",
+        f"thinking = {_toml_str(cloud.thinking)}  # none, minimal, low, medium, high, xhigh, or \"\"",
+        f"tier = {_toml_str(cloud.tier)}  # \"priority\" (Gemini) or \"\"",
+    ]
+    if cloud.auth:
+        lines.append(f"auth = {_toml_str(cloud.auth)}  # \"key\" or \"chatgpt\"")
+    else:
+        lines.append('# auth = "key"  # "key" (default) or "chatgpt" (Sign in with ChatGPT)')
+    lines.extend([
+        "",
+        "# Apps and websites OpenSkydive must stay out of, such as your bank.",
+        "# Password managers, Terminal and permission prompts are always blocked.",
+        "[never]",
+        "# The whole name, as in the Dock, or the app's id.",
+        f"apps = {_toml_list(never.apps)}" if never.apps
+        else '# apps = ["Discord", "com.apple.MobileSMS"]',
+        '# "mybank.example" covers subdomains and hides matching tabs too.',
+        f"sites = {_toml_list(never.sites)}" if never.sites
+        else '# sites = ["mybank.example"]',
+        "# More words that hide a tab (only hides tabs; address above blocks the page itself).",
+        f"tab_words = {_toml_list(never.tab_words)}" if never.tab_words
+        else '# tab_words = ["Netbank"]',
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def save(settings: Settings) -> Path:
+    """Validates and atomically writes canonical TOML to the configured settings path."""
+    text = format_toml(settings)
+    parse(text)
+    file = path()
+    tmp: Path | None = None
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=file.parent, prefix=".config-", suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp = Path(handle.name)
+            handle.write(text)
+        os.replace(tmp, file)
+    except OSError as error:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
+        raise SettingsError(
+            f"Could not save the settings in {_shown(file)}: {error.strerror}."
+        ) from error
+    return file
 
 
 def _shown(file: Path) -> str:

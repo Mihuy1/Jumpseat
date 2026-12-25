@@ -34,6 +34,11 @@ def store(host: str, key: str) -> None:
     _store_raw(host, key, "The key could not be saved in the Keychain.")
 
 
+def has(host: str) -> bool:
+    """True when a Keychain entry exists for `host`. Never returns the secret."""
+    return _find(host) is not None
+
+
 def read(host: str) -> str:
     key = _find(host)
     if key is None:

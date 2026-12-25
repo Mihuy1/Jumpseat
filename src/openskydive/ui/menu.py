@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QActionGroup, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from .. import settings
@@ -15,7 +15,12 @@ MODES = {"some": "Approve some: ask before sending, buying, deleting", "nothing"
 
 
 class Menu(QMenu):
-    def __init__(self, controller: Controller, quit_: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        controller: Controller,
+        quit_: Callable[[], None],
+        open_settings: Callable[[], None] | None = None,
+    ) -> None:
         super().__init__()
         self.controller = controller
         self.type = self.addAction("Type a request (tap right Option twice)", controller.open_typing)
@@ -30,7 +35,10 @@ class Menu(QMenu):
             action.triggered.connect(lambda _=False, mode=mode: self._approve(mode))
             self.addAction(action)
         self.addSeparator()
-        self.settings = self.addAction("Settings…", lambda: native.open_text(settings.path()))
+        on_settings = open_settings or (lambda: native.open_text(settings.path()))
+        self.settings = self.addAction("Settings…", on_settings)
+        self.settings.setShortcut(QKeySequence(QKeySequence.StandardKey.Preferences))
+        self.settings.setMenuRole(QAction.MenuRole.NoRole)
         self.quit = self.addAction("Quit OpenSkydive", quit_)
         controller.state_changed.connect(self.refresh)
         controller.approval_changed.connect(self.refresh)
