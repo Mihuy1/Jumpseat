@@ -259,14 +259,14 @@ class SettingsWindow(QMainWindow):
         if (
             event.key() == Qt.Key.Key_Escape
             and self.current_tab() == "model"
-            and self.model_form.cancel_inline_edit()
+            and self.model_form.cancel_active()
         ):
             event.accept()
             return
         super().keyPressEvent(event)
 
     def closeEvent(self, event) -> None:
-        self.model_form.cancel_inline_edit()
+        self.model_form.cancel_active()
         native.leave_interactive(self)
         super().closeEvent(event)
 
@@ -309,8 +309,8 @@ class SettingsWindow(QMainWindow):
     # Internals
 
     def _handle_escape(self) -> None:
-        if self.current_tab() == "model" and self.model_form.has_inline_edit():
-            self.model_form.cancel_inline_edit()
+        if self.current_tab() == "model":
+            self.model_form.cancel_active()
 
     def _on_test_state(self, running: bool, message: str, ok: bool) -> None:
         self._test_running = running

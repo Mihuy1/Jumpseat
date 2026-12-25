@@ -39,9 +39,21 @@ class SetupActions:
     open_logs: Callable[[], None] | None = None
 
 
+def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
+    from ..model import oauth
+    from ..model.client import ModelError
+
+    try:
+        session = oauth.read_chatgpt_session()
+        token = oauth.ChatGPTAuth(session).access_token()
+    except ModelError:
+        return []
+    return oauth.list_chatgpt_models(token)
+
+
 def real_setup_actions() -> SetupActions:
-    """Production wiring backed by macOS Keychain, doctor checks, and native launchers."""
-    from ..model import key
+    """Production wiring backed by macOS Keychain, OAuth, doctor checks, and native launchers."""
+    from ..model import key, oauth
     from . import doctor, native
 
     return SetupActions(
@@ -49,6 +61,12 @@ def real_setup_actions() -> SetupActions:
         save_key=key.store,
         delete_key=key.delete,
         test_cloud=doctor.check_cloud,
+        has_chatgpt_session=oauth.has_chatgpt_session,
+        login_chatgpt=oauth.login_chatgpt,
+        logout_chatgpt=oauth.logout_chatgpt,
+        list_chatgpt_models=_list_saved_chatgpt_models,
+        login_openrouter=oauth.login_openrouter,
+        logout_openrouter=oauth.logout_openrouter,
         check_system=doctor.check_all,
         open_config=native.open_text,
     )

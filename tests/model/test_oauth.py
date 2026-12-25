@@ -69,6 +69,79 @@ def test_loopback_callback_times_out_cleanly():
         listener.wait(timeout=0.05)
 
 
+def test_loopback_callback_cancels_promptly_and_closes_server():
+    cancel = threading.Event()
+    listener = oauth.LoopbackCallback(expected_path="/callback", expected_state="s")
+    port = listener.port
+
+    def cancel_soon():
+        time.sleep(0.05)
+        cancel.set()
+
+    started = time.monotonic()
+    t = threading.Thread(target=cancel_soon)
+    t.start()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        listener.wait(timeout=180.0, cancel_event=cancel)
+    elapsed = time.monotonic() - started
+    t.join()
+
+    assert elapsed < 2.0
+    assert listener._closed is True
+    with pytest.raises(httpx.HTTPError), httpx.Client(trust_env=False, timeout=0.3) as http:
+        http.get(f"http://127.0.0.1:{port}/callback?code=late&state=s")
+
+
+def test_login_chatgpt_cancels_via_cancel_event_and_exposes_url(keychain, fake_openai_oauth):
+    cancel = threading.Event()
+    seen_urls: list[str] = []
+
+    def cancel_on_open(url: str) -> None:
+        threading.Timer(0.05, cancel.set).start()
+
+    started = time.monotonic()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        oauth.login_chatgpt(
+            open_browser=cancel_on_open,
+            on_url=seen_urls.append,
+            cancel_event=cancel,
+            timeout=180.0,
+            discovery_url=f"{fake_openai_oauth.url}/.well-known/openid-configuration",
+            models_url=f"{fake_openai_oauth.url}/v1/models",
+        )
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 2.0
+    assert len(seen_urls) == 1
+    assert "code_challenge=" in seen_urls[0]
+    assert not oauth.has_chatgpt_session()
+
+
+def test_login_openrouter_cancels_via_cancel_event_and_exposes_url(keychain, fake_openrouter_oauth):
+    cancel = threading.Event()
+    seen_urls: list[str] = []
+
+    def cancel_on_open(url: str) -> None:
+        threading.Timer(0.05, cancel.set).start()
+
+    started = time.monotonic()
+    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
+        oauth.login_openrouter(
+            open_browser=cancel_on_open,
+            on_url=seen_urls.append,
+            cancel_event=cancel,
+            timeout=180.0,
+            auth_url=f"{fake_openrouter_oauth.url}/auth",
+            keys_url=f"{fake_openrouter_oauth.url}/api/v1/auth/keys",
+        )
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 2.0
+    assert len(seen_urls) == 1
+    assert seen_urls[0].startswith(f"{fake_openrouter_oauth.url}/auth?")
+    assert not key.has("openrouter.ai")
+
+
 # Chunked Keychain storage for long JWTs
 
 

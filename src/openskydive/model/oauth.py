@@ -65,6 +65,10 @@ _ERROR_HTML = (
 )
 
 
+class OAuthCancelledError(ModelError):
+    """Raised when an in-progress browser sign-in is cancelled."""
+
+
 def pkce_pair() -> tuple[str, str]:
     """Returns (code_verifier, code_challenge) using PKCE S256 (RFC 7636)."""
     verifier = secrets.token_urlsafe(64)
@@ -142,10 +146,23 @@ class LoopbackCallback:
     def redirect_uri(self) -> str:
         return f"http://127.0.0.1:{self.port}{self._expected_path}"
 
-    def wait(self, timeout: float = LOGIN_TIMEOUT) -> dict[str, str]:
+    def wait(
+        self,
+        timeout: float = LOGIN_TIMEOUT,
+        *,
+        cancel_event: threading.Event | None = None,
+    ) -> dict[str, str]:
         try:
-            if not self._done.wait(timeout):
-                raise ModelError("Sign-in timed out. Run “openskydive login” to try again.")
+            deadline = time.monotonic() + timeout
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    raise OAuthCancelledError("Sign-in was cancelled.")
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise ModelError("Sign-in timed out. Run “openskydive login” to try again.")
+                wait_for = min(0.05, remaining) if cancel_event is not None else remaining
+                if self._done.wait(wait_for):
+                    break
             if self._error == "state_mismatch":
                 raise ModelError("Sign-in failed security verification (state mismatch). "
                                  "Run “openskydive login” to try again.")
@@ -321,6 +338,12 @@ def _clear_chatgpt_tokens(session: ChatGPTSession, account: str = CHATGPT_ACCOUN
         key.delete_blob(account)
 
 
+def has_chatgpt_session(account: str = CHATGPT_ACCOUNT) -> bool:
+    """True when a ChatGPT access or refresh token is stored in the Keychain."""
+    record = key.read_blob(account)
+    return bool(record and (record.get("access_token") or record.get("refresh_token")))
+
+
 def read_chatgpt_session(account: str = CHATGPT_ACCOUNT) -> ChatGPTSession:
     with _session_lock():
         return _read_session(account)
@@ -378,6 +401,7 @@ def login_chatgpt(
     *,
     open_browser: Callable[[str], Any] = webbrowser.open,
     on_url: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
     timeout: float = LOGIN_TIMEOUT,
     authorize_url: str | None = None,
     token_url: str | None = None,
@@ -387,6 +411,8 @@ def login_chatgpt(
     account: str = CHATGPT_ACCOUNT,
 ) -> tuple[ChatGPTSession, list[tuple[str, str]]]:
     """Runs Sign in with ChatGPT (PKCE + dynamic client registration) and stores tokens in Keychain."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise OAuthCancelledError("ChatGPT sign-in was cancelled.")
     endpoints = _discover_openai_endpoints(discovery_url)
     authorize_url = authorize_url or endpoints["authorization_endpoint"]
     token_url = token_url or endpoints["token_endpoint"]
@@ -425,7 +451,7 @@ def login_chatgpt(
         if on_url is not None:
             on_url(url)
         open_browser(url)
-        callback = listener.wait(timeout=timeout)
+        callback = listener.wait(timeout=timeout, cancel_event=cancel_event)
     finally:
         listener.close()
 
@@ -677,12 +703,15 @@ def login_openrouter(
     *,
     open_browser: Callable[[str], Any] = webbrowser.open,
     on_url: Callable[[str], None] | None = None,
+    cancel_event: threading.Event | None = None,
     timeout: float = LOGIN_TIMEOUT,
     auth_url: str = OPENROUTER_AUTH_URL,
     keys_url: str = OPENROUTER_KEYS_URL,
     host: str = OPENROUTER_HOST,
 ) -> str:
     """Runs OpenRouter OAuth PKCE and stores the resulting user-scoped API key in the Keychain."""
+    if cancel_event is not None and cancel_event.is_set():
+        raise OAuthCancelledError("OpenRouter sign-in was cancelled.")
     verifier, challenge = pkce_pair()
     callback_path = f"/callback/{secrets.token_urlsafe(16)}"
     listener = LoopbackCallback(expected_path=callback_path)
@@ -696,7 +725,7 @@ def login_openrouter(
         if on_url is not None:
             on_url(url)
         open_browser(url)
-        callback = listener.wait(timeout=timeout)
+        callback = listener.wait(timeout=timeout, cancel_event=cancel_event)
     finally:
         listener.close()
 
