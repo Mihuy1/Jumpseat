@@ -448,7 +448,7 @@ def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_fin
     try:
         settings_win.select_tab("system")
         app.processEvents()
-        QTest.mouseClick(settings_win.permissions_tab.run_setup_button, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(settings_win.system_tab.run_setup_button, Qt.MouseButton.LeftButton)
         app.processEvents()
         assert len(win_onboard) == 1
 
@@ -461,7 +461,7 @@ def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_fin
         assert reloaded == []
 
         # Re-open, switch to local, finish -> saves [local] and preserves [never].
-        QTest.mouseClick(settings_win.permissions_tab.run_setup_button, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(settings_win.system_tab.run_setup_button, Qt.MouseButton.LeftButton)
         app.processEvents()
         second = win_onboard[1]
         second.select_use("local")

@@ -13,6 +13,8 @@ from .never import Never
 from .settings import Settings, SettingsError
 from .settings import load as load_settings
 from .settings import path as settings_path
+from .settings import read_existing as read_existing_settings
+from .settings import save as save_settings
 from .ui.controller import Controller, Parts
 from .ui.terminal import UserError
 
@@ -190,8 +192,25 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
     app.setQuitOnLastWindowClosed(False)
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 
+    def _initial_approve() -> str:
+        try:
+            return read_existing_settings().approve
+        except SettingsError:
+            return "some"
+
+    def _save_approve(mode: str) -> None:
+        try:
+            current = read_existing_settings()
+            save_settings(replace(current, approve=mode))
+        except SettingsError:
+            pass
+
     actions = setup_actions if setup_actions is not None else real_setup_actions()
-    controller = Controller(parts or real_parts(dry_run))
+    controller = Controller(
+        parts or real_parts(dry_run),
+        approve=_initial_approve(),
+        save_approve=_save_approve,
+    )
     settings_window: SettingsWindow | None = None
     onboarding_window: OnboardingWindow | None = None
 
@@ -222,7 +241,12 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 actions,
                 on_applied=controller.reload_model,
                 on_never_changed=controller.reload_never,
+                on_approve_changed=lambda mode: controller.set_approval(mode, persist=False),
                 on_run_setup=open_onboarding_rerun,
+            )
+            controller.approval_changed.connect(
+                lambda: settings_window is not None
+                and settings_window.sync_approve(controller.approve)
             )
             native.show_interactive(settings_window)
         else:

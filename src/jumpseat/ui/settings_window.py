@@ -39,8 +39,9 @@ from . import native, theme
 from .blocked_tab import BlockedTab
 from .cloud_form import CloudModelForm, semantic_colors
 from .local_form import LocalModelForm
-from .permissions_tab import PermissionsSystemTab
+from .permissions_tab import PermissionsTab
 from .setup_actions import SetupActions
+from .system_tab import SystemTab
 
 WIDTH = 620
 
@@ -56,6 +57,7 @@ class SettingsWindow(QMainWindow):
         *,
         on_applied: Callable[[], None] | None = None,
         on_never_changed: Callable[[], None] | None = None,
+        on_approve_changed: Callable[[str], None] | None = None,
         on_run_setup: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
@@ -63,6 +65,7 @@ class SettingsWindow(QMainWindow):
         self.actions = actions
         self._on_applied = on_applied
         self._on_never_changed = on_never_changed
+        self._on_approve_changed = on_approve_changed
         self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
         self._changed_hosts: set[str] = set()
@@ -214,14 +217,19 @@ class SettingsWindow(QMainWindow):
 
         self.setCentralWidget(root)
         self.blocked_tab = BlockedTab(save_never=self.apply_never)
-        self.permissions_tab = PermissionsSystemTab(
+        self.permissions_tab = PermissionsTab(
+            self.actions,
+            save_approve=self.apply_approve,
+        )
+        self.system_tab = SystemTab(
             self.actions,
             on_run_setup=self._on_run_setup,
         )
-        self.permissions_tab.run_setup_requested.connect(self.run_setup_requested.emit)
+        self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
         self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
-        self.add_tab("system", "Permissions & System", self.permissions_tab, icon_name="gear")
+        self.add_tab("permissions", "Permissions", self.permissions_tab, icon_name="lock")
+        self.add_tab("system", "System", self.system_tab, icon_name="gear")
         self.select_tab("model")
 
     def _build_shortcuts(self) -> None:
@@ -232,7 +240,7 @@ class SettingsWindow(QMainWindow):
         esc_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
         esc_shortcut.activated.connect(self._handle_escape)
 
-    # Tabs (extension point for #7 Blocked & Permissions & System)
+    # Tabs
 
     def add_tab(self, key: str, label: str, widget: QWidget, icon_name: str = "") -> QToolButton:
         button = QToolButton(self.toolbar)
@@ -251,6 +259,7 @@ class SettingsWindow(QMainWindow):
         self.tabs[key] = button
         self._tab_order.append(key)
         self._update_tab_icons()
+        self._equalize_tab_widths()
         return button
 
     def select_tab(self, key: str) -> None:
@@ -263,8 +272,10 @@ class SettingsWindow(QMainWindow):
         self._update_tab_icons()
         if key == "model":
             self.model_scroll.verticalScrollBar().setValue(0)
-        elif key == "system":
+        elif key == "permissions":
             self.permissions_tab.ensure_checked()
+        elif key == "system":
+            self.system_tab.ensure_checked()
 
     def current_tab(self) -> str:
         index = self.stack.currentIndex()
@@ -278,7 +289,7 @@ class SettingsWindow(QMainWindow):
             self.load_error.hide()
         except settings.SettingsError as error:
             loaded = settings.Settings()
-            self.load_error.setText(f"{error} Open config.toml in Permissions & System to fix it.")
+            self.load_error.setText(f"{error} Open config.toml in System to fix it.")
             self.load_error.show()
         self._loaded_settings = loaded
         self.model_form.load_cloud(loaded.cloud)
@@ -289,9 +300,12 @@ class SettingsWindow(QMainWindow):
             self.use_cloud_button.setChecked(True)
         self._apply_use_ui()
         self.blocked_tab.load_never(loaded.never)
-        self.permissions_tab.set_mode(loaded.use, loaded.local.model)
-        if self.current_tab() == "system":
+        self.permissions_tab.load_approve(loaded.approve)
+        self.system_tab.set_mode(loaded.use, loaded.local.model)
+        if self.current_tab() == "permissions":
             self.permissions_tab.ensure_checked()
+        elif self.current_tab() == "system":
+            self.system_tab.ensure_checked()
         self._saved_message = ""
         self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
@@ -310,6 +324,21 @@ class SettingsWindow(QMainWindow):
         if self._on_never_changed is not None:
             self._on_never_changed()
         return True
+
+    def apply_approve(self, mode: str) -> bool:
+        current = settings.read_existing()
+        updated = replace(current, approve=mode)
+        settings.save(updated)
+        self._loaded_settings = replace(self._loaded_settings, approve=mode)
+        self.load_error.hide()
+        if self._on_approve_changed is not None:
+            self._on_approve_changed(mode)
+        return True
+
+    def sync_approve(self, mode: str) -> None:
+        if mode in settings.APPROVE:
+            self._loaded_settings = replace(self._loaded_settings, approve=mode)
+            self.permissions_tab.load_approve(mode)
 
     def _credential_changed(self, host: str) -> None:
         self._changed_hosts.add(host)
@@ -345,9 +374,10 @@ class SettingsWindow(QMainWindow):
         if use == "cloud":
             self._changed_hosts.discard(updated.cloud.host)
         self.blocked_tab.load_never(updated.never)
+        self.permissions_tab.load_approve(updated.approve)
         self.model_form.mark_saved(updated.cloud)
         self.local_form.mark_saved(updated.local)
-        self.permissions_tab.set_mode(updated.use, updated.local.model)
+        self.system_tab.set_mode(updated.use, updated.local.model)
         self._test_message = ""
         self._test_ok = True
         self._saved_message = "Applied"
@@ -421,7 +451,9 @@ class SettingsWindow(QMainWindow):
         self.local_form.restyle()
         self.blocked_tab.restyle(t)
         self.permissions_tab.restyle(t)
+        self.system_tab.restyle(t)
         self._update_tab_icons()
+        self._equalize_tab_widths()
         self._sync_footer()
 
     # Internals
@@ -498,6 +530,16 @@ class SettingsWindow(QMainWindow):
             color = self._theme.accent if button.isChecked() else self._theme.muted
             button.setIcon(_tab_icon(icon_name, color))
 
+    def _equalize_tab_widths(self) -> None:
+        if not self.tabs:
+            return
+        for button in self.tabs.values():
+            button.setMinimumWidth(0)
+            button.ensurePolished()
+        width = max(button.sizeHint().width() for button in self.tabs.values())
+        for button in self.tabs.values():
+            button.setMinimumWidth(width)
+
 
 def _tab_icon(name: str, color: QColor) -> QIcon:
     pixmap = QPixmap(36, 36)
@@ -518,6 +560,11 @@ def _tab_icon(name: str, color: QColor) -> QIcon:
             QPointF(9, 2.2), QPointF(14.5, 4.5), QPointF(14.5, 9),
             QPointF(9, 15.8), QPointF(3.5, 9), QPointF(3.5, 4.5),
         ])
+    elif name == "lock":
+        p.drawRoundedRect(QRectF(4, 8, 10, 7.5), 1.8, 1.8)
+        p.drawArc(QRectF(6, 2.5, 6, 6), 0, 180 * 16)
+        p.drawLine(QPointF(6, 5.5), QPointF(6, 8))
+        p.drawLine(QPointF(12, 5.5), QPointF(12, 8))
     else:
         p.drawEllipse(QRectF(6, 6, 6, 6))
         p.drawEllipse(QRectF(2.5, 2.5, 13, 13))

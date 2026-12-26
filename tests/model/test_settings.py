@@ -229,3 +229,18 @@ def test_save_keeps_a_symlinked_file_a_symlink(tmp_path, monkeypatch):
     monkeypatch.setenv("JUMPSEAT_CONFIG", str(link))
     settings.save(settings.Settings(use="local"))
     assert link.is_symlink() and 'use = "local"' in real.read_text(encoding="utf-8")
+
+
+def test_approve_setting_defaults_validates_and_round_trips(config):
+    assert parse("").approve == "some"
+    assert parse('approve = "some"\n').approve == "some"
+    assert parse('approve = "nothing"\n').approve == "nothing"
+    with pytest.raises(SettingsError, match=r'Line 1 .*approve must be "some" or "nothing"'):
+        parse('approve = "all"\n')
+
+    target = Settings(approve="nothing")
+    text = format_toml(target)
+    assert 'approve = "nothing"' in text
+    assert parse(text) == target
+    save(target)
+    assert load().approve == "nothing"

@@ -1,4 +1,4 @@
-"""Offscreen QTest tests for the Settings Blocked and Permissions & System tabs."""
+"""Offscreen QTest tests for the Settings Blocked, Permissions, and System tabs."""
 from __future__ import annotations
 
 import threading
@@ -13,13 +13,14 @@ from jumpseat import settings
 from jumpseat.never import Never
 from jumpseat.ui.blocked_tab import BlockedTab
 from jumpseat.ui.doctor import Check
-from jumpseat.ui.permissions_tab import PermissionsList, PermissionsSystemTab
+from jumpseat.ui.permissions_tab import PermissionsList, PermissionsTab
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
+from jumpseat.ui.system_tab import SystemTab
 
 
 class FakeSystemActions:
-    """In-memory SetupActions seam for Blocked and Permissions & System tests."""
+    """In-memory SetupActions seam for Blocked, Permissions, and System tests."""
 
     def __init__(self, checks: list[Check] | None = None):
         self.checks: list[Check] = checks if checks is not None else [
@@ -65,12 +66,14 @@ def make_window(app, config):
         *,
         on_applied=None,
         on_never_changed=None,
+        on_approve_changed=None,
         on_run_setup=None,
     ) -> SettingsWindow:
         win = SettingsWindow(
             actions,
             on_applied=on_applied,
             on_never_changed=on_never_changed,
+            on_approve_changed=on_approve_changed,
             on_run_setup=on_run_setup,
         )
         win.show()
@@ -83,16 +86,26 @@ def make_window(app, config):
         win.close()
 
 
-def test_toolbar_exposes_all_three_tabs_and_switches_cleanly(app, make_window, until):
+def test_toolbar_exposes_all_four_centered_tabs_and_switches_cleanly(app, make_window, until):
     fake = FakeSystemActions()
     win = make_window(fake.actions)
 
-    assert list(win.tabs.keys()) == ["model", "blocked", "system"]
+    assert list(win.tabs.keys()) == ["model", "blocked", "permissions", "system"]
     assert win.tabs["model"].text() == "Model"
     assert win.tabs["blocked"].text() == "Blocked"
-    assert win.tabs["system"].text().replace("&&", "&") == "Permissions & System"
+    assert win.tabs["permissions"].text() == "Permissions"
+    assert win.tabs["system"].text() == "System"
     assert win.current_tab() == "model"
     assert not win.footer.isHidden()
+
+    # All toolbar tab buttons share an equal width and sit centered in the toolbar.
+    widths = {btn.width() for btn in win.tabs.values()}
+    assert len(widths) == 1
+    left_edge = win.tabs["model"].geometry().left()
+    right_edge = win.tabs["system"].geometry().right()
+    toolbar_center = win.toolbar.rect().center().x()
+    tabs_center = (left_edge + right_edge) / 2
+    assert abs(tabs_center - toolbar_center) <= 2
 
     # Switch to Blocked tab via toolbar click.
     QTest.mouseClick(win.tabs["blocked"], Qt.MouseButton.LeftButton)
@@ -102,13 +115,21 @@ def test_toolbar_exposes_all_three_tabs_and_switches_cleanly(app, make_window, u
     assert win.footer.isHidden()
     assert win.stack.currentWidget() is win.blocked_tab
 
-    # Switch to Permissions & System tab via toolbar click.
-    QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
+    # Switch to Permissions tab via toolbar click.
+    QTest.mouseClick(win.tabs["permissions"], Qt.MouseButton.LeftButton)
     until(lambda: fake.check_calls == 1 and win.permissions_tab.recheck_button.isEnabled())
+    assert win.current_tab() == "permissions"
+    assert win.tabs["permissions"].isChecked()
+    assert win.footer.isHidden()
+    assert win.stack.currentWidget() is win.permissions_tab
+
+    # Switch to System tab via toolbar click.
+    QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 2 and win.system_tab.recheck_button.isEnabled())
     assert win.current_tab() == "system"
     assert win.tabs["system"].isChecked()
     assert win.footer.isHidden()
-    assert win.stack.currentWidget() is win.permissions_tab
+    assert win.stack.currentWidget() is win.system_tab
 
     # Switch back to Model tab.
     QTest.mouseClick(win.tabs["model"], Qt.MouseButton.LeftButton)
@@ -328,28 +349,71 @@ def test_permissions_tab_renders_live_doctor_statuses_rechecks_and_launches_pane
     )
     fake.check_gate = threading.Event()
     win = make_window(fake.actions)
-    tab: PermissionsSystemTab = win.permissions_tab
+    tab: PermissionsTab = win.permissions_tab
 
-    # Switching to Permissions & System triggers an async check.
-    QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
+    # Switching to Permissions triggers an async check.
+    QTest.mouseClick(win.tabs["permissions"], Qt.MouseButton.LeftButton)
     assert not tab.recheck_button.isEnabled()
     assert "Checking" in tab.recheck_button.text()
     fake.check_gate.set()
     until(lambda: tab.recheck_button.isEnabled())
 
+    assert list(tab.rows.keys()) == ["accessibility", "screen", "microphone"]
     assert tab.overall_badge.text() == "Needs attention"
     assert tab.rows["accessibility"].status_badge.text() == "Not allowed"
     assert tab.rows["screen"].status_badge.text() == "Not allowed"
     assert tab.rows["microphone"].status_badge.text() == "Will ask on first use"
-    assert tab.rows["speech"].status_badge.text() == "Not downloaded"
-    assert "18.4 GB free" in tab.rows["memory"].status_badge.text()
-    assert "Cloud mode" in tab.rows["memory"].hint_label.text()
 
     # Clicking Open System Settings buttons invokes the injected pane launcher.
     QTest.mouseClick(tab.rows["accessibility"].open_button, Qt.MouseButton.LeftButton)
     QTest.mouseClick(tab.rows["screen"].open_button, Qt.MouseButton.LeftButton)
     QTest.mouseClick(tab.rows["microphone"].open_button, Qt.MouseButton.LeftButton)
     assert fake.opened_panes == ["accessibility", "screen", "microphone"]
+
+    # Re-check picks up updated statuses.
+    fake.checks = [
+        Check("Accessibility", True, "allowed"),
+        Check("Screen recording", True, "allowed", required=False),
+        Check("Microphone", True, "allowed", required=False),
+        Check("Speech", True, "downloaded", required=False),
+        Check("Memory", True, "16.2 GB can be used now, about 1 GB needed", required=False),
+    ]
+    QTest.mouseClick(tab.recheck_button, Qt.MouseButton.LeftButton)
+    until(lambda: tab.recheck_button.isEnabled() and fake.check_calls == 2)
+    assert tab.overall_badge.text() == "Ready"
+    assert tab.rows["accessibility"].status_badge.text() == "Allowed"
+    assert tab.rows["screen"].status_badge.text() == "Allowed"
+    assert tab.rows["microphone"].status_badge.text() == "Allowed"
+
+
+def test_system_tab_renders_live_doctor_statuses_rechecks_and_opens_config(
+    config, until, make_window
+):
+    fake = FakeSystemActions(
+        checks=[
+            Check("Accessibility", True, "allowed"),
+            Check("Screen recording", True, "allowed", required=False),
+            Check("Microphone", True, "macOS will ask the first time you talk"),
+            Check("Speech", False, "model not downloaded yet", required=False),
+            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False),
+        ]
+    )
+    fake.check_gate = threading.Event()
+    win = make_window(fake.actions)
+    tab: SystemTab = win.system_tab
+
+    # Switching to System triggers an async check.
+    QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
+    assert not tab.recheck_button.isEnabled()
+    assert "Checking" in tab.recheck_button.text()
+    fake.check_gate.set()
+    until(lambda: tab.recheck_button.isEnabled())
+
+    assert list(tab.rows.keys()) == ["speech", "memory"]
+    assert tab.overall_badge.text() == "Needs attention"
+    assert tab.rows["speech"].status_badge.text() == "Not downloaded"
+    assert "18.4 GB free" in tab.rows["memory"].status_badge.text()
+    assert "Cloud mode" in tab.rows["memory"].hint_label.text()
 
     # Clicking Open config.toml invokes the injected config opener.
     QTest.mouseClick(tab.open_config_button, Qt.MouseButton.LeftButton)
@@ -366,35 +430,32 @@ def test_permissions_tab_renders_live_doctor_statuses_rechecks_and_launches_pane
     QTest.mouseClick(tab.recheck_button, Qt.MouseButton.LeftButton)
     until(lambda: tab.recheck_button.isEnabled() and fake.check_calls == 2)
     assert tab.overall_badge.text() == "Ready"
-    assert tab.rows["accessibility"].status_badge.text() == "Allowed"
-    assert tab.rows["screen"].status_badge.text() == "Allowed"
-    assert tab.rows["microphone"].status_badge.text() == "Allowed"
     assert tab.rows["speech"].status_badge.text() == "Downloaded"
     assert "16.2 GB free" in tab.rows["memory"].status_badge.text()
 
 
-def test_permissions_tab_memory_hint_reflects_local_mode(config, until, make_window):
+def test_system_tab_memory_hint_reflects_local_mode(config, until, make_window):
     config.parent.mkdir(parents=True)
     config.write_text('use = "local"\n', encoding="utf-8")
     fake = FakeSystemActions()
     win = make_window(fake.actions)
     QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
-    until(lambda: fake.check_calls == 1 and win.permissions_tab.recheck_button.isEnabled())
-    assert "local model" in win.permissions_tab.rows["memory"].hint_label.text().lower()
-    assert "5 GB" in win.permissions_tab.rows["memory"].hint_label.text()
+    until(lambda: fake.check_calls == 1 and win.system_tab.recheck_button.isEnabled())
+    assert "local model" in win.system_tab.rows["memory"].hint_label.text().lower()
+    assert "5 GB" in win.system_tab.rows["memory"].hint_label.text()
 
 
 def test_run_setup_again_hook_disabled_until_wired(app, make_window):
     fake = FakeSystemActions()
     win_unwired = make_window(fake.actions)
-    assert not win_unwired.permissions_tab.run_setup_button.isEnabled()
+    assert not win_unwired.system_tab.run_setup_button.isEnabled()
 
     called = []
     win_wired = make_window(fake.actions, on_run_setup=lambda: called.append(True))
     QTest.mouseClick(win_wired.tabs["system"], Qt.MouseButton.LeftButton)
     app.processEvents()
-    assert win_wired.permissions_tab.run_setup_button.isEnabled()
-    QTest.mouseClick(win_wired.permissions_tab.run_setup_button, Qt.MouseButton.LeftButton)
+    assert win_wired.system_tab.run_setup_button.isEnabled()
+    QTest.mouseClick(win_wired.system_tab.run_setup_button, Qt.MouseButton.LeftButton)
     assert called == [True]
 
 
@@ -467,11 +528,64 @@ def test_rechecking_after_model_switch_updates_memory_hint(make_window, until):
     fake = FakeSystemActions()
     win = make_window(fake.actions)
     win.select_tab("system")
-    until(lambda: win.permissions_tab.has_checked)
+    until(lambda: win.system_tab.has_checked)
     win.select_tab("model")
     win.use_local_button.click()
     win.local_form.card_9b.click()
     win.apply_button.click()
     win.select_tab("system")
-    until(lambda: fake.check_calls == 2 and win.permissions_tab.has_checked)
-    assert "8 GB" in win.permissions_tab.rows["memory"].hint_label.text()
+    until(lambda: fake.check_calls == 2 and win.system_tab.has_checked)
+    assert "8 GB" in win.system_tab.rows["memory"].hint_label.text()
+
+
+def test_permissions_tab_approval_mode_persists_and_syncs_live(config, make_window):
+    fake = FakeSystemActions()
+    changed: list[str] = []
+    win = make_window(fake.actions, on_approve_changed=changed.append)
+    tab: PermissionsTab = win.permissions_tab
+
+    # Defaults to Approve some.
+    assert tab.approve_mode() == "some"
+    assert tab.approval_radios["some"].isChecked()
+    assert not tab.approval_radios["nothing"].isChecked()
+
+    # Switching to Approve nothing persists immediately to config.toml and notifies caller.
+    QTest.mouseClick(win.tabs["permissions"], Qt.MouseButton.LeftButton)
+    tab.approval_radios["nothing"].click()
+    assert tab.approve_mode() == "nothing"
+    assert tab.approval_radios["nothing"].isChecked()
+    assert changed == ["nothing"]
+    assert settings.parse(config.read_text(encoding="utf-8")).approve == "nothing"
+
+    # Applying Model tab settings preserves the saved approval mode.
+    QTest.mouseClick(win.tabs["model"], Qt.MouseButton.LeftButton)
+    form = win.model_form
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("high"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+    assert settings.parse(config.read_text(encoding="utf-8")).approve == "nothing"
+
+    # External sync (e.g. menu bar switch) updates the radio selection without firing callback.
+    win.sync_approve("some")
+    assert tab.approve_mode() == "some"
+    assert tab.approval_radios["some"].isChecked()
+    assert changed == ["nothing"]
+
+    # Reopening Settings loads the persisted mode from config.toml.
+    win2 = make_window(fake.actions)
+    assert win2.permissions_tab.approve_mode() == "nothing"
+    assert win2.permissions_tab.approval_radios["nothing"].isChecked()
+
+
+def test_invalid_config_cannot_be_overwritten_by_approval_mode(make_window, config):
+    config.parent.mkdir()
+    original = 'approve = "some"\n[local]\nmodel = "bad"\n'
+    config.write_text(original, encoding="utf-8")
+    win = make_window(FakeSystemActions().actions)
+    tab: PermissionsTab = win.permissions_tab
+
+    tab.approval_radios["nothing"].click()
+    assert tab.approve_mode() == "some"
+    assert tab.approval_radios["some"].isChecked()
+    assert "Line 3" in tab.approval_error.text()
+    assert not tab.approval_error.isHidden()
+    assert config.read_text(encoding="utf-8") == original

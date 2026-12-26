@@ -39,7 +39,7 @@ Terminal commands such as `doctor` and `key` can create the default file before 
 `JUMPSEAT_CONFIG` to use another path. Saving from the app replaces the file with a commented template,
 so custom comments and formatting are lost. Keychain edits take effect immediately, even if you close setup.
 
-After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across three tabs, with live reload
+After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across four tabs, with live reload
 so you do not need to restart Jumpseat:
 
 - **Model**: switch between **Cloud** and **Local (On this Mac)**, manage per-host API keys in
@@ -49,9 +49,11 @@ so you do not need to restart Jumpseat:
   which requires `https://` except on loopback addresses.
 - **Blocked**: view always-blocked protections and edit your own blocked apps, websites, and extra tab
   words. Changes validate inline and save immediately.
-- **Permissions & System**: check live permissions, speech, and memory status, click **Re-check**, jump to System
-  Settings, **Run setup again…** (closing early keeps your existing settings and leaves Jumpseat running), or open
-  `config.toml` directly.
+- **Permissions**: choose the **Approval mode** (**Approve some** or **Approve nothing**, saved in `config.toml` and
+  synced live with the menu bar), check live macOS permission status (Accessibility, Screen Recording, Microphone),
+  click **Re-check**, and jump straight to System Settings.
+- **System**: check speech and memory status, click **Re-check**, **Run setup again…** (closing early keeps your
+  existing settings and leaves Jumpseat running), or open `config.toml` directly.
 
 If an existing `config.toml` is missing credentials or fails to start, the failed-start panel includes **Open Settings**
 alongside **Try again**. A mistake in `config.toml` is reported with its line.

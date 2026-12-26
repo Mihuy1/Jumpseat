@@ -529,6 +529,7 @@ class OnboardingWindow(QMainWindow):
                 cloud=self.cloud_form.draft_cloud() if use == "cloud" else current.cloud,
                 never=current.never,
                 local=self.local_form.draft_local() if use == "local" else current.local,
+                approve=current.approve,
             )
             settings.save(updated)
         except settings.SettingsError as error:

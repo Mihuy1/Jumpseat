@@ -72,9 +72,17 @@ class Controller(QObject):
     _asked = Signal(object)
     _ended = Signal(object)
 
-    def __init__(self, parts: Parts, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self,
+        parts: Parts,
+        clock: Callable[[], float] = time.monotonic,
+        *,
+        approve: str = "some",
+        save_approve: Callable[[str], None] | None = None,
+    ) -> None:
         super().__init__()
         self.parts, self._clock = parts, clock
+        self._save_approve = save_approve
         self.state = PanelState()
         self.gate = TakeoverGate(clock)
         self.desktop: Any = None
@@ -90,7 +98,7 @@ class Controller(QObject):
         self._confirmation: Confirmation | None = None
         self._next: Request | None = None  # waits for the previous one to end, or for the model
         self._agent: Any = None
-        self.approve = "some"  # on every start; deliberately not remembered
+        self.approve = approve if approve in ("some", "nothing") else "some"
         self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
         self._greeted = False  # being ready was said once
         self._asked_voice = False
@@ -522,14 +530,21 @@ class Controller(QObject):
         if token is self.desktop.stop:
             self._show(states.reduce(self.state, Event("paused")))
 
-    def switch_approval(self) -> None:
-        self.approve = "nothing" if self.approve == "some" else "some"
+    def set_approval(self, mode: str, *, persist: bool = True) -> None:
+        if mode not in ("some", "nothing") or mode == self.approve:
+            return
+        self.approve = mode
         if self._agent:
             self._agent.mode = self.approve
+        if persist and self._save_approve is not None:
+            self._save_approve(self.approve)
         self.approval_changed.emit()
         if self._task:  # the click on our own panel is no reason to pause
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
+
+    def switch_approval(self) -> None:
+        self.set_approval("nothing" if self.approve == "some" else "some")
 
     @Slot(object, str)
     def _on_stop_requested(self, token: StopToken, reason: str) -> None:

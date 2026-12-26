@@ -145,8 +145,10 @@ answer or a use of the switch. The panel shows two bars at once, also while the 
 
 ### Approval switch
 
-It is in the menu, with a tick at the mode that is on. Every start begins with "Approve some"; nothing is saved. Using it
-during a task also ends the pause that the way to the menu caused. [agent.md](agent.md) says what each mode asks.
+It is in both the menu (with a tick at the active mode) and **Settings → Permissions** (`approve = "some"` or
+`"nothing"` in `config.toml`). Changing it in either place updates the other live, applies to the running task, and is
+saved for the next start. Using it from the menu during a task also ends the pause that the way to the menu caused.
+[agent.md](agent.md) says what each mode asks.
 
 ### A request that waits
 
@@ -201,7 +203,7 @@ Settings links) go through `ui/setup_actions.py`.
 
 ### Settings window and live reload
 
-- Top toolbar tabs: **Model**, **Blocked**, and **Permissions & System**.
+- Top toolbar tabs: **Model**, **Blocked**, **Permissions**, and **System**.
 - **Model** switches between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`, `model = "4b"` or `"9b"`).
   It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
   and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
@@ -212,8 +214,11 @@ Settings links) go through `ui/setup_actions.py`.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.
-- **Permissions & System** (`ui/permissions_tab.py`) shows live diagnostics, **Re-check**, System Settings links,
-  **Open config.toml in text editor**, and **Run setup again…**. Re-entering Onboarding from Settings preserves
+- **Permissions** (`ui/permissions_tab.py`) lets you choose the **Approval mode** (**Approve some** or **Approve
+  nothing**, saved to `config.toml` and synced live with the menu bar) and shows live macOS permission checks
+  (**Accessibility**, **Screen Recording**, **Microphone**), **Re-check**, and System Settings links.
+- **System** (`ui/system_tab.py`) shows speech and memory diagnostics, **Re-check**, **Open config.toml in text
+  editor**, and **Run setup again…**. Re-entering Onboarding from Settings preserves
   existing settings if closed early and keeps the app running; finishing writes the updated file (preserving `[never]`),
   reloads live, and refreshes Settings.
 - `Controller.reload_model()` reloads settings and swaps or stops the local `ModelServer` without restarting. If a

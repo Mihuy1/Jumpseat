@@ -200,7 +200,7 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
         assert onboard == []
         until(lambda: world.server.started == 1)
 
-        # Open Settings -> Permissions & System -> Run setup again…
+        # Open Settings -> System -> Run setup again…
         settings_wins = [
             w for w in app.topLevelWidgets()
             if w not in before_widgets and isinstance(w, SettingsWindow)
@@ -221,7 +221,7 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
             if w not in before_widgets and isinstance(w, SettingsWindow)
         )
         settings_win.select_tab("system")
-        settings_win.permissions_tab.run_setup_button.click()
+        settings_win.system_tab.run_setup_button.click()
         app.processEvents()
 
         rerun = [
@@ -239,7 +239,7 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
         assert not app.closingDown()
 
         # Re-open and finish -> saves and reloads controller live.
-        settings_win.permissions_tab.run_setup_button.click()
+        settings_win.system_tab.run_setup_button.click()
         app.processEvents()
         rerun2 = next(
             w for w in app.topLevelWidgets()

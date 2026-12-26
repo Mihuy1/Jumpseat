@@ -22,6 +22,7 @@ TEMPLATE = """\
 # What you change here by hand is read at the next start.
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
+approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
 
 # The cloud model. Your Request and the text of the Current window are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
@@ -64,6 +65,7 @@ LOOPBACK = re.compile(r"localhost|127\.0\.0\.1|\[::1\]", re.IGNORECASE | re.ASCI
 THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
 AUTH = ("", "key", "chatgpt")
 LOCAL_MODELS = ("4b", "9b")
+APPROVE = ("some", "nothing")
 OPENAI_ADDRESS = "https://api.openai.com/v1"
 
 
@@ -105,10 +107,15 @@ class Settings:
     cloud: Cloud = field(default_factory=Cloud)
     never: Never = field(default_factory=Never)
     local: Local = field(default_factory=Local)
+    approve: str = "some"
 
 
 def _use(value: Any) -> str:
     return "" if value in ("cloud", "local") else 'must be "cloud" or "local"'
+
+
+def _approve(value: Any) -> str:
+    return "" if value in APPROVE else 'must be "some" or "nothing"'
 
 
 def _address(value: Any) -> str:
@@ -189,7 +196,7 @@ def _tab_words(value: Any) -> str:
 
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
-TOP: Checks = {"use": _use}
+TOP: Checks = {"use": _use, "approve": _approve}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
               "auth": _auth},
@@ -252,7 +259,13 @@ def parse(text: str) -> Settings:
                        f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
     local = Local(**data.get("local", {}))
-    return Settings(data.get("use", "cloud"), cloud, Never(**never, file=_shown(path())), local)
+    return Settings(
+        data.get("use", "cloud"),
+        cloud,
+        Never(**never, file=_shown(path())),
+        local,
+        data.get("approve", "some"),
+    )
 
 
 def _is_openai_address(address: str) -> bool:
@@ -463,6 +476,7 @@ def format_toml(settings: Settings) -> str:
         "# What you change here by hand is read at the next start.",
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
+        f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
         "",
         "# The cloud model. Your Request and the text of the Current window are sent to this",
         "# address, and sometimes a picture of that window.",
