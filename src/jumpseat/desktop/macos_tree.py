@@ -45,6 +45,7 @@ ROLES = {
     "AXIncrementor": "slider",
 }
 INPUTS = {"textfield", "textarea", "combobox", "slider"}
+EDITOR_ROLES = {"AXTextField", "AXTextArea", "AXComboBox"}
 TEXT_ROLES = {"AXStaticText", "AXHeading"}
 # Scroll bars and window controls are noise in the list; keys and scrolling cover them.
 IGNORED_ROLES = {
@@ -271,6 +272,33 @@ def container_name(node: Node, context: str) -> str:
     return CONTAINER_NAMES.get(node.role, context)
 
 
+def _is_shown(node: Node) -> bool:
+    return node.visible is not None and node.visible.w >= 4 and node.visible.h >= 4
+
+
+def _is_ignored(node: Node) -> bool:
+    return node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES
+
+
+def _can_visit_in_editor(node: Node) -> bool:
+    return not node.secure and not _is_ignored(node) and node.role != "AXMenu" and _is_shown(node)
+
+
+def _is_editor(node: Node) -> bool:
+    return _can_visit_in_editor(node) and node.editable and node.role in EDITOR_ROLES
+
+
+def _wraps_editor(node: Node) -> bool:
+    for kid in node.kids:
+        if not _can_visit_in_editor(kid):
+            continue
+        if _is_editor(kid):
+            return True
+        if (kid.role == "AXButton" or kid.role not in ROLES) and _wraps_editor(kid):
+            return True
+    return False
+
+
 class _Builder:
     def __init__(self, window: Node | None, usable: Rect | None = None) -> None:
         self.usable = usable
@@ -305,6 +333,11 @@ class _Builder:
             # A pressable block such as a post is one element and still holds its own controls.
             if node.pressable and node.role not in ROLES and holds_control(node):
                 self.visit_kids(node, path, context, row)
+            elif (
+                node.role == "AXButton" and node.web and _can_visit_in_editor(node)
+                and _wraps_editor(node)
+            ):
+                self.visit_editor_controls(node, path, context, row)
             return
         if node.web and row is None and self.add_tiles(node, path, context):
             return
@@ -314,6 +347,28 @@ class _Builder:
         if node.role != "AXWindow" and self.repeats_title(node, inner):
             inner = context
         self.visit_kids(node, path, inner, row)
+
+    def visit_editor_controls(
+        self, node: Node, path: tuple[Node, ...], context: str, row: Node | None
+    ) -> None:
+        """A web composer can wrap the editor and its own action buttons in one button."""
+        path = (*path, node)
+        for kid in node.kids:
+            if not _can_visit_in_editor(kid):
+                continue
+            if _is_editor(kid):
+                self.visit(kid, path, context, row)
+                continue
+            if kid.role == "AXButton":
+                if name := name_of(kid, "button"):
+                    self.add(kid, "button", name, path, context, row)
+                if _wraps_editor(kid):
+                    self.visit_editor_controls(kid, path, context, row)
+                continue
+            if kid.role in ROLES or (kid.pressable and not _wraps_editor(kid)):
+                continue
+            if kid.kids:
+                self.visit_editor_controls(kid, path, context, row)
 
     def repeats_title(self, node: Node, name: str) -> bool:
         """Browsers repeat the page title on several containers around and in the page. A smaller
@@ -593,8 +648,8 @@ CLOSE_NAME = re.compile(r"close\b", re.IGNORECASE)
 
 def close_buttons(elements: list[Element], where: dict[int, tuple[tuple[Node, ...], Node]],
                   browser: bool) -> list[Element]:
-    """The close button of each tab of the app's own, as further elements. It lies inside the tab, and nothing
-    inside a listed control is listed. A browser hides the buttons when its tabs get narrow: then one is made up,
+    """The close button of each tab of the app's own, as further elements. The usual walk stops at the tab.
+    A browser hides the buttons when its tabs get narrow: then one is made up,
     so that every tab can be picked for closing."""
     found: list[Element] = []
     for tab in elements:
@@ -627,7 +682,7 @@ def read_tree(
     elements = _label_from_neighbours(builder.elements)
     elements = _without_link_preview(elements, builder.paths, roots)
     elements = [e for e in elements if e.name or e.role in INPUTS or e.focused]
-    elements = _without_repeats(elements, builder.nodes)
+    elements = _without_repeats(elements, builder.nodes, builder.paths)
     _tell_twins_apart(elements, builder.paths)
     kept = _cap(elements)
     for i, element in enumerate(kept, 1):
@@ -690,7 +745,9 @@ def _norm(name: str) -> str:
     return name.casefold().strip(" :*…")
 
 
-def _without_repeats(elements: list[Element], nodes: dict[int, Node]) -> list[Element]:
+def _without_repeats(
+    elements: list[Element], nodes: dict[int, Node], paths: dict[int, tuple[Node, ...]]
+) -> list[Element]:
     """Drop labels that only repeat a control's name, and the same control listed twice. A heading says what the things under
     it are, so it only goes when the control lies over it, not for one beside it, such as a tab or an entry of a menu."""
     controls = [e for e in elements if e.role != "text"]
@@ -702,13 +759,27 @@ def _without_repeats(elements: list[Element], nodes: dict[int, Node]) -> list[El
             if any(_norm(c.name) == _norm(e.name) and near(c.rect, e.rect) for c in controls):
                 continue
         elif any(
-            s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8 for s in seen
+            s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8
+            and not _is_composer_editor(s, e, nodes, paths)
+            for s in seen
         ):
             continue
         else:
             seen.append(e)
         out.append(e)
     return out
+
+
+def _is_composer_editor(
+    outer: Element, inner: Element, nodes: dict[int, Node], paths: dict[int, tuple[Node, ...]]
+) -> bool:
+    outer_node = nodes[id(outer)]
+    return (
+        inner.editable and not outer.editable
+        and outer_node.role == "AXButton" and outer_node.web
+        and nodes[id(inner)].role in EDITOR_ROLES
+        and any(ancestor is outer_node for ancestor in paths[id(inner)])
+    )
 
 
 def _near(a: Rect, b: Rect) -> bool:

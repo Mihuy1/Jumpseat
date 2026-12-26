@@ -1,9 +1,10 @@
 """Look, let the model pick one action, check it, do it, look again."""
 from __future__ import annotations
 
+import math
 import re
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable
 from contextlib import nullcontext, suppress
 from dataclasses import replace
@@ -30,6 +31,7 @@ from ..types import (
     Outcome,
     Passage,
     Paused,
+    Rect,
     StaleTarget,
     Stopped,
     Uncertain,
@@ -46,6 +48,8 @@ from .trace import SECRET, Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
 
 SAME_SPOT = 12  # points a target may drift while a question is open
+RECHECK_DRIFT = 36  # points a uniquely matched button may drift on one bounded recheck
+STABLE_SPOT = 2  # points a rechecked button may shift between fresh and settled reads
 STUCK = 5  # tries in a row that changed nothing visible, then the request ends
 PATIENCE = 3.0  # seconds for a first answer; normal ones take up to 2.5, lost in thought it is 4 to 8
 LONGEST_KEYS = 30  # characters typed without a field
@@ -899,34 +903,223 @@ class Agent:
         depends on is different from what was decided and, with a `question`, approved."""
         if action.kind == Kind.OPEN and element is None:
             return obs, None  # doesn't depend on what is in front
-        fresh = self._observe()
+        try:
+            fresh = self._observe()
+        except DesktopError:
+            self._revalidation_failed("observation_failed", obs)
+            raise
         if _place_of(fresh) != _place_of(obs):
+            self._revalidation_failed(
+                "place_changed", obs, fresh, window_key_changed=fresh.window_key != obs.window_key,
+                app_changed=fresh.app_id != obs.app_id, url_changed=fresh.url != obs.url,
+                dialog_changed=fresh.dialog != obs.dialog,
+            )
             return None
         self._watch(obs, fresh)
-        if (action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None) and (
-                _name(fresh.focused) != _name(obs.focused)):
-            return None
+        if action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None:
+            was_focused, focused = obs.focused, fresh.focused
+            if _name(focused) != _name(was_focused):
+                self._revalidation_failed("focus_changed", obs, fresh, had_focus=was_focused is not None,
+                                          has_focus=focused is not None)
+                return None
         if point:
-            now = self._no_tab(self.desktop.element_at(*point), point, fresh)
+            try:
+                hit = self.desktop.element_at(*point)
+            except DesktopError:
+                self._revalidation_failed("point_lookup_failed", obs, fresh)
+                raise
+            try:
+                now = self._no_tab(hit, point, fresh)
+            except DesktopError:
+                self._revalidation_failed("point_blocked", obs, fresh)
+                raise
             if _name(now) != _name(element):
+                self._revalidation_failed("point_target_changed", obs, fresh, hit_found=now is not None)
                 return None
         elif element is not None and element.closes:  # they are all called the same: by its tab
             now = several.find(self.desktop, element, obs, fresh)
             if now is None:
+                self._revalidation_failed("tab_close_target_unmatched", obs, fresh)
                 return None
         elif element is not None:
             now = next((e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)), None)
             if now is None:
-                return None
+                return self._recheck_moved_button(action, obs, fresh, element, goal, question)
         else:
             now = None
         if approval.blocked(action, fresh, now, goal, self.never):
+            self._revalidation_failed("blocked", obs, fresh)
             return None  # the next look says why
-        if question and (_fields(fresh) != _fields(obs) or fresh.window != obs.window):
-            return None
-        if self._question(action, fresh, now) != question:
+        if question:
+            fields, previous = _fields(fresh), _fields(obs)
+            window_changed = fresh.window != obs.window
+            if fields != previous or window_changed:
+                self._revalidation_failed(
+                    "approved_context_changed", obs, fresh, window_title_changed=window_changed,
+                    editable_fields_before=len(previous), editable_fields_fresh=len(fields),
+                    field_names_changed=[name for name, _ in previous] != [name for name, _ in fields],
+                    field_values_changed=[value for _, value in previous] != [value for _, value in fields],
+                )
+                return None
+        next_question = self._question(action, fresh, now)
+        if next_question != question:
+            self._revalidation_failed("question_changed", obs, fresh, had_question=bool(question),
+                                      needs_question=bool(next_question))
             return None  # it has to be asked about now, or about something else
         return fresh, now
+
+    def _recheck_moved_button(
+        self, action: Action, obs: Observation, fresh: Observation,
+        element: Element, goal: AppRef | str, question: str,
+    ) -> tuple[Observation, Element] | None:
+        """Confirm a nearby move with one more read before sending an ordinary button click."""
+        if not (action.kind == Kind.CLICK and action.id == element.id and element.role == "button"
+                and not element.closes and not element.unshown and not element.secure
+                and element.enabled and element.name.strip()):
+            self._revalidation_failed("target_not_near", obs, fresh, **_target_drift(element, fresh))
+            return None
+
+        def conceal_if_secure(seen: Observation) -> bool:
+            if seen.secure_input or any(e.secure and e.focused for e in seen.elements):
+                self._trace.conceal()
+                return True
+            return False
+
+        if (conceal_if_secure(fresh) or conceal_if_secure(obs)
+                or obs.truncated or obs.shortened or fresh.truncated or fresh.shortened
+                or not _readable_for_recheck(element, obs) or not _readable_for_recheck(element, fresh)):
+            self._revalidation_failed("target_not_near", obs, fresh, **_target_drift(element, fresh))
+            return None
+
+        candidate = settled = None
+        recheck = None
+        attempted = False
+
+        def record(reason: str = "") -> None:
+            details: dict[str, bool | float | str] = {"recheck_attempted": attempted, "recovered": not reason}
+            if reason:
+                details.update(_target_drift(element, fresh), reason=reason)
+            for previous, current, prefix in ((element, candidate, "center"),
+                                              (element, settled, "final_center"),
+                                              (candidate, settled, "settle")):
+                if previous is not None and current is not None:
+                    dx, dy = _center_offsets(previous, current)
+                    if math.isfinite(dx) and math.isfinite(dy):
+                        details.update({f"{prefix}_dx": round(dx, 2), f"{prefix}_dy": round(dy, 2)})
+            rule = "target_moved_fallback" if reason else "target_moved_recovered"
+            self._revalidation_failed(rule, obs, fresh, recheck=recheck, **details)
+
+        if not _valid_rect(element.rect):
+            return record("invalid_geometry")
+        name = _name(element)
+        original_peers = [e for e in obs.elements if _name(e) == name]
+        original_places = _button_places(obs, original_peers)
+        memberships = original_places.get(element.id, [])
+        if len(memberships) > 1:
+            return record("ambiguous_original")
+        original_place = memberships[0] if memberships else None
+        owner = original_place[0] if original_place is not None else None
+        fields = _recheck_fields(obs)
+        state = _button_state(element)
+
+        def match_in(seen: Observation, peers: list[Element],
+                     places: dict[int, list[tuple]]) -> tuple[Element | None, str]:
+            # Native IDs help detect a change, but cannot distinguish otherwise identical buttons.
+            same = None
+            for other in seen.elements:
+                if self.desktop.same(element, other):
+                    if same is not None:
+                        return None, "ambiguous_target"
+                    same = other
+            if same is None:
+                return None, "identity_mismatch"
+            memberships = places.get(same.id, [])
+            if len(memberships) > 1:
+                return None, "ambiguous_target"
+            place = memberships[0] if memberships else None
+            if _name(same) != name or same.context != element.context or place != original_place:
+                return None, "context_changed"
+            others = (e for e in peers if e is not same and e.context == element.context)
+            if (len(original_peers) == 1 and len(peers) != 1
+                    or any(owner in ([p[0] for p in places.get(e.id, [])] or [None]) for e in others)):
+                return None, "ambiguous_target"
+            if (same.native_id, same.page, same.closes, same.unshown) != (
+                    element.native_id, element.page, element.closes, element.unshown):
+                return None, "context_changed"
+            if _button_state(same) != state:
+                return None, "target_state_changed"
+            if not _valid_rect(same.rect):
+                return None, "invalid_geometry"
+            return same, ""
+
+        original, reason = match_in(obs, original_peers, original_places)
+        if original is not element:
+            return record("identity_mismatch" if reason == "identity_mismatch" else "ambiguous_original")
+
+        def check(seen: Observation) -> tuple[Element | None, str]:
+            if seen.truncated or seen.shortened:
+                return None, "recheck_incomplete"
+            if (_place_of(seen) != _place_of(obs) or seen.app != obs.app or seen.address != obs.address
+                    or not _readable_for_recheck(element, seen)):
+                return None, "place_changed"
+            if seen.window != obs.window:
+                return None, "window_title_changed"
+            if _recheck_fields(seen) != fields:
+                return None, "fields_changed"
+            peers = [e for e in seen.elements if _name(e) == name]
+            button, reason = match_in(seen, peers, _button_places(seen, peers))
+            if button is None:
+                return None, reason
+            if max(_center_offsets(element, button)) > RECHECK_DRIFT:
+                return button, "drift_too_large"
+            if approval.blocked(action, seen, button, goal, self.never):
+                return button, "blocked"
+            if seen.addresses != obs.addresses:
+                return button, "place_changed"
+            if self._question(action, seen, button) != question:
+                return button, "question_changed"
+            return button, ""
+
+        candidate, reason = check(fresh)
+        if reason:
+            return record(reason)
+        assert candidate is not None
+        self.desktop.stop.check()
+        attempted = True
+        try:
+            recheck = self._observe(patient=False)
+        except DesktopError:
+            self.desktop.stop.check()
+            record("observation_failed")
+            raise
+        secure_recheck = conceal_if_secure(recheck)
+        self.desktop.stop.check()
+        if secure_recheck:
+            return record("recheck_secure")
+        settled, reason = check(recheck)
+        self.desktop.stop.check()
+        if reason:
+            return record(reason)
+        assert settled is not None
+        if not self.desktop.same(candidate, settled):
+            return record("identity_mismatch")
+        if max(_center_offsets(candidate, settled)) > STABLE_SPOT:
+            return record("location_unstable")
+        self.desktop.stop.check()
+        record()
+        return recheck, settled
+
+    def _revalidation_failed(self, rule: str, obs: Observation, fresh: Observation | None = None,
+                             recheck: Observation | None = None, **details: bool | float | str) -> None:
+        """Record a fixed rule and non-content diagnostics from the reads already made."""
+        reads = {
+            key: {"truncated": bool(seen.truncated), "shortened": bool(seen.shortened),
+                  "address_unreadable": seen.address is Address.UNREADABLE}
+            for key, seen in (("before", obs), ("fresh", fresh), ("recheck", recheck)) if seen is not None
+        }
+        # Concealment keeps the fixed rule and drops the entire details object.
+        with suppress(OSError):
+            self._trace.write("revalidation", rule=rule, details={**reads, **details})
 
     def _act(self, action: Action, obs: Observation, element: Element | None,
              point: tuple[float, float] | None, goal: AppRef | str,
@@ -1005,6 +1198,8 @@ class Agent:
                 return self._gone(closer, obs, obs, now, [closer])
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:
                 return self._toggled(element, obs, now)
+            if action.kind == Kind.CLICK and element is not None and self._disabled(element, obs, now):
+                return True
             return _finished(action, element, obs, now)
 
         try:
@@ -1062,6 +1257,13 @@ class Agent:
             return False
         found = several.find(self.desktop, element, before, now)
         return found is not None and found.checked is not None and found.checked != element.checked
+
+    def _disabled(self, element: Element, before: Observation, now: Observation) -> bool:
+        """Whether the clicked control itself became disabled in the same place."""
+        if not element.enabled or _place_of(before) != _place_of(now) or before.window != now.window:
+            return False
+        found = several.find(self.desktop, element, before, now)
+        return found is not None and not found.enabled
 
     def _confirmed_control(self, element: Element | None, obs: Observation) -> bool:
         """Only for the final action. Earlier ones need the next screen anyway."""
@@ -1155,8 +1357,11 @@ class Agent:
     def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:
         """What to say was done, by the value the slider has afterwards, and what is unclear about it."""
         to, share = slider_goal(action.text, element)
-        now = self.desktop.set_slider(element, to, share)
         what = did.removeprefix("Set ")
+        try:
+            now = self.desktop.set_slider(element, to, share)
+        except Uncertain as error:
+            return f"Tried to set {what}", str(error)
         if now is None:
             return f"Set {what}, but could not check it", "its value can't be read"
         if share:
@@ -1360,6 +1565,53 @@ def _near(a: Element, b: Element) -> bool:
             and abs(a.rect.center[1] - b.rect.center[1]) <= SAME_SPOT)
 
 
+def _valid_rect(rect: Rect) -> bool:
+    return (all(map(math.isfinite, (rect.x, rect.y, rect.w, rect.h)))
+            and rect.w > 0 and rect.h > 0
+            and all(map(math.isfinite, rect.center)))
+
+
+def _center_offsets(a: Element, b: Element) -> tuple[float, float]:
+    ax, ay = a.rect.center
+    bx, by = b.rect.center
+    return abs(bx - ax), abs(by - ay)
+
+
+def _readable_for_recheck(element: Element, obs: Observation) -> bool:
+    return (obs.address is not Address.UNREADABLE
+            and (not element.page or obs.address is Address.OTHER
+                 or obs.address is Address.WEBSITE and bool(obs.url)))
+
+
+def _button_places(obs: Observation, peers: list[Element]) -> dict[int, list[tuple]]:
+    """Describe same-name buttons by area and item without relying on observation-local IDs."""
+    ids = {e.id for e in peers}
+    places: defaultdict[int, list[tuple]] = defaultdict(list)
+    for area in obs.areas:
+        for entry in area.entries:
+            if isinstance(entry, Item):
+                for id in (entry.open, *entry.parts):
+                    if id in ids:
+                        places[id].append(((area.name, entry.title, entry.details), id == entry.open))
+            elif entry in ids:
+                places[entry].append(((area.name,), False))
+    return places
+
+
+def _button_state(e: Element) -> tuple:
+    return _state(e), e.enabled, e.editable, e.search
+
+
+def _target_drift(element: Element, fresh: Observation) -> dict[str, float]:
+    same = [e for e in fresh.elements if _name(e) == _name(element)]
+    offsets = (_center_offsets(element, e) for e in same)
+    nearest = min((delta for delta in offsets if all(map(math.isfinite, delta))), key=max, default=None)
+    stats: dict[str, float] = {"same_name_candidates": len(same)}
+    if nearest is not None:
+        stats.update(nearest_center_dx=round(nearest[0], 2), nearest_center_dy=round(nearest[1], 2))
+    return stats
+
+
 def _same_field(a: Element, b: Element) -> bool:
     """Search boxes grow when they are used, so the name or the place is enough."""
     return _near(a, b) or bool(a.name) and _name(a) == _name(b)
@@ -1400,8 +1652,12 @@ def _step(action: Action, target: Element | None) -> tuple:
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:
     """A screen, to compare with another: the window, and what is where."""
-    return ((obs.window_key, obs.window, obs.url, obs.dialog),
-            frozenset(((e.role, *map(round, e.rect.center)), _state(e)) for e in obs.elements))
+    states = set()
+    for element in obs.elements:
+        x, y = element.rect.center
+        if math.isfinite(x) and math.isfinite(y):
+            states.add(((element.role, round(x), round(y)), _state(element)))
+    return (obs.window_key, obs.window, obs.url, obs.dialog), frozenset(states)
 
 
 def _check_keys(text: str, obs: Observation) -> None:
@@ -1456,8 +1712,10 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
         return False  # what is in a field usually still has to be sent
     if action.kind == Kind.CLICK and _place_of(before) == _place_of(after) and before.window == after.window:
         # A clock or counter elsewhere on the page isn't evidence that a click worked.
+        # An unrelated control changing enabled state isn't either; the clicked control disabling itself
+        # is checked by identity in `Agent._disabled`.
         def controls(obs: Observation) -> list[tuple]:
-            return [(e.role, e.name, e.checked, e.selected, e.enabled, None if e.editable or e.secure else e.value)
+            return [(e.role, e.name, e.checked, e.selected, None if e.editable or e.secure else e.value)
                     for e in obs.elements if e.role != "text"]
         if controls(before) == controls(after):
             return False
@@ -1568,7 +1826,7 @@ def _place(action: Action, tab: Element | None, goal: AppRef | str) -> str:
 
 
 def _state(e: Element) -> tuple:
-    return e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.focused, e.full
+    return e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.focused, e.enabled, e.full
 
 
 def _signature(obs: Observation) -> tuple:
@@ -1675,9 +1933,10 @@ def _asks(dialog: str) -> str:
 
 
 def _outside_fields(obs: Observation) -> tuple:
-    """Without what is in the fields and where the keyboard is: a Return that did nothing changes those too."""
+    """Without what is in the fields, where the keyboard is, and enabled flags: a Return that did nothing
+    changes focus/values, and an unrelated control disabling itself is not evidence for another action."""
     return _signature(replace(obs, elements=[
-        replace(e, focused=False, value=None if e.editable else e.value) for e in obs.elements]))
+        replace(e, focused=False, enabled=True, value=None if e.editable else e.value) for e in obs.elements]))
 
 
 def _nearly(a: Observation, b: Observation) -> bool:
@@ -1688,6 +1947,11 @@ def _nearly(a: Observation, b: Observation) -> bool:
 
 def _fields(obs: Observation) -> list[tuple[str, str | None]]:
     return [(e.name, e.value) for e in obs.elements if e.editable and not e.secure]
+
+
+def _recheck_fields(obs: Observation) -> list[tuple]:
+    return [(_name(e), e.context, e.native_id, e.page, e.enabled, e.focused, e.search,
+             None if e.secure else e.value) for e in obs.elements if e.editable]
 
 
 def changes(before: Observation, after: Observation, never: Never = approval.NO_LIST) -> str:
@@ -1717,7 +1981,9 @@ def changes(before: Observation, after: Observation, never: Never = approval.NO_
 
 def _described(e: Element) -> str:
     said = quote(e.name, 160 if e.role == "text" else 50)
-    if e.editable and e.value and not e.secure:
+    if not e.enabled:
+        said += " is disabled"
+    elif e.editable and e.value and not e.secure:
         said += f" contains {quote(e.value, 50)}"
     elif e.checked is not None:
         said += " is on" if e.checked else " is off"

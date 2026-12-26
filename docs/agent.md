@@ -93,6 +93,9 @@ address shares the page wait instead of starting another five seconds of polling
 - Full reads start after 60 ms when one reading could suffice, otherwise 120 ms. The interval doubles up to 240 ms
   and includes time spent reading. Early focus changes alone cannot end the wait. Return and shortcuts that can close
   a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
+- A clicked control transitioning from enabled to disabled in the same window and page confirms that click when it is
+  matched to the clicked control itself (by handle identity or a unique match). Unrelated controls becoming disabled
+  do not confirm a click, and the result reports only the observed disabled state rather than claiming submission.
 - Opening checks the resolved app ID and a ready window, the intended selected tab in the same window, or the requested
   web address. A bare change of window title cannot confirm a launch. A final request for the app already in front
   gets a fresh check and can skip launching it. When more work remains the model still sees the resulting screen.
@@ -420,6 +423,27 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
   a message field. Opening an item never asks, whatever its title.
 - **"nothing"** never asks.
+
+### Moved-button recheck
+
+The ordinary proximity check allows up to 12 points of drift per axis (`SAME_SPOT`). When it misses a named, enabled,
+visible button targeted by a single click, the agent can confirm a small move with one extra observation. Tab closes
+and clicks chosen by sight use their existing checks.
+
+- The original, fresh, and extra views must be complete and free of secure input or secure focus. Page buttons require
+  a known address, and an unreadable address prevents recovery.
+- The button must have a unique `desktop.same` match in each view and be distinguishable from same-name buttons by
+  context, area, and item. Matching native IDs are an additional check. Distinct IDs alone cannot disambiguate controls.
+- Both new views must preserve button state, item membership and opener status, app, window and title, page addresses,
+  dialog, and editable-field context, focus, and non-secure values. Each view is checked against the safety rules and
+  must produce the exact same approval question.
+- The button needs valid geometry. Its center may move up to 36 points per axis (`RECHECK_DRIFT`) from the original and
+  up to 2 points per axis (`STABLE_SPOT`) between the fresh and extra views.
+
+The extra observation uses `patient=False`, so it does not wait for an unreadable page to load. On success the agent
+sends one click using the settled element with no new model decision or approval. A changed or ambiguous view goes
+through the usual changed-screen handling without a click. Read errors follow the usual desktop error handling. A stop
+or pause during the extra read propagates before input.
 
 ## Pausing
 

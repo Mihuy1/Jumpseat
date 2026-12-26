@@ -193,6 +193,37 @@ def test_a_slider_that_does_something_serious_is_asked_about():
     assert r.sent == [] and "pay" in r.asked[0]
 
 
+def test_unbounded_empty_numeric_slider_succeeds_and_reports_exact_value():
+    before = slider("", "What is your age?", low=None, high=None)
+    after = slider(25, "What is your age?", low=None, high=None)
+    r = run(FakeDesktop(before, {("set_slider", "What is your age?", 25): after}), last(slide("25")))
+    assert r.sent == [("set_slider", "What is your age?", 25)]
+    assert (r.outcome.status, r.outcome.message) == ("done", "Set “What is your age?” to 25.")
+
+
+def test_numeric_slider_failure_reports_tried_and_unverified():
+    before = slider("", "What is your age?", low=None, high=None)
+
+    def stays_empty():
+        raise Uncertain("'What is your age?' is still empty")
+
+    r = run(FakeDesktop(before, {("set_slider", "What is your age?", 25): stays_empty}), last(slide("25")), finish())
+    assert r.outcome.status == "unverified"
+    assert r.outcome.message == "Tried to set “What is your age?” to 25."
+    assert "still empty" in r.model.prompts[1]
+
+
+def test_clamped_numeric_slider_reports_actual_value_and_unverified():
+    before = slider(30, "Age", low=18.0, high=89.0)
+    clamped = slider(50, "Age", low=18.0, high=89.0)
+    d = FakeDesktop(before, {("set_slider", "Age", 80): clamped})
+    d.arrives = lambda to: 50.0
+    r = run(d, last(slide("80")), finish())
+    assert r.outcome.status == "unverified"
+    assert r.outcome.message == "Tried to set “Age” to 80, but it is at 50."
+    assert "it is at 50, not 80" in r.model.prompts[1]
+
+
 def test_pause_while_a_slider_is_set():
     desktop = FakeDesktop(slider(30))
 

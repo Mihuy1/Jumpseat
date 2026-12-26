@@ -152,3 +152,66 @@ def test_unresponsive_control_shares_the_normal_wait_budget(clock):
     d.control_state = lambda element: False
     r = run(d, last(click(1)), finish())
     assert r.outcome.status == "unverified" and 1.2 <= clock.now < 1.5
+
+
+def test_clicked_submit_disabling_itself_is_verified_without_claiming_submission():
+    submit = el(1, "button", "Submit")
+    d = Counted(screen(submit), {("click", "Submit"): screen(replace(submit, enabled=False))})
+    r = run(d, last(click(1)))
+    assert r.outcome.status == "done" and r.outcome.message == "Clicked “Submit”."
+    assert "submitted" not in r.outcome.message.casefold()
+    assert len(r.model.prompts) == 1
+
+
+def test_clicked_submit_disabling_itself_reports_observed_change_when_not_final():
+    submit = el(1, "button", "Submit")
+    d = Counted(screen(submit), {("click", "Submit"): screen(replace(submit, enabled=False))})
+    r = run(d, click(1), finish())
+    assert r.outcome.status == "done" and r.outcome.message == "Clicked “Submit”."
+    assert "changed on screen: “Submit” is disabled" in r.model.prompts[1]
+    assert "submitted" not in r.model.prompts[1].casefold()
+
+
+def test_unrelated_control_disabling_itself_does_not_verify_click():
+    submit, other = el(1, "button", "Submit"), el(2, "button", "Other")
+    d = Counted(screen(submit, other), {("click", "Submit"): screen(submit, replace(other, enabled=False))})
+    r = run(d, last(click(1)), finish())
+    assert r.outcome.status == "unverified" and len(r.model.prompts) == 2
+
+
+def test_other_same_name_button_disabling_itself_does_not_verify_click():
+    first = el(1, "button", "Submit", context="Form A")
+    second = el(2, "button", "Submit", context="Form B")
+    d = Counted(screen(first, second), {("click", "Submit"): screen(first, replace(second, enabled=False))})
+    r = run(d, last(click(1)), finish())
+    assert r.outcome.status == "unverified" and len(r.model.prompts) == 2
+
+
+def test_ambiguous_same_name_buttons_require_identity_for_disabled_verification():
+    # Without handle identity, two identical buttons cannot prove which one disabled.
+    a1, a2 = el(1, "button", "Submit"), el(2, "button", "Submit")
+    d_ambig = Counted(screen(a1, a2), {("click", "Submit"): screen(replace(a1, enabled=False), a2)})
+    r_ambig = run(d_ambig, last(click(1)), finish())
+    assert r_ambig.outcome.status == "unverified"
+
+    # With handle identity, only the actual clicked button disabling verifies the click.
+    first = el(1, "button", "Submit", handle="btn-1")
+    second = el(2, "button", "Submit", handle="btn-2")
+    after_other = screen(first, replace(second, enabled=False))
+    after_clicked = screen(replace(first, enabled=False), second)
+
+    r_other = run(Counted(screen(first, second), {("click", "Submit"): after_other}), last(click(1)), finish())
+    assert r_other.outcome.status == "unverified"
+
+    r_clicked = run(Counted(screen(first, second), {("click", "Submit"): after_clicked}), last(click(1)))
+    assert r_clicked.outcome.status == "done" and len(r_clicked.model.prompts) == 1
+
+
+def test_clicked_submit_disabling_with_dialog_still_needs_another_look():
+    submit = el(1, "button", "Submit")
+    d = Counted(
+        screen(submit),
+        {("click", "Submit"): screen(replace(submit, enabled=False), dialog="Confirm submission?")},
+    )
+    r = run(d, last(click(1)), finish())
+    assert r.outcome.status == "unverified" and len(r.model.prompts) == 2

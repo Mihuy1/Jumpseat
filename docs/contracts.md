@@ -186,6 +186,35 @@ from the menu.
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 
+`revalidation` records either the first failed check when the agent rechecks a single action just before input, or the
+outcome of the one bounded recheck for a moved button. Its `rule` is a fixed code. Each available observation has
+`truncated`, `shortened`, and `address_unreadable` flags in `details.before`, `details.fresh`, or `details.recheck`.
+The remaining details depend on the check:
+
+- `place_changed` records which parts of the place changed. `focus_changed` records whether each observation had a focused element.
+- `point_target_changed` records whether the point hit an element. `point_lookup_failed` and `point_blocked` report failures in reading or vetting the point.
+- `target_not_near` counts candidates with the same role, name and secure status when the action is ineligible for a
+  moved-button recheck. For candidates with finite center offsets, it gives the nearest candidate's absolute horizontal
+  and vertical offsets in screen points. Nearest is measured by the larger of the two offsets, matching the per-axis tolerance.
+  `tab_close_target_unmatched` means the target could not be resolved by its tab.
+- `target_moved_recovered` records a unique button whose identity, context, state, window, fields, safety and approval
+  checks passed on `fresh` and one extra `recheck` observation. The original proximity check missed, both centers stayed
+  within 36 points per axis of the original, and the two reads agreed within 2 points per axis. The event precedes input
+  and includes `recheck_attempted: true`, `recovered: true`, and `center_dx`, `center_dy`, `final_center_dx`,
+  `final_center_dy`, `settle_dx`, and `settle_dy`.
+- `target_moved_fallback` records an eligible button whose initial proximity check missed and whose recovery checks failed.
+  It includes `same_name_candidates` (with nearest offsets when valid), `recheck_attempted`, `recovered: false`, a fixed
+  `reason` code (such as `identity_mismatch`, `ambiguous_original`, `ambiguous_target`, `drift_too_large`,
+  `invalid_geometry`, `context_changed`, `target_state_changed`, `window_title_changed`, `fields_changed`, `blocked`,
+  `question_changed`, `place_changed`, `location_unstable`, `recheck_incomplete`, `recheck_secure`, or
+  `observation_failed`), and available relative drift offsets.
+- `approved_context_changed` records editable non-secure field counts, whether the ordered field names or values
+  differed, and whether the window title changed. `question_changed` records whether approval was needed before and after the check.
+- `observation_failed` records a desktop error while reading the fresh screen. `blocked` records a refusal by the safety check.
+
+These events carry only flags, counts, relative offsets and fixed reason codes alongside the rule. Concealed traces keep
+the rule and omit `details`.
+
 `wait`: one line per wait for the screen to settle, numbers and a rule only, no text of the page. None for a blocked place, or when the user interrupted it.
 
 | Field | What |

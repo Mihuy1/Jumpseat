@@ -719,15 +719,26 @@ class MacDesktop:
     @_pooled
     def set_slider(self, element: Element, to: float, share: bool = False) -> float | None:
         """Setting the value, then steps, then a click on the track. The value is read after each, because
-        Chromium says yes to the first and does nothing."""
+        Chromium says yes to the first and does nothing. Web numeric inputs (AXIncrementor) take a string
+        AXValue, fall back to typing when needed, and have no track to click."""
         self.stop.check()
+        if element.secure:
+            raise DesktopError("this is a password field")
         if element.role != "slider":
             raise DesktopError(f"a {element.role} has no value to set")
         handle = self._verify(element)
-        node = Node("AXSlider")
+        _, attrs = ax.get_many(handle.ref, ["AXRole", "AXSubrole"])
+        if attrs.get("AXSubrole") == "AXSecureTextField":
+            raise DesktopError("this is a password field")
+        ax_role = attrs.get("AXRole") or "AXSlider"
+        incrementor = ax_role == "AXIncrementor"
+        web_number = incrementor and handle.web
+        if share and incrementor:
+            raise DesktopError("this control has no track; give a number instead")
+        node = Node(ax_role)
         macos_read.read_range(handle.ref, node)
         slider = _Slider(handle.ref, handle.window_key, node.low, node.high, time.monotonic() + SLIDER_PATIENCE)
-        value = self._slider_value(slider)
+        before = value = self._slider_value(slider)
         try:
             if share:
                 return self._click_track(slider, handle, to, value)
@@ -736,14 +747,20 @@ class MacDesktop:
             if ax.settable(handle.ref, "AXValue"):
                 self._before_slide(slider)
                 slider.sent = True
-                ax.put(handle.ref, "AXValue", float(to))
+                ax.put(handle.ref, "AXValue", _number_text(to) if web_number else float(to))
                 value = self._slid(slider, value, to)
+            if web_number and (value is None or (value == before and abs(value - to) > slider.exact)):
+                value = self._type_slider(slider, handle, _number_text(to), value, to)
             if value is None:
+                if ax.get(handle.ref, "AXValue") == "":
+                    raise Uncertain(f"{element.name or 'the field'!r} is still empty")
                 if slider.sent:
                     return None
                 raise DesktopError("this slider doesn't tell its value")
+            if web_number and value != before:
+                return value
             value = self._step(slider, value, to)
-            if abs(value - to) > slider.near and slider.low is not None:
+            if not incrementor and abs(value - to) > slider.near and slider.low is not None:
                 part = (to - slider.low) / (slider.high - slider.low)
                 clicked = self._click_track(slider, handle, part, value)
                 if clicked is None or clicked == value:
@@ -754,6 +771,40 @@ class MacDesktop:
             if slider.sent:
                 raise Uncertain(f"stopped halfway: {error}") from error
             raise
+
+    def _type_slider(
+        self, slider: _Slider, handle: Handle, text: str, before: float | None, to: float,
+    ) -> float | None:
+        """Fallback for web numeric inputs (AXIncrementor) when string AXValue did not take effect."""
+        ref = handle.ref
+        window = handle.window_key
+        app = ax.app_element(int(window.split(":")[0]) if window else ax.pid_of(ref))
+        clicked = False
+        if not _has_focus(app, ref):
+            ax.put(ref, "AXFocused", True)
+            if not self._wait_for(lambda: _has_focus(app, ref), 0.3):
+                if before is not None:
+                    return before  # e.g. non-focusable ARIA spinbutton: let AXIncrement/AXDecrement handle it
+                self._click_point(*handle.point, 1, window, target=handle)
+                slider.sent = clicked = True
+                if not self._wait_for(lambda: _has_focus(app, ref), 0.5):
+                    raise Uncertain("clicked the numeric field, but it did not take focus")
+        if not self._wait_for(lambda: not ax.secure_input(), 0.3):
+            raise DesktopError("a password is being typed somewhere; keys are off limits")
+        raw_before = ax.get(ref, "AXValue")
+        front, _ = self._ready_to_type(window, ref=ref, after_click=clicked)
+        window = front.key
+        has_old = raw_before not in (None, "")
+        if has_old:
+            old_text = (
+                _number_text(raw_before)
+                if isinstance(raw_before, (int, float)) and not isinstance(raw_before, bool)
+                else str(raw_before)
+            )
+            slider.sent |= self._select_all(ref, old_text, window)
+        slider.sent = True
+        self._type(text, window, ref, checked=not has_old)
+        return self._slid(slider, before, to)
 
     def _before_slide(self, slider: _Slider) -> None:
         self.stop.check()
@@ -1147,6 +1198,12 @@ class MacDesktop:
             "screen": bool(Quartz.CGPreflightScreenCaptureAccess()),
             "microphone": microphone == AVFoundation.AVAuthorizationStatusAuthorized,
         }
+
+
+def _number_text(value: float) -> str:
+    """Plain decimal text for web numeric inputs, without scientific notation or trailing .0."""
+    text = f"{value:.10f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-0") else text
 
 
 def _page_address(ref: Any) -> str:

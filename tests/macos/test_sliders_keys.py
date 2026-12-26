@@ -130,6 +130,159 @@ def test_esc_in_the_middle_ends_the_steps(world, monkeypatch):  # noqa: F811
     assert s.presses == 10
 
 
+class Incrementor:
+    """Simulates a Chromium <input type=number> (web=True) or native NSStepper (web=False)."""
+
+    def __init__(self, world, monkeypatch, value="", low=None, high=None, *,  # noqa: F811
+                 web=True, name="What is your age?", settable=True,
+                 accepts_str=True, accepts_float=False, accepts_type=True,
+                 can_focus=True, step=0.0, clamp=None, reject=False, subrole=""):
+        self.world = world
+        self.low, self.high = low, high
+        self.settable, self.accepts_str, self.accepts_float = settable, accepts_str, accepts_float
+        self.accepts_type, self.can_focus, self.step = accepts_type, can_focus, step
+        self.clamp, self.reject = clamp, reject
+        limits = {"AXMinValue": 0, "AXMaxValue": 0} if low is None else {"AXMinValue": low, "AXMaxValue": high}
+        self.ref = Ref(AXRole="AXIncrementor", AXValue=value, **limits)
+        if subrole:
+            self.ref.attrs["AXSubrole"] = subrole
+        self.ref.attrs["AXPosition"] = SimpleNamespace(x=SPOT.x, y=SPOT.y)
+        self.ref.attrs["AXSize"] = SimpleNamespace(width=140, height=22)
+        self.puts, self.presses, self.clicks, self.typed = [], 0, [], []
+        world.settable = lambda ref, attr: self.settable if attr == "AXValue" else True
+        world.actions = lambda ref: ["AXIncrement", "AXDecrement", "AXPress"]
+        world.put, world.perform, world.click = self.put, self.perform, self.click
+        world.type_chunk = self.type_chunk
+        world.press = self.press
+        world.under = self.ref
+        world.desktop._layout = macos.parse_combo.__defaults__[0]
+        monkeypatch.setattr(macos_read, "ax", world)
+        world.text = lambda v: v if isinstance(v, str) else ""
+        self.element = Element(
+            1, "slider", name, Rect(10, 10, 140, 22),
+            value="" if value == "" else str(value), page=web, low=low, high=high,
+            handle=Handle(self.ref, Rect(10, 10, 140, 22), (80, 21), name, web=web, window_key=f"{APP}:1"),
+        )
+
+    def _apply(self, num: float) -> None:
+        if self.reject:
+            self.ref.attrs["AXValue"] = ""
+            return
+        if self.clamp is not None:
+            num = min(max(num, self.clamp[0]), self.clamp[1])
+        self.ref.attrs["AXValue"] = float(num)
+
+    def put(self, ref, attr, value):
+        self.puts.append((attr, value))
+        if attr == "AXFocused" and value is True and self.can_focus:
+            self.world.apps[self.world.front].attrs["AXFocusedUIElement"] = ref
+            ref.attrs["AXFocused"] = True
+            return 0
+        if attr == "AXSelectedTextRange":
+            raw = ref.attrs.get("AXValue")
+            text = "" if raw in (None, "") else str(int(raw) if isinstance(raw, float) and raw == int(raw) else raw)
+            ref.attrs["AXSelectedText"] = text[: value[1]]
+            return 0
+        if attr == "AXValue":
+            ok_str = isinstance(value, str) and self.accepts_str
+            ok_num = isinstance(value, (int, float)) and not isinstance(value, bool) and self.accepts_float
+            if ok_str or ok_num:
+                self._apply(float(value))
+        return 0
+
+    def press(self, key, stop):
+        self.world.send("cmd+a")
+
+    def type_chunk(self, chunk, stop):
+        self.typed.append(chunk)
+        if self.accepts_type:
+            self._apply(float(chunk))
+        self.world.send(chunk)
+
+    def perform(self, ref, action, timeout):
+        self.presses += 1
+        if self.step and isinstance(ref.attrs.get("AXValue"), (int, float)):
+            delta = self.step if action == "AXIncrement" else -self.step
+            self._apply(float(ref.attrs["AXValue"]) + delta)
+        return 0
+
+    def click(self, x, y, count, stop, recheck):
+        recheck()
+        self.clicks.append((x, y))
+
+
+@pytest.mark.parametrize("initial, to, expected_str", [
+    ("", 25.0, "25"), ("", 0.0, "0"), ("", -12.5, "-12.5"), (42.0, 99.0, "99"),
+])
+def test_web_numeric_input_uses_string_axvalue(world, monkeypatch, initial, to, expected_str):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value=initial)
+    assert world.desktop.set_slider(n.element, to) == to
+    assert ("AXValue", expected_str) in n.puts
+    assert n.clicks == [] and n.presses == 0 and n.typed == []
+
+
+def test_web_numeric_input_bounded_and_clamped(world, monkeypatch):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value=30.0, low=18.0, high=89.0, clamp=(18.0, 50.0))
+    assert world.desktop.set_slider(n.element, 99.0) == 50.0
+    assert n.clicks == [] and n.presses == 0
+
+
+def test_web_numeric_input_already_at_target_sends_nothing(world, monkeypatch):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value=25.0)
+    assert world.desktop.set_slider(n.element, 25.0) == 25.0
+    assert n.puts == [] and n.typed == [] and n.presses == 0
+
+
+@pytest.mark.parametrize("initial, to, expected", [("", 25.0, "25"), (42.0, 25.0, "25")])
+def test_web_numeric_input_falls_back_to_focus_and_typing(world, monkeypatch, initial, to, expected):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value=initial, accepts_str=False, accepts_type=True)
+    assert world.desktop.set_slider(n.element, to) == to
+    assert n.typed == [expected] and n.clicks == [] and n.presses == 0
+
+
+def test_web_numeric_input_staying_empty_raises_uncertain(world, monkeypatch):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value="", reject=True)
+    with pytest.raises(Uncertain, match="still empty"):
+        world.desktop.set_slider(n.element, 25.0)
+
+
+def test_incrementor_refuses_track_percentage_with_nothing_sent(world, monkeypatch):  # noqa: F811
+    for web in (True, False):
+        n = Incrementor(world, monkeypatch, value="", web=web)
+        with pytest.raises(DesktopError, match="no track"):
+            world.desktop.set_slider(n.element, 0.5, share=True)
+        assert n.puts == [] and n.clicks == [] and n.typed == []
+
+
+def test_aria_spinbutton_falls_through_to_steps_without_track_click(world, monkeypatch):  # noqa: F811
+    n = Incrementor(
+        world, monkeypatch, value=5.0, low=0.0, high=10.0,
+        accepts_str=False, can_focus=False, step=1.0,
+    )
+    assert world.desktop.set_slider(n.element, 8.0) == 8.0
+    assert n.presses == 3 and n.clicks == [] and n.typed == []
+
+
+def test_native_stepper_preserves_float_axvalue_and_never_types(world, monkeypatch):  # noqa: F811
+    n = Incrementor(world, monkeypatch, value=10.0, web=False, accepts_str=False, accepts_float=True)
+    assert world.desktop.set_slider(n.element, 25.0) == 25.0
+    assert ("AXValue", 25.0) in n.puts
+    assert n.typed == [] and n.clicks == []
+
+
+def test_web_numeric_input_refuses_secure_field_and_secure_input(world, monkeypatch):  # noqa: F811
+    sec = Incrementor(world, monkeypatch, value="", subrole="AXSecureTextField")
+    with pytest.raises(DesktopError, match="password"):
+        world.desktop.set_slider(sec.element, 25.0)
+    assert sec.puts == [] and sec.typed == []
+
+    n = Incrementor(world, monkeypatch, value="", settable=False)
+    world.secure = True
+    with pytest.raises(DesktopError, match="password"):
+        world.desktop.set_slider(n.element, 25.0)
+    assert n.typed == []
+
+
 # Letters without a field
 
 @pytest.fixture

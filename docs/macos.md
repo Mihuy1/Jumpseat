@@ -47,6 +47,9 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    - A web table row that is only links and a little text between them is not listed on top of them. A browser's
      link preview (an address over the bottom of the page) is left out.
    - A clickable post (an article with its own press action) is an element, and so are the controls in it.
+   - A web `AXButton` that wraps a visible, non-secure editable control (such as a composer) also lists the
+     editable controls (`AXTextField`, `AXTextArea`, `AXComboBox`) and named `AXButton` action buttons inside
+     it, skipping secure fields and ignored roles and subroles. Other buttons still hide what is inside them.
    - A container's name is context for what is in it, except when it only repeats the window title: it starts
      with the whole title, or is part of it and the container fills at least half of the window.
    - A checkbox in a mixed or unreadable state has `checked=None`, still with the role `checkbox`.
@@ -105,10 +108,17 @@ acting on it raises `StaleTarget`.
 - **Letters without a field** (`type_keys`) are real key presses, one per character, because games look at the key. Every character must
   be on the keyboard layout, or nothing is sent.
 - **Sliders** (`set_slider`), each tried only if the one before didn't get there, with the value read after each:
-  1. `AXValue`. Chromium says it can be set, returns no error and does nothing, so only the value read back counts.
-  2. `AXIncrement` and `AXDecrement`. In Chromium they work on `<input type=range>` and, as arrow keys, on `role=slider`. The size of a step is
-     measured with the first one. More than 80 steps go by mouse first.
-  3. A click on the track, corrected up to twice. The track is the slider itself if it is long, or what a knob lies in if that is thin
+  1. `AXValue`. For true sliders and native steppers (`NSStepper`), this writes a float. Chromium says it can be set on
+     `<input type=range>` and does nothing, so only the value read back counts. On web numeric inputs (`AXIncrementor`
+     inside a web page, such as `<input type=number>`), Chromium ignores float `AXValue` but accepts a plain numeric
+     string and fires `input` and `change`.
+  2. Focus and typing, for web `AXIncrementor` only when string `AXValue` did not take effect, with the same focus,
+     window and password/secure-input checks as `set_text`. If an empty numeric field stays empty (`""`) afterwards,
+     `set_slider` raises `Uncertain` rather than returning `None`.
+  3. `AXIncrement` and `AXDecrement`. In Chromium they work on `<input type=range>`, `role=slider`, and `role=spinbutton`.
+     The size of a step is measured with the first one. More than 80 steps go by mouse first on true sliders.
+  4. A click on the track, corrected up to twice, for true sliders only (`AXIncrementor` has no track and refuses
+     percentage-of-track moves). The track is the slider itself if it is long, or what a knob lies in if that is thin
      and holds nothing else. Vertical ones have their high end at the top.
 
   Before every step: Esc and pause, and the same window in front. At most about 6 s.
