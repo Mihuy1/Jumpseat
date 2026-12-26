@@ -91,8 +91,97 @@ def _options(api_key: str) -> dict[str, Any]:
     return {"headers": headers, "trust_env": False, "follow_redirects": False}
 
 
+GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+CEREBRAS_MODELS_URL = "https://api.cerebras.ai/v1/models"
+MODEL_LIST_SERVICES = frozenset({"gemini", "cerebras"})
+_VALID_MODEL_ID = re.compile(r"[!-~]+")
+
+
 def local_client(api_key: str = "", **options: Any) -> httpx.Client:
     return httpx.Client(**_options(api_key), **options)
+
+
+def list_service_models(
+    service_id: str,
+    api_key: str,
+    *,
+    models_url: str | None = None,
+) -> list[tuple[str, str]]:
+    """Lists available model IDs for Gemini or Cerebras using the saved API key."""
+    if not api_key or service_id not in MODEL_LIST_SERVICES:
+        return []
+    if service_id == "gemini":
+        return _list_gemini_models(api_key, models_url=models_url or GEMINI_MODELS_URL)
+    return _list_cerebras_models(api_key, models_url=models_url or CEREBRAS_MODELS_URL)
+
+
+def _list_gemini_models(api_key: str, *, models_url: str) -> list[tuple[str, str]]:
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    params: dict[str, str] = {"pageSize": "1000"}
+    try:
+        with local_client(timeout=10.0) as http:
+            for _ in range(5):
+                response = http.get(
+                    models_url,
+                    params=params,
+                    headers={"x-goog-api-key": api_key},
+                )
+                if response.status_code != 200:
+                    raise ModelError(f"Could not load Gemini models ({response.status_code}).")
+                data = response.json()
+                if not isinstance(data, dict) or not isinstance(data.get("models"), list):
+                    raise ModelError("Gemini sent an unreadable model list.")
+                for item in data["models"]:
+                    if not isinstance(item, dict):
+                        continue
+                    methods = item.get("supportedGenerationMethods")
+                    if isinstance(methods, list) and "generateContent" not in methods:
+                        continue
+                    raw = item.get("name")
+                    if not isinstance(raw, str):
+                        continue
+                    slug = raw.removeprefix("models/").strip()
+                    if _VALID_MODEL_ID.fullmatch(slug) and slug not in seen:
+                        seen.add(slug)
+                        found.append((slug, slug))
+                next_token = data.get("nextPageToken")
+                if not isinstance(next_token, str) or not next_token:
+                    break
+                params = {"pageSize": "1000", "pageToken": next_token}
+    except httpx.HTTPError:
+        raise ModelError("Could not reach Gemini to load models.") from None
+    except ValueError:
+        raise ModelError("Gemini sent an unreadable model list.") from None
+    return found
+
+
+def _list_cerebras_models(api_key: str, *, models_url: str) -> list[tuple[str, str]]:
+    try:
+        with local_client(api_key, timeout=10.0) as http:
+            response = http.get(models_url)
+        if response.status_code != 200:
+            raise ModelError(f"Could not load Cerebras models ({response.status_code}).")
+        data = response.json()
+    except httpx.HTTPError:
+        raise ModelError("Could not reach Cerebras to load models.") from None
+    except ValueError:
+        raise ModelError("Cerebras sent an unreadable model list.") from None
+    if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+        raise ModelError("Cerebras sent an unreadable model list.")
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for item in data["data"]:
+        if not isinstance(item, dict):
+            continue
+        raw = item.get("id")
+        if not isinstance(raw, str):
+            continue
+        slug = raw.strip()
+        if _VALID_MODEL_ID.fullmatch(slug) and slug not in seen:
+            seen.add(slug)
+            found.append((slug, slug))
+    return found
 
 
 def _provider(host: str) -> str:

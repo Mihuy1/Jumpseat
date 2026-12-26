@@ -532,3 +532,176 @@ def test_settings_model_layout_is_unclipped_and_controls_stay_compact(config, ma
     # Window palette and icon are harmonized with the Jumpseat theme.
     assert not win.windowIcon().isNull()
     assert win.palette().color(win.backgroundRole()) == theme.current().surface
+
+
+def test_gemini_and_cerebras_fetch_untested_models_into_dropdown(config, app, until, make_window):
+    fake = FakeActions()
+    calls: list[str] = []
+    catalog: dict[str, list[tuple[str, str]]] = {
+        "gemini": [
+            ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),  # already tested -> not duplicated
+            ("gemini-2.5-pro", "gemini-2.5-pro"),
+            ("gemini-3.8-flash", "gemini-3.8-flash"),
+        ],
+        "cerebras": [
+            ("qwen-3.8-27b", "qwen-3.8-27b"),  # already tested -> not duplicated
+            ("gpt-oss-120b", "gpt-oss-120b"),
+            ("llama-4-scout", "llama-4-scout"),
+        ],
+    }
+
+    def list_service_models(service_id: str) -> list[tuple[str, str]]:
+        calls.append(service_id)
+        return list(catalog.get(service_id, []))
+
+    actions = replace(fake.actions, list_service_models=list_service_models)
+    win = make_window(actions)
+    form = win.model_form
+
+    # Without an API key saved, Gemini does not fetch and only shows tested models + Other model….
+    assert calls == []
+    model_ids = [
+        form.model_combo.itemData(i)
+        for i in range(form.model_combo.count())
+        if form.model_combo.itemData(i) is not None
+    ]
+    assert model_ids == ["gemini-3.5-flash-lite", "gemini-3.6-flash", OTHER_MODEL]
+
+    # Saving a Gemini API key fetches available models and lists untested ones in the dropdown.
+    QTest.mouseClick(form.add_key_button, Qt.MouseButton.LeftButton)
+    form.key_input.setText("AIza-live-list-key")
+    QTest.mouseClick(form.save_key_button, Qt.MouseButton.LeftButton)
+    until(lambda: form.model_combo.findData("gemini-2.5-pro") >= 0)
+    assert calls == ["gemini"]
+    model_ids = [
+        form.model_combo.itemData(i)
+        for i in range(form.model_combo.count())
+        if form.model_combo.itemData(i) is not None
+    ]
+    assert model_ids == [
+        "gemini-3.5-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-2.5-pro",
+        "gemini-3.8-flash",
+        OTHER_MODEL,
+    ]
+    # Header row is non-selectable and appears between tested and untested models.
+    header_idx = form.model_combo.findText("Untested models")
+    assert header_idx > form.model_combo.findData("gemini-3.6-flash")
+    assert header_idx < form.model_combo.findData("gemini-2.5-pro")
+    assert form.model_combo.itemData(header_idx) is None
+    assert form.model_combo.model().item(header_idx).flags() == Qt.ItemFlag.NoItemFlags
+
+    # Picking an untested model from the dropdown requires no text input and shows the caution banner.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.8-flash"))
+    app.processEvents()
+    assert form.other_box.isHidden()
+    assert not form.untested_caution.isHidden()
+    assert form.draft_cloud().model == "gemini-3.8-flash"
+    assert win.apply_button.isEnabled()
+
+    # Picking a tested model hides the untested caution banner.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.6-flash"))
+    app.processEvents()
+    assert form.untested_caution.isHidden()
+
+    # Removing the key clears fetched models from the dropdown.
+    QTest.mouseClick(form.remove_key_button, Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert form.model_combo.findData("gemini-2.5-pro") == -1
+
+    # Cerebras with an existing saved key and pre-configured untested model selects it directly.
+    fake.keys["api.cerebras.ai"] = "csk-saved-key"
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(
+        'use = "cloud"\n'
+        "[cloud]\n"
+        'address = "https://api.cerebras.ai/v1"\n'
+        'model = "gpt-oss-120b"\n'
+        'thinking = "low"\n'
+        'tier = ""\n',
+        encoding="utf-8",
+    )
+    win.reload_from_disk()
+    until(lambda: form.model_combo.findData("gpt-oss-120b") >= 0)
+    assert form.model_combo.currentData() == "gpt-oss-120b"
+    assert form.other_box.isHidden()
+    assert not form.untested_caution.isHidden()
+    assert not win.apply_button.isEnabled()
+
+
+def test_service_model_list_handles_failures_local_mode_typing_and_open_popup(
+    config, app, until, make_window
+):
+    from jumpseat.model.client import ModelError
+
+    fake = FakeActions()
+    fake.keys["generativelanguage.googleapis.com"] = "AIza-saved"
+    calls: list[str] = []
+    gate = threading.Event()
+    should_fail = [False]
+
+    def list_service_models(service_id: str) -> list[tuple[str, str]]:
+        calls.append(service_id)
+        gate.wait(3.0)
+        if should_fail[0]:
+            raise ModelError("network down")
+        return [("gemini-2.5-pro", "gemini-2.5-pro"), ("gemini-3.8-flash", "gemini-3.8-flash")]
+
+    # 1. Local mode never triggers a Gemini fetch when opening Settings.
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(
+        'use = "local"\n[local]\nmodel = "4b"\n',
+        encoding="utf-8",
+    )
+    gate.set()
+    actions = replace(fake.actions, list_service_models=list_service_models)
+    win = make_window(actions)
+    form = win.model_form
+    app.processEvents()
+    assert calls == []
+
+    # 2. Switching Local -> Cloud fetches; Cloud -> Local -> Cloud re-fetches after cancel.
+    gate.clear()
+    win.use_cloud_button.click()
+    until(lambda: len(calls) == 1)
+    win.use_local_button.click()
+    gate.set()
+    app.processEvents()
+    win.use_cloud_button.click()
+    until(lambda: len(calls) == 2 and form.model_combo.findData("gemini-2.5-pro") >= 0)
+
+    # 3. Failed refresh keeps the cached list and explains via hint.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-2.5-pro"))
+    should_fail[0] = True
+    form.refresh_models()
+    until(lambda: len(calls) == 3 and "Couldn’t refresh" in form.model_hint.text())
+    assert form.model_combo.findData("gemini-2.5-pro") >= 0
+    assert form.model_combo.currentData() == "gemini-2.5-pro"
+
+    # 4. Late fetch result does not clobber what the user is typing in "Other model…".
+    should_fail[0] = False
+    gate.clear()
+    form.refresh_models()
+    until(lambda: len(calls) == 4)
+    form.model_combo.setCurrentIndex(form.model_combo.findData(OTHER_MODEL))
+    form.other_input.setText("gemini-2.5-pro")
+    app.processEvents()
+    gate.set()
+    until(lambda: "Tested models first" in form.model_hint.text())
+    assert form.model_combo.currentData() == OTHER_MODEL
+    assert form.other_input.text() == "gemini-2.5-pro"
+    assert not form.other_box.isHidden()
+
+    # 5. Open dropdown defers repopulation until the popup closes.
+    gate.clear()
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.5-flash-lite"))
+    form.model_combo.showPopup()
+    app.processEvents()
+    form.refresh_models()
+    until(lambda: len(calls) == 5)
+    gate.set()
+    until(lambda: form._pending_models_refresh)
+    form.model_combo.hidePopup()
+    app.processEvents()
+    assert not form._pending_models_refresh

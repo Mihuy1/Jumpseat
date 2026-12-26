@@ -194,7 +194,7 @@ Settings links) go through `ui/setup_actions.py`.
 - Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
   only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
   cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
-  models plus **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
+  models plus live fetched models for Gemini and Cerebras and **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
   **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
   Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
 - Screen 3 reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required), **Screen

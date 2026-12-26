@@ -459,6 +459,8 @@ class OnboardingWindow(QMainWindow):
             self.step2_stack.setCurrentIndex(1 if is_local else 0)
             if is_local:
                 self.local_form.refresh_status()
+            else:
+                self.cloud_form.refresh_models()
         elif target == 3 and not self._has_checked_permissions and not self._checking:
             self.recheck_permissions()
         self._update_stepper_labels()
@@ -639,7 +641,7 @@ class OnboardingWindow(QMainWindow):
             loaded = settings.read_existing()
         except settings.SettingsError:
             loaded = settings.Settings()
-        self.cloud_form.load_cloud(loaded.cloud)
+        self.cloud_form.load_cloud(loaded.cloud, refresh=False)  # step 2 does
         self.local_form.load_local(loaded.local, refresh=False)  # step 2 does
         if loaded.use == "local":
             self.mode_local_card.setChecked(True)
@@ -658,6 +660,8 @@ class OnboardingWindow(QMainWindow):
             self.step2_stack.setCurrentIndex(1 if is_local else 0)
             if is_local:
                 self.local_form.refresh_status()
+            else:
+                self.cloud_form.refresh_models()
         self._sync_footer()
 
     def _update_stepper_labels(self) -> None:

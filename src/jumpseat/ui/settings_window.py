@@ -315,7 +315,7 @@ class SettingsWindow(QMainWindow):
             )
             loaded = replace(loaded, approve=approve_mode)
         self._loaded_settings = loaded
-        self.model_form.load_cloud(loaded.cloud)
+        self.model_form.load_cloud(loaded.cloud, refresh=loaded.use == "cloud")
         self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
             self.use_local_button.setChecked(True)
@@ -506,6 +506,7 @@ class SettingsWindow(QMainWindow):
             self.local_form.refresh_status()
         else:
             self.local_form.cancel_download()
+            self.model_form.refresh_models()
         self._sync_footer()
 
     def _apply_use_ui(self) -> None:

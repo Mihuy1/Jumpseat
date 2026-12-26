@@ -31,6 +31,7 @@ class SetupActions:
     login_chatgpt: Callable[..., Any] | None = None
     logout_chatgpt: Callable[[], bool] | None = None
     list_chatgpt_models: Callable[[], list[tuple[str, str]]] | None = None
+    list_service_models: Callable[[str], list[tuple[str, str]]] | None = None
     login_openrouter: Callable[..., Any] | None = None
     logout_openrouter: Callable[[], bool] | None = None
     local_model_missing: Callable[[str], list[str]] | None = None
@@ -57,6 +58,17 @@ def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
     return oauth.list_chatgpt_models(token)
 
 
+def _list_saved_service_models(service_id: str) -> list[tuple[str, str]]:
+    from .. import settings
+    from ..model import client, key
+
+    service = settings.service_by_id(service_id)
+    if service is None or service.id not in client.MODEL_LIST_SERVICES:
+        return []
+    api_key = key.read(service.host)
+    return client.list_service_models(service.id, api_key)
+
+
 def real_setup_actions() -> SetupActions:
     """Production wiring backed by macOS Keychain, OAuth, doctor checks, and native launchers."""
     from ..model import key, oauth
@@ -80,6 +92,7 @@ def real_setup_actions() -> SetupActions:
         login_chatgpt=oauth.login_chatgpt,
         logout_chatgpt=oauth.logout_chatgpt,
         list_chatgpt_models=_list_saved_chatgpt_models,
+        list_service_models=_list_saved_service_models,
         login_openrouter=oauth.login_openrouter,
         logout_openrouter=oauth.logout_openrouter,
         local_model_missing=doctor.missing_model_files,

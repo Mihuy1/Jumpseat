@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..model.client import MODEL_LIST_SERVICES
 from ..settings import (
     CLOUD_SERVICES,
     THINKING,
@@ -69,22 +70,30 @@ class _EscLineEdit(QLineEdit):
 
 
 class _ComboItemDelegate(QStyledItemDelegate):
-    """Renders compact 1px separators in non-native QComboBox popups."""
+    """Renders compact 1px separators and section headers in non-native QComboBox popups."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._divider = QColor(theme.current().border)
+        self._muted = QColor(theme.current().muted)
 
-    def set_divider_color(self, color: QColor) -> None:
-        self._divider = QColor(color)
+    def set_colors(self, divider: QColor, muted: QColor) -> None:
+        self._divider = QColor(divider)
+        self._muted = QColor(muted)
 
     @staticmethod
     def _is_separator(index) -> bool:
         return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "separator"
 
+    @staticmethod
+    def _is_header(index) -> bool:
+        return index.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "section_header"
+
     def sizeHint(self, option, index) -> QSize:
         if self._is_separator(index):
             return QSize(0, 9)
+        if self._is_header(index):
+            return QSize(0, 22)
         return super().sizeHint(option, index)
 
     def paint(self, painter: QPainter, option, index) -> None:
@@ -95,15 +104,30 @@ class _ComboItemDelegate(QStyledItemDelegate):
             painter.drawLine(option.rect.left() + 8, y, option.rect.right() - 8, y)
             painter.restore()
             return
+        if self._is_header(index):
+            painter.save()
+            painter.setFont(theme.font(10.5, QFont.Weight.DemiBold))
+            painter.setPen(self._muted)
+            rect = option.rect.adjusted(10, 2, -10, 0)
+            painter.drawText(
+                rect,
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                str(index.data(Qt.ItemDataRole.DisplayRole) or ""),
+            )
+            painter.restore()
+            return
         super().paint(painter, option, index)
 
 
 class _StyledComboBox(QComboBox):
     """QComboBox with a theme-matched non-native popup, no text truncation, and vector chevron."""
 
+    popup_closed = Signal()
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._chevron_color = QColor(theme.current().muted)
+        self._popup_open = False
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         view = QListView(self)
@@ -115,9 +139,17 @@ class _StyledComboBox(QComboBox):
         view.setItemDelegate(self._delegate)
         self.setView(view)
 
+    def add_section_header(self, title: str) -> None:
+        self.addItem(title, None)
+        model = self.model()
+        item = model.item(self.count() - 1) if hasattr(model, "item") else None
+        if item is not None:
+            item.setFlags(Qt.ItemFlag.NoItemFlags)
+            item.setData("section_header", Qt.ItemDataRole.AccessibleDescriptionRole)
+
     def restyle(self, t: theme.Theme) -> None:
         self._chevron_color = QColor(t.muted)
-        self._delegate.set_divider_color(t.border)
+        self._delegate.set_colors(t.border, t.muted)
         pal = theme.palette(t)
         self.setPalette(pal)
         view = self.view()
@@ -142,6 +174,9 @@ class _StyledComboBox(QComboBox):
                 container.setPalette(pal)
         self.update()
 
+    def is_popup_open(self) -> bool:
+        return self._popup_open
+
     def showPopup(self) -> None:
         view = self.view()
         if view is not None:
@@ -152,7 +187,15 @@ class _StyledComboBox(QComboBox):
             )
             # Generous padding for item margins + rounded border so long labels never truncate.
             view.setMinimumWidth(max(self.width(), widest + 48))
+        self._popup_open = True
         super().showPopup()
+
+    def hidePopup(self) -> None:
+        was_open = self._popup_open
+        self._popup_open = False
+        super().hidePopup()
+        if was_open:
+            self.popup_closed.emit()
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
@@ -212,6 +255,7 @@ class _OAuthSignals(QObject):
     url_ready = Signal(int, str)
     finished = Signal(int, str, bool, object)
     models_loaded = Signal(int, object)
+    service_models_loaded = Signal(int, str, bool, object)
 
 
 class CloudModelForm(QWidget):
@@ -248,6 +292,10 @@ class CloudModelForm(QWidget):
         self._oauth_signing_out = False
         self._chatgpt_signed_in = False
         self._chatgpt_models: list[tuple[str, str]] = []
+        self._service_models: dict[str, list[tuple[str, str]]] = {}
+        self._service_models_failed: set[str] = set()
+        self._other_user_chosen = False
+        self._pending_models_refresh = False
         self._models_seq = 0
         self._auth_modes: dict[str, str] = {"openai": "chatgpt", "openrouter": "oauth"}
         self._openai_auth_touched = False
@@ -261,10 +309,11 @@ class CloudModelForm(QWidget):
         self._oauth_signals.url_ready.connect(self._on_oauth_url)
         self._oauth_signals.finished.connect(self._on_oauth_finished)
         self._oauth_signals.models_loaded.connect(self._on_chatgpt_models_loaded)
+        self._oauth_signals.service_models_loaded.connect(self._on_service_models_loaded)
         self._build()
         self.key_changed.connect(self._invalidate_test)
         self.restyle()
-        self.load_cloud(Cloud())
+        self.load_cloud(Cloud(), refresh=False)
 
     def _build(self) -> None:
         outer = QVBoxLayout(self)
@@ -509,7 +558,9 @@ class CloudModelForm(QWidget):
         self.model_combo = _StyledComboBox()
         self.model_combo.setAccessibleName("Model")
         self.model_combo.setMinimumWidth(224)
+        self.model_combo.setMaxVisibleItems(14)
         self.model_combo.currentIndexChanged.connect(self._on_model_changed)
+        self.model_combo.popup_closed.connect(self._on_model_popup_closed)
         self.custom_model_input = QLineEdit()
         self.custom_model_input.setObjectName("monoInput")
         self.custom_model_input.setPlaceholderText("e.g. my-vision-model")
@@ -534,6 +585,7 @@ class CloudModelForm(QWidget):
         self.other_input.setObjectName("monoInput")
         self.other_input.setPlaceholderText("e.g. gemini-3.8-flash")
         self.other_input.setAccessibleName("Custom model ID")
+        self.other_input.textEdited.connect(self._on_other_text_edited)
         self.other_input.textChanged.connect(self._on_draft_changed)
         self.other_caution = QLabel(OTHER_CAUTION)
         self.other_caution.setObjectName("cautionBanner")
@@ -544,6 +596,13 @@ class CloudModelForm(QWidget):
         other_layout.addWidget(self.other_caution)
         self.other_box.hide()
         model_outer.addWidget(self.other_box)
+
+        self.untested_caution = QLabel(OTHER_CAUTION)
+        self.untested_caution.setObjectName("cautionBanner")
+        self.untested_caution.setWordWrap(True)
+        self.untested_caution.setFont(theme.font(11.5))
+        self.untested_caution.hide()
+        model_outer.addWidget(self.untested_caution)
         card_layout.addWidget(self.model_row)
 
         # Thinking row
@@ -642,10 +701,13 @@ class CloudModelForm(QWidget):
     def _key_account(self) -> str:
         return self.draft_cloud().key_account
 
-    def load_cloud(self, cloud: Cloud) -> None:
+    def load_cloud(self, cloud: Cloud, *, refresh: bool = True) -> None:
         self.cancel_oauth(show_message=False)
         self._invalidate_test()
         self._models_seq += 1
+        self._other_user_chosen = False
+        self._pending_models_refresh = False
+        self._service_models_failed.clear()
         self._loading = True
         try:
             if not self.allow_custom and service_for_address(cloud.address) is None:
@@ -681,12 +743,24 @@ class CloudModelForm(QWidget):
             self._set_oauth_error("")
             self.cancel_inline_edit()
             self.refresh_key_status()
+            if (
+                service is not None
+                and service.id in MODEL_LIST_SERVICES
+                and not self._key_present
+                and self._service_models.pop(service.id, None) is not None
+            ):
+                self._populate_models(service, selected=cloud.model)
             self._sync_service_ui(service)
         finally:
             self._loading = False
         self._update_validation()
         self.changed.emit()
-        self._fetch_if_signed_in()
+        if refresh:
+            self._fetch_available_models()
+
+    def refresh_models(self) -> None:
+        """Fetches live model lists for the currently active cloud service, if authenticated."""
+        self._fetch_available_models()
 
     def mark_saved(self, cloud: Cloud) -> None:
         self._baseline = cloud
@@ -1064,28 +1138,75 @@ class CloudModelForm(QWidget):
             return tuple(self._chatgpt_models)
         return tuple((m.id, m.label) for m in service.tested_models)
 
-    def _populate_models(self, service: CloudService, *, selected: str) -> None:
+    def _is_untested_selected(self, service: CloudService | None) -> bool:
+        if service is None or service.id not in MODEL_LIST_SERVICES:
+            return False
+        current = self.model_combo.currentData()
+        if not isinstance(current, str) or not current or current == OTHER_MODEL:
+            return False
+        return current not in {m.id for m in service.tested_models}
+
+    def _populate_models(
+        self,
+        service: CloudService,
+        *,
+        selected: str,
+        keep_other_input: bool = False,
+    ) -> None:
         was_loading = self._loading
         self._loading = True
         try:
             self.model_combo.clear()
             choices = self._model_choices(service)
-            known_ids = {slug for slug, _ in choices}
+            tested_ids = {slug for slug, _ in choices}
+            extra_choices = [
+                (slug, label)
+                for slug, label in self._service_models.get(service.id, ())
+                if service.id in MODEL_LIST_SERVICES and slug not in tested_ids
+            ]
+            known_ids = tested_ids | {slug for slug, _ in extra_choices}
             for slug, label in choices:
                 self.model_combo.addItem(label, slug)
+            if extra_choices:
+                self.model_combo.insertSeparator(self.model_combo.count())
+                self.model_combo.add_section_header("Untested models")
+                for slug, label in extra_choices:
+                    self.model_combo.addItem(label, slug)
             self.model_combo.insertSeparator(self.model_combo.count())
             self.model_combo.addItem("Other model…", OTHER_MODEL)
-            if selected in known_ids:
+            if keep_other_input:
+                self.model_combo.setCurrentIndex(self.model_combo.findData(OTHER_MODEL))
+                self.other_box.show()
+            elif selected in known_ids:
                 self.model_combo.setCurrentIndex(self.model_combo.findData(selected))
                 self.other_input.clear()
                 self.other_box.hide()
             else:
                 self.model_combo.setCurrentIndex(self.model_combo.findData(OTHER_MODEL))
-                self.other_input.setText(selected)
+                if self.other_input.text() != selected:
+                    self.other_input.setText(selected)
                 self.other_box.show()
-            self.model_hint.setText(service.hint)
+            self.untested_caution.setVisible(self._is_untested_selected(service))
+            self._update_model_hint(service, has_extra=bool(extra_choices))
         finally:
             self._loading = was_loading
+
+    def _update_model_hint(self, service: CloudService, *, has_extra: bool) -> None:
+        if service.id in self._service_models_failed:
+            if has_extra:
+                self.model_hint.setText(
+                    "Couldn’t refresh the model list — showing the last loaded list."
+                )
+            else:
+                self.model_hint.setText(
+                    "Couldn’t load the model list. You can still use a tested model or Other model…."
+                )
+        elif has_extra:
+            self.model_hint.setText(
+                "Tested models first, then other models available to your key."
+            )
+        else:
+            self.model_hint.setText(service.hint)
 
     def _update_custom_trust_warning(self) -> None:
         target = self.current_host() or "that server"
@@ -1102,10 +1223,12 @@ class CloudModelForm(QWidget):
         self.model_combo.setVisible(not custom)
         if custom:
             self.other_box.hide()
+            self.untested_caution.hide()
             self.model_hint.setText(CUSTOM_MODEL_HINT)
             self.tier_divider.hide()
             self.tier_row.hide()
         else:
+            self.untested_caution.setVisible(self._is_untested_selected(service))
             show_tier = self.show_advanced and service.has_tier
             self.tier_divider.setVisible(show_tier)
             self.tier_row.setVisible(show_tier)
@@ -1201,9 +1324,32 @@ class CloudModelForm(QWidget):
         self._populate_models(service, selected=target)
         self._on_draft_changed()
 
-    def _fetch_if_signed_in(self) -> None:
+    def _fetch_available_models(self) -> None:
         if self.draft_cloud().auth == "chatgpt" and self._chatgpt_signed_in:
             self._fetch_chatgpt_models()
+            return
+        service = self.current_service()
+        if service is not None and service.id in MODEL_LIST_SERVICES and self._key_present:
+            self._fetch_service_models(service.id)
+
+    def _fetch_service_models(self, service_id: str) -> None:
+        list_fn = self.actions.list_service_models
+        if list_fn is None or service_id not in MODEL_LIST_SERVICES:
+            return
+        self._models_seq += 1
+        seq = self._models_seq
+
+        def worker() -> None:
+            try:
+                models = list_fn(service_id)
+            except Exception:  # noqa: BLE001 - keep existing list and surface hint
+                if not self._closed:
+                    self._oauth_signals.service_models_loaded.emit(seq, service_id, False, None)
+                return
+            if not self._closed:
+                self._oauth_signals.service_models_loaded.emit(seq, service_id, True, models)
+
+        threading.Thread(target=worker, name=f"{service_id}-models", daemon=True).start()
 
     def _fetch_chatgpt_models(self) -> None:
         list_fn = self.actions.list_chatgpt_models
@@ -1240,7 +1386,7 @@ class CloudModelForm(QWidget):
         elif service.id == "openrouter":
             self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
         self._sync_service_ui(service)
-        self._fetch_if_signed_in()
+        self._fetch_available_models()
         self._on_draft_changed()
 
     def _on_oauth_action_clicked(self) -> None:
@@ -1316,11 +1462,61 @@ class CloudModelForm(QWidget):
             self._chatgpt_models = models
             self._apply_live_chatgpt_models(preserve_custom=True)
 
+    @Slot(int, str, bool, object)
+    def _on_service_models_loaded(
+        self, seq: int, service_id: str, ok: bool, payload: object
+    ) -> None:
+        if seq != self._models_seq or self._closed:
+            return
+        if not ok or not isinstance(payload, list):
+            self._service_models_failed.add(service_id)
+            service = self.current_service()
+            if service is not None and service.id == service_id:
+                tested_ids = {m.id for m in service.tested_models}
+                has_extra = any(
+                    slug not in tested_ids for slug, _ in self._service_models.get(service_id, ())
+                )
+                self._update_model_hint(service, has_extra=has_extra)
+            return
+        self._service_models_failed.discard(service_id)
+        models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
+        self._service_models[service_id] = models
+        service = self.current_service()
+        if service is None or service.id != service_id:
+            return
+        if self.model_combo.is_popup_open():
+            self._pending_models_refresh = True
+            return
+        self._apply_service_models(service)
+
+    def _apply_service_models(self, service: CloudService) -> None:
+        self._pending_models_refresh = False
+        keep_other = self.model_combo.currentData() == OTHER_MODEL and (
+            self._other_user_chosen or self.other_input.hasFocus()
+        )
+        current = self._current_model_id()
+        if not current and self.model_combo.currentData() != OTHER_MODEL:
+            current = service.default_model
+        self._populate_models(service, selected=current, keep_other_input=keep_other)
+        self._update_validation()
+        self.changed.emit()
+
+    def _on_model_popup_closed(self) -> None:
+        if not self._pending_models_refresh or self._closed:
+            return
+        service = self.current_service()
+        if service is not None and service.id in MODEL_LIST_SERVICES:
+            self._apply_service_models(service)
+        else:
+            self._pending_models_refresh = False
+
     def _on_service_changed(self) -> None:
         if self._loading:
             return
         self.cancel_oauth(show_message=False)
         self._set_oauth_error("")
+        self._other_user_chosen = False
+        self._pending_models_refresh = False
         service = self.current_service()
         saved = self._baseline
         # Back at the saved service: show what was saved, not the defaults.
@@ -1349,6 +1545,8 @@ class CloudModelForm(QWidget):
                     self._openai_auth_touched = True
                 elif service.id == "openrouter":
                     self._auth_modes["openrouter"] = "oauth"
+                if service.id in MODEL_LIST_SERVICES and not self._key_present:
+                    self._service_models.pop(service.id, None)
                 self._populate_models(
                     service, selected=saved.model if back else service.default_model
                 )
@@ -1362,7 +1560,7 @@ class CloudModelForm(QWidget):
             self._sync_service_ui(service)
         finally:
             self._loading = False
-        self._fetch_if_signed_in()
+        self._fetch_available_models()
         self._on_draft_changed()
 
     def _on_custom_url_changed(self) -> None:
@@ -1378,10 +1576,16 @@ class CloudModelForm(QWidget):
         if self._loading:
             return
         is_other = self.model_combo.currentData() == OTHER_MODEL
+        self._other_user_chosen = is_other
         self.other_box.setVisible(is_other)
+        self.untested_caution.setVisible(self._is_untested_selected(self.current_service()))
         if is_other and not self.other_input.text().strip():
             self.other_input.setFocus(Qt.FocusReason.OtherFocusReason)
         self._on_draft_changed()
+
+    def _on_other_text_edited(self, _text: str) -> None:
+        if not self._loading:
+            self._other_user_chosen = True
 
     def _on_tier_clicked(self, _button_id: int) -> None:
         self._tier_touched = True
@@ -1456,6 +1660,20 @@ class CloudModelForm(QWidget):
             return
         self.cancel_inline_edit()
         self.refresh_key_status()
+        service = self.current_service()
+        if service is not None and service.id in MODEL_LIST_SERVICES and self._key_present:
+            self._service_models.pop(service.id, None)
+            self._service_models_failed.discard(service.id)
+            current = self._current_model_id()
+            if not current and self.model_combo.currentData() != OTHER_MODEL:
+                current = service.default_model
+            self._populate_models(
+                service,
+                selected=current,
+                keep_other_input=self.model_combo.currentData() == OTHER_MODEL
+                and (self._other_user_chosen or self.other_input.hasFocus()),
+            )
+            self._fetch_service_models(service.id)
         self.key_changed.emit(host)
 
     def _remove_key(self) -> None:
@@ -1468,6 +1686,15 @@ class CloudModelForm(QWidget):
             self.key_status.setText(_first_line(error))
             return
         self.refresh_key_status()
+        service = self.current_service()
+        if service is not None and service.id in MODEL_LIST_SERVICES:
+            self._models_seq += 1
+            self._service_models.pop(service.id, None)
+            self._service_models_failed.discard(service.id)
+            current = self._current_model_id()
+            if not current and self.model_combo.currentData() != OTHER_MODEL:
+                current = service.default_model
+            self._populate_models(service, selected=current)
         self.key_changed.emit(host)
 
     @Slot(int, object)

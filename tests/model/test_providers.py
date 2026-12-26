@@ -470,3 +470,115 @@ def test_vision_unsupported_400_gives_actionable_error_without_false_positives()
         error = m._refused(response)
         assert "screenshots" not in str(error)
         assert "did not accept the request (400)" in str(error)
+
+
+def test_list_service_models_gemini_and_cerebras():
+    import json
+    import threading
+    import urllib.parse
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from jumpseat.model.client import list_service_models
+
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            parsed = urllib.parse.urlsplit(self.path)
+            qs = urllib.parse.parse_qs(parsed.query)
+            seen.append((self.path, {k.lower(): v for k, v in self.headers.items()}))
+            if parsed.path == "/gemini/models":
+                if self.headers.get("x-goog-api-key") != "AIza-test":
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                if qs.get("pageToken") == ["page-2"]:
+                    body = {
+                        "models": [
+                            {
+                                "name": "models/gemini-3.6-pro",
+                                "supportedGenerationMethods": ["generateContent"],
+                            },
+                            {
+                                "name": "models/gemini-3.5-flash-lite",  # duplicate across pages
+                                "supportedGenerationMethods": ["generateContent"],
+                            },
+                        ]
+                    }
+                else:
+                    body = {
+                        "models": [
+                            {
+                                "name": "models/gemini-3.5-flash-lite",
+                                "supportedGenerationMethods": ["generateContent", "countTokens"],
+                            },
+                            {
+                                "name": "models/gemini-embedding-001",
+                                "supportedGenerationMethods": ["embedContent"],
+                            },
+                            {
+                                "name": "models/imagen-3.0",
+                                "supportedGenerationMethods": ["predict"],
+                            },
+                        ],
+                        "nextPageToken": "page-2",
+                    }
+            elif parsed.path == "/cerebras/models":
+                if self.headers.get("authorization") != "Bearer csk-test":
+                    self.send_response(401)
+                    self.end_headers()
+                    return
+                body = {
+                    "object": "list",
+                    "data": [
+                        {"id": "qwen-3.8-27b", "object": "model"},
+                        {"id": "gpt-oss-120b", "object": "model"},
+                        {"id": "gpt-oss-120b", "object": "model"},
+                        {"id": "bad model with spaces", "object": "model"},
+                    ],
+                }
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            raw = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        gemini_models = list_service_models("gemini", "AIza-test", models_url=f"{base}/gemini/models")
+        assert gemini_models == [
+            ("gemini-3.5-flash-lite", "gemini-3.5-flash-lite"),
+            ("gemini-3.6-pro", "gemini-3.6-pro"),
+        ]
+        # Key must be sent in header, never in URL query string.
+        assert all("AIza-test" not in path for path, _ in seen)
+
+        cerebras_models = list_service_models(
+            "cerebras", "csk-test", models_url=f"{base}/cerebras/models"
+        )
+        assert cerebras_models == [
+            ("qwen-3.8-27b", "qwen-3.8-27b"),
+            ("gpt-oss-120b", "gpt-oss-120b"),
+        ]
+
+        # Auth failure raises ModelError; empty key and unsupported providers return [].
+        with pytest.raises(ModelError, match="401"):
+            list_service_models("gemini", "wrong", models_url=f"{base}/gemini/models")
+        with pytest.raises(ModelError, match="401"):
+            list_service_models("cerebras", "wrong", models_url=f"{base}/cerebras/models")
+        assert list_service_models("cerebras", "", models_url=f"{base}/cerebras/models") == []
+        assert list_service_models("openai", "sk-test") == []
+    finally:
+        server.shutdown()
+        server.server_close()
