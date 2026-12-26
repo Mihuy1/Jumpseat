@@ -106,7 +106,7 @@ it. So Qt's view is made the first responder too.
 
 ### Drawings
 
-`ui/pen.py` paints the marks as if with a pen and `ui/drawing.py` puts them on the screen, after the request has ended: one window per
+`ui/pen.py` paints clean, smooth marks (with sharp-cornered boxes) and `ui/drawing.py` puts them on the screen, after the request has ended: one window per
 display that lets every click through, and a small one for the x that never takes the focus. Both are under the panel, which moves to
 where it covers the least of the marks, their labels and the x.
 

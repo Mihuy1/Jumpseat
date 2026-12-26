@@ -1,10 +1,7 @@
-"""Marks that look drawn by hand with a pen. Only paints: where a mark goes is decided in `agent.drawing`.
-
-The small differences come from the mark itself, so every repaint and every screen gets the same line."""
+"""Clean, smooth marks painted over the screen, with sharp-cornered boxes. Only paints: where a mark goes is decided in `agent.drawing`."""
 from __future__ import annotations
 
 import math
-import random
 from itertools import pairwise
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -14,7 +11,7 @@ from ..types import Element, Mark, Rect
 
 INK = QColor("#ff3b5c")
 PAPER = QColor(255, 255, 255, 235)
-WIDTH = 4.0  # of the pen, in the middle of a stroke
+WIDTH = 4.0
 # Handwriting that ships with macOS, the first that is there; else whatever Qt calls cursive.
 HANDS = ["Bradley Hand", "Noteworthy", "Marker Felt"]
 
@@ -28,64 +25,59 @@ def _hand(size: int) -> QFont:
     return font
 
 
-def _wave(rng: random.Random, amount: float):
-    """A slow unevenness of the hand, as a function of the distance along a stroke. Never more than `amount`."""
-    parts = [(rng.uniform(*long), rng.uniform(0, math.tau), share) for long, share in (((130, 210), 0.65), ((55, 90), 0.35))]
-    return lambda d: amount * sum(share * math.sin(d / long * math.tau + turn) for long, turn, share in parts)
-
-
 class Stroke:
-    """One movement of the pen: points close together along a path, and how wide the line is at each."""
+    """One smooth line of uniform width: points along a path, whether it closes, and whether corners stay sharp."""
 
-    def __init__(self, rng: random.Random, path: list[QPointF], wobble: float = 1.2, width: float = WIDTH,
-                 steady: bool = False) -> None:
-        """steady: a straight line drawn with care, of one width but for its very ends."""
-        points = [path[0]]
-        for a, b in pairwise(path):  # a point every few pixels
-            n = max(1, math.ceil(math.dist(a.toTuple(), b.toTuple()) / 3))
-            points += [a + (b - a) * (i / n) for i in range(1, n + 1)]
-        along = [0.0]
-        for a, b in pairwise(points):
-            along.append(along[-1] + math.dist(a.toTuple(), b.toTuple()))
-        self.length = along[-1] or 1.0
-        off, press = _wave(rng, wobble), _wave(rng, 0 if steady else 0.16)
-        self.points, self.widths, self.along = [], [], along
-        for i, (point, d) in enumerate(zip(points, along, strict=True)):
-            step = points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]
-            normal = QPointF(-step.y(), step.x()) / (math.hypot(step.x(), step.y()) or 1)
-            held = min(1.0, d / 12, (self.length - d) / 12)  # the two ends stay where they were meant
-            self.points.append(point + normal * off(d) * held)
-            thin = min(1.0, 0.7 + d / 14, 0.65 + (self.length - d) / 14) if steady else \
-                min(1.0, 0.45 + d / 22, 0.35 + (self.length - d) / 30)  # tapered ends
-            self.widths.append(width * thin * (1 + press(d)))
+    def __init__(self, path: list[QPointF], width: float = WIDTH, *,
+                 closed: bool = False, sharp: bool = False) -> None:
+        self.width = width
+        self.closed = closed
+        self.sharp = sharp
+        self.points = list(path)
+        if closed and self.points and self.points[0] != self.points[-1]:
+            self.points.append(self.points[0])
+        self.along = [0.0]
+        for a, b in pairwise(self.points):
+            self.along.append(self.along[-1] + math.dist(a.toTuple(), b.toTuple()))
+        self.length = self.along[-1] or 1.0
 
-    def shape(self, part: float) -> list[QPainterPath]:
-        """The ink as far as the pen has come, in pieces to fill one by one."""
-        n = sum(d <= part * self.length + 0.01 for d in self.along)
-        left, right, caps = [], [], []
-        for i in range(n):
-            step = self.points[min(i + 1, len(self.points) - 1)] - self.points[max(i - 1, 0)]
-            side = QPointF(-step.y(), step.x()) / (math.hypot(step.x(), step.y()) or 1) * (self.widths[i] / 2)
-            left.append(self.points[i] + side)
-            right.append(self.points[i] - side)
-        body = QPainterPath()
-        body.setFillRule(Qt.FillRule.WindingFill)
-        body.addPolygon(QPolygonF(left + right[::-1]))
-        for i in (0, n - 1):  # round ends, each its own path: in one with the body they could cut a hole in it
-            cap = QPainterPath()
-            cap.addEllipse(self.points[i], self.widths[i] / 2, self.widths[i] / 2)
-            caps.append(cap)
-        return [body, *caps]
+    def path(self, part: float) -> QPainterPath:
+        """The stroke as far as it has been drawn (0..1)."""
+        p = QPainterPath()
+        if part <= 0 or not self.points:
+            return p
+        if part >= 1.0:
+            p.moveTo(self.points[0])
+            for pt in self.points[1:-1] if self.closed else self.points[1:]:
+                p.lineTo(pt)
+            if self.closed:
+                p.closeSubpath()
+            return p
+        target = part * self.length
+        p.moveTo(self.points[0])
+        for i in range(1, len(self.points)):
+            a, b = self.points[i - 1], self.points[i]
+            da, db = self.along[i - 1], self.along[i]
+            if db <= target:
+                p.lineTo(b)
+            else:
+                if db > da:
+                    p.lineTo(a + (b - a) * ((target - da) / (db - da)))
+                break
+        return p
 
 
 def _ink(p: QPainter, strokes: list[tuple[Stroke, float]], color: QColor) -> None:
-    """A light edge under all of them, so that they show on a dark or a red page, and then the ink."""
-    shapes = [piece for stroke, part in strokes if part > 0 for piece in stroke.shape(part)]
-    edge = QPen(QColor(255, 255, 255, 215), 3.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
-    for shape in shapes:
-        p.strokePath(shape, edge)
-    for shape in shapes:
-        p.fillPath(shape, color)
+    """A light halo under all of them, so that they show on a dark or a red page, and then the ink."""
+    drawn = [(stroke, stroke.path(part)) for stroke, part in strokes if part > 0]
+    for stroke, path in drawn:
+        cap = Qt.PenCapStyle.FlatCap if stroke.sharp else Qt.PenCapStyle.RoundCap
+        join = Qt.PenJoinStyle.MiterJoin if stroke.sharp else Qt.PenJoinStyle.RoundJoin
+        p.strokePath(path, QPen(QColor(255, 255, 255, 215), stroke.width + 3.2, Qt.PenStyle.SolidLine, cap, join))
+    for stroke, path in drawn:
+        cap = Qt.PenCapStyle.FlatCap if stroke.sharp else Qt.PenCapStyle.RoundCap
+        join = Qt.PenJoinStyle.MiterJoin if stroke.sharp else Qt.PenJoinStyle.RoundJoin
+        p.strokePath(path, QPen(color, stroke.width, Qt.PenStyle.SolidLine, cap, join))
 
 
 def _bent(a: QPointF, b: QPointF, bow: float, n: int = 24) -> list[QPointF]:
@@ -95,24 +87,20 @@ def _bent(a: QPointF, b: QPointF, bow: float, n: int = 24) -> list[QPointF]:
     return [a + way * t + normal * (bow * 4 * t * (1 - t)) for t in (i / n for i in range(n + 1))]
 
 
-def _loop(rng: random.Random, c: QPointF, a: float, b: float, n: float, wobble: float) -> Stroke:
-    """Once around and a bit further, the end passing outside the start. n is 2 for an ellipse, more for a squarer one."""
-    start, over = math.radians(rng.uniform(195, 235)), rng.uniform(0.45, 0.75)
-    tilt = rng.uniform(-1, 1) * min(math.radians(3), math.atan(min(2.5, b * 0.06) / max(a, 1)))
-    sweep, out = math.tau + over, min(4.0, 0.16 * min(a, b)) + 1
+def _loop(c: QPointF, a: float, b: float, n: float = 2.0) -> Stroke:
+    """A smooth closed superellipse around `c`. n is 2 for an ellipse, more for a squarer one."""
     path = []
-    for i in range(121):
-        t = i / 120
-        turn = start + sweep * t
+    for i in range(120):
+        turn = math.tau * i / 120
         cos, sin = math.cos(turn), math.sin(turn)
-        x = math.copysign(abs(cos) ** (2 / n), cos) * (a + out * t**3)  # only ever outwards, away from what is inside
-        y = math.copysign(abs(sin) ** (2 / n), sin) * (b + min(out, b * 0.1) * t**3)
-        path.append(c + QPointF(x * math.cos(tilt) - y * math.sin(tilt), x * math.sin(tilt) + y * math.cos(tilt)))
-    return Stroke(rng, path, wobble)
+        x = math.copysign(abs(cos) ** (2 / n), cos) * a
+        y = math.copysign(abs(sin) ** (2 / n), sin) * b
+        path.append(c + QPointF(x, y))
+    return Stroke(path, closed=True)
 
 
-def _circle(rng: random.Random, target: QRectF, room: tuple[float, float]) -> Stroke:
-    """A loose loop, as round as it can be: it gets squarer only when a long thing would make it run far out at the sides.
+def _circle(target: QRectF, room: tuple[float, float]) -> Stroke:
+    """A smooth closed oval around `target`: it gets squarer only when a long thing would make it run far out at the sides.
     room is how far it may reach above and below before it meets other words."""
     hw, hh = target.width() / 2, target.height() / 2
     want = min(max(7.0, hh * 0.8), 18.0)
@@ -123,32 +111,24 @@ def _circle(rng: random.Random, target: QRectF, room: tuple[float, float]) -> St
     n = 2.0
     while n < 8 and ((hw + 3) / a) ** n + (hh * 0.75 / b) ** n > 0.88:  # the ends of the words well inside
         n += 0.2
-    return _loop(rng, centre, a, b, n, 1.3 if min(up, down) >= 6 else 0.6)
+    return _loop(centre, a, b, n)
 
 
-def _sides(rng: random.Random, box: QRectF) -> list[Stroke]:
-    """Four straight lines: at the corners each runs a little past or stops a little short, and none is quite level."""
+def _sides(box: QRectF) -> list[Stroke]:
+    """A crisp, closed rectangle with sharp 90° corners."""
     corners = [box.topLeft(), box.topRight(), box.bottomRight(), box.bottomLeft()]
-    strokes = []
-    for i, a in enumerate(corners):
-        b = corners[(i + 1) % 4]
-        way = (b - a) / (math.hypot((b - a).x(), (b - a).y()) or 1)
-        across = QPointF(-way.y(), way.x())
-        a = a - way * rng.uniform(-2, 6) + across * rng.uniform(-0.9, 0.9)
-        b = b + way * rng.uniform(-2, 6) + across * rng.uniform(-0.9, 0.9)
-        strokes.append(Stroke(rng, [a, b], 0, steady=True))
-    return strokes
+    return [Stroke(corners, closed=True, sharp=True)]
 
 
-def _head(rng: random.Random, path: list[QPointF], size: float) -> list[Stroke]:
-    """Two short strokes into the tip, which is the last point of the path."""
+def _head(path: list[QPointF], size: float) -> list[Stroke]:
+    """Two symmetric straight prongs meeting at the tip, which is the last point of the path."""
     tip, back = path[-1], path[-4 if len(path) > 4 else 0]
     angle = math.atan2(tip.y() - back.y(), tip.x() - back.x())
     strokes = []
     for side in (-1, 1):
-        turn = angle + side * rng.uniform(0.45, 0.6)
-        end = tip - QPointF(math.cos(turn), math.sin(turn)) * size * rng.uniform(0.9, 1.15)
-        strokes.append(Stroke(rng, _bent(end, tip, side * 1.2), 0.3))
+        turn = angle + side * 0.52
+        end = tip - QPointF(math.cos(turn), math.sin(turn)) * size
+        strokes.append(Stroke([end, tip]))
     return strokes
 
 
@@ -204,8 +184,6 @@ def _room(target: QRectF, others: list[QRectF]) -> tuple[float, float]:
 
 
 def _strokes(m: Mark, bounds: QRectF, others: list[QRectF]) -> list[Stroke]:
-    # Seeded from the mark: every repaint, and every screen, gets the same hand.
-    rng = random.Random(repr((m.shape, tuple(m.on), m.to and tuple(m.to))))
     box = QRectF(*m.on).adjusted(-6, -5, 6, 5)
     if m.shape == "arrow" and m.to:
         end = QRectF(*m.to).adjusted(-6, -5, 6, 5)
@@ -216,19 +194,14 @@ def _strokes(m: Mark, bounds: QRectF, others: list[QRectF]) -> list[Stroke]:
                 math.dist(_bent(a, b, -bow)[12].toTuple(), bounds.center().toTuple()):
             bow = -bow  # bulge towards the middle of the screen, not off it
         path = _bent(a, b, bow, 48)
-        return [Stroke(rng, path, 1.0), *_head(rng, path, min(18.0, max(9.0, long * 0.4)))]
+        return [Stroke(path), *_head(path, min(18.0, max(9.0, long * 0.4)))]
     if m.shape == "underline":
-        out = []
-        for on in m.lines or (m.on,):
-            y = on.y + on.h + 2
-            a = QPointF(on.x - rng.uniform(1, 4), y + rng.uniform(0, 1))
-            b = QPointF(on.x + on.w + rng.uniform(2, 6), y - rng.uniform(0, 1))
-            out.append(Stroke(rng, _bent(a, b, -rng.uniform(0, 0.8)), 0, steady=True))
-        return out
+        return [Stroke([QPointF(on.x, on.y + on.h + 2), QPointF(on.x + on.w, on.y + on.h + 2)])
+                for on in m.lines or (m.on,)]
     if m.shape == "box":
-        return _sides(rng, box)
+        return _sides(box)
     target = QRectF(*m.on)
-    return [_circle(rng, target, _room(target, others))]
+    return [_circle(target, _room(target, others))]
 
 
 def _number(words: str) -> bool:
@@ -302,11 +275,14 @@ def paint(p: QPainter, made: Plan, t: float | None = None) -> None:
         if t is not None and t <= start:
             break
         done = 1.0 if t is None else min(1.0, (t - start) / (end - start))
-        done = done * done * (3 - 2 * done)  # the pen sets off and arrives slowly
-        length, parts = done * sum(s.length for s in strokes), []
-        for stroke in strokes:
-            parts.append((stroke, min(1.0, max(0.0, length / stroke.length))))
-            length -= stroke.length
+        done = done * done * (3 - 2 * done)  # smooth ease-in and ease-out
+        if done >= 1.0:
+            parts = [(stroke, 1.0) for stroke in strokes]
+        else:
+            length, parts = done * sum(s.length for s in strokes), []
+            for stroke in strokes:
+                parts.append((stroke, min(1.0, max(0.0, length / stroke.length))))
+                length -= stroke.length
         _ink(p, parts, INK)
         if label and (t is None or t >= end):
             spot, words = label
