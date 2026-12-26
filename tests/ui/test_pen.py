@@ -5,6 +5,7 @@ import ast
 import inspect
 import math
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,8 @@ from PySide6.QtGui import QColor, QImage, QPainter
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from evals.real import drawing as eval_drawing
-from jumpseat.types import Element, Mark, Rect
+from jumpseat.types import Drawing, Element, Mark, Rect
+from jumpseat.ui import drawing as ui_drawing
 from jumpseat.ui import pen
 
 
@@ -219,3 +221,55 @@ def test_evals_free_renders_all_shape_kinds(app, shape):
         for x in range(0, 220, 2)
         for y in range(0, 180, 2)
     )
+
+
+def test_stroke_sample_covers_sparse_geometry_for_box_and_underline(app):
+    bounds = QRectF(0, 0, 800, 600)
+    underline = pen.plan([Mark("underline", Rect(100, 200, 160, 20))], bounds)[0][0][0]
+    samples = underline.sample(step=10.0)
+    assert samples[0] == QPointF(100, 222)
+    assert samples[-1] == QPointF(260, 222)
+    assert len(samples) >= 16
+    assert all(
+        math.dist(a.toTuple(), b.toTuple()) <= 10.0 + 1e-6
+        for a, b in pairwise(samples)
+    )
+
+    box = pen.plan([Mark("box", Rect(100, 100, 120, 60))], bounds)[0][0][0]
+    box_samples = box.sample(step=10.0)
+    assert len(box_samples) >= 36
+    # All four edges are sampled (not just two corners).
+    xs = [pt.x() for pt in box_samples]
+    ys = [pt.y() for pt in box_samples]
+    assert any(95 < x < 225 and math.isclose(y, 95.0, abs_tol=1e-6) for x, y in zip(xs, ys, strict=True))
+    assert any(95 < x < 225 and math.isclose(y, 165.0, abs_tol=1e-6) for x, y in zip(xs, ys, strict=True))
+    assert any(math.isclose(x, 226.0, abs_tol=1e-6) and 96 < y < 164 for x, y in zip(xs, ys, strict=True))
+
+
+def test_underline_box_is_non_empty_and_close_button_avoids_underline_stroke(app):
+    bounds = QRectF(0, 0, 800, 600)
+    mark = Mark("underline", Rect(650, 300, 145, 20))
+    made = pen.plan([mark], bounds)
+    boxes = ui_drawing._boxes(made)
+    assert len(boxes) == 1
+    assert not boxes[0].isEmpty()
+    assert boxes[0].height() >= pen.WIDTH
+
+    drawing = Drawing([mark], [Element(1, "text", "Right text", Rect(650, 270, 145, 25))], ("k", None, None), [])
+    x_place = ui_drawing._place_for_x(made, drawing, bounds)
+    # The close button must not overlap the underline ink band (y = 320..324, x = 650..795).
+    underline_band = QRectF(650, 320, 145, 4)
+    assert not x_place.intersects(underline_band)
+
+
+@pytest.mark.parametrize("mark", [
+    Mark("underline", Rect(100, 100, 0, 20)),
+    Mark("box", Rect(100, 100, 0, 0)),
+    Mark("circle", Rect(100, 100, 0, 0)),
+    Mark("arrow", Rect(100, 100, 40, 20), Rect(100, 100, 40, 20)),
+])
+def test_degenerate_rects_plan_and_paint_without_error(app, mark):
+    made = pen.plan([mark], QRectF(0, 0, 300, 200))
+    _, _, start, end = made[0]
+    _render(made, t=(start + end) / 2)
+    _render(made, t=None)

@@ -66,6 +66,23 @@ class Stroke:
                 break
         return p
 
+    def sample(self, step: float = 8.0) -> list[QPointF]:
+        """Points spaced at most `step` apart along the stroke, for keeping labels and the x off it."""
+        if len(self.points) < 2:
+            return list(self.points)
+        out = [self.points[0]]
+        next_d = step
+        for i in range(1, len(self.points)):
+            a, b = self.points[i - 1], self.points[i]
+            da, db = self.along[i - 1], self.along[i]
+            while next_d < db:
+                out.append(a + (b - a) * ((next_d - da) / (db - da)))
+                next_d += step
+            if i == len(self.points) - 1 or db >= next_d:
+                out.append(b)
+                next_d = db + step
+        return out
+
 
 def _ink(p: QPainter, strokes: list[tuple[Stroke, float]], color: QColor) -> None:
     """A light halo under all of them, so that they show on a dark or a red page, and then the ink."""
@@ -245,11 +262,11 @@ def plan(marks: list[Mark], bounds: QRectF, seen: list[Element] = ()) -> Plan:
     drawn = [_strokes(m, bounds, others) for m in marks]
     taken, boxes = [], []
     for m, strokes in zip(marks, drawn, strict=True):
-        dots = [point for s in strokes for point in s.points]
         if m.shape == "arrow":  # a slanted line is in the way only where it goes
-            taken += [QRectF(d.x() - 3, d.y() - 3, 6, 6) for d in dots[::3]]
+            taken += [QRectF(d.x() - 4, d.y() - 4, 8, 8) for s in strokes for d in s.sample()]
             boxes.append(QRectF(*m.on).adjusted(-6, -5, 6, 5))
         else:
+            dots = [point for s in strokes for point in s.points]
             boxes.append(QPolygonF(dots).boundingRect().adjusted(-2, -2, 2, 2))
         taken.append(QRectF(boxes[-1]))
     out, clock = [], 0.0

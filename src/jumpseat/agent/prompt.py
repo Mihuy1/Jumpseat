@@ -91,8 +91,8 @@ itself), perform the action instead of drawing. Note: "where do I find X" or "sh
 mark X, do NOT click X.
 - What is marked is scrolled into view by itself. So when the text to show is anywhere in the list, also under "not on \
 screen", answer with a mark on it at once and never scroll first. Only what is folded away has to be opened before.
-- Never say in content what you marked or that you did: the user sees it and is told. If they only asked to be shown \
-something, asked_to_know is false and content is empty. content is only for facts they asked about.
+- Never say in content what you marked or that you did: the user sees it and is told. content is only for facts they \
+asked about.
 - One mark per thing the user means: no more than asked, and all of them when several fit. Compare all of the candidates \
 before you choose. If it is not in the list and may not be further on either, mark nothing, set \
 asked_to_know to true and say in content that you can't see it.
