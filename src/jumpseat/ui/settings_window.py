@@ -58,6 +58,7 @@ class SettingsWindow(QMainWindow):
         on_applied: Callable[[], None] | None = None,
         on_never_changed: Callable[[], None] | None = None,
         current_approve: Callable[[], str] | None = None,
+        approve_unsaved: Callable[[], bool] | None = None,
         on_approve_changed: Callable[[str], None] | None = None,
         on_run_setup: Callable[[], None] | None = None,
         parent: QWidget | None = None,
@@ -67,6 +68,7 @@ class SettingsWindow(QMainWindow):
         self._on_applied = on_applied
         self._on_never_changed = on_never_changed
         self._current_approve = current_approve
+        self._approve_unsaved = approve_unsaved
         self._on_approve_changed = on_approve_changed
         self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
@@ -296,7 +298,8 @@ class SettingsWindow(QMainWindow):
             loaded = settings.Settings()
             self.load_error.setText(f"{error} Open config.toml in System to fix it.")
             self.load_error.show()
-        if load_ok and config_exists:
+        unsaved = self._approve_unsaved() if self._approve_unsaved is not None else False
+        if load_ok and config_exists and not unsaved:
             approve_mode = loaded.approve
             if (
                 self._current_approve is not None
@@ -312,7 +315,7 @@ class SettingsWindow(QMainWindow):
             )
             loaded = replace(loaded, approve=approve_mode)
         self._loaded_settings = loaded
-        self.model_form.load_cloud(loaded.cloud, refresh=loaded.use == "cloud")
+        self.model_form.load_cloud(loaded.cloud)
         self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
             self.use_local_button.setChecked(True)
@@ -382,10 +385,17 @@ class SettingsWindow(QMainWindow):
             return False
         try:
             current = settings.read_existing()
+            unsaved = self._approve_unsaved() if self._approve_unsaved is not None else False
+            approve_mode = (
+                self._current_approve()
+                if unsaved and self._current_approve is not None
+                else current.approve
+            )
             updated = replace(
                 current, use=use,
                 cloud=self.model_form.draft_cloud() if use == "cloud" else current.cloud,
                 local=self.local_form.draft_local() if use == "local" else current.local,
+                approve=approve_mode,
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -399,10 +409,9 @@ class SettingsWindow(QMainWindow):
             self._changed_hosts.discard(updated.cloud.host)
         self.blocked_tab.load_never(updated.never)
         self.permissions_tab.load_approve(updated.approve)
-        if (
-            self._current_approve is not None
-            and updated.approve != self._current_approve()
-            and self._on_approve_changed is not None
+        if self._on_approve_changed is not None and (
+            unsaved
+            or (self._current_approve is not None and updated.approve != self._current_approve())
         ):
             self._on_approve_changed(updated.approve)
         self.model_form.mark_saved(updated.cloud)
@@ -497,7 +506,6 @@ class SettingsWindow(QMainWindow):
             self.local_form.refresh_status()
         else:
             self.local_form.cancel_download()
-            self.model_form.refresh_models()
         self._sync_footer()
 
     def _apply_use_ui(self) -> None:

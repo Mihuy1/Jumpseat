@@ -67,6 +67,7 @@ def make_window(app, config):
         on_applied=None,
         on_never_changed=None,
         current_approve=None,
+        approve_unsaved=None,
         on_approve_changed=None,
         on_run_setup=None,
     ) -> SettingsWindow:
@@ -75,6 +76,7 @@ def make_window(app, config):
             on_applied=on_applied,
             on_never_changed=on_never_changed,
             current_approve=current_approve,
+            approve_unsaved=approve_unsaved,
             on_approve_changed=on_approve_changed,
             on_run_setup=on_run_setup,
         )
@@ -649,16 +651,16 @@ def test_permissions_tab_rechecks_when_settings_reopens(app, until, make_window)
     assert win.permissions_tab.rows["accessibility"].status_badge.text() == "Allowed"
 
 
-def test_menu_failed_approve_save_still_switches_live_and_reports_error(world):
+def test_menu_failed_approve_save_still_switches_live_and_reports_error(ready):
     errors: list[str] = []
-    world.controller._save_approve = lambda _mode: "Line 2: invalid config"
-    world.controller.approval_save_failed.connect(errors.append)
+    ready.controller._save_approve = lambda _mode: "Line 2: invalid config"
+    ready.controller.approval_save_failed.connect(errors.append)
 
-    world.controller.switch_approval()
-    assert world.controller.approve == "nothing"
+    ready.controller.switch_approval()
+    assert ready.controller.approve == "nothing"
     assert errors == ["Line 2: invalid config"]
-    assert world.controller.state.title == "Approval mode not saved"
-    assert "Line 2: invalid config" in world.controller.state.detail
+    assert ready.controller.state.title == "Approval mode not saved"
+    assert "Line 2: invalid config" in ready.controller.state.detail
 
 
 def test_settings_approve_change_does_not_cut_pause_short(ready, until):
@@ -688,3 +690,58 @@ def test_controller_picks_up_saved_approve_after_try_again(world, until):
     world.controller.load()
     until(lambda: world.mode == "ready")
     assert world.controller.approve == "nothing"
+
+
+def test_failed_menu_save_is_not_reverted_when_opening_settings(config, world, make_window):
+    # Start with saved "nothing" on disk and controller on "nothing".
+    settings.save(settings.Settings(approve="nothing"))
+    world.controller.approve = "nothing"
+    world.controller._save_approve = lambda _mode: "Read-only config"
+
+    # Switching to "some" in the menu fails to save, but keeps "some" live and marks unsaved.
+    world.controller.switch_approval()
+    assert world.controller.approve == "some"
+    assert world.controller.approve_unsaved is True
+
+    # Opening Settings while disk still says "nothing" must NOT revert controller to "nothing".
+    win = make_window(
+        FakeSystemActions().actions,
+        current_approve=lambda: world.controller.approve,
+        approve_unsaved=lambda: world.controller.approve_unsaved,
+        on_approve_changed=lambda mode: world.controller.set_approval(mode, persist=False),
+    )
+    assert world.controller.approve == "some"
+    assert win.permissions_tab.approve_mode() == "some"
+    assert win.permissions_tab.approval_radios["some"].isChecked()
+
+    # Even if the file was invalid and later fixed (still containing "nothing"), reopening
+    # Settings keeps the user's session choice ("some") instead of silently turning "nothing" on.
+    win.reload_from_disk()
+    assert world.controller.approve == "some"
+    assert win.permissions_tab.approve_mode() == "some"
+
+    # Applying from Model tab persists the user's live choice ("some") and clears approve_unsaved.
+    form = win.model_form
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("high"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+    assert world.controller.approve == "some"
+    assert world.controller.approve_unsaved is False
+    assert settings.parse(config.read_text(encoding="utf-8")).approve == "some"
+
+
+def test_menu_save_error_does_not_clobber_loading_or_listening_states(world, until):
+    from jumpseat.ui import state as states
+    from jumpseat.ui.state import Mode
+
+    world.controller._save_approve = lambda _mode: "Read-only config"
+    world.controller._show(states.show(world.controller.state, Mode.LOADING, "Starting"))
+    world.controller.switch_approval()
+    assert world.controller.approve == "nothing"
+    assert world.controller.state.mode is Mode.LOADING
+    assert world.controller._pending_approve_error == "Read-only config"
+
+    # Once loading completes and enters idle, the deferred notice is shown.
+    world.controller.load()
+    until(lambda: world.controller.state.title == "Approval mode not saved")
+    assert "Read-only config" in world.controller.state.detail
+    assert world.controller._pending_approve_error == ""

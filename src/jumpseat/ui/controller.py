@@ -103,6 +103,8 @@ class Controller(QObject):
         self._agent: Any = None
         initial = read_approve() if read_approve is not None else approve
         self._approve_loaded = initial in ("some", "nothing")
+        self.approve_unsaved = False
+        self._pending_approve_error = ""
         self.approve = (
             initial if self._approve_loaded
             else (approve if approve in ("some", "nothing") else "some")
@@ -550,6 +552,9 @@ class Controller(QObject):
         if mode not in ("some", "nothing"):
             return
         self._approve_loaded = True
+        if not persist:
+            self.approve_unsaved = False
+            self._pending_approve_error = ""
         if mode == self.approve:
             return
         self.approve = mode
@@ -558,24 +563,38 @@ class Controller(QObject):
         save_error = ""
         if persist and self._save_approve is not None:
             save_error = self._save_approve(self.approve) or ""
+        self.approve_unsaved = bool(save_error)
+        if not save_error:
+            self._pending_approve_error = ""
         self.approval_changed.emit()
         if save_error:
             log.warning("Could not save approval mode: %s", save_error)
             self.approval_save_failed.emit(save_error)
-            if not self.state.running and not self.state.can_retry:
-                notice = replace(
-                    states.show(
-                        self.state,
-                        Mode.CHECK,
-                        f"Changed for this session only — could not save config.toml: {save_error}",
-                        heard="",
-                    ),
-                    title="Approval mode not saved",
-                )
-                self._show(notice)
+            self._show_approve_save_error(save_error)
         if cut_pause and self._task:  # the click on our own panel/menu is no reason to pause
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
+
+    def _show_approve_save_error(self, save_error: str) -> None:
+        safe = (
+            self.state.mode in {Mode.READY, Mode.DONE, Mode.CHECK}
+            and not self.state.typing
+            and not self.state.can_retry
+        )
+        if not safe:
+            self._pending_approve_error = save_error
+            return
+        self._pending_approve_error = ""
+        notice = replace(
+            states.show(
+                self.state,
+                Mode.CHECK,
+                f"Changed for this session only — could not save config.toml: {save_error}",
+                heard="",
+            ),
+            title="Approval mode not saved",
+        )
+        self._show(notice)
 
     def switch_approval(self) -> None:
         self.set_approval("nothing" if self.approve == "some" else "some", cut_pause=True)
@@ -641,6 +660,8 @@ class Controller(QObject):
             self._show(states.stopping(states.started(self.state, goal)))
         else:
             self._show(states.ready(self.state, hint))
+            if self._pending_approve_error:
+                self._show_approve_save_error(self._pending_approve_error)
 
     def _lingered(self) -> None:
         if not self.state.small and self.being_read():

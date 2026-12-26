@@ -243,6 +243,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 on_applied=controller.reload_model,
                 on_never_changed=controller.reload_never,
                 current_approve=lambda: controller.approve,
+                approve_unsaved=lambda: controller.approve_unsaved,
                 on_approve_changed=lambda mode: controller.set_approval(mode, persist=False),
                 on_run_setup=open_onboarding_rerun,
             )
