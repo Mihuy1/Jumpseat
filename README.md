@@ -127,7 +127,9 @@ for Jumpseat.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
 - **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
-- **Approve some / Approve nothing:** in the menu. It is back on “some” at every start.
+- **Approve some / Approve nothing:** in the menu bar or **Settings → Permissions**. Your choice is saved in `config.toml`
+  (rewriting custom comments, like other Settings edits) and synced live. From the terminal, `jumpseat do` still defaults
+  to `--approve some`.
 
 From a terminal:
 

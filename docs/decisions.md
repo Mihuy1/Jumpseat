@@ -1197,3 +1197,12 @@ things: `~/.config/jumpseat`, `~/Library/Application Support/Jumpseat`, `~/Libra
 
 **No code moves data from the old places**, as the only user's data was copied by hand. The old name stays only in links to other projects
 and in the paths of research files outside the repo. Older entries here use the new name too.
+
+## 50. Persisted approval mode and four Settings tabs
+2026-12-26. Splitting **Permissions & System** into **Permissions** and **System** balances the top toolbar (four equal-width
+centered tabs: **Model**, **Blocked**, **Permissions**, **System**) and gives **Approval mode** a home above macOS permissions.
+
+- **Approval mode is now saved in `config.toml`** (`approve = "some"` or `"nothing"`), superseding the earlier "always starts
+  in Approve some" rule. Changing it in either **Settings → Permissions** or the menu bar updates the other live, applies to
+  any running task, and persists across restarts. Always-blocked protections stay enforced in both modes.
+- **Terminal CLI unchanged:** `jumpseat do` ignores the saved mode and continues to default to `--approve some`.

@@ -431,6 +431,13 @@ class _DiagnosticsTab(QWidget):
 
     # Public API
 
+    def invalidate_checks(self) -> None:
+        self.has_checked = False
+        self._check_seq += 1
+        self._checking = False
+        if self.isVisible():
+            self.recheck()
+
     def ensure_checked(self) -> None:
         if not self.has_checked and not self._checking:
             self.recheck()
@@ -677,6 +684,10 @@ class PermissionsTab(_DiagnosticsTab):
             radio.blockSignals(False)
         self.approval_error.clear()
         self.approval_error.hide()
+
+    def show_approval_error(self, message: str) -> None:
+        self.approval_error.setText(message)
+        self.approval_error.show()
 
     def restyle(self, t: theme.Theme | None = None) -> None:
         t = t or theme.current()

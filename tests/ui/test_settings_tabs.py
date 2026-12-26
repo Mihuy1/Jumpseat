@@ -66,6 +66,7 @@ def make_window(app, config):
         *,
         on_applied=None,
         on_never_changed=None,
+        current_approve=None,
         on_approve_changed=None,
         on_run_setup=None,
     ) -> SettingsWindow:
@@ -73,6 +74,7 @@ def make_window(app, config):
             actions,
             on_applied=on_applied,
             on_never_changed=on_never_changed,
+            current_approve=current_approve,
             on_approve_changed=on_approve_changed,
             on_run_setup=on_run_setup,
         )
@@ -589,3 +591,100 @@ def test_invalid_config_cannot_be_overwritten_by_approval_mode(make_window, conf
     assert "Line 3" in tab.approval_error.text()
     assert not tab.approval_error.isHidden()
     assert config.read_text(encoding="utf-8") == original
+
+
+def test_settings_keeps_controller_approve_on_invalid_config_and_syncs_hand_edits(
+    config, make_window
+):
+    live_mode = ["nothing"]
+    win = make_window(
+        FakeSystemActions().actions,
+        current_approve=lambda: live_mode[0],
+        on_approve_changed=lambda mode: live_mode.__setitem__(0, mode),
+    )
+
+    # Corrupt config.toml while controller is on "nothing": Settings must keep showing "nothing".
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text('[local]\nmodel = "bad"\n', encoding="utf-8")
+    win.reload_from_disk()
+    assert win.permissions_tab.approve_mode() == "nothing"
+    assert win.permissions_tab.approval_radios["nothing"].isChecked()
+
+    # Clicking "Approve some" attempts to save and surfaces the inline error (not a silent no-op).
+    win.permissions_tab.approval_radios["some"].click()
+    assert win.permissions_tab.approve_mode() == "nothing"
+    assert not win.permissions_tab.approval_error.isHidden()
+
+    # Fixing and hand-editing config.toml to "some" syncs both Settings and controller on reload.
+    config.write_text('approve = "some"\n', encoding="utf-8")
+    win.reload_from_disk()
+    assert live_mode[0] == "some"
+    assert win.permissions_tab.approve_mode() == "some"
+    assert win.permissions_tab.approval_radios["some"].isChecked()
+
+
+def test_permissions_tab_rechecks_when_settings_reopens(app, until, make_window):
+    fake = FakeSystemActions(
+        checks=[
+            Check("Accessibility", False, "not allowed"),
+            Check("Screen recording", True, "allowed", required=False),
+            Check("Microphone", True, "allowed", required=False),
+        ]
+    )
+    win = make_window(fake.actions)
+    QTest.mouseClick(win.tabs["permissions"], Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 1 and win.permissions_tab.recheck_button.isEnabled())
+    assert win.permissions_tab.rows["accessibility"].status_badge.text() == "Not allowed"
+
+    # Grant Accessibility while Settings is closed, then reopen via present().
+    win.close()
+    app.processEvents()
+    fake.checks = [
+        Check("Accessibility", True, "allowed"),
+        Check("Screen recording", True, "allowed", required=False),
+        Check("Microphone", True, "allowed", required=False),
+    ]
+    win.present()
+    until(lambda: fake.check_calls == 2 and win.permissions_tab.recheck_button.isEnabled())
+    assert win.permissions_tab.rows["accessibility"].status_badge.text() == "Allowed"
+
+
+def test_menu_failed_approve_save_still_switches_live_and_reports_error(world):
+    errors: list[str] = []
+    world.controller._save_approve = lambda _mode: "Line 2: invalid config"
+    world.controller.approval_save_failed.connect(errors.append)
+
+    world.controller.switch_approval()
+    assert world.controller.approve == "nothing"
+    assert errors == ["Line 2: invalid config"]
+    assert world.controller.state.title == "Approval mode not saved"
+    assert "Line 2: invalid config" in world.controller.state.detail
+
+
+def test_settings_approve_change_does_not_cut_pause_short(ready, until):
+    ready.controller.request("open Safari")
+    until(lambda: ready.agent is not None)
+    ready.now += 1
+    ready.controller._on_takeover("mouse")
+    assert ready.desktop.stop.paused
+
+    ready.controller.set_approval("nothing", persist=False)
+    assert ready.controller.approve == "nothing"
+    assert ready.agent.mode == "nothing"
+    # Pause was NOT cut short by a Settings change.
+    assert ready.desktop.stop.paused
+    ready.controller.stop("done")
+    until(lambda: not ready.controller.state.running)
+
+
+def test_controller_picks_up_saved_approve_after_try_again(world, until):
+    disk_mode = [None]
+    world.controller._read_approve = lambda: disk_mode[0]
+    world.controller._approve_loaded = False
+    world.controller.approve = "some"
+
+    # File is fixed before Try again -> controller loads saved "nothing".
+    disk_mode[0] = "nothing"
+    world.controller.load()
+    until(lambda: world.mode == "ready")
+    assert world.controller.approve == "nothing"

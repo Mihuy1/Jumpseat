@@ -67,11 +67,7 @@ class SystemTab(_DiagnosticsTab):
         self._mode = "local" if use == "local" else "cloud"
         hint = _MEMORY_HINTS[self._mode].format(needed=local_needed_gb(active_local_model(model)))
         self.rows["memory"].set_default_hint(hint)
-        self.has_checked = False
-        self._check_seq += 1
-        self._checking = False
-        if self.isVisible():
-            self.recheck()
+        self.invalidate_checks()
         self.config_path_label.setText(settings._shown(settings.path()))
 
     def set_run_setup_handler(self, handler: Callable[[], None] | None) -> None:

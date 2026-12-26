@@ -58,6 +58,7 @@ class Controller(QObject):
     drawing_cleared = Signal(str)  # why
     focus_answers = Signal()
     approval_changed = Signal()
+    approval_save_failed = Signal(str)
 
     _voice_loaded = Signal(str)  # an error message, or ""
     _model_loaded = Signal(str)
@@ -78,10 +79,12 @@ class Controller(QObject):
         clock: Callable[[], float] = time.monotonic,
         *,
         approve: str = "some",
-        save_approve: Callable[[str], None] | None = None,
+        read_approve: Callable[[], str | None] | None = None,
+        save_approve: Callable[[str], str | None] | None = None,
     ) -> None:
         super().__init__()
         self.parts, self._clock = parts, clock
+        self._read_approve = read_approve
         self._save_approve = save_approve
         self.state = PanelState()
         self.gate = TakeoverGate(clock)
@@ -98,7 +101,12 @@ class Controller(QObject):
         self._confirmation: Confirmation | None = None
         self._next: Request | None = None  # waits for the previous one to end, or for the model
         self._agent: Any = None
-        self.approve = approve if approve in ("some", "nothing") else "some"
+        initial = read_approve() if read_approve is not None else approve
+        self._approve_loaded = initial in ("some", "nothing")
+        self.approve = (
+            initial if self._approve_loaded
+            else (approve if approve in ("some", "nothing") else "some")
+        )
         self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
         self._greeted = False  # being ready was said once
         self._asked_voice = False
@@ -226,7 +234,15 @@ class Controller(QObject):
         if problem:
             self._model, self._next = None, None
             self._show(states.broken(self.state, problem))
-        elif self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
+            return
+        if not self._approve_loaded and self._read_approve is not None:
+            loaded = self._read_approve()
+            if loaded in ("some", "nothing"):
+                self._approve_loaded = True
+                if loaded != self.approve:
+                    self.approve = loaded
+                    self.approval_changed.emit()
+        if self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
             pass
         elif self.state.mode in RESULTS and not self.state.can_retry and (
             self.state.answer or self.state.mode in {Mode.CHECK, Mode.ASKING, Mode.FAILED}
@@ -530,21 +546,39 @@ class Controller(QObject):
         if token is self.desktop.stop:
             self._show(states.reduce(self.state, Event("paused")))
 
-    def set_approval(self, mode: str, *, persist: bool = True) -> None:
-        if mode not in ("some", "nothing") or mode == self.approve:
+    def set_approval(self, mode: str, *, persist: bool = True, cut_pause: bool = False) -> None:
+        if mode not in ("some", "nothing"):
+            return
+        self._approve_loaded = True
+        if mode == self.approve:
             return
         self.approve = mode
         if self._agent:
             self._agent.mode = self.approve
+        save_error = ""
         if persist and self._save_approve is not None:
-            self._save_approve(self.approve)
+            save_error = self._save_approve(self.approve) or ""
         self.approval_changed.emit()
-        if self._task:  # the click on our own panel is no reason to pause
+        if save_error:
+            log.warning("Could not save approval mode: %s", save_error)
+            self.approval_save_failed.emit(save_error)
+            if not self.state.running and not self.state.can_retry:
+                notice = replace(
+                    states.show(
+                        self.state,
+                        Mode.CHECK,
+                        f"Changed for this session only — could not save config.toml: {save_error}",
+                        heard="",
+                    ),
+                    title="Approval mode not saved",
+                )
+                self._show(notice)
+        if cut_pause and self._task:  # the click on our own panel/menu is no reason to pause
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
 
     def switch_approval(self) -> None:
-        self.set_approval("nothing" if self.approve == "some" else "some")
+        self.set_approval("nothing" if self.approve == "some" else "some", cut_pause=True)
 
     @Slot(object, str)
     def _on_stop_requested(self, token: StopToken, reason: str) -> None:

@@ -258,6 +258,65 @@ def test_existing_config_skips_onboarding_and_settings_can_reenter(
     assert world.server.started == 2
 
 
+def test_app_run_loads_saved_approve_and_syncs_menu_and_settings(
+    world, app, config, signals, monkeypatch, until
+):
+    class Lock:
+        def unlock(self):
+            pass
+
+    settings.save(settings.Settings(approve="nothing"))
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+
+    before_widgets = set(app.topLevelWidgets())
+
+    def verify_wiring():
+        until(lambda: world.server.started == 1)
+        from jumpseat.ui.menu import Menu
+
+        menus = [
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, Menu)
+        ]
+        assert menus
+        menu = menus[0]
+        # Startup picks up saved approve = "nothing".
+        assert menu.controller.approve == "nothing"
+        assert menu.modes["nothing"].isChecked()
+
+        # Open Settings -> Permissions reflects "nothing".
+        menu.settings.trigger()
+        app.processEvents()
+        settings_win = next(
+            w for w in app.topLevelWidgets()
+            if w not in before_widgets and isinstance(w, SettingsWindow)
+        )
+        assert settings_win.permissions_tab.approve_mode() == "nothing"
+        assert settings_win.permissions_tab.approval_radios["nothing"].isChecked()
+
+        # Menu switch -> saves "some" to config.toml and syncs Settings live.
+        menu.modes["some"].trigger()
+        app.processEvents()
+        assert menu.controller.approve == "some"
+        assert settings.parse(config.read_text(encoding="utf-8")).approve == "some"
+        assert settings_win.permissions_tab.approve_mode() == "some"
+        assert settings_win.permissions_tab.approval_radios["some"].isChecked()
+
+        # Settings switch -> saves "nothing" to config.toml and syncs controller + menu live.
+        settings_win.permissions_tab.approval_radios["nothing"].click()
+        app.processEvents()
+        assert menu.controller.approve == "nothing"
+        assert menu.modes["nothing"].isChecked()
+        assert settings.parse(config.read_text(encoding="utf-8")).approve == "nothing"
+
+    errors, safety = _run_with_callback(app, verify_wiring)
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0
+
+
 def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
     import sys
     from types import SimpleNamespace

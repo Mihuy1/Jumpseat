@@ -192,23 +192,24 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
     app.setQuitOnLastWindowClosed(False)
     app.styleHints().setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
 
-    def _initial_approve() -> str:
+    def _read_approve() -> str | None:
         try:
             return read_existing_settings().approve
         except SettingsError:
-            return "some"
+            return None
 
-    def _save_approve(mode: str) -> None:
+    def _save_approve(mode: str) -> str:
         try:
             current = read_existing_settings()
             save_settings(replace(current, approve=mode))
-        except SettingsError:
-            pass
+            return ""
+        except SettingsError as error:
+            return str(error)
 
     actions = setup_actions if setup_actions is not None else real_setup_actions()
     controller = Controller(
         parts or real_parts(dry_run),
-        approve=_initial_approve(),
+        read_approve=_read_approve,
         save_approve=_save_approve,
     )
     settings_window: SettingsWindow | None = None
@@ -241,12 +242,17 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 actions,
                 on_applied=controller.reload_model,
                 on_never_changed=controller.reload_never,
+                current_approve=lambda: controller.approve,
                 on_approve_changed=lambda mode: controller.set_approval(mode, persist=False),
                 on_run_setup=open_onboarding_rerun,
             )
             controller.approval_changed.connect(
                 lambda: settings_window is not None
                 and settings_window.sync_approve(controller.approve)
+            )
+            controller.approval_save_failed.connect(
+                lambda err: settings_window is not None
+                and settings_window.show_approve_error(err)
             )
             native.show_interactive(settings_window)
         else:
