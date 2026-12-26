@@ -208,9 +208,11 @@ Settings links) go through `ui/setup_actions.py`.
   It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
   and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
   even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
-  Going to another service and back shows the saved model again. Values written by hand that the form can't show,
-  such as another `tier`, are kept. A `config.toml` that is a symlink stays one. `llama-server` is only checked while
-  **Local** is shown.
+  Going to another service and back shows the saved model again. Gemini shows a **Speed tier** toggle (**Standard** /
+  **Priority**) and OpenAI shows a **Fast mode** toggle (**Off** / **On**, saved as `tier = "priority"` for both Sign
+  in with ChatGPT and API key; switching OpenAI auth mode resets Fast mode to **Off** unless returning to the saved auth
+  mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
+  symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.

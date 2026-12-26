@@ -1236,3 +1236,11 @@ times, after a repair of the test itself. `smooth-100` missed once in 6 runs of 
 - Nearer stray texts can still distort the percentage. A real gap can hide the line, as on a news page with a footer far beyond the last accessible article.
 - Feeds: a page that animates and never ends isn't told as such, and Esc while waiting came too late in the test. Both as before.
 - Not tried: the user's own Chrome, Safari, real native apps.
+
+## 52. OpenAI / ChatGPT Fast mode sends `service_tier = "priority"`
+2026-12-26. **Settings → Model** now exposes a **Fast mode** (`Off` / `On`) toggle for OpenAI (both **Sign in with ChatGPT** and **API key**), saving `tier = "priority"` in `config.toml` and forwarding `service_tier = "priority"` on both `/responses` and `/chat/completions`.
+
+- **Why `"priority"` instead of `"fast"`:** OpenAI's ChatGPT-plan `/responses` endpoint rejects `service_tier = "fast"` with HTTP 400 while accepting `"priority"`, which is also accepted on API-key `/chat/completions`. If a user writes `tier = "fast"` by hand for OpenAI in `config.toml`, Settings shows Fast mode as **On** and normalizes it to `"priority"` on save (other hand-written values such as `"flex"` are still preserved).
+- **Auth-mode switch safety:** switching between **Sign in with ChatGPT** and **API key** resets Fast mode to **Off** (restoring the saved tier only when returning to the saved OpenAI auth mode) so plan-limit usage never silently becomes ~2× API billing.
+- **400 error guidance:** when a request included `service_tier` and returns HTTP 400, the error message mentions `tier` (Fast mode) alongside `model`, `address`, and `thinking` without silently retrying.
+- **What would change it:** OpenAI changing the `service_tier` value accepted by `/responses` or `/chat/completions` for Fast mode.

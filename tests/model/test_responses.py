@@ -193,6 +193,13 @@ def test_responses_complete_streams_strict_function_call_and_adapts_reasoning(ss
     sse_service.replies = [sse_completed("action", action_obj)]
     m41.complete(MESSAGES, schema)
     assert "reasoning" not in sse_service.requests[-1][2]
+    assert "service_tier" not in sse_service.requests[-1][2]
+
+    # Fast mode (tier="priority") forwards service_tier="priority" on /responses.
+    fast = chatgpt_model(sse_service, keychain, model_name="gpt-6-luna", tier="priority")
+    sse_service.replies = [sse_completed("action", action_obj)]
+    fast.complete(MESSAGES, schema)
+    assert sse_service.requests[-1][2]["service_tier"] == "priority"
 
 
 def test_responses_point_converts_multimodal_input_image_and_input_text(sse_service, keychain):
@@ -435,3 +442,22 @@ def test_multiline_sse_across_chunks_with_history(sse_service, keychain):
     response = httpx.Response(200, content=stream())
     result = asyncio.run(model._read_responses_sse(response, "action", "model"))
     assert json.loads(model._extract_text(result)) == {"ok": True}
+
+
+def test_http_400_mentions_tier_only_when_service_tier_was_sent(sse_service, keychain):
+    sse_service.replies = [(400, {}, {"error": {"message": "bad request"}})]
+    fast = chatgpt_model(sse_service, keychain, tier="priority")
+    with pytest.raises(ModelError) as fast_err:
+        fast.complete(MESSAGES, {"type": "object"})
+    assert "“tier” (Fast mode)" in str(fast_err.value)
+    assert len(sse_service.requests) == 1
+
+    sse_service.requests.clear()
+    sse_service.replies = [(400, {}, {"error": {"message": "bad request"}})]
+    plain = chatgpt_model(sse_service, keychain, tier="")
+    with pytest.raises(ModelError) as plain_err:
+        plain.complete(MESSAGES, {"type": "object"})
+    assert "did not accept the request (400)" in str(plain_err.value)
+    assert "tier" not in str(plain_err.value)
+    assert "Fast mode" not in str(plain_err.value)
+    assert len(sse_service.requests) == 1

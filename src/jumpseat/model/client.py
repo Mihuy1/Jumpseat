@@ -1062,8 +1062,12 @@ class Model:
             what = (f"{host} says this model can’t read screenshots. Choose a model with vision "
                     f"support {where}.")
         elif code == 400:
-            what = (f"{host} did not accept the request (400). Check “model”, “address” and "
-                    f"“thinking” {where}.")
+            if self._extra.get("service_tier"):
+                what = (f"{host} did not accept the request (400). Check “model”, “address”, "
+                        f"“thinking” and “tier” (Fast mode) {where}.")
+            else:
+                what = (f"{host} did not accept the request (400). Check “model”, “address” and "
+                        f"“thinking” {where}.")
         elif 300 <= code < 400:
             what = (f"{host} points to another address ({code}), which is not followed. Check "
                     f"“address” {where}.")

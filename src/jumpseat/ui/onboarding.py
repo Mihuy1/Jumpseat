@@ -525,13 +525,20 @@ class OnboardingWindow(QMainWindow):
             return False
 
         try:
+            had_config = os.path.lexists(settings.path())
             current = settings.read_existing()
+            next_cloud = self.cloud_form.draft_cloud() if use == "cloud" else current.cloud
+            cloud_models = current.cloud_models
+            if use == "cloud":
+                to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
+                cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
             updated = settings.Settings(
                 use=use,
-                cloud=self.cloud_form.draft_cloud() if use == "cloud" else current.cloud,
+                cloud=next_cloud,
                 never=current.never,
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=current.approve,
+                cloud_models=cloud_models,
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -641,7 +648,11 @@ class OnboardingWindow(QMainWindow):
             loaded = settings.read_existing()
         except settings.SettingsError:
             loaded = settings.Settings()
-        self.cloud_form.load_cloud(loaded.cloud, refresh=False)  # step 2 does
+        self.cloud_form.load_cloud(
+            loaded.cloud,
+            refresh=False,
+            saved_models=dict(loaded.cloud_models),
+        )  # step 2 does
         self.local_form.load_local(loaded.local, refresh=False)  # step 2 does
         if loaded.use == "local":
             self.mode_local_card.setChecked(True)

@@ -360,9 +360,453 @@ def test_switching_to_saved_chatgpt_session_fetches_live_list(make_window, until
     form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
     until(lambda: form.model_combo.findData("gpt-6-luna") >= 0)
     assert fake.list_models_calls == 1
+    assert form.model_combo.currentData() == "gpt-6-luna"
+    assert form.other_box.isHidden()
     form.auth_key_button.click()
     form.auth_chatgpt_button.click()
     until(lambda: fake.list_models_calls == 2)
+    assert form.model_combo.currentData() == "gpt-6-luna"
+    assert form.other_box.isHidden()
+
+
+def test_switching_to_chatgpt_falls_back_to_live_model_instead_of_other_box(make_window, until):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-5.4", "GPT-5.4"),
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+    ]
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert form.model_combo.currentData() == "gpt-5.4"
+    assert form.other_box.isHidden()
+
+    # Switching away and back still lands on the live ChatGPT model, not Other model…
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: fake.list_models_calls >= 2)
+    assert form.model_combo.currentData() == "gpt-5.4"
+    assert form.other_box.isHidden()
+
+
+def test_chatgpt_and_other_services_remember_chosen_model_in_session_and_across_restart(
+    config, make_window, until
+):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    win = make_window(fake.actions)
+    form = win.model_form
+
+    # Start on Gemini, choose gemini-3.6-flash and apply.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.6-flash"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Switch to OpenAI (ChatGPT), pick gpt-5.4-codex.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4-codex"))
+
+    # Before Apply: switch to Cerebras and back to OpenAI -> remembers gpt-5.4-codex in-session.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+    # Toggle API key -> choose gpt-5.4 -> toggle back to ChatGPT -> both auth modes remembered.
+    form.auth_key_button.click()
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4"))
+    form.auth_chatgpt_button.click()
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+
+    # Apply ChatGPT choice, then switch to Cerebras and Apply.
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Verify config.toml persisted all applied per-service models.
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert dict(saved.cloud_models) == {
+        "gemini": "gemini-3.6-flash",
+        "openai_chatgpt": "gpt-5.4-codex",
+        "cerebras": "qwen-3.8-27b",
+    }
+
+    # Simulate app restart with a fresh SettingsWindow loaded from config.toml.
+    reopened = make_window(fake.actions)
+    reopened_form = reopened.model_form
+    assert reopened_form.service_combo.currentData() == "cerebras"
+
+    # Switch back to OpenAI -> remembers gpt-5.4-codex from config.toml.
+    reopened_form.service_combo.setCurrentIndex(reopened_form.service_combo.findData("openai"))
+    until(lambda: reopened_form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert reopened_form.model_combo.currentData() == "gpt-5.4-codex"
+    assert reopened_form.other_box.isHidden()
+
+    # Switch back to Gemini -> remembers gemini-3.6-flash from config.toml.
+    reopened_form.service_combo.setCurrentIndex(reopened_form.service_combo.findData("gemini"))
+    assert reopened_form.model_combo.currentData() == "gemini-3.6-flash"
+
+
+def test_applying_local_does_not_clobber_pending_chatgpt_fallback_or_clear_other_draft(
+    make_window, until
+):
+    gate = threading.Event()
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+        ("gpt-5.4", "GPT-5.4"),
+    ]
+    orig_list = fake._list_chatgpt_models
+
+    def gated_list():
+        gate.wait(3.0)
+        return orig_list()
+
+    fake.actions = SetupActions(
+        has_key=fake.actions.has_key,
+        save_key=fake.actions.save_key,
+        delete_key=fake.actions.delete_key,
+        test_cloud=fake.actions.test_cloud,
+        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        login_chatgpt=fake.actions.login_chatgpt,
+        logout_chatgpt=fake.actions.logout_chatgpt,
+        list_chatgpt_models=gated_list,
+        login_openrouter=fake.actions.login_openrouter,
+        logout_openrouter=fake.actions.logout_openrouter,
+    )
+    win = make_window(fake.actions)
+    form = win.model_form
+
+    # Switch to OpenAI before live ChatGPT models arrive, then switch to Local and Apply.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    QTest.mouseClick(win.use_local_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Return to Cloud and let live ChatGPT models arrive -> selects live model, not Other model….
+    gate.set()
+    QTest.mouseClick(win.use_cloud_button, Qt.MouseButton.LeftButton)
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+    # Signing out while still on the fallback live model resets cleanly to OpenAI's default.
+    form.oauth_action_button.click()
+    until(lambda: form.oauth_action_button.text() == "Sign in with ChatGPT")
+    assert form.model_combo.currentData() == "gpt-6-luna"
+    assert form.other_box.isHidden()
+
+    # Typing a custom model in Other model…, clearing it, and switching away drops the stale draft.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
+    form.model_combo.setCurrentIndex(form.model_combo.findData(OTHER_MODEL))
+    form.other_input.setText("gemini-custom-test")
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
+    assert form.model_combo.currentData() == OTHER_MODEL
+    assert form.other_input.text() == "gemini-custom-test"
+
+    form.other_input.clear()
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
+    assert form.model_combo.currentData() == "gemini-3.5-flash-lite"
+    assert form.other_box.isHidden()
+
+
+def test_chatgpt_live_models_keep_empty_other_model_selection(make_window, until):
+    gate = threading.Event()
+    started = threading.Event()
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-5.4", "GPT-5.4"),
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+    ]
+    orig_list = fake._list_chatgpt_models
+
+    def gated_list():
+        started.set()
+        gate.wait(3.0)
+        return orig_list()
+
+    fake.actions = SetupActions(
+        has_key=fake.actions.has_key,
+        save_key=fake.actions.save_key,
+        delete_key=fake.actions.delete_key,
+        test_cloud=fake.actions.test_cloud,
+        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        login_chatgpt=fake.actions.login_chatgpt,
+        logout_chatgpt=fake.actions.logout_chatgpt,
+        list_chatgpt_models=gated_list,
+        login_openrouter=fake.actions.login_openrouter,
+        logout_openrouter=fake.actions.logout_openrouter,
+    )
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: started.is_set())
+    form.model_combo.setCurrentIndex(form.model_combo.findData(OTHER_MODEL))
+    assert form.other_input.text() == ""
+
+    gate.set()
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert form.model_combo.currentData() == OTHER_MODEL
+    assert not form.other_box.isHidden()
+
+
+def test_chatgpt_login_fallback_clears_stale_draft_and_resets_cleanly_on_sign_out(
+    make_window, until
+):
+    fake = FakeOAuthActions()
+    fake.chatgpt_models = [
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+        ("gpt-5.4", "GPT-5.4"),
+    ]
+    form = make_window(fake.actions).model_form
+
+    # Before signing in, pick a static model absent from the live ChatGPT list and record a draft.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4-mini"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    assert form.model_combo.currentData() == "gpt-5.4-mini"
+
+    # Signing in falls back to the first live ChatGPT model and clears the stale pre-login draft.
+    form.oauth_action_button.click()
+    until(lambda: fake.chatgpt_signed_in and form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+    # Switching away and back keeps the live fallback rather than reviving gpt-5.4-mini in Other….
+    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+    # Signing out while still on the fallback resets cleanly to OpenAI's default model.
+    form.oauth_action_button.click()
+    until(lambda: form.oauth_action_button.text() == "Sign in with ChatGPT")
+    assert form.model_combo.currentData() == "gpt-6-luna"
+    assert form.other_box.isHidden()
+
+
+def test_chatgpt_failed_logout_and_in_flight_auth_switch_preserve_models(make_window, until):
+    logout_gate = threading.Event()
+    logout_started = threading.Event()
+    keep_signed_in = [True]
+
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+        ("gpt-5.4", "GPT-5.4"),
+    ]
+
+    def controlled_logout():
+        logout_started.set()
+        logout_gate.wait(3.0)
+        if keep_signed_in[0]:
+            raise ModelError("Keychain is locked.")
+        fake.chatgpt_signed_in = False
+        return True
+
+    fake.actions = SetupActions(
+        has_key=fake.actions.has_key,
+        save_key=fake.actions.save_key,
+        delete_key=fake.actions.delete_key,
+        test_cloud=fake.actions.test_cloud,
+        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        login_chatgpt=fake.actions.login_chatgpt,
+        logout_chatgpt=controlled_logout,
+        list_chatgpt_models=fake.actions.list_chatgpt_models,
+        login_openrouter=fake.actions.login_openrouter,
+        logout_openrouter=fake.actions.logout_openrouter,
+    )
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4-codex"))
+
+    # If logout fails and session remains active, keep live ChatGPT models intact.
+    logout_gate.set()
+    form.oauth_action_button.click()
+    until(lambda: "Keychain is locked." in form.oauth_error.text())
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+    # If user switches to API key + empty Other model… while logout is in flight, preserve it.
+    keep_signed_in[0] = False
+    logout_started.clear()
+    logout_gate.clear()
+    form.oauth_action_button.click()
+    until(lambda: logout_started.is_set())
+    form.auth_key_button.click()
+    form.model_combo.setCurrentIndex(form.model_combo.findData(OTHER_MODEL))
+    assert form.other_input.text() == ""
+
+    logout_gate.set()
+    until(lambda: not fake.chatgpt_signed_in and not form._oauth_signing_out)
+    assert form.model_combo.currentData() == OTHER_MODEL
+    assert not form.other_box.isHidden()
+
+
+def test_chatgpt_live_models_defer_while_combo_popup_is_open(make_window, until):
+    gate = threading.Event()
+    started = threading.Event()
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-5.4-codex", "GPT-5.4 Codex"),
+        ("gpt-5.4", "GPT-5.4"),
+    ]
+    orig_list = fake._list_chatgpt_models
+
+    def gated_list():
+        started.set()
+        gate.wait(3.0)
+        return orig_list()
+
+    fake.actions = SetupActions(
+        has_key=fake.actions.has_key,
+        save_key=fake.actions.save_key,
+        delete_key=fake.actions.delete_key,
+        test_cloud=fake.actions.test_cloud,
+        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        login_chatgpt=fake.actions.login_chatgpt,
+        logout_chatgpt=fake.actions.logout_chatgpt,
+        list_chatgpt_models=gated_list,
+        login_openrouter=fake.actions.login_openrouter,
+        logout_openrouter=fake.actions.logout_openrouter,
+    )
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: started.is_set())
+
+    form.model_combo.showPopup()
+    assert form.model_combo.is_popup_open()
+    gate.set()
+    until(lambda: form._pending_models_refresh)
+    assert form.model_combo.findData("gpt-5.4-codex") == -1
+
+    form.model_combo.hidePopup()
+    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
+    assert form.model_combo.currentData() == "gpt-5.4-codex"
+    assert form.other_box.isHidden()
+
+
+def test_openai_chatgpt_fast_mode_toggle_defaults_off_and_persists(config, make_window, until):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    win = make_window(fake.actions)
+    form = win.model_form
+
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-6-luna") >= 0)
+    assert not form.tier_row.isHidden()
+    assert form.tier_title.text() == "Fast mode"
+    assert form.standard_tier_button.text() == "Off"
+    assert form.priority_tier_button.text() == "On"
+    assert "ChatGPT plan" in form.tier_hint.text()
+    assert form.standard_tier_button.isChecked()
+    assert form.draft_cloud().tier == ""
+
+    # Toggling to API key updates the hint while keeping Fast mode visible.
+    form.auth_key_button.click()
+    assert not form.tier_row.isHidden()
+    assert "about 2× cost" in form.tier_hint.text()
+    assert form.standard_tier_button.accessibleName() == "Fast mode off"
+    assert form.priority_tier_button.accessibleName() == "Fast mode on"
+    form.auth_chatgpt_button.click()
+    assert "ChatGPT plan" in form.tier_hint.text()
+
+    # Turn Fast mode On, apply, and reload from disk.
+    QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
+    assert form.draft_cloud().tier == "priority"
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved.cloud.auth == "chatgpt"
+    assert saved.cloud.tier == "priority"
+
+    reopened = make_window(fake.actions)
+    assert reopened.model_form.priority_tier_button.isChecked()
+    assert reopened.model_form.draft_cloud().tier == "priority"
+
+    # Switching OpenAI auth mode from saved ChatGPT (Fast mode On) -> API key resets Fast mode Off;
+    # switching back to the saved auth mode restores it and clears dirty state.
+    reopened_form = reopened.model_form
+    reopened_form.auth_key_button.click()
+    assert reopened_form.standard_tier_button.isChecked()
+    assert reopened_form.draft_cloud().tier == ""
+    assert reopened_form.is_dirty()
+
+    reopened_form.auth_chatgpt_button.click()
+    assert reopened_form.priority_tier_button.isChecked()
+    assert reopened_form.draft_cloud().tier == "priority"
+    assert not reopened_form.is_dirty()
+
+    # Turn Fast mode back Off and apply.
+    QTest.mouseClick(reopened.model_form.standard_tier_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(reopened.apply_button, Qt.MouseButton.LeftButton)
+    saved_off = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved_off.cloud.tier == ""
+
+
+def test_openai_handwritten_fast_tier_normalizes_to_priority_while_flex_preserved(
+    config, make_window
+):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    config.parent.mkdir(parents=True)
+
+    # Hand-written tier = "fast" loads with Fast mode On and normalizes to "priority".
+    config.write_text(
+        'use = "cloud"\n'
+        "[cloud]\n"
+        'address = "https://api.openai.com/v1"\n'
+        'model = "gpt-6-luna"\n'
+        'thinking = "low"\n'
+        'tier = "fast"\n'
+        'auth = "chatgpt"\n',
+        encoding="utf-8",
+    )
+    win = make_window(fake.actions)
+    form = win.model_form
+    assert form.priority_tier_button.isChecked()
+    assert form.draft_cloud().tier == "priority"
+    assert form.is_dirty()
+
+    # Switching away to API key resets to Off; switching back to saved auth restores On -> "priority".
+    form.auth_key_button.click()
+    assert form.standard_tier_button.isChecked()
+    assert form.draft_cloud().tier == ""
+    form.auth_chatgpt_button.click()
+    assert form.priority_tier_button.isChecked()
+    assert form.draft_cloud().tier == "priority"
+
+    # Switching away to another service and back also treats saved "fast" as On -> "priority".
+    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    assert form.priority_tier_button.isChecked()
+    assert form.draft_cloud().tier == "priority"
+
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+    assert settings.parse(config.read_text(encoding="utf-8")).cloud.tier == "priority"
+
+    # Unknown hand-written tier = "flex" stays Off in UI and is preserved untouched.
+    config.write_text(
+        'use = "cloud"\n'
+        "[cloud]\n"
+        'address = "https://api.openai.com/v1"\n'
+        'model = "gpt-6-luna"\n'
+        'thinking = "low"\n'
+        'tier = "flex"\n'
+        'auth = "chatgpt"\n',
+        encoding="utf-8",
+    )
+    win_flex = make_window(fake.actions)
+    flex_form = win_flex.model_form
+    assert flex_form.standard_tier_button.isChecked()
+    assert flex_form.draft_cloud().tier == "flex"
+    assert not flex_form.is_dirty()
 
 
 def test_unknown_browser_error_does_not_echo_url_or_token(make_window, until):

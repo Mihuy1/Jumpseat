@@ -110,7 +110,9 @@ def test_cloud_services_catalog_and_lookups():
     assert service_by_id("unknown") is None
     assert service_for_address("https://custom.example/v1") is None
     assert service_by_id("gemini").has_tier is True
-    assert service_by_id("openai").has_tier is False
+    assert service_by_id("openai").has_tier is True
+    assert service_by_id("openrouter").has_tier is False
+    assert service_by_id("cerebras").has_tier is False
 
 
 def test_validate_cloud_reports_field_errors():
@@ -244,3 +246,42 @@ def test_approve_setting_defaults_validates_and_round_trips(config):
     assert parse(text) == target
     save(target)
     assert load().approve == "nothing"
+
+
+def test_cloud_models_subtable_parses_validates_and_round_trips(config):
+    target = Settings(
+        cloud=Cloud(
+            address="https://api.openai.com/v1",
+            model="gpt-6-luna",
+            thinking="low",
+            auth="chatgpt",
+        ),
+        cloud_models=(
+            ("gemini", "gemini-3.6-flash"),
+            ("openai", "gpt-5.4"),
+            ("openai_chatgpt", "gpt-6-luna"),
+            ("cerebras", "qwen-3.8-27b"),
+        ),
+    )
+    text = format_toml(target)
+    assert "[cloud.models]" in text
+    assert 'openai_chatgpt = "gpt-6-luna"' in text
+    assert parse(text) == target
+    save(target)
+    assert load().cloud_models == target.cloud_models
+
+    # with_saved_cloud_model preserves existing entries and records named services in canonical order.
+    updated = settings.with_saved_cloud_model(
+        (),
+        Cloud(address="https://api.cerebras.ai/v1", model="qwen-3.8-27b"),
+        Cloud(address="https://api.openai.com/v1", model="gpt-6-luna", auth="chatgpt"),
+        Cloud(address="https://custom.example/v1", model="my-custom"),
+    )
+    assert updated == (("openai_chatgpt", "gpt-6-luna"), ("cerebras", "qwen-3.8-27b"))
+
+    with pytest.raises(SettingsError, match=r"Line 2 .*models must be a section: \[cloud\.models\]"):
+        parse('[cloud]\nmodels = "gpt-6-luna"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*no setting 'bogus' in \[cloud\.models\]"):
+        parse('[cloud.models]\nbogus = "gpt-6-luna"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*openai_chatgpt must be the name of a model"):
+        parse('[cloud.models]\nopenai_chatgpt = "has spaces"\n')

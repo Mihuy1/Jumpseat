@@ -315,7 +315,11 @@ class SettingsWindow(QMainWindow):
             )
             loaded = replace(loaded, approve=approve_mode)
         self._loaded_settings = loaded
-        self.model_form.load_cloud(loaded.cloud, refresh=loaded.use == "cloud")
+        self.model_form.load_cloud(
+            loaded.cloud,
+            refresh=loaded.use == "cloud",
+            saved_models=dict(loaded.cloud_models),
+        )
         self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
             self.use_local_button.setChecked(True)
@@ -384,6 +388,7 @@ class SettingsWindow(QMainWindow):
         if use == "local" and self.local_form.is_downloading():
             return False
         try:
+            had_config = os.path.lexists(settings.path())
             current = settings.read_existing()
             unsaved = self._approve_unsaved() if self._approve_unsaved is not None else False
             approve_mode = (
@@ -391,11 +396,17 @@ class SettingsWindow(QMainWindow):
                 if unsaved and self._current_approve is not None
                 else current.approve
             )
+            next_cloud = self.model_form.draft_cloud() if use == "cloud" else current.cloud
+            cloud_models = current.cloud_models
+            if use == "cloud":
+                to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
+                cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
             updated = replace(
                 current, use=use,
-                cloud=self.model_form.draft_cloud() if use == "cloud" else current.cloud,
+                cloud=next_cloud,
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=approve_mode,
+                cloud_models=cloud_models,
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -414,7 +425,7 @@ class SettingsWindow(QMainWindow):
             or (self._current_approve is not None and updated.approve != self._current_approve())
         ):
             self._on_approve_changed(updated.approve)
-        self.model_form.mark_saved(updated.cloud)
+        self.model_form.mark_saved(updated.cloud, saved_models=dict(updated.cloud_models))
         self.local_form.mark_saved(updated.local)
         self.system_tab.set_mode(updated.use, updated.local.model)
         self._test_message = ""

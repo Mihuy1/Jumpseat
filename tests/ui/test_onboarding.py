@@ -310,7 +310,7 @@ def test_cloud_onboarding_oauth_waiting_copy_cancel_and_live_chatgpt_models(
     app.processEvents()
     assert "OpenRouter" in cf.oauth_action_button.text()
 
-    # Go back to OpenAI and finish setup -> writes auth = "chatgpt" with OpenAI's default model.
+    # Go back to OpenAI and finish setup -> writes auth = "chatgpt" with the first live ChatGPT model.
     cf.service_combo.setCurrentIndex(cf.service_combo.findData("openai"))
     app.processEvents()
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
@@ -321,7 +321,7 @@ def test_cloud_onboarding_oauth_waiting_copy_cancel_and_live_chatgpt_models(
     assert saved.use == "cloud"
     assert saved.cloud.address == "https://api.openai.com/v1"
     assert saved.cloud.auth == "chatgpt"
-    assert saved.cloud.model == "gpt-5.4-mini"
+    assert saved.cloud.model == "gpt-5.4"
 
 
 def test_local_onboarding_select_9b_download_cancel_and_finish(
@@ -558,6 +558,20 @@ def test_rerun_keeps_latest_blocked_rules_and_custom_config(make_onboarding):
     assert win.finish()
     assert settings.load().never.apps == ("Mail",)
     assert settings.load().cloud == cloud
+
+
+def test_rerun_custom_cloud_preserves_saved_gemini_model_from_cloud_models(make_onboarding):
+    cloud = settings.Cloud(address="https://private.example/v1", model="private-slug")
+    settings.save(
+        settings.Settings(
+            cloud=cloud,
+            cloud_models=(("gemini", "gemini-3.6-flash"),),
+        )
+    )
+    win = make_onboarding(FakeOnboardingActions().actions, first_run=False)
+    assert win.cloud_form.service_combo.currentData() == "gemini"
+    assert win.cloud_form.model_combo.currentData() == "gemini-3.6-flash"
+    assert win.cloud_form.draft_cloud().model == "gemini-3.6-flash"
 
 
 def test_external_server_override_disclosed_on_both_screens(make_onboarding, monkeypatch):

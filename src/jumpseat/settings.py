@@ -36,8 +36,8 @@ approve = "some"   # "some": ask before sending, buying, deleting. "nothing": ne
 address = "https://generativelanguage.googleapis.com/v1beta/openai"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
-tier = ""                 # "priority": Google may answer faster when it is busy. Free on the free plan,
-                          # else about 1.8 times the price.
+tier = ""                 # "priority": faster responses on Gemini (free on the free plan, else about 1.8× cost)
+                          # or OpenAI Fast mode (about 2× API cost, or more of your ChatGPT plan limit).
 # auth = "key"            # "key" (default) or "chatgpt" (Sign in with ChatGPT on https://api.openai.com/v1)
 
 # The local model on this Mac. Used when use = "local".
@@ -108,6 +108,7 @@ class Settings:
     never: Never = field(default_factory=Never)
     local: Local = field(default_factory=Local)
     approve: str = "some"
+    cloud_models: tuple[tuple[str, str], ...] = ()
 
 
 def _use(value: Any) -> str:
@@ -251,12 +252,15 @@ def parse(text: str) -> Settings:
             raise _mistake(_line(text, name), f"{name} must be a section: [{name}]")
         else:
             _check_section(text, name, value)
-    cloud_data = data.get("cloud", {})
+    cloud_raw = data.get("cloud", {})
+    cloud_models_raw = cloud_raw.get("models")
+    cloud_data = {k: v for k, v in cloud_raw.items() if k != "models"}
     cloud = Cloud(**cloud_data)
     if cloud.auth == "chatgpt" and not _is_openai_address(cloud.address):
         where = "address" if "address" in cloud_data else "auth"
         raise _mistake(_line(text, "cloud", where),
                        f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
+    cloud_models = _canonical_cloud_models(cloud_models_raw or {})
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
     local = Local(**data.get("local", {}))
     return Settings(
@@ -265,6 +269,7 @@ def parse(text: str) -> Settings:
         Never(**never, file=_shown(path())),
         local,
         data.get("approve", "some"),
+        cloud_models,
     )
 
 
@@ -280,11 +285,28 @@ def _is_openai_address(address: str) -> bool:
 def _check_section(text: str, section: str, values: dict[str, Any]) -> None:
     checks = SECTIONS[section]
     for name, value in values.items():
+        if section == "cloud" and name == "models":
+            _check_cloud_models(text, value)
+            continue
         if name not in checks:
             wrong = f"there is no setting {name!r} in [{section}], only {', '.join(checks)}"
             raise _mistake(_line(text, section, name), wrong)
         if wrong := checks[name](value):
             raise _mistake(_line(text, section, name), f"{name} {wrong}")
+
+
+def _check_cloud_models(text: str, value: Any) -> None:
+    if not isinstance(value, dict):
+        raise _mistake(_line(text, "cloud", "models"), "models must be a section: [cloud.models]")
+    for key, model in value.items():
+        if key not in CLOUD_MODEL_KEYS:
+            known = ", ".join(CLOUD_MODEL_KEYS)
+            raise _mistake(
+                _line(text, "cloud", "models", key),
+                f"there is no setting {key!r} in [cloud.models], only {known}",
+            )
+        if wrong := _model(model):
+            raise _mistake(_line(text, "cloud", "models", key), f"{key} {wrong}")
 
 
 def _line(text: str, *names: str) -> int:
@@ -352,13 +374,15 @@ CLOUD_SERVICES: tuple[CloudService, ...] = (
         label="OpenAI",
         address=OPENAI_ADDRESS,
         host="api.openai.com",
-        default_model="gpt-5.4-mini",
+        default_model="gpt-6-luna",
         default_thinking="low",
         tested_models=(
-            TestedModel("gpt-5.4-mini", "gpt-5.4-mini (Default)"),
+            TestedModel("gpt-6-luna", "gpt-6-luna (Default)"),
+            TestedModel("gpt-5.4-mini", "gpt-5.4-mini"),
             TestedModel("gpt-5.4", "gpt-5.4"),
         ),
         auth_modes=("chatgpt", "key"),
+        has_tier=True,
         hint="Tested OpenAI models. Choose “Other model…” for another vision model.",
     ),
     CloudService(
@@ -394,6 +418,44 @@ CLOUD_SERVICES: tuple[CloudService, ...] = (
 
 def service_by_id(service_id: str) -> CloudService | None:
     return next((s for s in CLOUD_SERVICES if s.id == service_id), None)
+
+
+def cloud_model_key(service_id: str, auth: str = "") -> str:
+    """Key under [cloud.models] for remembering a service's last applied model."""
+    if service_id == "openai" and auth == "chatgpt":
+        return "openai_chatgpt"
+    return service_id
+
+
+CLOUD_MODEL_KEYS: tuple[str, ...] = tuple(
+    key
+    for svc in CLOUD_SERVICES
+    for key in ((svc.id, "openai_chatgpt") if svc.id == "openai" else (svc.id,))
+)
+
+
+def cloud_model_key_for_cloud(cloud: Cloud) -> str | None:
+    service = service_for_address(cloud.address)
+    if service is None:
+        return None
+    return cloud_model_key(service.id, cloud.auth)
+
+
+def _canonical_cloud_models(models: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    return tuple((key, models[key]) for key in CLOUD_MODEL_KEYS if key in models)
+
+
+def with_saved_cloud_model(
+    saved_models: tuple[tuple[str, str], ...],
+    *clouds: Cloud,
+) -> tuple[tuple[str, str], ...]:
+    """Returns saved_models updated with each named cloud's model (later clouds win)."""
+    merged = dict(saved_models)
+    for cloud in clouds:
+        key = cloud_model_key_for_cloud(cloud)
+        if key and cloud.model:
+            merged[key] = cloud.model
+    return _canonical_cloud_models(merged)
 
 
 def _norm_address(address: str) -> str:
@@ -485,12 +547,19 @@ def format_toml(settings: Settings) -> str:
         f"address = {_toml_str(cloud.address)}",
         f"model = {_toml_str(cloud.model)}",
         f"thinking = {_toml_str(cloud.thinking)}  # none, minimal, low, medium, high, xhigh, or \"\"",
-        f"tier = {_toml_str(cloud.tier)}  # \"priority\" (Gemini) or \"\"",
+        f"tier = {_toml_str(cloud.tier)}  # \"priority\" (Gemini / OpenAI) or \"\"",
     ]
     if cloud.auth:
         lines.append(f"auth = {_toml_str(cloud.auth)}  # \"key\" or \"chatgpt\"")
     else:
         lines.append('# auth = "key"  # "key" (default) or "chatgpt" (Sign in with ChatGPT)')
+    if settings.cloud_models:
+        lines.extend([
+            "",
+            "# Last applied model per cloud service (remembered when switching services).",
+            "[cloud.models]",
+            *(f"{key} = {_toml_str(model)}" for key, model in settings.cloud_models),
+        ])
     local = settings.local
     lines.extend([
         "",

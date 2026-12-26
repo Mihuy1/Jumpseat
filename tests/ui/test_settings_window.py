@@ -122,12 +122,19 @@ def test_switching_four_named_services_updates_defaults_and_tier_visibility(make
     assert form.draft_cloud().model == "gemini-3.5-flash-lite"
     assert not win.apply_button.isEnabled()  # clean against defaults
 
-    # Switch to OpenAI: Speed tier hides, model/thinking switch to OpenAI defaults.
+    # Switch to OpenAI: Fast mode toggle is shown (off by default), model/thinking switch to OpenAI defaults.
     idx = form.service_combo.findData("openai")
     form.service_combo.setCurrentIndex(idx)
-    assert form.tier_row.isHidden()
+    assert not form.tier_row.isHidden()
+    assert form.tier_title.text() == "Fast mode"
+    assert form.standard_tier_button.text() == "Off"
+    assert form.priority_tier_button.text() == "On"
+    assert form.standard_tier_button.accessibleName() == "Fast mode off"
+    assert form.priority_tier_button.accessibleName() == "Fast mode on"
+    assert form.standard_tier_button.isChecked()
+    assert form.draft_cloud().tier == ""
     assert form.draft_cloud().address == "https://api.openai.com/v1"
-    assert form.draft_cloud().model == "gpt-5.4-mini"
+    assert form.draft_cloud().model == "gpt-6-luna"
     assert form.draft_cloud().thinking == "low"
     assert win.apply_button.isEnabled()
 
@@ -143,9 +150,14 @@ def test_switching_four_named_services_updates_defaults_and_tier_visibility(make
     assert form.draft_cloud().address == "https://api.cerebras.ai/v1"
     assert form.draft_cloud().model == "qwen-3.8-27b"
 
-    # Back to Gemini: Speed tier returns.
+    # Back to Gemini: Speed tier returns with Gemini labels.
     form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
     assert not form.tier_row.isHidden()
+    assert form.tier_title.text() == "Speed tier"
+    assert form.standard_tier_button.text() == "Standard"
+    assert form.priority_tier_button.text() == "Priority"
+    assert form.standard_tier_button.accessibleName() == "Speed tier standard"
+    assert form.priority_tier_button.accessibleName() == "Speed tier priority"
     assert not win.apply_button.isEnabled()  # back to baseline values
 
 
