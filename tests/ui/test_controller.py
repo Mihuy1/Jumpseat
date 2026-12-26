@@ -417,3 +417,26 @@ def test_the_menu_reaches_what_the_hidden_panel_cannot(ready, until, monkeypatch
     menu.settings.trigger()
     menu.quit.trigger()
     assert quits and opened == [config]
+
+
+def test_dismiss_keeps_voice_hint_on_always_visible_ready_panel(world, until):
+    def fail_voice():
+        raise RuntimeError("Microphone blocked")
+
+    world.transcriber.load = fail_voice
+    world.controller.load()
+    until(lambda: world.mode == "ready" and world.controller._voice_problem)
+    assert world.controller.state.detail == "Voice is off, typing works"
+    world.controller.open_typing()
+    assert world.controller.state.typing
+    world.controller.close()
+    assert world.mode == "ready" and not world.controller.state.typing
+    assert world.controller.state.detail == "Voice is off, typing works"
+
+
+def test_esc_closes_typing_during_loading_without_leaving_loading(loading, until):
+    loading.controller.open_typing()
+    assert loading.mode == "loading" and loading.controller.state.typing
+    loading.watcher.takeover("esc")
+    until(lambda: not loading.controller.state.typing)
+    assert loading.mode == "loading"

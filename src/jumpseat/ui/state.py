@@ -74,7 +74,7 @@ class PanelState:
     @property
     def hidden(self) -> bool:
         """Nothing is on the screen."""
-        return self.mode is Mode.READY and not (self.typing or self.news)
+        return False
 
     @property
     def small(self) -> bool:
@@ -86,14 +86,14 @@ class PanelState:
 
     @property
     def lingers(self) -> float | None:
-        """Seconds until it gives way to nothing. None: stays."""
+        """Seconds until it gives way to Ready. None: stays."""
         if self.can_retry or self.hidden:
             return None
         if self.small:
             return 1.2 if self.mode in RESULTS else None
         read = 3 + len(self.detail + self.answer) / READING
         match self.mode:
-            case Mode.READY | Mode.DONE:
+            case Mode.DONE:
                 return max(6.0, read)
             case Mode.CHECK | Mode.FAILED:  # comes unexpectedly, and matters
                 return max(10.0, 2 * read)

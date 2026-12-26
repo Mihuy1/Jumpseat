@@ -5,15 +5,16 @@ Every function is a no-op on other platforms and on Qt's offscreen platform.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from contextlib import suppress
 from pathlib import Path
 from weakref import WeakSet
 
-from PySide6.QtCore import QRect, Qt, QTimer
-from PySide6.QtGui import QGuiApplication, QScreen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QGuiApplication, QIcon, QKeySequence, QScreen
+from PySide6.QtWidgets import QMenu, QWidget
 
 FLAGS = (
     Qt.WindowType.Tool
@@ -252,3 +253,165 @@ def leave_interactive(widget: QWidget) -> None:
         from AppKit import NSApplication
 
         NSApplication.sharedApplication().setActivationPolicy_(1)  # accessory
+
+
+_MNEMONIC_RE = re.compile(r"&(.)")
+_MENU_TARGET_CLASS = None
+
+
+def _unescape_menu_text(text: str) -> str:
+    return _MNEMONIC_RE.sub(r"\1", text)
+
+
+def _menu_target_class():
+    global _MENU_TARGET_CLASS
+    if _MENU_TARGET_CLASS is None:
+        import objc
+        from Foundation import NSObject
+
+        class _JumpseatMenuTarget(NSObject):
+            def init(self):
+                obj = objc.super(_JumpseatMenuTarget, self).init()
+                if obj is not None:
+                    obj.actions = {}
+                    obj.chosen = None
+                return obj
+
+            def invoke_(self, sender):
+                self.chosen = self.actions.get(int(sender.tag()))
+
+        _MENU_TARGET_CLASS = _JumpseatMenuTarget
+    return _MENU_TARGET_CLASS
+
+
+def _ns_image_from_qicon(icon: QIcon):
+    if icon.isNull():
+        return None
+    from AppKit import NSImage, NSSize
+    from Foundation import NSData
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QSize
+
+    pixmap = icon.pixmap(QSize(14, 14), 2.0)
+    if pixmap.isNull():
+        return None
+    data = QByteArray()
+    buf = QBuffer(data)
+    buf.open(QIODevice.OpenModeFlag.WriteOnly)
+    if not pixmap.save(buf, "PNG"):
+        return None
+    raw = bytes(data)
+    ns_data = NSData.dataWithBytes_length_(raw, len(raw))
+    image = NSImage.alloc().initWithData_(ns_data)
+    if image is None:
+        return None
+    dpr = pixmap.devicePixelRatio() or 1.0
+    image.setSize_(NSSize(pixmap.width() / dpr, pixmap.height() / dpr))
+    image.setTemplate_(icon.isMask())
+    return image
+
+
+def _ns_shortcut(shortcut: QKeySequence) -> tuple[str, int]:
+    if shortcut.isEmpty():
+        return "", 0
+    from AppKit import (
+        NSEventModifierFlagCommand,
+        NSEventModifierFlagControl,
+        NSEventModifierFlagOption,
+        NSEventModifierFlagShift,
+    )
+
+    combo = shortcut[0]
+    key_text = QKeySequence(combo.key()).toString()
+    if len(key_text) != 1:
+        return "", 0
+    mods = combo.keyboardModifiers()
+    mask = 0
+    if mods & Qt.KeyboardModifier.ControlModifier:
+        mask |= NSEventModifierFlagCommand
+    if mods & Qt.KeyboardModifier.AltModifier:
+        mask |= NSEventModifierFlagOption
+    if mods & Qt.KeyboardModifier.ShiftModifier:
+        mask |= NSEventModifierFlagShift
+    if mods & Qt.KeyboardModifier.MetaModifier:
+        mask |= NSEventModifierFlagControl
+    return key_text.lower(), mask
+
+
+def _build_ns_menu(qmenu: QMenu, target, shown: list[QMenu] | None = None):
+    from AppKit import NSControlStateValueOn, NSMenu, NSMenuItem
+
+    qmenu.aboutToShow.emit()
+    if shown is not None:
+        shown.append(qmenu)
+    ns_menu = NSMenu.alloc().initWithTitle_(_unescape_menu_text(qmenu.title()))
+    ns_menu.setAutoenablesItems_(False)
+
+    pending_separator = False
+    has_items = False
+
+    for action in qmenu.actions():
+        if not action.isVisible():
+            continue
+        if action.isSeparator():
+            if has_items:
+                pending_separator = True
+            continue
+
+        if pending_separator:
+            ns_menu.addItem_(NSMenuItem.separatorItem())
+            pending_separator = False
+
+        title = _unescape_menu_text(action.text())
+        key_equiv, mod_mask = _ns_shortcut(action.shortcut())
+        item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(title, None, key_equiv)
+        if key_equiv:
+            item.setKeyEquivalentModifierMask_(mod_mask)
+        item.setEnabled_(action.isEnabled())
+
+        if action.isCheckable() and action.isChecked():
+            item.setState_(NSControlStateValueOn)
+
+        ns_image = _ns_image_from_qicon(action.icon())
+        if ns_image is not None:
+            item.setImage_(ns_image)
+
+        submenu = action.menu()
+        if submenu is not None:
+            item.setSubmenu_(_build_ns_menu(submenu, target, shown))
+        elif action.isEnabled():
+            tag = len(target.actions) + 1
+            target.actions[tag] = action
+            item.setTag_(tag)
+            item.setTarget_(target)
+            item.setAction_(b"invoke:")
+
+        ns_menu.addItem_(item)
+        has_items = True
+
+    return ns_menu
+
+
+def popup_menu(menu: QMenu, global_pos: QPoint) -> bool:
+    """Shows a QMenu as a native macOS NSMenu at global_pos. Returns False off Cocoa."""
+    if sys.platform != "darwin" or QGuiApplication.platformName() != "cocoa":
+        return False
+    from AppKit import NSPoint, NSScreen
+    from shiboken6 import isValid
+
+    screens = NSScreen.screens()
+    if not screens:
+        return False
+    primary_height = float(screens[0].frame().size.height)
+    location = NSPoint(float(global_pos.x()), primary_height - float(global_pos.y()))
+
+    target = _menu_target_class().alloc().init()
+    shown: list[QMenu] = []
+    ns_menu = _build_ns_menu(menu, target, shown)
+    if ns_menu.numberOfItems() > 0:
+        ns_menu.popUpMenuPositioningItem_atLocation_inView_(None, location, None)
+    for opened in reversed(shown):
+        if isValid(opened):
+            opened.aboutToHide.emit()
+    if target.chosen is not None and isValid(target.chosen):
+        target.chosen.trigger()
+    return True

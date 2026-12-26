@@ -33,18 +33,23 @@ def unlock(panel):
     panel._count_down()
 
 
-def test_nothing_is_on_the_screen_until_there_is_something_to_show(app):
+def test_panel_stays_visible_when_ready_and_morphs_across_states(app, until):
     p = Panel()
     p.render_state(READY)
-    assert not p.isVisible()
+    assert p.isVisible() and not p.content.isHidden() and p.pill.isHidden()
+    assert p.close_button.isHidden() and not p.more_button.isHidden()
+    assert READY.lingers is None
     p.render_state(s.show(READY, s.Mode.LISTENING))
+    until(lambda: p.size() == PILL)
     assert p.isVisible() and p.size() == PILL and p.content.isHidden() and not p.pill.isHidden()
     p.render_state(RUN)
     assert p.content.isHidden()
     p.render_state(s.finished(RUN, Outcome("done", "", answer="It is 4.")))
     assert not p.content.isHidden() and p.pill.isHidden() and p.content.width() < WIDTH
+    assert not p.close_button.isHidden()
     p.render_state(READY)
-    assert not p.isVisible()
+    assert p.isVisible() and not p.content.isHidden() and p.pill.isHidden()
+    p.close()
 
 
 @pytest.mark.parametrize("steps, drawing", [(7, None), (0, Drawing([], [], ("k", None, None), []))])
@@ -190,3 +195,133 @@ def test_clicking_request_field_reclaims_native_keyboard_focus(panel, monkeypatc
     QTest.mouseClick(panel.field, Qt.MouseButton.LeftButton)
     QApplication.processEvents()
     assert reclaimed == [panel]
+
+
+def test_more_button_uses_native_popup_menu_with_qt_fallback(panel, monkeypatch):
+    from PySide6.QtWidgets import QMenu
+
+    from jumpseat.ui import native
+
+    menu = QMenu()
+    menu.addAction("Settings…")
+    panel.menu = menu
+
+    native_calls: list[tuple[object, QPoint]] = []
+    qt_calls: list[QPoint] = []
+    monkeypatch.setattr(menu, "popup", qt_calls.append)
+
+    monkeypatch.setattr(
+        native,
+        "popup_menu",
+        lambda m, pos: (native_calls.append((m, pos)), True)[1],
+    )
+    panel._open_menu()
+    assert len(native_calls) == 1 and native_calls[0][0] is menu
+    assert qt_calls == []
+
+    monkeypatch.setattr(native, "popup_menu", lambda m, pos: False)
+    panel._open_menu()
+    assert len(qt_calls) == 1
+
+
+def test_native_menu_builder_preserves_template_icons_state_submenus_and_shortcuts(app):
+    import sys
+
+    if sys.platform != "darwin":
+        pytest.skip("macOS-only NSMenu builder")
+
+    from PySide6.QtGui import QKeySequence
+    from PySide6.QtWidgets import QMenu
+
+    from jumpseat.ui import native
+    from jumpseat.ui.menu import _status_icon
+
+    menu = QMenu()
+    menu.addSeparator()  # leading separator is dropped
+    hidden = menu.addAction("Hidden")
+    hidden.setVisible(False)
+    header = menu.addAction("Recent requests")
+    header.setEnabled(False)
+    sub = QMenu(menu)
+    fired: list[str] = []
+    sub.addAction("Open log", lambda: fired.append("log"))
+    sub_action = menu.insertMenu(menu.addSeparator(), sub)
+    sub_action.setText("Helsinki && Espoo")
+    sub_action.setIcon(_status_icon("done"))
+    menu.addSeparator()  # consecutive separator is collapsed
+    checked = menu.addAction("Approve some")
+    checked.setCheckable(True)
+    checked.setChecked(True)
+    bare = menu.addAction("Bare shortcut")
+    bare.setShortcut(QKeySequence("A"))
+    prefs = menu.addAction("Settings…", lambda: fired.append("settings"))
+    prefs.setShortcut(QKeySequence("Ctrl+,"))
+    menu.addSeparator()  # trailing separator is dropped
+
+    target = native._menu_target_class().alloc().init()
+    shown: list[QMenu] = []
+    ns_menu = native._build_ns_menu(menu, target, shown)
+    items = [ns_menu.itemAtIndex_(i) for i in range(ns_menu.numberOfItems())]
+    titles = ["---" if it.isSeparatorItem() else str(it.title()) for it in items]
+    assert titles == [
+        "Recent requests",
+        "Helsinki & Espoo",
+        "---",
+        "Approve some",
+        "Bare shortcut",
+        "Settings…",
+    ]
+    assert shown == [menu, sub]
+    assert not items[0].isEnabled()
+    assert items[1].image() is not None and items[1].image().isTemplate()
+    assert items[1].submenu() is not None and items[1].submenu().numberOfItems() == 1
+    assert items[3].state() == 1
+    assert str(items[4].keyEquivalent()) == "a" and items[4].keyEquivalentModifierMask() == 0
+    assert str(items[5].keyEquivalent()) == "," and items[5].keyEquivalentModifierMask() != 0
+
+    target.invoke_(items[5])
+    assert target.chosen is prefs
+    target.chosen.trigger()
+    assert fired == ["settings"]
+
+
+def test_native_popup_menu_skips_deleted_action_and_emits_about_to_hide(app, monkeypatch):
+    import sys
+
+    if sys.platform != "darwin":
+        pytest.skip("macOS-only NSMenu popup")
+
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QMenu
+    from shiboken6 import delete
+
+    from jumpseat.ui import native
+
+    menu = QMenu()
+    sub = QMenu(menu)
+    sub_act = sub.addAction("Run again…")
+    menu.addMenu(sub)
+
+    hidden_menus: list[str] = []
+    menu.aboutToHide.connect(lambda: hidden_menus.append("root"))
+    sub.aboutToHide.connect(lambda: hidden_menus.append("sub"))
+
+    class FakeMenu:
+        def __init__(self, target):
+            self._target = target
+
+        def numberOfItems(self):
+            return 1
+
+        def popUpMenuPositioningItem_atLocation_inView_(self, item, loc, view):
+            self._target.chosen = sub_act
+            delete(sub_act)
+
+    monkeypatch.setattr(QGuiApplication, "platformName", staticmethod(lambda: "cocoa"))
+    monkeypatch.setattr(
+        native,
+        "_build_ns_menu",
+        lambda m, target, shown=None: (shown.extend([menu, sub]) if shown is not None else None, FakeMenu(target))[1],
+    )
+    assert native.popup_menu(menu, QPoint(10, 20)) is True
+    assert hidden_menus == ["sub", "root"]

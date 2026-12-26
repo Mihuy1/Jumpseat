@@ -402,7 +402,9 @@ class Controller(QObject):
             self._cancel_recording()
         elif source == "esc" and self.state.mode is Mode.HEARING:
             self._cancel_recording()
-        elif source == "esc" and self.state.mode in RESULTS | {Mode.READY} and not self.state.small:
+        elif source == "esc" and self.state.typing:
+            self.close()
+        elif source == "esc" and self.state.mode in RESULTS and not self.state.small:
             self.dismiss()
 
     # Typing
@@ -649,8 +651,10 @@ class Controller(QObject):
 
     # Showing
 
+    def _ready_hint(self) -> str:
+        return {None: "Loading speech", "": ""}.get(self._voice_problem, "Voice is off, typing works")
+
     def _idle(self) -> None:
-        hint = {None: "Loading speech", "": ""}.get(self._voice_problem, "Voice is off, typing works")
         goal = self._next.goal if self._next else ""
         if self._model_problem:
             self._show(states.broken(self.state, self._model_problem))
@@ -659,7 +663,7 @@ class Controller(QObject):
         elif self._task:
             self._show(states.stopping(states.started(self.state, goal)))
         else:
-            self._show(states.ready(self.state, hint))
+            self._show(states.ready(self.state, self._ready_hint()))
             if self._pending_approve_error:
                 self._show_approve_save_error(self._pending_approve_error)
 
@@ -667,14 +671,12 @@ class Controller(QObject):
         if not self.state.small and self.being_read():
             self._linger.start(1000)
             return
-        if self.state.mode is Mode.READY and self._voice_problem is not None:
-            self._greeted = True
         self._idle()
 
     def dismiss(self) -> None:
         """Takes away what is shown, also what would stay. The menu can still start again after a failure."""
         self._greeted = True
-        self._show(replace(states.ready(self.state), typing=False, draft=""))
+        self._show(replace(states.ready(self.state, self._ready_hint()), typing=False, draft=""))
 
     def _show(self, state: PanelState) -> None:
         state = replace(state, queued=self._next is not None, news=not self._greeted)

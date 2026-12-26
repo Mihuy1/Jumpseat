@@ -199,7 +199,7 @@ class Panel(QWidget):
         self.settings_button.setVisible(state.can_retry)
         self.type_button.setVisible(not (state.typing or state.can_retry or asked))
         self.more_button.setVisible(not asked)
-        self.close_button.setVisible(state.typing or mode in RESULTS | {Mode.READY})
+        self.close_button.setVisible(state.typing or mode in RESULTS)
         self.heard.setVisible(bool(state.heard) and not state.typing and not state.answer)
         # Short states say it all in one line.
         brief = mode is Mode.READY or (mode is Mode.LOADING and not state.queued)
@@ -439,7 +439,9 @@ class Panel(QWidget):
 
     def _open_menu(self) -> None:
         if self.menu:
-            self.menu.popup(self.more_button.mapToGlobal(QPoint(0, self.more_button.height() + 4)))
+            pos = self.more_button.mapToGlobal(QPoint(0, self.more_button.height() + 4))
+            if not native.popup_menu(self.menu, pos):
+                self.menu.popup(pos)
 
     # Window events
 
