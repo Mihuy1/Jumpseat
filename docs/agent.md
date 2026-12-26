@@ -295,7 +295,7 @@ thrown away, because it is a claim about what was done ("Opened Reddit"). `Outco
 code says, and they are never mixed:
 
 - **Only a question:** done, under the title "Answer, no actions". So even a claim passed off as an answer is not taken for something done.
-- **After actions:** what was done, then "Answer: …". Whether it is "Done" or "Please check" depends on the actions, as always.
+- **After actions:** the "Done" panel shows just the answer. Open **••• → Recent requests** for the actions. "Please check" keeps the details above the labeled answer.
 - **With a blocked window in front**, the reason is shown too. The model answers without having seen the window.
 
 ### Drawing

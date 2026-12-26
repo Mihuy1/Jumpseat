@@ -108,7 +108,7 @@ class Panel(QWidget):
 
         self.heard = _label(13, wrap=True)
         self.detail = _label(14, wrap=True)
-        self.answer = _label(14, wrap=True)
+        self.answer = _label(16, QFont.Weight.Medium, wrap=True)
         self.field = QLineEdit()
         self.field.setFont(theme.font(14))
         self.field.setPlaceholderText("What should I do?")

@@ -5,7 +5,7 @@ from PySide6.QtCore import QPoint, QRect, QRectF, QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from jumpseat.types import Outcome
+from jumpseat.types import Drawing, Outcome
 from jumpseat.ui import state as s
 from jumpseat.ui.panel import BELOW_BAR, PILL, WIDTH, Panel
 from jumpseat.ui.ring import Ring
@@ -45,6 +45,26 @@ def test_nothing_is_on_the_screen_until_there_is_something_to_show(app):
     assert not p.content.isHidden() and p.pill.isHidden() and p.content.width() < WIDTH
     p.render_state(READY)
     assert not p.isVisible()
+
+
+@pytest.mark.parametrize("steps, drawing", [(7, None), (0, Drawing([], [], ("k", None, None), []))])
+def test_done_shows_the_answer_without_the_action_summary(panel, steps, drawing):
+    outcome = Outcome("done", "Marked 1 thing on the screen. " * 10, steps=steps,
+                      answer="Mostly positive.", drawing=drawing)
+    state = s.finished(RUN, outcome)
+    panel.render_state(state)
+    assert panel.title.text() == "Done"
+    assert panel.heard.isHidden() and panel.detail.isHidden()
+    assert panel.answer.isVisible() and panel.answer.text() == outcome.answer
+    assert state.lingers == 6
+
+
+@pytest.mark.parametrize("status, steps", [("done", 0), ("unverified", 1)])
+def test_answer_keeps_limits_on_what_was_seen_or_verified(panel, status, steps):
+    outcome = Outcome(status, "The window was blocked.", steps=steps, answer="Possibly.")
+    panel.render_state(s.finished(RUN, outcome))
+    assert panel.detail.isVisible() and panel.detail.text() == outcome.message
+    assert panel.answer.isVisible()
 
 
 def test_it_appears_at_the_top_whatever_was_saved_before(app, tmp_path):

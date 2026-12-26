@@ -162,6 +162,9 @@ def finished(state: PanelState, outcome: Outcome) -> PanelState:
         "stopped": Mode.STOPPED,
         "needs_user": Mode.ASKING,
     }.get(outcome.status, Mode.FAILED)
+    # Recent requests keeps the action history. A zero-step message can explain a blocked window.
+    if mode is Mode.DONE and outcome.answer and (outcome.steps or outcome.drawing):
+        return replace(show(state, mode), answer=outcome.answer)
     # "stopped" messages are internal reasons such as "esc"; the title already says it.
     result = show(state, mode, "" if mode is Mode.STOPPED else outcome.message)
     if outcome.status == "refused":
