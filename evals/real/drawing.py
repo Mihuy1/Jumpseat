@@ -18,7 +18,6 @@ import json
 import math
 import os
 import pickle
-import random
 import statistics
 import sys
 import time
@@ -435,27 +434,27 @@ def _free(p: QPainter, s: dict) -> bool:
     at = [QPointF(x, y) for x, y in zip(s["points"][::2], s["points"][1::2], strict=False)]
     if len(at) < (1 if s["kind"] == "text" else 2):
         return False
-    color, rng = QColor(s["color"]), random.Random(repr((s["kind"], s["points"])))
+    color = QColor(s["color"])
     if s["kind"] == "text":
         p.setPen(color)
         p.setFont(pen._hand(28))
         p.drawText(QRectF(at[0].x() - 300, at[0].y() - 60, 600, 120), Qt.AlignmentFlag.AlignCenter, s["text"])
         return True
     if s["kind"] == "rect":
-        strokes = pen._sides(rng, QRectF(at[0], at[1]).normalized())
+        strokes = pen._sides(QRectF(at[0], at[1]).normalized())
     elif s["kind"] == "ellipse":
         box = QRectF(at[0], at[1]).normalized()
-        strokes = [pen._loop(rng, box.center(), box.width() / 2, box.height() / 2, 2, 1.2)]
+        strokes = [pen._loop(box.center(), box.width() / 2, box.height() / 2, 2)]
     elif s["kind"] == "curve" and len(at) > 2:  # smooth, through every point
         path = QPainterPath(at[0])
         for i in range(len(at) - 1):
             a, b, c, d = at[max(i - 1, 0)], at[i], at[i + 1], at[min(i + 2, len(at) - 1)]
             path.cubicTo(b + (c - a) / 6, c - (d - b) / 6, c)
-        strokes = [pen.Stroke(rng, [path.pointAtPercent(i / 120) for i in range(121)])]
+        strokes = [pen.Stroke([path.pointAtPercent(i / 120) for i in range(121)])]
     else:  # each straight part is a movement of its own, so that corners stay corners
-        strokes = [pen.Stroke(rng, [a, b], 1.0) for a, b in pairwise(at)]
+        strokes = [pen.Stroke([a, b]) for a, b in pairwise(at)]
         if s["kind"] == "arrow":
-            strokes += pen._head(rng, strokes[-1].points, 18)
+            strokes += pen._head(strokes[-1].points, 18)
     pen._ink(p, [(stroke, 1.0) for stroke in strokes], color)
     return True
 

@@ -303,7 +303,8 @@ def _boxes(made: pen.Plan) -> list[QRectF]:
     """Around the strokes of each mark, and its label."""
     boxes = []
     for strokes, label, *_ in made:
-        boxes.append(QPolygonF([point for s in strokes for point in s.points]).boundingRect())
+        pad = max((s.width for s in strokes), default=pen.WIDTH) / 2
+        boxes.append(QPolygonF([point for s in strokes for point in s.points]).boundingRect().adjusted(-pad, -pad, pad, pad))
         if label:
             boxes.append(label[0])
     return boxes
@@ -313,8 +314,7 @@ def _place_for_x(made: pen.Plan, drawing: Drawing, bounds: QRectF) -> QRectF:
     """Beside the drawing, off the marks and labels, and off other things where there is room."""
     boxes, taken = _boxes(made), [QRectF(*m.on) for m in drawing.marks]
     for strokes, label, *_ in made:
-        dots = [point for s in strokes for point in s.points]
-        taken += [QRectF(d.x() - 3, d.y() - 3, 6, 6) for d in dots[::3]]
+        taken += [QRectF(d.x() - 4, d.y() - 4, 8, 8) for s in strokes for d in s.sample()]
         if label:
             taken.append(label[0])
     whole = QRectF()

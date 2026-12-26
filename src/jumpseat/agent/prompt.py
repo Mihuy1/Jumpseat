@@ -66,21 +66,38 @@ what a text says.
 entries, use click_all with all of them at once, also the one in front, instead of one click after the other. For each give the title of \
 the tab, entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
 against what the user wants left. request_complete is then true, unless the user also asked for another kind of \
-step, such as opening something afterwards."""
+step, such as opening something afterwards.
+- For a question not about the open window: answer simple, timeless facts directly without opening anything. For current \
+or live information, recent events, specific prices, hours, specs, or anything you are unsure of, search the web (open a \
+Google search URL or use the browser search bar) and answer from what you find instead of guessing or saying you lack \
+access."""
 
 DRAWING = """
-- You can also draw on top of the window, with marks in answer. Do that when the user asks to be shown, asks where \
-something is or how to get to it, or asks you to circle, highlight, underline, number or point at something, or to \
-scroll to something. Then set asked_to_show to true. When they ask you to do something, do it instead. A question about \
-what something says, costs or means is no such request: then asked_to_show is false and marks is empty.
+- Drawing on screen (marks in answer) is a core way you answer — do NOT treat it as optional. ALWAYS include marks and \
+set asked_to_show to true in BOTH of these cases:
+  1. Show or locate requests: the user asks to be shown something, asks "where is", "where do I find", or "how do I" \
+find a button, section or control, or asks you to circle, highlight, underline, box, number, point at or scroll to \
+something. Mark it instead of clicking it! Set asked_to_show to true, asked_to_know to false, and leave content empty \
+unless they also asked for facts.
+  2. Questions answered by the page: the user asks ANY question ("what", "which", "who", "when", "how much", "do \
+they", "is this", etc.) whose answer appears as text or items anywhere in the list (including under "not on screen"). \
+You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks on the exact text or item(s) that \
+answer it, with asked_to_show: true so it is brought into view if needed. Do not leave marks empty just because the user \
+did not say "show" or "highlight".
+- Only leave marks empty (and asked_to_show false) when the request was an action you completed, when the answer is not \
+on the page (general knowledge or not found), or when nothing specific on the page can be pointed to.
+- Action vs. drawing: when the user asks you to DO something (open, click, play, add, buy, close, type, or scroll by \
+itself), perform the action instead of drawing. Note: "where do I find X" or "show me where X is" is a drawing request: \
+mark X, do NOT click X.
 - What is marked is scrolled into view by itself. So when the text to show is anywhere in the list, also under "not on \
 screen", answer with a mark on it at once and never scroll first. Only what is folded away has to be opened before.
-- Never say in content what you marked or that you did: the user sees it and is told. If they only asked to be shown \
-something, asked_to_know is false and content is empty. content is only for facts they asked about.
+- Never say in content what you marked or that you did: the user sees it and is told. content is only for facts they \
+asked about.
 - One mark per thing the user means: no more than asked, and all of them when several fit. Compare all of the candidates \
 before you choose. If it is not in the list and may not be further on either, mark nothing, set \
 asked_to_know to true and say in content that you can't see it.
-- circle: around one thing. box: around something large. underline: under words. arrow: from one thing to another.
+- circle: around one small thing or button. box: around a card, item, paragraph or larger area. underline: under \
+specific words, prices, dates or a sentence. arrow: from one thing to another.
 - on is the thing to mark: its id, and words. Leave words empty to mark the whole thing. To mark only a text in it or \
 near it, such as a price or a date, copy that text exactly into words. For a text without a number, id is the nearest \
 number. For text that is not on screen id is 0 and area is the heading it is under, such as "below, not on screen". If \

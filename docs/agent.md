@@ -300,8 +300,13 @@ code says, and they are never mixed:
 
 ### Drawing
 
-Asked to show, circle, underline, number or point at something, the model ends with `marks` in `answer` (`agent/drawing.py`). Only in the
-app and with a cloud model: `do`, and Holo, never get that part of the prompt.
+Drawing on screen (`marks` in `answer`, `agent/drawing.py`) is used in two cases: show/locate requests ("where is", "where do I find",
+circle, highlight, underline, box, number, point at or scroll to something), and questions whose answer appears as text or items
+anywhere on the page (including under "not on screen"). For questions answered by the page, the model gives both a short text answer
+(`asked_to_know`: true) and `marks` on the exact text or item(s) that answer it (`asked_to_show`: true). Show/locate requests mark
+the target instead of clicking it, with `asked_to_know` false and `content` empty unless facts were also asked for. `marks` is left
+empty only after a completed action, when the answer is not on the page, or when nothing specific can be pointed to. Only in the app
+and with a cloud model: `do`, and Holo, never get that part of the prompt.
 
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
@@ -320,8 +325,9 @@ app and with a cloud model: `do`, and Holo, never get that part of the prompt.
 
 ### Bringing it into view
 
-The model chooses what to show. Code brings it into view (`Agent._bring`; the geometry is in `agent/reveal.py`), but only when the user asked to
-be shown something (`asked_to_show`). A plain question never moves the page.
+The model chooses what to show. Code brings it into view (`Agent._bring`; the geometry is in `agent/reveal.py`) whenever `asked_to_show`
+is true — both for show/locate requests and for questions answered by text or items on the page that are currently out of view. A
+question that leaves `marks` empty and `asked_to_show` false never moves the page.
 
 1. What is comfortably in view (from 10% to 75% of the column's height) stays where it is.
 2. Else the page scrolls until it is about 30% from the top. An app can be asked to bring a text into view, but not where to. So we ask
@@ -362,8 +368,10 @@ For "no, the other one", "go back", or a reply to a question of ours. Every requ
 Only things in view have a number. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
 of its own ([screen-list.md](screen-list.md)). It is told (`IN_VIEW` in `prompt.py`): answer only from what the list
 says about the thing asked, scroll or open "show more" if it is likely there, else say it can't be seen, and never claim that something
-doesn't exist or make it up. Holo isn't told, as it couldn't be tested. The model doesn't always follow this (decision 35). A cloud
-model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
+doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
+without opening anything, and to search the web (via a Google search URL or the browser search bar) for current or live information,
+recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
+couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 ## What the model is told (`prompt.py`)
 
