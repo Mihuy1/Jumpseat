@@ -24,6 +24,7 @@ from ..types import (
     DesktopError,
     Element,
     Event,
+    Item,
     Kind,
     Observation,
     Outcome,
@@ -53,9 +54,11 @@ SEARCH = 1.5  # seconds to look through the rest of a long page for words to be 
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
 LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
 PART = 1.5  # seconds without a change after which a page that is still loading will do; real ones paused for up to 1.2
-FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9
+FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9. Also the longest wait for
+# the main content of a new page while it is empty or still the old one; YouTube's results came 0.4 to 0.6 after the address
 THIN = 15  # things in view on a page; with fewer it may be only its header. Google's had 10
 TEXTS = 100  # pieces of text in all of a loaded page; with as many it isn't only a header. Unfinished ones had up to 62, long ones 127
+BESIDE = ("top bar", "sidebar", "footer")
 
 
 class HalfTyped(Exception):
@@ -1043,6 +1046,8 @@ class Agent:
         changed = changes(obs, after, self.never)
         if scrolled and _signature(after) == _signature(obs):
             changed = "it moved a little, and the same things are in view"
+        elif _unfilled(obs, after):
+            changed += ". The main content may still be loading"
         changed += (f" (unclear: {unclear})" if unclear else "")
         if action.kind == Kind.CLICK and element is not None and element.editable:
             changed += ". It is a field: to write in it, use type"
@@ -1233,6 +1238,7 @@ class Agent:
         start, last, old = time.monotonic(), None, _signature(before)
         since = calm_since = start  # of the last change, and of the last one that was more than a clock
         looks, looking, said, rule = 0, 0.0, 0, ""
+        there = None  # since when the new page shows, loaded, with its main content empty or the old one
         # A targeted result can be ready on the first frame. Space full reads further apart,
         # counting time spent in accessibility calls toward the next interval.
         delay = 0.06 if enough else 0.12
@@ -1250,6 +1256,9 @@ class Agent:
             if last is not None and _signature(last) != _signature(now):
                 since = time.monotonic()
             coming = _coming(before, last or now, now, time.monotonic() - calm_since) if took < LOADING else ""
+            if took < LOADING and _unfilled(before, now):
+                there = there or began
+                coming = coming or ("old content" if time.monotonic() - there < FILLING else "")
             if now.address is Address.UNREADABLE:
                 # The address and page share a clock. A second observe_page wait would start over.
                 held = "address" if took < PAGE_PATIENCE and (self.never.sites or now.window_key != self._silent) else ""
@@ -1575,7 +1584,7 @@ def _coming(before: Observation, last: Observation, now: Observation, calm: floa
     Never for a page that was there before, however long it goes on loading, or when the browser doesn't tell."""
     if now.loading is None:
         return ""
-    new = bool(now.url) and now.url.partition("#")[0] != before.url.partition("#")[0]
+    new = _new_address(before, now)
     small = _on_page(now) < THIN
     if now.loading or last.loading:  # what is on the list can be a moment behind "loaded"
         if not new:
@@ -1592,6 +1601,61 @@ def _coming(before: Observation, last: Observation, now: Observation, calm: floa
         return "loading, small" if small else "loading" if calm < PART else ""
     small = small and (now.texts is None or now.texts < TEXTS)  # only now: while it loads, a long menu may be all there is
     return "small" if new and small and calm < FILLING and not _was_open(before, now) else ""
+
+
+def _new_address(before: Observation, now: Observation) -> bool:
+    return bool(now.url) and now.url.partition("#")[0] != before.url.partition("#")[0]
+
+
+def _unfilled(before: Observation, now: Observation) -> bool:
+    """Whether the main content of a new page is still empty or the one from before: a page that stays changes its address first
+    and its content later. False when the main content can't be told apart from the rest."""
+    if now.loading is not False or now.dialog or not _new_address(before, now) or not _things_in(now, BESIDE) or _was_open(before, now):
+        return False
+    # What was beside it before doesn't count: with an empty main content the menu may be taken for it.
+    menu = set(_things_in(before, BESIDE))
+    old, new = ([t for t in _things_in(obs, ("main content",)) if t not in menu] for obs in (before, now))
+    old_texts = {_said(name) for role, name in old if role == "text"}
+    if any(_new_text(name, old_texts) for role, name in new if role == "text"):
+        return False
+    was, things = ([t for t in found if t[0] != "text"] for found in (old, new))
+    if not things:
+        return (now.texts or 0) < TEXTS
+    it = iter(was)
+    return all(t in it for t in things)
+
+
+def _things_in(obs: Observation, names: tuple[str, ...]) -> list[tuple[str, str]]:
+    """Page controls and texts in these areas, including the text details of grouped items."""
+    by_id = {e.id: e for e in obs.elements if e.page}
+    found: list[tuple[str, str]] = []
+    for area in obs.areas:
+        if area.name not in names:
+            continue
+        for entry in area.entries:
+            if isinstance(entry, Item):
+                for i in (entry.open, *entry.parts):
+                    if (e := by_id.get(i)) and e.name.strip():
+                        found.append((e.role, e.name))
+                for text in entry.details:
+                    if text.strip():
+                        found.append(("text", text))
+            elif (e := by_id.get(entry)) and e.name.strip():
+                found.append((e.role, e.name))
+    return found
+
+
+def _said(text: str) -> str:
+    """A text without its digits, so that a ticking clock or counter stays the same."""
+    return re.sub(r"\d+", "", text)
+
+
+def _new_text(name: str, old_texts: set[str]) -> bool:
+    """Whether `name` is real new text, not a ticking clock or counter or a short "Loading…"."""
+    if _said(name) in old_texts:
+        return False
+    words = re.findall(r"[^\W\d_]{2,}", name)
+    return len(words) >= 2 and (not name.rstrip().endswith(("…", "...")) or len(words) >= 6)
 
 
 def _was_open(before: Observation, now: Observation) -> bool:

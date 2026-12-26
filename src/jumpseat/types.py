@@ -216,6 +216,7 @@ class Position:
     view: Rect  # where the part can be seen
     above: float  # points of it above the view
     below: float  # points below
+    doubt: bool = False  # an isolated text or group at an end puts the length and that end in doubt
 
     @property
     def room(self) -> float:

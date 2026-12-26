@@ -262,8 +262,18 @@ def walk(
         for kid in _children(ref, node.role, attrs, node.web):
             (in_pages if node.web else queue).append((kid, node, inner, depth + 1, in_row))
     if root is not None:
+        _show_links(root)
         _find_pressable(root, deadline)
     return root, cut
+
+
+def _show_links(root: Node) -> None:
+    """A link laid over a whole card has the frame of its headline only. With that out of view, what is seen of the link is
+    what is seen of the things in it, such as the empty box over the photo."""
+    for node in root.walk():
+        if node.web and node.visible is None and role_of(node) in ("link", "button"):
+            seen = [n.visible for n in node.walk() if n.visible]
+            node.visible = max(seen, key=lambda r: r.w * r.h, default=None)
 
 
 def _find_pressable(root: Node, deadline: float) -> None:

@@ -151,6 +151,21 @@ def code(count: int = 40) -> str:
     return plain(count).replace("<h2>Chapter 0</h2>", f"<pre style='height:160px;overflow:auto'>{lines}</pre><h2>Chapter 0</h2>")
 
 
+def news(top: int = -9999, foot: str = "") -> str:
+    """A link for screen readers far above the page, where nothing can scroll to, a picture on top, and a menu that sticks to
+    the top with more texts than are looked at from an end. `foot`: the same below the page."""
+    menu = "".join(f"<a href='#m{i}'>Part {i}</a> " for i in range(28))
+    end = f"<p style='position:fixed;left:0;top:{foot}'>For screen readers only</p>" if foot else ""
+    return (plain().replace("<header><a href=#a>Home</a></header>", f"<a href='#c' style='position:absolute;top:{top}px'>Skip to "
+            f"content</a><div style='height:250px;background:#ddd'></div><header>{menu}</header>").replace("</main>", "</main>" + end))
+
+
+def pictures() -> str:
+    """A title, more than five screens of pictures without words, and one line under them."""
+    return ("<!doctype html><title>Pictures</title><style>body{margin:0;font:15px/1.5 sans-serif}i{display:block;height:900px;"
+            f"background:#ccc;margin:20px}}</style><main><h1>Pictures of the harbour</h1>{'<i></i>' * 9}<p>{BAKERY}</p></main>")
+
+
 # How far the part is scrolled, 0 to 1, and what scrolls: the column of details, or the page.
 SCROLLED = """box => { const e = box ? document.querySelector(box) : document.scrollingElement;
 return [e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight), e.scrollHeight - e.clientHeight] }"""
@@ -163,8 +178,11 @@ class Place:
     goal: int  # percent
     box: str = ""  # what scrolls; "" for the page
     begin: str = ""
+    doubt: bool = False  # a stray text > 5 views out: no line, still reaches the end, and honestly stays unverified
+    stuck: bool = False  # the page can't be moved: it must not be said to be at the end
 
 
+STUCK = "scrollTo(0, %d); onscroll = () => scrollTo(0, %d)"  # neither the wheel nor asking for a text moves it
 PLACES = [
     *(Place(f"jobs-{goal}", jobs(), goal, ".det") for goal in (50, 25, 100, 75)),
     Place("jobs-0", jobs(), 0, ".det", DOWN % 1500),
@@ -175,6 +193,13 @@ PLACES = [
     Place("code-50", code(), 50, begin="scrollTo(0, 0)"),  # the box of code is the main text then
     Place("code-100", code(), 100, begin="scrollTo(0, 0)"),
     Place("short-100", plain(3), 100),
+    Place("stray-0", news(), 0, begin="scrollTo(0, 1706)", doubt=True),
+    Place("stray-near-0", news(), 0, begin="scrollTo(0, 300)", doubt=True),  # only the menu and the stray link are above the texts in view
+    Place("stray-at-0", news(), 0, begin="scrollTo(0, 0)", doubt=True),
+    Place("stray-100", news(foot="12000px"), 100, begin="scrollTo(0, 1706)", doubt=True),
+    Place("pictures-0", pictures(), 0, begin="scrollTo(0, 7000)"),
+    Place("pictures-100", pictures(), 100, begin="scrollTo(0, 0)"),
+    Place("stuck-0", plain(), 0, begin=STUCK % ((700,) * 2), stuck=True),
 ]
 
 
@@ -210,13 +235,24 @@ def places(mac: TestMac, only: str) -> tuple[int, int]:
             share, _ = mac.page.evaluate(SCROLLED, case.box)
             said = next((line for line in model.seen[0].splitlines() if line.startswith("Scrolled to:")), "")
             wrong = []
-            if case.goal in (0, 100):
+            if case.doubt:
+                if said:
+                    wrong.append(f"a line at first: {said!r}")
+                if outcome.status == "done" or "already" in outcome.message:
+                    wrong.append(f"claimed it was there ({outcome.status})")
+                if case.goal == 0 and first <= 0.005 and "nothing moved" not in outcome.message:
+                    wrong.append("did not say nothing moved")
+            if case.stuck:
+                wrong = [] if outcome.status != "done" and "already" not in outcome.message else ["it was said to be there"]
+            elif case.goal in (0, 100):
                 if abs(share * length - case.goal / 100 * length) > 2:
                     wrong.append(f"ended at {share:.1%}")
             elif abs(share - case.goal / 100) > 0.05:
                 wrong.append(f"ended at {share:.1%}")
-            if (outcome.status == "done") == bool(wrong):
+            if not case.stuck and not case.doubt and (outcome.status == "done") == bool(wrong):
                 wrong.append(f"status {outcome.status}")
+            if first > 0.005 and "(the top)" in said:
+                wrong.append("the line said that it was at the top")
             if said and abs(int(said.split()[2].rstrip("%")) / 100 - first) > 0.03:
                 wrong.append(f"the line said {said!r}, but it was at {first:.1%}")
             if case.box and mac.page.evaluate(TOPS)[0] != others[0]:
@@ -282,6 +318,8 @@ BYS = [
     By("list-top", jobs(), {"tool_name": "scroll_to", "percent": 0, "on": "Baker number 12"}, ".list", "end",
        DOWN_TO % (".list", 900)),
     By("page-2", plain(), {"tool_name": "scroll", "direction": "down", "screens": 2}),
+    By("pictures-up", pictures(), {"tool_name": "scroll", "direction": "up", "screens": 1}, begin="scrollTo(0, 7000)"),
+    By("stuck-up", plain(), {"tool_name": "scroll", "direction": "up", "screens": 0.5}, "", "still", STUCK % ((700,) * 2)),
     By("page-half", plain(), {"tool_name": "scroll", "direction": "down", "screens": 0.5}),
     By("box-bit", hours(), {"tool_name": "scroll", "direction": "down", "screens": 0.5, "on": "Day 1:"}, "#hours", begin="scrollTo(0, 0)"),
     By("box-3", hours(), {"tool_name": "scroll", "direction": "down", "screens": 3, "on": "Day 2:"}, "#hours", begin="scrollTo(0, 0)"),

@@ -627,7 +627,7 @@ def read_tree(
     elements = _label_from_neighbours(builder.elements)
     elements = _without_link_preview(elements, builder.paths, roots)
     elements = [e for e in elements if e.name or e.role in INPUTS or e.focused]
-    elements = _without_repeats(elements)
+    elements = _without_repeats(elements, builder.nodes)
     _tell_twins_apart(elements, builder.paths)
     kept = _cap(elements)
     for i, element in enumerate(kept, 1):
@@ -690,14 +690,16 @@ def _norm(name: str) -> str:
     return name.casefold().strip(" :*…")
 
 
-def _without_repeats(elements: list[Element]) -> list[Element]:
-    """Drop labels that only repeat a control's name, and the same control listed twice."""
+def _without_repeats(elements: list[Element], nodes: dict[int, Node]) -> list[Element]:
+    """Drop labels that only repeat a control's name, and the same control listed twice. A heading says what the things under
+    it are, so it only goes when the control lies over it, not for one beside it, such as a tab or an entry of a menu."""
     controls = [e for e in elements if e.role != "text"]
     out: list[Element] = []
     seen: list[Element] = []
     for e in elements:
         if e.role == "text":
-            if any(_norm(c.name) == _norm(e.name) and _near(c.rect, e.rect) for c in controls):
+            near = intersect if any(n.role == "AXHeading" for n in nodes[id(e)].walk()) else _near
+            if any(_norm(c.name) == _norm(e.name) and near(c.rect, e.rect) for c in controls):
                 continue
         elif any(
             s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8 for s in seen

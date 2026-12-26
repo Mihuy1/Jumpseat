@@ -1206,3 +1206,33 @@ centered tabs: **Model**, **Blocked**, **Permissions**, **System**) and gives **
   in Approve some" rule. Changing it in either **Settings → Permissions** or the menu bar updates the other live, applies to
   any running task, and persists across restarts. Always-blocked protections stay enforced in both modes.
 - **Terminal CLI unchanged:** `jumpseat do` ignores the saved mode and continues to default to `--approve some`.
+
+## 51. Where a page is, and whether it is there yet
+2026-12-26. Four general mistakes seen on a news page and on video search. No rule for a site, and the prompt is unchanged.
+
+- **Texts nothing can scroll to.** "Skip to content" at -9999 px made the BBC's front page "44%" at its very top, and "scroll to the top" was
+  never reached. When a text is more than one view beyond the next, or a group more than five views away, the position on that
+  side is in doubt (`Position.doubt`). In doubt, the list gives no percentage and claims neither top nor end, and `scroll_to` a percentage in between
+  is refused. Going to the top or bottom still tries, and if nothing moves it says that nothing moved and that it can't tell whether this is that end.
+  Real long pages with evenly spread text keep their normal percentage.
+- **Just dropping the stray text was not enough:** the next 25 texts can be a menu that sticks to the top. So the look goes on through
+  what is in view.
+- **Read too early.** YouTube changes the address first and the results 0.4 to 0.6 s later, while suggestions make the page look full. A new page now
+  also waits, at most 1 s together with the wait of entry 45, while its main content has only controls from before in the same order, or none with
+  fewer than 100 pieces of text in the page. Bars, sidebars and footers (including item details) are excluded; a new text of two or more words (not a
+  short text ending in `…`, nor a change in digits alone) can end the wait. See [agent.md](agent.md) for the exact rule and its limits.
+- **A card cut off by the edge.** The lead story's link has the frame of its headline, which was out of view, but an empty box in it lies over the photo.
+  It counts as seen there now. Where only the headline is a link nothing was built: a click on the photo would do nothing.
+- **Headings lost.** "Shorts" was dropped as a repeat of the menu entry beside it. A heading now goes only when the control of that name lies over it.
+  On 11 sites, at most one line more each.
+
+**GPT-6 Luna, medium,** 3 tries each, before and after, right after each other: the topmost BBC story 1 and 3 of 3 (median 22 and 11 s), the second YouTube
+video 2 and 2 of 3 (14 and 14 s). The miss before was a Short taken for a video; the one after miscounted a list that was right. Three tries show no rate.
+
+**Early measurements before the final changes, without a model:** `listed` 3 and 5 of 5, `scrolling` 56 and 63 of 63 (7 cases are new), `--feeds` 16 of 18 both times, `native_scrolling` 14 of 14 both
+times, after a repair of the test itself. `smooth-100` missed once in 6 runs of the new code by a little more than 2 points.
+
+**Open:**
+- Nearer stray texts can still distort the percentage. A real gap can hide the line, as on a news page with a footer far beyond the last accessible article.
+- Feeds: a page that animates and never ends isn't told as such, and Esc while waiting came too late in the test. Both as before.
+- Not tried: the user's own Chrome, Safari, real native apps.

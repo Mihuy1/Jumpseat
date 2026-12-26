@@ -10,6 +10,7 @@
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
     uv run python -m evals.real.loading waits           # slow pages, without and with the wait for them, no model; also signals, --real, --only
     uv run python -m evals.real.loading texts           # the same, without and with the look at how much text a small page has
+    uv run python -m evals.real.listed                  # cards cut off by the edge and headings called like a tab, no model
     uv run python -m evals.real.drawing read            # prototype: marks on the screen; then ask or sketch, see research/drawing.md
 
 `evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
@@ -39,11 +40,13 @@ a click in it. `all` leaves them out.
 `scrolling` checks where things end up: 24 cases on made-up pages with a list and a column beside it, with written answers instead of a model.
 The page itself says where the words are, and the box has to fit them. The other column must not move. `--no-reveal` tests the way with the wheel, but the wheel is
 pretended by the test browser.
-`--places` runs only the 15 cases of `scroll_to` on the same pages, a long page with a box of code in it, one that animates its scrolling and a short one.
+`--places` runs only the 22 cases of `scroll_to` on the same pages, a long page with a box of code in it, one that animates its scrolling, a short one,
+and one with a link that nothing can scroll to and a menu that sticks to the top (`stray`),
+one with nothing but pictures between its title and its last line (`pictures`), and one that nothing moves (`stuck`), which must not be said to be at its top.
 Right is within 5 points of the goal, or exactly at the end, with done just then, the other column unmoved, and the line the model saw first agreeing
-with the page within 3 points.
+with the page within 3 points when shown. The stray cases require no line and an unverified result even when the page reached the end.
 
-`--by` runs only the 17 cases of `scroll` by screens and of parts chosen by `id`: the column of details, the list beside it, the page, a short box of
+`--by` runs only the 19 cases of `scroll` by screens and of parts chosen by `id`: the column of details, the list beside it, the page, a short box of
 links in the page, a list in a dialog (by 0 and by its Close button), and a page with no main text whose side list scrolls. Right is about as far as
 asked (15%), or the end, with done just then, and nothing else moved; on the page with no main text, done only when that is true. `--port` for
 the test browser, so that several can run at once.

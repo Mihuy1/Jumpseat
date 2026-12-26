@@ -128,7 +128,7 @@ class InputWatcher:
   most the dialog. `share` is 0 to 1, `top`, `bottom` and `fits` say whether less than 2 points are further on. `None` when it can't be told,
   also when the page seems to fit but a box in it scrolls on its own; never a guess. In a native window: the scroll area around `element`, by its
   scroll bar, in a dialog the dialog's largest when `element` is in none; with `main` the largest of the window or of the dialog in front, and of two about as large the one around `element`, else `None`.
-  `None` too when the app is slow to answer (0.15 s).
+  `None` too when the app is slow to answer (0.15 s). `doubt`: true when an isolated text or group puts the length in doubt (see [agent.md](agent.md)).
 - `Desktop.move(element, far, main=True, wheel=False)`: one move of that part by about `far` points, down when positive, to the end when it is that
   far or further. In a native window by setting the scroll bar; on a page by the text nearest the goal where it can, never one in a fold, and never
   in a box lower than 40% of the page. `wheel`: by exactly that distance. On a page the wheel, half a screen past an end; in a native window still

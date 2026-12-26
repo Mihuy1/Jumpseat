@@ -30,7 +30,7 @@ from jumpseat.agent.prompt import messages, observation, schema
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop import macos_read, macos_scroll
 from jumpseat.desktop.macos import MacDesktop
-from jumpseat.types import Capture, DesktopError, Observation, Rect
+from jumpseat.types import Capture, DesktopError, Observation, Position, Rect
 
 from . import service
 
@@ -103,8 +103,8 @@ class NativeMac(MacDesktop):
         self.window.send(f"wheel {x} {y} {dy}")
         time.sleep(0.05)
 
-    def _set_bar(self, bar: macos_scroll.Bar, far: float) -> bool:
-        did = super()._set_bar(bar, far)
+    def _set_bar(self, bar: macos_scroll.Bar, far: float, now: Position | None = None) -> bool:
+        did = super()._set_bar(bar, far, now)
         self.log.append(f"bar {far:.0f}" if did else "no bar")
         return did
 
@@ -149,7 +149,7 @@ def to(percent: int, id: int | str = 0) -> dict:
 
 
 def no_bar(mac: NativeMac) -> None:
-    mac._set_bar = lambda bar, far: mac.log.append("no bar") or False
+    mac._set_bar = lambda bar, far, now=None: mac.log.append("no bar") or False
 
 
 CASES = [

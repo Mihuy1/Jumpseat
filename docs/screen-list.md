@@ -106,10 +106,15 @@ which come first. The nearest text comes in full; of what is further away, headi
 fields, buttons and embedded pages. In blocked places nothing is read. Chrome gives the real position of such text, but a height of 0 in the
 ordinary reading; that is how it is recognised.
 
+A card whose headline is below the edge is on the list itself when its link reaches over what can be seen, such as its photo. When only the
+headline is a link, it is only here: a click on the photo would do nothing.
+
 ## Readable or not
 
 For every model: a text of a page that shows less than 8 points of its height, or lies behind the Dock or the menu bar, is not listed as in view.
 Buttons, links and fields stay on the list.
+
+A heading stays on the list when a tab or a menu entry beside it is called the same, as it says what the things under it are.
 
 ## Fitting 6000 characters
 

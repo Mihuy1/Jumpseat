@@ -4,14 +4,14 @@ import threading
 import time
 
 import pytest
-from fake import FakeDesktop, el, screen
+from fake import FakeDesktop, call, el, finish, run, screen
 
-from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent
+from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent, _unfilled
 from jumpseat.agent.trace import Trace
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos_tree import Node
 from jumpseat.never import Never
-from jumpseat.types import Address, Paused, Rect, Stopped
+from jumpseat.types import Address, Area, Item, Paused, Rect, Stopped
 
 pytestmark = pytest.mark.real_wait
 NEW = "https://site.test/results"
@@ -169,3 +169,33 @@ def window(tooltip, *, in_page=""):
 def test_what_the_browser_says(monkeypatch, tooltip, loaded, in_page, expected):
     monkeypatch.setattr(macos_read.ax, "get", lambda ref, name: loaded)
     assert macos_read.loading(window(tooltip, in_page=in_page)) is expected
+
+
+def test_a_new_address_over_the_old_content_waits_and_then_says_so():
+    def videos(url, *words):
+        bar = [el(i, "link", f"{w} {i}", page=True) for i, w in enumerate(("Menu",) * 15 + words, 1)]
+        old = [el(50 + i, "link", f"Video {i}", page=True) for i in range(5)]
+        return screen(*bar, *old, url=url, address=Address.WEBSITE, loading=False, texts=30, areas=(
+            Area("main content", tuple(e.id for e in old)), Area("top bar", tuple(e.id for e in bar))))
+
+    after, took = settled((0, videos(NEW, "Idea", "Idea")), first=videos("https://site.test/"))
+    assert FILLING <= took < FILLING + 0.8
+    desktop = FakeDesktop(videos("https://site.test/"), {("click", "Menu 1"): after})
+    r = run(desktop, call("click", id=1), finish())
+    assert "The main content may still be loading" in r.model.prompts[1]
+
+
+def test_unfilled_ignores_shrinking_old_results_sidebar_details_and_clocks():
+    def view(url, names, role="link", side="before"):
+        bar = [el(1, "link", "Side", page=True), el(2, "text", side, page=True)]
+        main = [el(10 + i, role, name, page=True) for i, name in enumerate(names)]
+        return screen(*bar, *main, url=url, address=Address.WEBSITE, loading=False, texts=35, areas=(
+            Area("sidebar", (Item("Side", (side,), 1),)), Area("main content", tuple(e.id for e in main))))
+
+    old = view("https://site.test/old", ["A", "B", "C"])
+    assert _unfilled(old, view(NEW, ["A", "B"]))  # an old item going away is not new content
+    assert not _unfilled(old, view(NEW, ["C", "A", "B"]))  # reordered is new
+    assert _unfilled(old, view(NEW, ["A", "B", "C"], side="a long new detail inside the sidebar"))
+    assert not _unfilled(old, view(NEW, ["Order confirmed"], role="text"))
+    assert _unfilled(old, view(NEW, ["12:34"], role="text"))
+    assert _unfilled(old, view(NEW, ["Loading…"], role="text"))

@@ -106,6 +106,7 @@ outermost texts of a column tells how much is above and below.
 - **Right within 3 points** on made-up pages and six real sites, apart from the code box above. A feed with pictures was 7 off at 90%.
 - **Cost:** 5 to 14 ms once the texts are known, 50 to 160 ms in all. Reading every text took 0.4 s on Wikipedia, and one hidden text with a
   false place spoiled the result. So only the first and last 25 of the column.
+- One link for screen readers at `top:-9999px` made the front page of a news site 9990 points off. Since entry 51 an isolated text or group puts the position in doubt: no percentage is shown, and going to an end still tries without claiming it unless the end is reached.
 - Hidden texts and empty space at the ends make 0 and 100% a little off. So "at the end" should mean: nothing of the column is further on, or asking again moves nothing.
 - Native windows: the scroll bar's value.
 

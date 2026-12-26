@@ -3,6 +3,9 @@ import pytest
 from fake import FakeDesktop, call, el, finish, last, run, screen
 from test_reveal import Page
 
+from jumpseat.agent import scrolling
+from jumpseat.types import Area
+
 pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 
 ROOM = 2390  # points the made-up page can scroll
@@ -52,3 +55,12 @@ def test_where_the_place_cant_be_read_nothing_is_sent():
     assert r.sent == [] and "can't be told here. Use scroll instead" in r.model.prompts[1]
     assert "Scrolled to:" not in r.model.prompts[0]
 
+
+
+def test_a_browser_popover_does_not_make_the_page_scroll_like_a_web_dialog():
+    button = el(1, "button", "Options")
+    page = el(2, "text", "Article", page=True)
+    obs = screen(button, page, areas=(Area("dialog", (1,)), Area("main content", (2,))))
+    assert scrolling.is_main(obs, page) and not scrolling.in_dialog(obs)
+    button.page = True
+    assert not scrolling.is_main(obs, button) and scrolling.in_dialog(obs)

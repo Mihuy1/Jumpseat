@@ -67,7 +67,14 @@ page with another address than before the action, or when the browser began to l
 | Loading, fewer than 15 things on it | Until it is loaded |
 | Loading, 15 things or more | Until it is loaded, or 1.5 s without a change |
 | Loaded, fewer than 15 things in view and fewer than 100 pieces of text in the whole page: a script may still bring the content | Until 1 s without a change |
+| Loaded, but its main content has only things to click from before in the same order, or nothing to click with fewer than 100 pieces of text in the page | Until that changes, at most 1 s |
 | Loaded, more than that | Not at all |
+
+The fifth row is for pages that change their address first and their content later, such as search results that replace each other in the same
+page (`_unfilled`). It needs a top bar, sidebar or footer to tell the main content apart. Suggestions and details in those areas don't count.
+A new text in the main content ends this wait if it has at least two runs of two or more letters, or six such runs when it ends in
+`…` or `...`. Changes in digits alone don't count. This can delay a one-word confirmation or text without spaces, and a loading message
+of two words can end the wait early. When the main content still looks unfinished the model hears "The main content may still be loading".
 
 A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
 finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Without a count of the texts, only the things in view
@@ -222,13 +229,20 @@ page's view instead of the box's, so both edges count. The box found is kept for
 
 In a native window it is different, see the last point below.
 
+- A browser popover listed beside a page counts as a web dialog for scrolling only if it contains page elements.
 - **The line.** Before every question the main part's position is read, for a cloud model only, and the list begins with
   `Scrolled to: 40% of the main part, 2.1 screens left below`. No line when it isn't known, or when nothing was found
-  further on.
+  further on. None either when the length is in doubt.
+- **Texts nothing can scroll to,** such as links for screen readers 9999 points above the page (`macos_scroll.Part`). At either end, a single text
+  over one view beyond the next, or a gap of over five views between groups of texts, puts the length in doubt. When fewer than 25 texts are
+  out of view there, the edge of the view also counts in measuring the gaps. A real title over tall pictures can look the same.
+  A percentage in between is refused, and if the doubt arises during a move it stops correcting toward that percentage. Going to the top or
+  bottom still tries. An end with no text further on can still be reached. If nothing moves and the end remains in doubt the model hears that.
+- **Bars that stay in place:** texts in view don't end the look for the first or last 25, until the other side of the view begins.
 - **Moving.** Up to three moves. Each asks the page to show the text nearest to where the middle should be, or the one furthest out for an end,
   never one in a fold; else the wheel by what is left, and after a text always the wheel. Before each: the stop key, the same window, the
   limits. After each: until the part stands still, 0.3 s, or 0.7 s where the page animates. A wheel move that has gone about as far as
-  asked needs only the 0.3 s. A partial wheel movement on the very first reading still gets 0.7 s.
+  asked needs only the 0.3 s. A partial wheel movement on the very first reading and a page that jumps to the top get 0.7 s.
   The first reading comes after 50 ms, then at most 100 ms of waiting between readings. The screen isn't waited for again afterwards: it is read once, or not at all when the request ends there.
 - **The check.** Within 5 points of the goal, or exactly at the end for 0 and 100, is "Scrolled to 50% of the main part" and counts as done,
   also when the model said that this completes the request. Otherwise "Tried to scroll to 50% of the main part, but it is at 41%": the request

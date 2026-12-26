@@ -40,11 +40,28 @@ RESTLESS = ("<p id=clock>0</p><div id=ad></div><script>let n=0;setInterval(()=>{
 START = ("<!doctype html><title>Start</title><h1>Start</h1><a id=go href='%s'>Go there</a>"
          "<button onclick=\"document.body.append(' pressed')\">Just a button</button>")
 
+# A search in a page that stays: the address changes at once, suggestions come into the bar, and what was found comes later.
+SEARCHED = ("<!doctype html><html lang=en><title>Videos</title><header><a href='/'>Home</a><input aria-label=Search value=zen>"
+            "<a id=go href='/found?q=zen'>Go there</a><div id=bar></div></header><nav>" + "".join(f"<a href='/n{i}'>Menu {i}</a> " for i in range(9))
+            + "</nav><main id=c>%s</main><script>go.onclick=v=>{v.preventDefault();setTimeout(()=>{history.pushState(0,'',go.href);"
+            "document.title='zen - Videos';for(let i=0;i<12;i++)bar.innerHTML+=`<a href='/s${i}'>zen idea ${i}</a> `},140);%s"
+            "setTimeout(()=>{%s},%d)}</script>")
+HOME = "".join(f"<h3><a href='/v{i}'>Video {i}</a></h3><p>{i} views</p>" for i in range(1, 9))
+OLD = HOME + "".join(f"<p>What video {i} says</p>" for i in range(120))  # results of the search before, more than TEXTS
+ITEMS = "".join(f"<h3><a href='/r{i}'>Result {i} about zen</a></h3>" for i in range(1, 9))
+SORTED = ITEMS.replace("<h3>", "", 1).split("<h3>")
+AFTER = {"sorted": "<main id=c>" + "".join(f"<h3>{x}" for x in SORTED[::-1]) + "</main>",
+         "text": "<main id=c><h1>Your order is placed</h1><p>We sent a receipt for Result 8 to your address, and it leaves on Monday.</p></main>"}
+
 # Name, address, seconds until the content is there (None: it never all comes).
 PAGES = [("at once", "/page?how=now", 0)]
 PAGES += [(f"{how} {s} s", f"/page?how={how}&s={s}", s) for how in ("answer", "fetch", "timer", "nothing") for s in (0.3, 1, 3)]
 PAGES += [("never ends, content there", "/page?how=hang", 0), ("never ends, header only", "/page?how=headonly", None),
           ("long footer, fetch 0.3 s", "/page?how=footer&s=0.3", 0.3), ("long footer, fetch 0.8 s", "/page?how=footer&s=0.8", 0.8),
+          ("search in the page 0.6 s", "/search?s=0.6", 0.6), ("search in the page, Loading first", "/search?s=0.8&how=says", 0.8),
+          ("search in the page, at once", "/search?s=0.14", 0.14), ("search in the page, nothing comes", "/search?s=99", None),
+          ("search again, old results 0.6 s", "/search?s=0.6&how=again", 0.6),
+          ("the same list sorted, at once", "/search?s=0.14&how=sorted", 0.14), ("only a text, at once", "/search?s=0.14&how=text", 0.14),
           ("clock and advert", "/page?how=restless", 0), ("clock, answer 1 s", "/page?how=restless-answer&s=1", 1)]
 REAL = ["https://www.google.com/search?q=zen+browser", "https://duckduckgo.com/?q=helsinki+weather", "https://www.youtube.com/",
         "https://en.wikipedia.org/wiki/Finland", "https://www.bbc.com/news", "https://news.ycombinator.com/",
@@ -87,6 +104,9 @@ class Pages(BaseHTTPRequestHandler):
             yield START % q["to"].replace("'", "")
         elif path == "/part":
             yield RESULTS
+        elif path == "/search":
+            says = "setTimeout(()=>{c.innerHTML='<p>Loading…</p>'},200);" if how == "says" else ""
+            yield SEARCHED % ({"again": OLD, "sorted": ITEMS}.get(how, HOME), says, f"c.outerHTML={json.dumps(AFTER.get(how, RESULTS))}", s * 1000)
         elif path == "/hang":
             yield " "
             time.sleep(40)
@@ -193,15 +213,16 @@ def signals(mac: LoadingMac, name: str, url: str, seconds: float) -> None:
 
 def waits(mac: LoadingMac, pages: list, times: int, texts: bool) -> None:
     """Each page without and with the wait for a new page, or only the look at its texts, taking turns."""
-    coming, enough = loop._coming, loop.TEXTS
+    coming, unfilled, enough = loop._coming, loop._unfilled, loop.TEXTS
     for name, url, _ in pages:
         real = url.startswith("https:")
         took, had = {False: [], True: []}, {False: [], True: []}
         for i in range(2 * times):
             new = i % 4 in (1, 2)
             loop._coming = coming if new or texts else lambda *_: ""
+            loop._unfilled = unfilled if new or texts else lambda *_: False
             loop.TEXTS = enough if new else math.inf
-            mac.reset((mac.base + "/start?" + urlencode({"to": url}),), "Safari")
+            mac.reset((url if url.startswith(mac.base + "/search?") else mac.base + "/start?" + urlencode({"to": url}),), "Safari")
             mac.stop = StopToken()
             agent = loop.Agent(mac, SimpleNamespace(), on_event=lambda e: None, confirm=lambda q: False)
             agent._trace, agent._silent = Trace(None), ""  # what `run` sets
@@ -217,6 +238,9 @@ def waits(mac: LoadingMac, pages: list, times: int, texts: bool) -> None:
             if real:  # against what is there in the end
                 time.sleep(4)
                 had[new].append((in_page(after), in_page(mac.observe())))
+            elif url.endswith("&how=sorted"):
+                first = next((e.name for e in after.elements if e.page and e.name.startswith("Result ")), "")
+                had[new].append(first.startswith("Result 8"))
             else:
                 had[new].append(any("Result 8" in e.name for e in after.elements))
         print(f"{name[:44]:44} " + " | ".join(

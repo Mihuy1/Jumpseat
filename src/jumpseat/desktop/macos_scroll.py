@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from itertools import pairwise
 from typing import Any
 
 from ..types import END, Position, Rect
@@ -20,6 +21,8 @@ ENDS = 25  # texts of the part looked at from each end. All of them took 0.4 s o
 LOOKED = 400  # texts at most looked through from each end for those, as many may be in other parts
 SAMPLE = 150  # texts looked at to find the one nearest to a goal; then those around the best
 AFTER = 40  # texts after one that are looked at to tell whether it is in a fold
+STRAY = 5  # heights of the view: a gap larger than this between the texts furthest out and the next ones puts that end in doubt,
+# as links for screen readers sit 9999 points above the page, or a title sits over long pictures
 SQUEEZED = 2.0  # points: a text out of view has its frame squeezed to the edge of what hides it
 
 
@@ -60,8 +63,10 @@ class Part:
         return real
 
     def _ends(self, up: bool, looked: dict[int, Rect | None]) -> list[tuple[Any, Rect]]:
-        """The first or last texts of this part, in the page's order."""
+        """The first or last texts of this part, in the page's order. What is in view may be a bar that stays in place, so it
+        goes on through that until the texts on the other side of the view begin."""
         found: list[tuple[Any, Rect]] = []
+        out, across = 0, False
         indices = range(len(self.refs))
         for i in indices[:LOOKED] if up else reversed(indices[-LOOKED:]):
             ref = self.refs[i]
@@ -69,9 +74,25 @@ class Part:
                 looked[i] = self.place(ref)
             if (place := looked[i]) is not None:
                 found.append((ref, place))
-                if len(found) >= ENDS:
+                out += self._out(place, not up) > 0
+                across |= self._out(place, up) > 0
+                if out >= ENDS or across and len(found) >= ENDS:
                     break
         return found
+
+    def _out(self, place: Rect, down: bool) -> float:
+        """Points that a text reaches out of view at an end."""
+        view = self.view
+        return place.y + place.h - view.y - view.h if down else view.y - place.y
+
+    def _reach(self, texts: list[tuple[Any, Rect]], down: bool) -> tuple[float, bool]:
+        """How much is out of view. A single isolated text is weaker evidence than a group."""
+        far = sorted((o for _, q in texts if (o := self._out(q, down)) > 0), reverse=True)
+        if not far:
+            return 0.0, False
+        check = [*far, 0.0] if len(far) < ENDS else far
+        lone = check[0] - check[1] > self.view.h
+        return far[0], lone or any(a - b > STRAY * self.view.h for a, b in pairwise(check))
 
     def position(self) -> Position | None:
         self.squeezed = []
@@ -79,10 +100,8 @@ class Part:
         first, last = self._ends(True, looked), self._ends(False, looked)
         if not first and not last:
             return None
-        view = self.view
-        above = max([0.0, *(view.y - q.y for _, q in first)])
-        below = max([0.0, *(q.y + q.h - view.y - view.h for _, q in last)])
-        now = Position(view, above, below)
+        (above, over), (below, under) = self._reach(first, False), self._reach(last, True)
+        now = Position(self.view, above, below, over or under)
         if now.fits and self.page is not None and self._elsewhere():
             return None  # a box of its own scrolls, out of reach of this reading: that the page fits says nothing
         return now

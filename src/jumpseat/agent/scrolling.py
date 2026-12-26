@@ -50,12 +50,18 @@ def there(now: Position, goal: float, near: float) -> bool:
         return now.top
     if goal >= 1:
         return now.bottom
-    return abs(now.share - goal) * 100 <= near
+    return not now.doubt and abs(now.share - goal) * 100 <= near
 
 
 def in_dialog(obs: Observation) -> bool:
     """A dialog is in front, so the main part is that dialog, whatever it is called."""
-    return any(a.name == "dialog" for a in obs.areas)
+    dialogs = [a for a in obs.areas if a.name == "dialog"]
+    if not dialogs:
+        return False
+    # A browser popover can be listed as a dialog beside the page. It doesn't make a page element
+    # stand for a scrolling box inside a web dialog.
+    page = {e.id for e in obs.elements if e.page}
+    return not page or any((entry.open if isinstance(entry, Item) else entry) in page for a in dialogs for entry in a.entries)
 
 
 def is_main(obs: Observation, part: Element) -> bool:
@@ -91,7 +97,7 @@ def line(now: Position | None, dialog: bool = False) -> str:
     """What the model is told about where the main part is. Nothing when that isn't known, or when nothing could be found
     further on: that may be all of it or not. `dialog`: the main part is the dialog in front."""
     of = "the dialog" if dialog else "the main part"
-    if now is None or now.fits:
+    if now is None or now.fits or now.doubt:
         return ""
     if now.top:
         return f"Scrolled to: 0% of {of} (the top), {screens(now, now.below)} left below"
@@ -134,7 +140,11 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
         if 0 < goal < 1:
             raise DesktopError("nothing further up or down could be found here, so there is nothing to scroll")
         return _probe(desktop, element, main, may, went)
+    if before.doubt and 0 < goal < 1:
+        raise DesktopError("how long this part is can't be told here. Use scroll instead, or go to the top or the bottom")
     for _ in range(MOVES):
+        if now.doubt and 0 < goal < 1:
+            break  # more of the page may have appeared since the first move
         far = goal * now.room - now.above
         if there(now, goal, 0) or 0 < goal < 1 and abs(far) <= max(END, min(CLOSE * now.room, now.view.h / 10)):
             break
@@ -142,7 +152,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             if went.ways:
                 break
             raise StaleTarget("the window changed before it could be scrolled")
-        wheel = went.ways[-1:] == ["text"]  # a text was asked for and it isn't there yet: the rest is too near for another
+        wheel = went.ways[-1:] == ["text"]  # else a text is asked for; after one, the rest is too near for another
         try:
             went.ways.append(desktop.move(element, far, main, wheel))
         except DesktopError:
@@ -189,6 +199,11 @@ def told(went: Went, element: Element | None, dialog: bool = False) -> tuple[str
         return f"It was at {goal}{of} already", ""
     if went.after is None:
         return f"Scrolled toward {goal}{of}, but could not check where it is now", "where it is can't be read now"
+    if went.after.doubt and not went.reached:
+        if unmoved(went):
+            return (f"Tried to scroll to {goal}{of}, but nothing moved, and it can't be told whether it is at {goal}",
+                    f"nothing moved, and it can't be told whether it is at {goal}")
+        return f"Scrolled toward {goal}{of}, but could not check where it is now", "where it is can't be read now"
     if went.grows:
         return (f"Scrolled to the bottom{of} {times(went.rounds)}, and each time more loaded. It keeps loading more as it is "
                 "scrolled, so it has no end to get to"), ""
@@ -221,6 +236,9 @@ def _still(desktop: Desktop, element: Element, main: bool, before: Position, unt
         if not _same(now, last):
             last = now
             ready = _arrived(before, now, far, not element.page) if far is not None else first
+            # A page can snap back immediately while Chrome still reports the top for half a second.
+            if element.page and now.top:
+                ready = False
             quiet = at + (STILL if ready else ANIMATED)
         elif at >= quiet:
             break
