@@ -402,6 +402,16 @@ def list_chatgpt_models(access_token: str, *, models_url: str = OPENAI_MODELS_UR
     return []
 
 
+def _host_id(saved: Any) -> str:
+    """This Mac's stable host ID. OpenAI rejects bare UUIDs, which older versions saved."""
+    if not saved:
+        return uuid.uuid4().urn
+    try:
+        return uuid.UUID(str(saved)).urn
+    except ValueError:
+        return str(saved)
+
+
 def login_chatgpt(
     *,
     open_browser: Callable[[str], Any] = webbrowser.open,
@@ -425,8 +435,9 @@ def login_chatgpt(
 
     with _session_lock():
         existing = key.read_blob(account) or {}
-        if not existing.get("ext_agent_host_id"):
-            existing["ext_agent_host_id"] = str(uuid.uuid4())
+        host_id = _host_id(existing.get("ext_agent_host_id"))
+        if existing.get("ext_agent_host_id") != host_id:
+            existing["ext_agent_host_id"] = host_id
             key.store_blob(account, existing)
     saved_client_id = str(existing.get("client_id") or "")
     if saved_client_id == OPENAI_DYNAMIC_CLIENT_ID:

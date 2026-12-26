@@ -321,6 +321,8 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
             target=lambda: httpx.get(cb_url, trust_env=False), daemon=True
         ).start()
 
+    bare_host_id = "2f1c7a52-6f0e-4f43-9a53-0d6c1f7f3b11"
+    key.store_blob(oauth.CHATGPT_ACCOUNT, {"ext_agent_host_id": bare_host_id})
     session, models = oauth.login_chatgpt(
         open_browser=simulate_browser,
         discovery_url=f"{fake_openai_oauth.url}/.well-known/openid-configuration",
@@ -331,7 +333,8 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
     first = opened[0]
     assert first["client_id"] == "dynamic_agent_client"
     assert first["agent_name_hint"] == "Jumpseat"
-    assert first["ext_agent_host_id"]
+    # A bare UUID saved by an older version is converted; OpenAI rejects it without the prefix.
+    assert first["ext_agent_host_id"] == f"urn:uuid:{bare_host_id}"
     assert first["code_challenge_method"] == "S256"
     assert first["resource"] == "https://api.openai.com/v1"
     assert "chatgpt.tokens.use.direct" in first["scope"].split()
