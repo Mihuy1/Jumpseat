@@ -150,3 +150,21 @@ def test_removing_cached_speech_model_preserves_other_files_and_shared_blobs(tmp
     assert not selected.exists()
     assert (older / "another.gguf").read_bytes() == b"shared"
     assert (repo / "refs" / "main").read_text() == "a" * 40
+
+
+def test_download_reports_resumed_file_bytes_without_counting_compressed_transfer(
+    miss_cache, monkeypatch, tmp_path,
+):
+    updates = []
+    model_file = tmp_path / FILES[1]
+
+    def download(repo, filename, *, token, tqdm_class):
+        with tqdm_class(total=100, initial=25) as progress:
+            progress.update_transfer(15)
+            progress.update(45)
+            progress.update(30)
+        return str(model_file)
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    assert native.fetch(FILES, on_progress=lambda done, total: updates.append((done, total))) == model_file
+    assert updates == [(0, 0), (25, 100), (70, 100), (100, 100)]

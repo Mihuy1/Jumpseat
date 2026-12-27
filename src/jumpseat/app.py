@@ -6,11 +6,12 @@ import signal
 import socket
 import sys
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
 from .never import Never
-from .settings import Settings, SettingsError
+from .settings import Settings, SettingsError, Speech
 from .settings import load as load_settings
 from .settings import path as settings_path
 from .settings import read_existing as read_existing_settings
@@ -109,11 +110,14 @@ def make_watcher(on_ptt: Any, on_takeover: Any) -> Any:
 class SpokenCommands:
     """Speech model output with the final full stop removed."""
 
-    def __init__(self, inferred_languages: tuple[str, ...] | None = None) -> None:
+    def __init__(
+        self, inferred_languages: tuple[str, ...] | None = None, *, speech: Speech | None = None,
+    ) -> None:
         from .voice.speech import open_speech_model
 
         self._speech_model = open_speech_model(
-            read_existing_settings().speech, inferred_languages=inferred_languages,
+            speech if speech is not None else read_existing_settings().speech,
+            inferred_languages=inferred_languages,
         )
 
     def load(self) -> None:
@@ -169,8 +173,15 @@ def real_parts(dry_run: bool = False) -> Parts:
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
                           memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
 
-    return Parts(make_desktop, lambda: chosen, agent, lambda: SpokenCommands(languages),
-                 make_recorder, make_watcher, loading_text, permission_problem)
+    def download_speech(speech: Speech, on_progress: Callable[[int, int], None]) -> None:
+        from .voice.catalog import local_speech_model
+        from .voice.native import fetch
+
+        fetch(local_speech_model(speech.model).files, on_progress=on_progress)
+
+    return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
+                 make_recorder, make_watcher, loading_text, permission_problem,
+                 read_speech=lambda: read_existing_settings().speech, download_speech=download_speech)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,
@@ -223,7 +234,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
     onboarding_window: OnboardingWindow | None = None
 
     def on_rerun_finished(_updated: Settings) -> None:
-        controller.reload_model()
+        controller.reload_settings()
         if settings_window is not None:
             settings_window.reload_from_disk()
 
@@ -247,7 +258,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
         if settings_window is None:
             settings_window = SettingsWindow(
                 actions,
-                on_applied=controller.reload_model,
+                on_applied=controller.reload_settings,
                 on_never_changed=controller.reload_never,
                 current_approve=lambda: controller.approve,
                 approve_unsaved=lambda: controller.approve_unsaved,
@@ -347,6 +358,7 @@ def connect(controller: Controller, settings: Any = None, *,
     panel.typing_requested.connect(controller.open_typing)
     panel.close_clicked.connect(controller.close)
     panel.retry_clicked.connect(controller.load)
+    panel.speech_retry_clicked.connect(controller.retry_speech)
     if open_settings is not None:
         panel.settings_requested.connect(open_settings)
     controller.being_read = panel.under_mouse
