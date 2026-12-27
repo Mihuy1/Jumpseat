@@ -224,6 +224,40 @@ def test_responses_point_converts_multimodal_input_image_and_input_text(sse_serv
     assert "Save button" in content[1]["text"]
 
 
+def test_responses_complete_serializes_multimodal_decision_and_handles_vision_unsupported(sse_service, keychain):
+    from jumpseat.model.client import encode_png
+
+    action_obj = {
+        "thought": "Answer from screenshot.",
+        "tool_call": {"tool_name": "answer", "asked_to_know": True, "content": "Blue."},
+        "request_complete": True,
+    }
+    sse_service.replies = [sse_completed("action", action_obj)]
+    schema = prompt.schema(ids=frozenset({1}), cloud=True)
+    image_url = encode_png(Image.new("RGB", (2000, 1000), color=(0, 0, 255)))
+    messages = prompt.messages("what color?", [], "Open app: Safari", cloud=True, image_url=image_url)
+
+    model = chatgpt_model(sse_service, keychain)
+    assert json.loads(model.complete(messages, schema)) == action_obj
+
+    content = sse_service.requests[-1][2]["input"][-1]["content"]
+    assert content[0] == {"type": "input_image", "image_url": image_url}
+    assert content[1]["type"] == "input_text"
+    assert "Open app: Safari" in content[1]["text"]
+
+    # Vision-unsupported SSE error surfaces friendly ModelError.
+    sse_service.replies = [[
+        "data: " + json.dumps({
+            "type": "response.failed",
+            "response": {"error": {"code": "invalid_request_error", "message": "This model does not support vision inputs."}},
+        })
+    ]]
+    with pytest.raises(ModelError) as caught:
+        model.complete(messages, schema)
+    assert "screenshots" in str(caught.value)
+    assert "vision" in str(caught.value)
+
+
 # Cancellation & timeouts
 
 

@@ -75,4 +75,6 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))
+        case Kind.SCREENSHOT:
+            return Phrase("Take a screenshot", "Taking a screenshot", "Took a screenshot")
     return Phrase(action.text, action.text, action.text)

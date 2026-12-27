@@ -124,6 +124,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
+| `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
 | `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
@@ -475,4 +476,4 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Words that are in view and also further down, such as an entry in a table of contents and its heading: the one in view is marked,
   unless the model says that it means the one further down.
 - Very long pages are read only as far as the time allows, so words far down may not be found.
-- The model sees no screenshot when deciding; sight only finds something it already asked for.
+- Holo sees no screenshot when deciding; sight only finds something it already asked for. Cloud models can request a screenshot of the Current window on demand with `screenshot`, which is attached for the single next decision turn only.

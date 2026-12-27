@@ -28,6 +28,7 @@ recent Requests work with either choice. The Local column assumes the built-in s
 | **Seeing the close button of each tab** | Closes a tab with cmd+w | `describe` in `listing.py`, `_decide` in `loop.py` | Not tried |
 | **Scrolling by an amount, to a place or in a chosen part**, and seeing how far down the main part is (decision 48) | Only `scroll(direction)`, up or down by 0.7 screens in the main part. The check of how far it went is the same | `SCROLLING` and `schema` in `prompt.py`, `_decide` in `loop.py` | Tried 2026-12-25: "open the latest mail" went from 7 of 7 to 0 of 4, with the user's requests still 48 of 48. It chose the right scroll in 18 of 32: half way, top, bottom and three screens yes; a chosen part no, and it went on after a feed said that it has no end. To try again: a shorter wording |
 | **Being told not to guess** about what it can't see, and to look further | Isn't told | `IN_VIEW` in `prompt.py` | Couldn't be tested |
+| **Requesting a screenshot of the Current window** (`screenshot`) to inspect images, charts, diagrams, colors or layout | Sees only the Screen list when deciding; `look` only finds a target to click | `schema` and `IN_VIEW` in `prompt.py`, `_decide` and `_perform` in `loop.py` | Not tried |
 
 ## Different on purpose
 

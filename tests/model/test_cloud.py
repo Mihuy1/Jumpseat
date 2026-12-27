@@ -73,6 +73,55 @@ def test_the_faster_tier_is_asked_for_only_when_the_file_says_so(service):
     assert json.loads(service.requests[0][2])["service_tier"] == "priority"
 
 
+def test_multimodal_decision_messages_serialize_for_chat_completions(service):
+    from jumpseat.agent import prompt
+    from jumpseat.model.client import encode_png
+
+    image_url = encode_png(Image.new("RGB", (2000, 1000), color=(10, 20, 30)))
+    messages = prompt.messages("what color is this?", [], "Open app: Safari", cloud=True, image_url=image_url)
+    model = Model.cloud(service.cloud, KEY)
+    assert model.complete(messages, SCHEMA) == "ok"
+
+    body = json.loads(service.requests[0][2])
+    content = body["messages"][-1]["content"]
+    assert isinstance(content, list)
+    assert content[0] == {"type": "image_url", "image_url": {"url": image_url}}
+    assert content[1]["type"] == "text"
+    assert "Open app: Safari" in content[1]["text"]
+
+
+def test_multimodal_decision_vision_unsupported_raises_friendly_error():
+    from jumpseat.agent import prompt
+    from jumpseat.model.client import encode_png
+
+    class RejectVision(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            data = b'{"error":{"message":"This model does not support image_url inputs."}}'
+            self.send_response(400)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), RejectVision)
+    threading.Thread(target=httpd.serve_forever, args=(0.01,), daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{httpd.server_port}/v1"
+        model = Model.cloud(Cloud(url, "text-only-model", "minimal"), KEY)
+        image_url = encode_png(Image.new("RGB", (100, 100)))
+        messages = prompt.messages("describe it", [], "Open app: Safari", cloud=True, image_url=image_url)
+        with pytest.raises(ModelError) as caught:
+            model.complete(messages, SCHEMA)
+        assert "screenshots" in str(caught.value)
+        assert "vision" in str(caught.value)
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
 def test_the_request_to_the_local_model_is_what_it_always_was(service):
     model = Model(service.url)
     model.complete(MESSAGES, SCHEMA)

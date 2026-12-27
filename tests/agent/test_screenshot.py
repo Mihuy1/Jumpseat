@@ -1,0 +1,135 @@
+"""On-demand screenshot tool for cloud models: schema, prompt, one-shot attachment, and outcome."""
+from __future__ import annotations
+
+import base64
+import io
+import json
+
+import pytest
+from PIL import Image
+
+from jumpseat.agent import prompt
+from jumpseat.model.client import OVERVIEW_WIDTH
+from fake import FakeDesktop, Watched, call, click, el, run, screen
+
+PAGE = screen(el(1, "button", "Next"), el(2, "text", "Chart"), window="Report")
+NEXT_PAGE = screen(el(1, "button", "Done"), el(2, "text", "Page 2"), window="Report 2")
+TERMINAL = screen(app="Terminal", app_id="com.apple.Terminal")
+
+
+def know(text: str) -> dict:
+    return call("answer", asked_to_know=True, content=text)
+
+
+def tool_names(schema: dict) -> set[str]:
+    return {branch["properties"]["tool_name"]["const"] for branch in schema["properties"]["tool_call"]["anyOf"]}
+
+
+def screenshot_branch(schema: dict) -> dict:
+    for branch in schema["properties"]["tool_call"]["anyOf"]:
+        if branch["properties"]["tool_name"]["const"] == "screenshot":
+            return branch
+    raise AssertionError("screenshot tool missing from schema")
+
+
+def has_image(messages: list[dict]) -> bool:
+    for message in messages:
+        content = message["content"]
+        if isinstance(content, list) and any(part.get("type") == "image_url" for part in content):
+            return True
+    return False
+
+
+def decode_data_url(url: str) -> Image.Image:
+    prefix = "data:image/png;base64,"
+    assert url.startswith(prefix)
+    raw = base64.b64decode(url.removeprefix(prefix))
+    return Image.open(io.BytesIO(raw))
+
+
+def test_screenshot_schema_is_cloud_only_and_omitted_on_blocked_windows():
+    cloud = run(FakeDesktop(PAGE), know("Red"), host="api.example.com")
+    assert "screenshot" in tool_names(cloud.model.schemas[0])
+    assert screenshot_branch(cloud.model.schemas[0]) == {
+        "type": "object",
+        "properties": {"tool_name": {"const": "screenshot"}},
+        "required": ["tool_name"],
+        "additionalProperties": False,
+    }
+
+    local = run(FakeDesktop(PAGE), know("Red"), host="")
+    assert "screenshot" not in tool_names(local.model.schemas[0])
+
+    blocked = run(FakeDesktop(TERMINAL), know("Blocked"), host="api.example.com")
+    assert "screenshot" not in tool_names(blocked.model.schemas[0])
+
+
+@pytest.mark.parametrize("draws", [False, True])
+def test_cloud_prompt_guides_screenshot_for_visual_inspection_and_keeps_look_for_clicking(draws):
+    cloud_sys = prompt.messages("what color is the chart?", [], "screen", draws=draws, cloud=True)[0]["content"]
+    assert "screenshot" in cloud_sys
+    for word in ("image", "chart", "diagram", "color", "layout"):
+        assert word in cloud_sys
+    assert "look" in cloud_sys
+
+    local_sys = prompt.messages("what color is the chart?", [], "screen", draws=False, cloud=False)[0]["content"]
+    assert "Use screenshot" not in local_sys
+
+
+def test_visual_question_captures_alone_attaches_resized_png_and_finishes_with_no_actions():
+    desktop = FakeDesktop(PAGE)
+    desktop.capture_image = Image.new("RGB", (2560, 1440), color=(220, 40, 40))
+    model = Watched(call("screenshot"), know("It is a red chart."))
+
+    result = run(desktop, request="what color is the chart?", model=model, host="api.example.com")
+    outcome = result.outcome
+
+    assert (outcome.status, outcome.message, outcome.answer) == ("done", "", "It is a red chart.")
+    assert outcome.only_answered is True
+    assert outcome.steps == 0
+    assert desktop.captures == 1
+    assert desktop.capture_alone == [True]
+    assert not desktop.sent
+
+    # Turn 1 had no image; turn 2 had the resized PNG alongside the Screen list.
+    assert len(model.all_messages) == 2
+    assert not has_image(model.all_messages[0])
+    assert has_image(model.all_messages[1])
+
+    turn2_last = model.all_messages[1][-1]["content"]
+    assert isinstance(turn2_last, list)
+    image_parts = [p for p in turn2_last if p.get("type") == "image_url"]
+    text_parts = [p for p in turn2_last if p.get("type") == "text"]
+    assert len(image_parts) == 1 and len(text_parts) == 1
+    assert "Open app: Safari" in text_parts[0]["text"]
+    assert "Chart" in text_parts[0]["text"]
+
+    decoded = decode_data_url(image_parts[0]["image_url"]["url"])
+    assert decoded.size == (OVERVIEW_WIDTH, 720)
+
+
+def test_image_is_dropped_after_single_turn_while_text_history_remains():
+    desktop = FakeDesktop(PAGE, {("click", "Next"): NEXT_PAGE})
+    model = Watched(call("screenshot"), click(1), know("Done after looking."))
+
+    result = run(desktop, request="check the chart then click next", model=model, host="api.example.com")
+
+    assert result.outcome.status == "done"
+    assert result.outcome.steps == 1
+    assert len(model.all_messages) == 3
+
+    assert not has_image(model.all_messages[0])
+    assert has_image(model.all_messages[1])
+    assert not has_image(model.all_messages[2])
+
+    # Turn 3 history retains the text record of the screenshot call and its tool output.
+    turn3_history = model.all_messages[2][2:-1]
+    assert any(
+        m["role"] == "assistant" and json.loads(m["content"])["tool_call"] == {"tool_name": "screenshot"}
+        for m in turn3_history
+    )
+    assert any(
+        m["role"] == "user" and "<tool_output>" in m["content"] and "screenshot" in m["content"].lower()
+        for m in turn3_history
+    )
+    assert "data:image/png;base64," not in json.dumps(model.all_messages[2])

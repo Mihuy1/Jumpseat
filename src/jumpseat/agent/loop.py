@@ -14,7 +14,7 @@ from typing import NamedTuple
 from .. import listing, spans
 from ..desktop.base import PAGE_PATIENCE, Desktop, observe_page
 from ..desktop.grouping import main_text
-from ..model.client import Garbled, Model, ModelError
+from ..model.client import Garbled, Model, ModelError, encode_png
 from ..never import Never
 from ..types import (
     Action,
@@ -127,6 +127,7 @@ class Agent:
         self._asked = self._denied = ""  # the question or the action it ended with
         self._marked = ""  # what was drawn, for the next request
         self._unfold = False  # the model was told that what it marked is folded away
+        self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         host = getattr(self.model, "host", "")
         self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
@@ -460,6 +461,7 @@ class Agent:
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
+        image_url, self._pending_image = ("" if why else self._pending_image), ""
         for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
             # At "minimal" Flash-Lite sometimes gets lost in thought until it is cut off, also twice in a row. At "low"
             # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
@@ -468,8 +470,9 @@ class Agent:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
             cloud = bool(getattr(self.model, "host", ""))
             try:
-                answer = self.model.complete(messages(self._request, self._turns, seen, before, self.draws, cloud),
-                                             schema(shown.ids, bool(why), sliders, self.draws, cloud), stop=self.desktop.stop, **how)
+                answer = self.model.complete(
+                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
+                    schema(shown.ids, bool(why), sliders, self.draws, cloud), stop=self.desktop.stop, **how)
                 action = parse(answer)
                 break
             except (Garbled, ValueError) as error:
@@ -511,6 +514,14 @@ class Agent:
         """Everything that is sent to the computer goes through here."""
         if action.kind == Kind.CLICK_ALL:
             return self._click_all(action, obs)
+        if action.kind == Kind.SCREENSHOT:
+            if why := approval.blocked(action, obs, never=self.never):
+                return self._told("refused", why)
+            self._event("status", "Taking a screenshot")
+            capture = self.desktop.capture(alone=True)
+            self._pending_image = encode_png(capture.image)
+            self._note("Captured a screenshot of the current window. Inspect the attached image to continue")
+            return None
         element, point, goal = _target(action, obs), None, ""
         words = phrase(action, obs, element)
         if (action.kind == Kind.CLICK and element is not None and element.closes

@@ -67,6 +67,9 @@ entries, use click_all with all of them at once, also the one in front, instead 
 the tab, entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
 against what the user wants left. request_complete is then true, unless the user also asked for another kind of \
 step, such as opening something afterwards.
+- Use screenshot when answering a question or deciding the next step requires inspecting visual content not present in \
+the list, such as an image, photo, chart, diagram, color, icon or visual layout. Keep look for clicking something that \
+is not in the list.
 - For a question not about the open window: answer simple, timeless facts directly without opening anything. For current \
 or live information, recent events, specific prices, hours, specs, or anything you are unsure of, search the web (open a \
 Google search URL or use the browser search bar) and answer from what you find instead of guessing or saying you lack \
@@ -172,6 +175,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         *scroll,
         _tool("look", target=NAME),
     ]
+    if cloud:
+        here.append(_tool("screenshot"))
     return {
         "type": "object",
         "properties": {"thought": THOUGHT,
@@ -230,14 +235,16 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
 
 
 def messages(request: str, turns: list[tuple[str, str]], seen: str,
-             before: str = "", draws: bool = False, cloud: bool = False) -> list[dict[str, str]]:
+             before: str = "", draws: bool = False, cloud: bool = False,
+             image_url: str = "") -> list[dict[str, Any]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
-    given in full. `before`: about the request before this one."""
+    given in full. `before`: about the request before this one. `image_url`: optional PNG data URL
+    attached to this single observation only."""
     if cloud:
         system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
     else:
         system = SYSTEM_LOCAL_DRAWS if draws else SYSTEM
-    out = [_says("system", system), _says("user", before + request)]
+    out: list[dict[str, Any]] = [_says("system", system), _says("user", before + request)]
     remind = REMINDER if turns else ""
     remind += TRACK if len(turns) >= SEVERAL else ""
     remind += STILL.format(len(turns)) if len(turns) >= MANY else ""
@@ -246,7 +253,17 @@ def messages(request: str, turns: list[tuple[str, str]], seen: str,
         out += [_says("user", OLD_SCREEN),
                 _says("assistant", answer),
                 _says("user", TOOL_OUTPUT.format(result))]
-    out.append(_says("user", f"<observation>\n{seen}\n</observation>" + remind))
+    obs_text = f"<observation>\n{seen}\n</observation>" + remind
+    if image_url:
+        out.append({
+            "role": "user",
+            "content": [
+                {"type": "image_url", "image_url": {"url": image_url}},
+                {"type": "text", "text": obs_text},
+            ],
+        })
+    else:
+        out.append(_says("user", obs_text))
     return out
 
 
@@ -384,6 +401,8 @@ def _action(call: dict[str, Any]) -> Action:
             return Action(Kind.OPEN, text=str(call["name"]).strip(), url=str(call["url"]).strip())
         case "look":
             return Action(Kind.LOOK, text=str(call["target"]).strip())
+        case "screenshot":
+            return Action(Kind.SCREENSHOT)
         case "ask":
             return Action(Kind.ASK, text=str(call["question"]).strip())
         case "answer":  # anything but an answer to a question is a claim about what was done: dropped
