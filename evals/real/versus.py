@@ -418,11 +418,11 @@ def main() -> None:
         # Windows of other apps never leave this Mac.
         ask = model._post
 
-        async def post(body, stop, patience=None):
+        async def post(body, stop, patience=None, **options):
             app = stage.front()[0]
             if app not in (CHROME, SETTINGS, "Finder"):
                 raise service.NotSent(f"{app} is in front, so nothing was sent.")
-            return await ask(body, stop, patience)
+            return await ask(body, stop, patience, **options)
         model._post = post
         try:
             for n, test in enumerate(tests):

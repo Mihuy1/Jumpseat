@@ -50,9 +50,15 @@ What changes between two looks while nothing was done, twice or more, such as a 
 steps on, the model is asked at every step to stop and ask the user if it is only searching around. An answer that is cut
 off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
 The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
-try thinks at `low` and has the normal 20 s, in case the connection is slow. Other cloud models get 20 s both times.
+try thinks at `low` and has the normal 20 s, in case the connection is slow. Other Chat Completions calls get 20 s per attempt.
 
-Cloud decisions and retries within one request share an HTTP client and can reuse its connection. The client closes
+With ChatGPT sign-in, a Responses stream has 60 s across attempts. After 20 s without a data event or a connection
+timeout, Jumpseat retries the same model input once on a fresh connection if time and attempts remain. Keep-alive
+comments do not count as progress. The panel shows a waiting message after 5 s and announces a retry. Each
+`stream` trace entry records the attempt, HTTP status, elapsed time, first and last event times, last event type
+and outcome. It omits the event payload.
+
+Except for timeout recovery, cloud decisions and retries within one request share an HTTP client and can reuse its connection. The client closes
 when the request ends. Each call applies its own credentials and clears cookies. Cancelling an unfinished response
 discards its connection.
 
@@ -115,6 +121,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | | |
 |---|---|
 | `click(id)` | |
+| `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
 | `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
@@ -167,7 +174,10 @@ If the model names one thing exactly but gives the number of something called no
 ### Several in one action
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
-(`Agent._click_all`, `agent/several.py`). It is for tabs, mails, tick boxes and the like.
+(`Agent._click_all`, `agent/several.py`). It is for mails, tick boxes and similar controls.
+`close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
+the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
+bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
 
 - **A name and a number that don't go together** click nothing at all. The model hears which and decides again.
 - **Nor does a group with a button without a name.** Alone, what the model calls it can make it a serious one, such as "Delete".

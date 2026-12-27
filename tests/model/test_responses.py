@@ -17,6 +17,7 @@ from jumpseat.model.client import (
     Garbled,
     Model,
     ModelError,
+    observe_streams,
 )
 from jumpseat.settings import Cloud
 from jumpseat.types import Capture, Stopped, StopToken
@@ -86,6 +87,15 @@ def sse_service():
             state.requests.append((self.path, self.headers.get("Authorization"), json.loads(raw)))
             state.asked.set()
             item = state.replies.pop(0) if len(state.replies) > 1 else state.replies[0]
+            if item == "slow":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                for line in sse_completed("action", {"ok": True})[1:]:
+                    self.wfile.write((line + "\n\n").encode())
+                    self.wfile.flush()
+                    time.sleep(0.2)
+                return
             if item == "trickle":
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
@@ -499,4 +509,65 @@ def test_http_400_mentions_tier_only_when_service_tier_was_sent(sse_service, key
     assert "did not accept the request (400)" in str(plain_err.value)
     assert "tier" not in str(plain_err.value)
     assert "Fast mode" not in str(plain_err.value)
+    assert len(sse_service.requests) == 1
+
+
+def test_active_stream_can_outlast_idle_limit(sse_service, keychain):
+    sse_service.replies = ["slow"]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.35
+    assert json.loads(model.complete(MESSAGES, {"type": "object"})) == {"ok": True}
+    assert len(sse_service.requests) == 1
+
+
+def test_idle_stream_retries_question_once_and_records_only_metadata(sse_service, keychain):
+    sse_service.replies = ["trickle", sse_completed("action", {"secret": "private text"})]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.2
+    events = []
+    with model.connection_scope(), observe_streams(lambda kind, **info: events.append((kind, info))):
+        assert json.loads(model.complete(MESSAGES, {"type": "object"})) == {"secret": "private text"}
+    assert len(sse_service.requests) == 2
+    assert sse_service.requests[0] == sse_service.requests[1]
+    first, status, second = events
+    assert first[1]["result"] == "idle_timeout" and first[1]["first_event_s"] is None
+    assert first[1]["http_status"] == 200
+    assert status[0] == "status" and "Retrying" in status[1]["text"]
+    assert second[1]["result"] == "completed" and second[1]["attempt"] == 2
+    assert second[1]["last_event"] == "response.completed"
+    assert 0 <= second[1]["first_event_s"] <= second[1]["last_event_s"]
+    assert "private text" not in repr(events) and ACCESS_TOKEN not in repr(events)
+
+
+def test_second_idle_stream_stops(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.2
+    with pytest.raises(ModelError, match="no new event"):
+        model.complete(MESSAGES, {"type": "object"})
+    assert len(sse_service.requests) == 2
+
+
+def test_retry_shares_the_original_deadline(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.4
+    model._timeout = 0.65
+    results = []
+    with (
+        observe_streams(lambda kind, **info: results.append(info.get("result"))),
+        pytest.raises(ModelError, match="no complete answer in 0.65 seconds"),
+    ):
+        model.complete(MESSAGES, {"type": "object"})
+    assert results == ["idle_timeout", None, "deadline"]
+    assert len(sse_service.requests) == 2
+
+
+def test_stop_before_retry_sends_no_second_request(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.2
+    stop = StopToken()
+    with observe_streams(lambda kind, **info: stop.stop()), pytest.raises(Stopped):
+        model.complete(MESSAGES, {"type": "object"}, stop=stop)
     assert len(sse_service.requests) == 1

@@ -62,9 +62,12 @@ there but is likely further on, scroll. If it is likely folded away, or a text i
 more", or if that is not in the list, which is common, use look for "show more". If you don't find it soon, say that you \
 can't see it. Never say that something does not exist just because it is not in the list, and never guess or make up \
 what a text says.
-- When the same is to be done to several things that have numbers, such as closing tabs, ticking boxes or removing \
+- To close browser tabs use close_tabs with the title and id of each tab to close, including the selected one if \
+appropriate. For 2 tab "News" with 117 button "Close", give title "News" and id 2. Omit tabs to keep. Clicking a tab \
+only selects it. Use click for switching tabs and never use click_all on browser tabs.
+- When the same is to be done to several other things that have numbers, such as ticking boxes or removing \
 entries, use click_all with all of them at once, also the one in front, instead of one click after the other. For each give the title of \
-the tab, entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
+the entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
 against what the user wants left. request_complete is then true, unless the user also asked for another kind of \
 step, such as opening something afterwards.
 - For a question not about the open window: answer simple, timeless facts directly without opening anything. For current \
@@ -177,6 +180,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         # No most: an answer cut at one would leave the rest out and still call the request complete.
         picks = {"type": "array", "minItems": 2, "items": _object(title=SHORT, id={"type": "integer"})}
         here.insert(1, _tool("click_all", targets=picks))
+        here.insert(2, _tool("close_tabs", targets={**picks, "minItems": 1}))
     here.append(_tool("type_keys", text=NAME, submit=submit))
     if ids is None or sliders:
         here.append(_tool("set_slider", id=id if ids is None else {"enum": sorted(sliders)}, value=NAME))
@@ -387,11 +391,11 @@ def _action(call: dict[str, Any]) -> Action:
         case "click":
             said = call.get("element") or call.get("text") or ""  # some services let it name the field as typing does
             return Action(Kind.CLICK, id=int(call["id"]), text=str(said).strip())
-        case "click_all":
+        case "click_all" | "close_tabs":
             picks = tuple((int(t["id"]), str(t.get("title") or t.get("element") or "").strip()) for t in call["targets"])
             if not picks:
                 raise ValueError("no targets")
-            return Action(Kind.CLICK_ALL, picks=picks)
+            return Action(Kind(call["tool_name"]), picks=picks)
         case "type":
             return Action(Kind.TYPE, id=int(call["id"]), text=str(call["text"]), submit=call["submit"] is True,
                           add={"add": True, "replace": False}.get(str(call.get("existing"))))

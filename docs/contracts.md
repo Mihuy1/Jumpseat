@@ -249,11 +249,11 @@ the rule and omit `details`.
 
 | | Cloud | Local |
 |---|---|---|
-| URL | `<address>/chat/completions` | `<base>/v1/chat/completions` |
+| URL | `<address>/chat/completions`, or `<address>/responses` with ChatGPT sign-in | `<base>/v1/chat/completions` |
 | Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (left out when `tier` is `""`, the default) | `chat_template_kwargs` |
 | `max_tokens` | always 2000 | what the caller asks for |
-| Gives up after | 20 s | 90 s |
-| Tries again | when busy or rate limited, see below | never |
+| Gives up after | 20 s per Chat Completions attempt, 60 s total for Responses | 90 s |
+| Tries again | when busy, rate limited or a Responses stream stalls, see below | never |
 | Error messages | what happened and what to do, never the answer | with the start of the answer |
 
 ## When a call to the cloud fails
@@ -272,11 +272,13 @@ neither the request (with the key) nor the answer can end up in a log.
 | 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
 | other 5xx and codes | said, not tried again |
 | no connection, or it breaks off | said, not tried again |
-| no complete answer in 20 s | said, not tried again |
+| Chat Completions timeout | report the timeout |
+| Responses connection timeout or 20 s without a data event | retry once on a fresh connection within the attempt and time limits |
+| Responses deadline of 60 s | report the timeout |
 | no answer within `patience` | `Garbled`: hung up, not tried again here; the agent asks once more |
 
 The wait is read from the `Retry-After` header (seconds or a date), else from `retryDelay` in the body.
-A call is tried at most 3 times and none starts later than 25 s after the first, so it ends within 45 s. Esc ends it
+Busy responses allow up to 3 attempts with the last starting within 25 s of the first. Esc ends it
 at once, during a try or a wait. Only the question to the model is repeated. If the request had done something before
 the model failed, `Agent.run` says what, then why it stopped.
 

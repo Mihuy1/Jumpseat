@@ -519,3 +519,49 @@ def test_a_question_after_a_close_button_found_by_sight_is_left_open():
     d.click_at = lambda *a, **k: setattr(d, "dialog", "Leave site?")
     r = run(d, model=Model(call("look", target="the x of the tab"), click(900), finish()))
     assert ("LEAVE",) not in d.sent and d.dialog and r.outcome.status == "unverified"
+
+
+def close_tabs(*picks):
+    return last(call("close_tabs", targets=[{"title": name, "id": i} for i, name in picks]))
+
+
+def test_click_all_on_browser_tabs_is_corrected_before_any_selection():
+    d = Browser("Gmail", "Google Search", "Fluxer", front=2)
+    targets = ((1, "Gmail"), (3, "Fluxer"))
+    model = Model(last(pick(*targets)), close_tabs(*targets))
+    r = run(d, request="Close all tabs except the google search", model=model)
+    assert "close_tabs" in str(model.schemas[0])
+    assert "Nothing was clicked" in model.prompts[1]
+    assert d.sent == [("close", "Gmail"), ("close", "Fluxer")]
+    assert left(d) == ["Google Search"]
+    assert r.outcome.status == "done"
+
+
+def test_close_tabs_accepts_matching_listed_close_button_ids():
+    d = Browser("Gmail", "Google Search", "Fluxer", front=2)
+    r = run(d, model=Model(close_tabs((101, "Gmail"), (103, "Fluxer"))))
+    assert d.sent == [("close", "Gmail"), ("close", "Fluxer")]
+    assert left(d) == ["Google Search"]
+    assert r.outcome.status == "done"
+
+
+@pytest.mark.parametrize("target", [(102, "Gmail"), (99, "Missing"), (2, "Gmail"), (2, "")])
+def test_close_tabs_rejects_the_whole_group_before_clicking(target):
+    d = Browser("Gmail", "Search")
+    r = run(d, model=Model(close_tabs((1, "Gmail"), target), finish()))
+    assert not d.sent
+    assert r.outcome.status == "unverified"
+
+
+def test_close_tabs_verifies_disappearance():
+    d = Browser("Gmail", "Search")
+    d.stuck = ("Gmail",)
+    r = run(d, model=Model(close_tabs((1, "Gmail"))))
+    assert r.outcome.status == "unverified"
+    assert left(d) == ["Gmail", "Search"]
+
+
+def test_switching_a_tab_still_selects_it():
+    d = Browser("Gmail", "Search")
+    run(d, model=Model(last(click(2))))
+    assert d.sent == [("select", "Search")]

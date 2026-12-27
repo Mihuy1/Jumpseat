@@ -14,7 +14,7 @@ from typing import NamedTuple
 from .. import listing, spans
 from ..desktop.base import PAGE_PATIENCE, Desktop, observe_page
 from ..desktop.grouping import main_text
-from ..model.client import Garbled, Model, ModelError, encode_png
+from ..model.client import Garbled, Model, ModelError, encode_png, observe_streams
 from ..never import Never
 from ..types import (
     Action,
@@ -141,7 +141,7 @@ class Agent:
         self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
         try:
             connections = getattr(self.model, "connection_scope", nullcontext)
-            with connections():
+            with connections(), observe_streams(self._stream_event):
                 outcome = self._loop()
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
@@ -202,6 +202,12 @@ class Agent:
 
     def _event(self, kind: str, text: str = "", **data: object) -> None:
         self.on_event(Event(kind, text, data))
+
+    def _stream_event(self, kind: str, **data: object) -> None:
+        if kind == "status":
+            self._event("status", str(data["text"]))
+        else:
+            self._trace.write(kind, **data)
 
     def _observe(self, patient: bool = True) -> Observation:
         """The only way to the screen: without the tabs of blocked sites. A page that can't be read yet
@@ -534,7 +540,7 @@ class Agent:
 
     def _perform(self, action: Action, obs: Observation) -> Outcome | None:
         """Everything that is sent to the computer goes through here."""
-        if action.kind == Kind.CLICK_ALL:
+        if action.kind in (Kind.CLICK_ALL, Kind.CLOSE_TABS):
             return self._click_all(action, obs)
         if action.kind == Kind.SCREENSHOT:
             words = phrase(action, obs)
@@ -625,11 +631,28 @@ class Agent:
     def _click_all(self, action: Action, obs: Observation) -> Outcome | None:
         """Each in turn, without asking the model again, with all the checks of a single click when its turn comes. It
         stops when in doubt, and what is told is what code saw."""
-        picks = [(obs.by_id(i), name) for i, name in action.picks]
-        unlisted = [i for i, _ in action.picks if i not in self._shown]  # the service is not held to the list
-        wrong = (f"there is no {unlisted[0]} on the list" if unlisted
-                 else several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks]))
+        picks = []
+        wrong = ""
+        for i, name in action.picks:
+            if i not in self._shown or (element := obs.by_id(i)) is None:
+                wrong = f"there is no {i} on the list"
+                break
+            if action.kind == Kind.CLOSE_TABS:
+                # Some models give the listed Close button's id instead of its parent tab's.
+                tab = obs.by_id(element.closes) if element.closes else element
+                buttons = [e for e in obs.elements if e.closes == (element.closes or i) and e.id in self._shown]
+                if (tab is None or tab.id not in self._shown or not several.is_tab(tab)
+                        or len(buttons) != 1 or not name):
+                    wrong = "close_tabs needs each listed browser tab's title and its tab or Close button id"
+                    break
+                element = buttons[0]
+            elif several.is_tab(element):
+                wrong = "click_all only selects tabs. Use close_tabs with tab ids to close them or click to switch."
+                break
+            picks.append((element, name))
+        wrong = wrong or several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks])
         if wrong:
+            self._sure = False
             self._note(f"Nothing was clicked: {wrong}")
             self._screen = obs
             return None

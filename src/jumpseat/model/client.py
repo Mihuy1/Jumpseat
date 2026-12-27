@@ -14,10 +14,11 @@ import re
 import socket
 import threading
 import time
-from collections.abc import AsyncIterator, Coroutine, Iterator
+from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager, suppress
 from contextvars import ContextVar, copy_context
+from dataclasses import dataclass, field
 from datetime import UTC
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -462,6 +463,50 @@ async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **opti
     return await found
 
 
+_observer: ContextVar[Callable[..., None] | None] = ContextVar("model_observer", default=None)
+
+
+@contextmanager
+def observe_streams(observer: Callable[..., None]) -> Iterator[None]:
+    """Report timings and status to this run only, including on the HTTP worker."""
+    token = _observer.set(observer)
+    try:
+        yield
+    finally:
+        _observer.reset(token)
+
+
+@dataclass
+class _Stream:
+    deadline: float
+    fresh: bool
+    started: float = field(default_factory=time.monotonic)
+    first: float | None = None
+    last: float | None = None
+    event: str = ""
+    headers: int | None = None
+
+    def received(self, kind: object) -> None:
+        self.last = time.monotonic()
+        if self.first is None:
+            self.first = self.last
+        # Never copy arbitrary provider strings or argument deltas into the trace.
+        self.event = kind if isinstance(kind, str) and kind in {
+            "response.created", "response.in_progress", "response.output_item.added",
+            "response.output_item.done", "response.function_call_arguments.delta",
+            "response.function_call_arguments.done", "response.completed", "response.failed",
+            "response.incomplete", "error",
+        } else "other"
+
+    def report(self, attempt: int, result: str) -> None:
+        if observer := _observer.get():
+            observer("stream", attempt=attempt, result=result, http_status=self.headers,
+                     elapsed=round(time.monotonic() - self.started, 3),
+                     first_event_s=None if self.first is None else round(self.first - self.started, 3),
+                     last_event=self.event,
+                     last_event_s=None if self.last is None else round(self.last - self.started, 3))
+
+
 class _Transport:
     """Owns the event loop and optional connection pool for synchronous model calls."""
 
@@ -557,8 +602,9 @@ def _is_object(text: str) -> bool:
 class Model:
     """Model(url) is a llama-server. Model.cloud(...) is a service on the internet."""
 
-    # Asking a cloud service again. No try starts later than `latest_try` after the first and each
-    # gives up after 20 s, so a call ends within 45 s.
+    # Asking a cloud service again. No try starts later than `latest_try` after the first for busy responses.
+    # Streaming requests share one overall deadline across attempts.
+    stream_idle = 20.0  # seconds without a Responses event
     tries = 3  # in all
     longest_wait = 10.0  # seconds; asked to wait longer, the user is told instead
     latest_try = 25.0  # seconds
@@ -598,7 +644,7 @@ class Model:
         model._path = "/responses"
         model._api = "responses"
         model._auth = auth
-        model._timeout = 20
+        model._timeout = 60
         model._max_tokens = CLOUD_MAX_TOKENS
         model._extra = {"model": service.model}
         model._thinking = service.thinking
@@ -719,9 +765,9 @@ class Model:
             transport.close()
 
     @asynccontextmanager
-    async def _http(self) -> AsyncIterator[httpx.AsyncClient]:
+    async def _http(self, fresh: bool = False) -> AsyncIterator[httpx.AsyncClient]:
         transport = self._transport()
-        if transport is None:
+        if transport is None or fresh:
             async with httpx.AsyncClient(**self._options) as http:
                 yield http
             return
@@ -734,7 +780,8 @@ class Model:
         yield transport.http
 
     async def _post(self, body: dict, stop: StopToken | None,
-                    patience: float | None = None, *, token: str | None = None) -> httpx.Response:
+                    patience: float | None = None, *, token: str | None = None,
+                    stream: _Stream | None = None) -> httpx.Response:
         """One try. Cancelling an unfinished response closes its connection."""
         sent = math.inf  # patience starts after upload, so a slow connection doesn't use it up
 
@@ -745,7 +792,10 @@ class Model:
 
         if stop is not None and stop.stopped:
             raise Stopped(stop.reason)
-        until = time.monotonic() + self._timeout  # httpx only limits the time between two pieces
+        until = stream.deadline if stream else time.monotonic() + self._timeout
+        announced = False
+        if time.monotonic() >= until:
+            raise httpx.ReadTimeout("deadline reached")
         timeout = httpx.Timeout(self._timeout, connect=5)
         options = {
             "json": body,
@@ -759,15 +809,17 @@ class Model:
             if self._api != "responses":
                 return await http.post(url, **options)
             async with http.stream("POST", url, **options) as response:
+                if stream:
+                    stream.headers = response.status_code
                 if response.status_code != 200:
                     await response.aread()
                     return response
                 drain_until = min(until, sent + patience) if patience is not None else until
                 return await self._read_responses_sse(
                     response, body["tool_choice"]["name"], str(body.get("model") or ""),
-                    drain_until=drain_until if self._transport() is not None else None)
+                    stream=stream, drain_until=drain_until if self._transport() is not None else None)
 
-        async with self._http() as http:
+        async with self._http(fresh=bool(stream and stream.fresh)) as http:
             answer = asyncio.create_task(request(http))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
@@ -775,6 +827,14 @@ class Model:
                         raise Stopped(stop.reason)
                     if time.monotonic() > until:
                         raise httpx.ReadTimeout("no complete answer in time")
+                    if stream:
+                        now = time.monotonic()
+                        if now - (stream.last or stream.started) >= self.stream_idle:
+                            raise httpx.ReadTimeout("stream idle")
+                        if not announced and now - stream.started >= 5:
+                            announced = True
+                            if observer := _observer.get():
+                                observer("status", text="Still waiting for OpenAI…")
                     if patience is not None and time.monotonic() - sent > patience:
                         raise Garbled("The model took too long to decide.")
                 return answer.result()
@@ -784,7 +844,7 @@ class Model:
 
     async def _read_responses_sse(self, response: httpx.Response, expected_name: str,
                                   model_name: str, *,
-                                  drain_until: float | None = None) -> httpx.Response:
+                                  stream: _Stream | None = None, drain_until: float | None = None) -> httpx.Response:
         data_lines: list[str] = []
         lines = response.aiter_lines()
         async for raw_line in lines:
@@ -793,7 +853,7 @@ class Model:
                 if data_lines:
                     payload = "\n".join(data_lines)
                     data_lines.clear()
-                    completed = self._parse_sse_event(payload, expected_name, model_name)
+                    completed = self._parse_sse_event(payload, expected_name, model_name, stream)
                     if completed is not None:
                         if drain_until is not None:
                             # Consume the end of the HTTP body to release a reusable connection,
@@ -809,13 +869,13 @@ class Model:
             if line.startswith("data:"):
                 data_lines.append(line[5:].lstrip(" "))
         if data_lines:
-            completed = self._parse_sse_event("\n".join(data_lines), expected_name, model_name)
+            completed = self._parse_sse_event("\n".join(data_lines), expected_name, model_name, stream)
             if completed is not None:
                 return completed
         raise ModelError(f"{self.host or 'The model server'} stopped answering before finishing.")
 
     def _parse_sse_event(self, payload: str, expected_name: str,
-                         model_name: str) -> httpx.Response | None:
+                         model_name: str, stream: _Stream | None = None) -> httpx.Response | None:
         if payload.strip() == "[DONE]":
             raise ModelError(f"{self.host} stopped answering before finishing.")
         try:
@@ -827,6 +887,8 @@ class Model:
             raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
                              "be read.")
         kind = event.get("type")
+        if stream:
+            stream.received(kind)
         resp = event.get("response")
         if kind in ("response.incomplete", "response.failed") and not isinstance(resp, dict):
             raise ModelError(f"{self.host} sent an answer that could not be read.")
@@ -959,7 +1021,7 @@ class Model:
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
         began = time.monotonic()
-        refreshed = False
+        refreshed = retried_timeout = False
         for tried in itertools.count(1):
             self.tried, failed = tried, None
             token: str | None = None
@@ -967,16 +1029,43 @@ class Model:
                 if stop is not None and stop.stopped:
                     raise Stopped(stop.reason)
                 token = self._auth.access_token()
+            stream = _Stream(began + self._timeout, retried_timeout) if self._api == "responses" else None
+            result = "error"
+            retry = False
             try:
-                post_call = (self._post(body, stop, patience, token=token)
-                             if token is not None else self._post(body, stop, patience))
+                post_call = self._post(body, stop, patience, token=token, stream=stream)
                 transport = self._transport()
                 r = transport.run(post_call) if transport is not None else _run(post_call)
+                result = "completed" if r.status_code == 200 else "http_error"
+            except Stopped:
+                result = "stopped"
+                raise
             except httpx.HTTPError as error:
                 failed = self._no_answer(error)
+                if stream and isinstance(error, httpx.TimeoutException):
+                    expired = time.monotonic() >= stream.deadline
+                    if expired:
+                        result = "deadline"
+                    elif isinstance(error, httpx.ConnectTimeout):
+                        result = "connect_timeout"
+                    else:
+                        result = "idle_timeout"
+                    retry = not expired and not retried_timeout and tried < self.tries
+                    if result == "idle_timeout":
+                        failed = ModelError(f"OpenAI sent no new event for {self.stream_idle:g} seconds. Try again.")
             except httpx.InvalidURL:
                 failed = ModelError(f"{self.host or self._url} is not an address I can use. Check "
                                     "“address” in the settings.")
+            finally:
+                if stream:
+                    stream.report(tried, result)
+            if retry:
+                if stop is not None:
+                    stop.check()
+                retried_timeout = True
+                if observer := _observer.get():
+                    observer("status", text="OpenAI timed out. Retrying once…")
+                continue
             if stop is not None and stop.stopped:
                 raise Stopped(stop.reason)
             if failed:

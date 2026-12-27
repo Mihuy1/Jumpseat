@@ -71,7 +71,7 @@ class Measured(Model):
         found = ADDRESS.fullmatch(self._url)
         return not self.host and bool(found and LOOPBACK.fullmatch(found[2]))
 
-    async def _post(self, body, stop, patience=None, *, token=None):
+    async def _post(self, body, stop, patience=None, **options):
         """Every message to the model goes through here."""
         if self.allowed and not self.here:
             items = body.get("messages") or body.get("input") or []
@@ -80,7 +80,7 @@ class Measured(Model):
             if not app or app[1] not in self.allowed:
                 raise NotSent(f"{app[1] if app else 'A picture or an unknown window'} may not be sent.")
         began = time.monotonic()
-        r = await super()._post(body, stop, patience, token=token)
+        r = await super()._post(body, stop, patience, **options)
         took = time.monotonic() - began
         if r.status_code == 200:
             self._note(r, took)

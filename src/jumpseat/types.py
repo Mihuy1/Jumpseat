@@ -349,6 +349,7 @@ class Kind(StrEnum):
     LOOK = "look"  # find by sight, then click
     SCREENSHOT = "screenshot"  # view the current window without clicking
     SLIDE = "slide"  # put a slider at a value
+    CLOSE_TABS = "close_tabs"
     CLICK_ALL = "click_all"  # click several things, one after the other
     DONE = "done"
     ASK = "ask"
@@ -369,7 +370,7 @@ class Action:
     last: bool = field(default=False, compare=False)  # the model says that this completes the request
     marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
-    picks: tuple[tuple[int, str], ...] = ()  # click_all: each id, and what the model calls it
+    picks: tuple[tuple[int, str], ...] = ()  # click_all or close_tabs: each id, and what the model calls it
 
 
 @dataclass(frozen=True, slots=True)
