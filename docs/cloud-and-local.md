@@ -21,6 +21,9 @@ recent Requests work with either choice. The Local column assumes the built-in s
 | **Drawing on the screen**: circle, box, underline, arrow | Can't. It can only answer in words | `draws` in `app.py`, `DRAWING` in `prompt.py` | Not tried |
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |
+| **Seeing the host and path of web links** (decision 56), up to 3000 extra characters | Knows only the name | `destination` in `listing.py` | Longer prompt, untested locally |
+| **Listing links and buttons without a name**, up to 32, with their item or the text around them | Isn't told of them | `_icons` in `macos_tree.py`, set by `include_unnamed` | Longer prompt, untested locally |
+| **Opening a link and checking arrival** by title and number | Uses `click` | `open_link` in `loop.py` and `special.py` | Local tool choice untested |
 | **Scrolling to a post or title that is only further down** | May pick something else that is in view | `means_further`, `_out_of_view` in `loop.py` | Needs the text out of view |
 | **"Please check" when sight missed a text that is out of view** | Only when the text is in view | `missed_words` in `loop.py` | Needs the text out of view |
 | **Saying whether to replace or add to text in a field** | Isn't asked; code decides | `existing` in `prompt.py` | Not tried |

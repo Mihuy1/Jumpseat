@@ -24,7 +24,11 @@ def test_inline_schema_is_local_only(draws):
     assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
     assert prompt.SCREENSHOT in cloud
     assert (prompt.SCREENSHOT_MARKS in cloud) is draws
-    assert cloud.replace(prompt.SCROLL_DESTINATIONS, "").replace(prompt.SCREENSHOT, "").replace(prompt.SCREENSHOT_MARKS, "") == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
+    cloud_base = (cloud.replace(prompt.SCROLL_DESTINATIONS, "").replace(prompt.SCREENSHOT, "")
+                  .replace(prompt.SCREENSHOT_MARKS, "").replace(prompt.SPECIAL, "")
+                  .replace("Use click for listed controls unless a specialized action fits.",
+                           'Use click for anything in the list, also when the user says "open".'))
+    assert cloud_base == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
     assert cloud.count('"Scroll to the bottom" means scroll_to with percent 100') == 1
     assert '"Scroll to the top" means scroll_to with percent 0' in cloud
     assert "Use scroll only for relative movement." in cloud

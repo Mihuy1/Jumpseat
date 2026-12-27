@@ -171,6 +171,41 @@ model is told to scroll. Only for cloud models, as only for them the text out of
 
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
 
+### Links, checkboxes and dropdowns
+
+Cloud models can use the following actions when eligible controls have numbers in the current list. `click`,
+`click_all`, and `open` retain their existing uses. Local models keep their existing action schema.
+
+- `open_link(element, id)` takes the title as `click` does, and corrects a number that doesn't go with it in the same way:
+  the title of a post with the number of its photo means the post. Both numbers must be offered links. Blocking, approval
+  and arrival are checked for the corrected one. A title that is only further down the page is scrolled to instead.
+  It clicks once and checks for up to five seconds for the destination in the current window, a selected
+  tab, or another app. When accessibility reports a web URL, Jumpseat checks the address including its path, query,
+  and fragment. HTTP upgrades, a leading `www.`, and a trailing slash don't count as differences. If the link has no URL, a changed page, tab, or app can provide evidence through a matching title.
+  A focus change, an unrelated screen update, or a redirect to a different address does not verify the click. A
+  background tab whose destination cannot be read stays unverified. Known blocked destinations are refused before input.
+  Links without a name, to scripts, mail addresses, or the page already in front are not offered, as no address could prove them:
+  `click` handles those. A dialog on the opened page, such as a cookie notice, does not undo the evidence. When more
+  is to be done, Jumpseat also waits for the page's content before the next decision.
+- `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
+  control is already in the requested state. After a click the same control must report the requested state.
+- `select_option(id, value)` handles supported dropdowns in one decision. It reads a newly isolated native menu or
+  a popup explicitly associated with the control, looks for one complete label match (ignoring case and extra spaces),
+  and rechecks the list before choosing. It verifies the choice from the dropdown's current value after the menu closes.
+  A clipped, incomplete, unassociated, or ambiguous list is left open without choosing an option. Editable comboboxes
+  use the existing tools. Controls that do not report the resulting value stay unverified.
+
+The clicks use the existing approval and desktop guards. Each input and verification wait is traced, and the dropdown
+counts as one action. If a click may have gone through but its result cannot be seen, the same click is never sent again
+by code. When it was the last action, the request ends as `unverified`. Otherwise the model is told what could not be
+confirmed and decides from the new screen, as after an ordinary click: a redirect must not end a longer request. An
+ambiguous or disabled option, a newly opened dialog, a blocked window, and an interruption by the user end the request.
+
+For fixtures, use a stable accessible name and a separately readable current value for a dropdown. In the headless
+browser, put `aria-expanded` and `aria-controls` on the combobox and put the `option` or `menuitem` entries in the
+associated `listbox` or `menu`. The Settings fixture is an example. Use a delayed fake observation to test web URL,
+tab, and app transitions independently of a live browser or model.
+
 ### Several in one action
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
@@ -180,7 +215,10 @@ the first click, then uses the same checks and verifies that each tab disappears
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
 
 - **A name and a number that don't go together** click nothing at all. The model hears which and decides again.
-- **Nor does a group with a button without a name.** Alone, what the model calls it can make it a serious one, such as "Delete".
+- **Nor does a group with a button or link without a name.** Alone, one follows the ordinary questions: it is asked about
+  only when what the model says of it is serious, such as "Delete". Just before the click it must be the very same control, with the same address and
+  the same text around it. What the model says of it is a guess at what it does, so it is not corrected to another control of
+  that name. Only the exact title of its item means the item.
 - **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
 - **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
   of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,

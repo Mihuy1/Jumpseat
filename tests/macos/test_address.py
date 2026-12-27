@@ -63,6 +63,26 @@ def test_an_address_object_is_read_too(desktop):
     assert state(desktop, [window(page(url))])[0] == "https://a.example/"
 
 
+def test_link_address_is_carried_into_the_element(desktop, monkeypatch):
+    monkeypatch.setattr(macos_read.ax, "text", lambda value: value or "", raising=False)
+    destination = SimpleNamespace(absoluteString=lambda: "https://a.example/article#notes")
+    link = ref("AXLink", AXTitle="Article", AXURL=destination)
+    root, _ = macos_read.walk(ref("AXWebArea", link), WHOLE, deadline=float("inf"))
+    elements, _, _ = macos.read_tree([root], WHOLE)
+    assert [(e.role, e.name, e.href) for e in elements] == [("link", "Article", "https://a.example/article#notes")]
+
+
+def test_separators_do_not_make_a_menu_incomplete():
+    def item(title, y, rect=True):
+        place = Rect(0, y, 100, 20) if rect else None
+        return Node("AXMenuItem", place, place, title=title)
+
+    menu = Node("AXMenu", WHOLE, WHOLE, kids=[item("PNG", 0), item("", 20), item("JPEG", 40)])
+    assert macos._menu_items([menu]) == len(macos.read_tree([menu], WHOLE)[0]) == 2
+    menu.kids.append(item("Scrolled away", 0, rect=False))
+    assert macos._menu_items([menu]) == 3
+
+
 def test_pages_side_by_side_all_count(desktop):
     small = page("https://b.example/", HALF)
     seen = state(desktop, [window(page("https://a.example/"), small)])

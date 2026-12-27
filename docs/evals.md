@@ -1,5 +1,43 @@
 # Evals
 
+## Replay a page through the accessibility pipeline
+
+Use this when an item opens the wrong thing or a useful label disappears. Start capture on macOS with
+Accessibility permission and switch to the browser within five seconds. Choose a fresh file for each case.
+
+    uv run python -m evals.real.ax_snapshot capture runs/ax/post.json --delay 5
+    uv run python -m evals.real.ax_snapshot replay runs/ax/post.json
+
+Capture uses the same bounded accessibility walk as Jumpseat. It saves the reader's page tree before
+element extraction, plus a baseline report. It excludes browser chrome and other tabs. IDs, areas and
+trimming can therefore differ from a full-window run. A warning marks a truncated walk. No screenshot,
+desktop input or model call is needed. Replay runs offline and does not require macOS.
+
+Keep captures in the ignored `runs/` directory. They can contain private text and link URLs. Capture
+rejects blocked pages, secure input and secure fields and omits editable field values. It cannot recognize
+all sensitive content. Review and sanitize a snapshot before sharing it or making a test fixture.
+
+The default diff compares the same extracted elements with and without grouping. Use `--view` to follow
+an individual control through the pipeline.
+
+| View | What to check |
+|---|---|
+| `raw` | AX roles, names, bounds, children and pressability. Each node has a snapshot number. |
+| `elements` | Map a listing ID back to its source node. Synthesized text may have no direct source. |
+| `areas` | Which control opens an item and which controls became its parts. |
+| `flat`, `grouped` | The two listings at the cloud budget. Add `--local` for the smaller budget. |
+| `review` | Visible controls without a direct element, IDs unique to either listing and parts reduced to empty names or ellipses. |
+| `report` | All processed stages as JSON. |
+
+Review flags are leads. Deduplication or different space budgets can explain a missing ID.
+After changing extraction or grouping, run the following command against the original file.
+
+    uv run python -m evals.real.ax_snapshot replay runs/ax/post.json --check --view review
+
+It exits 1 if the processed cloud report changed and shows the listing diff against the stored baseline.
+A change can be intentional. Check that the post and photo remain distinguishable before accepting it.
+The eval measures representation only. It cannot establish where an actual click navigates.
+
 ## The user's own requests
 
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all

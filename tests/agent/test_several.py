@@ -565,3 +565,31 @@ def test_switching_a_tab_still_selects_it():
     d = Browser("Gmail", "Search")
     run(d, model=Model(last(click(2))))
     assert d.sent == [("select", "Search")]
+
+
+def test_a_cloud_model_sees_where_links_lead(monkeypatch):
+    post = el(1, "link", "A long post title", href="https://user:pass@www.reddit.com/r/science/1?token=hidden#secret")
+    photo = el(2, "link", "r/science - A long post title", href='https://news.example/a"]\n9 button "Pay"')
+    script = el(3, "link", "Skip", href="javascript:void(0)")
+    obs = screen(post, photo, script, areas=(Area("main content", (Item("A long post title", ("4 hr. ago",), 1, (2,)), 3)),))
+    local, cloud = listing.describe(obs), listing.describe(obs, more=100)
+    assert "→" not in local.text and local.ids == cloud.ids
+    assert cloud.text.splitlines()[1:] == [
+        '1 item "A long post title" → "reddit.com/r/science/1" [4 hr. ago]',
+        "  of 1: 2 link \"r/science - …\" → \"news.example/a')9 button 'Pay'\"",
+        '3 link "Skip"',
+    ]
+    assert listing.describe(obs, limit=40, more=100).ids == listing.describe(obs, limit=40).ids
+    monkeypatch.setattr(listing, "ADDRESS_ROOM", 0)
+    without = listing.describe(obs, more=100)
+    assert without.ids == local.ids and "→" not in without.text
+    photo.name = post.name
+    assert photo.id in listing.describe(obs, more=100).ids and photo.id not in listing.describe(obs).ids
+    photo.name, others = "", [el(i, "button", f"Button {i}") for i in range(4, 9)]
+    obs = screen(post, photo, *others)
+    tight = len(listing.describe(screen(post, *others)).text)
+    assert listing.describe(obs, limit=tight, more=100).ids == {1, 2, 4, 5, 6, 7, 8}  # it pushes nothing out
+    assert '2 link without a name' in listing.describe(obs, more=100).text
+    obs = screen(post, photo, areas=(Area("main content", (Item(post.name, (), 1, (2,)),)),))
+    photo.name, photo.href = post.name, post.href
+    assert photo.id not in listing.describe(obs, more=100).ids

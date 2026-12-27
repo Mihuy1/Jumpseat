@@ -13,6 +13,7 @@ const CONTAINERS = '[role=row],[role=listitem],[role=dialog],[role=alertdialog],
 const LISTS = '[role=grid],[role=table],[role=tree],[role=treegrid],[role=listbox],[role=list],' +
   'table,ul,ol';
 const clean = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+const OPTIONS = '[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]';
 const nodes = new Map();
 let next = 1;
 
@@ -87,17 +88,28 @@ function describe(e) {
   if (role === 'combobox')
     value = e.tagName === 'SELECT' ? e.selectedOptions[0]?.label ?? ''
       : e.tagName === 'INPUT' ? e.value : clean(e.innerText);
-  if (role === 'checkbox' || role === 'radio' || e.hasAttribute('aria-checked'))
-    checked = e.tagName === 'INPUT' ? e.checked : e.getAttribute('aria-checked') === 'true';
+  if (role === 'checkbox' || role === 'radio' || e.hasAttribute('aria-checked')) {
+    const state = e.getAttribute('aria-checked');
+    checked = e.tagName === 'INPUT' ? (e.indeterminate ? null : e.checked)
+      : state === 'true' ? true : state === 'false' ? false : null;
+  }
+  const expansion = e.getAttribute('aria-expanded');
+  const expanded = expansion === 'true' ? true : expansion === 'false' ? false : null;
+  const popup = role === 'combobox' ? e.getAttribute('aria-controls') || ''
+    : e.matches(OPTIONS) ? e.parentElement?.closest('[role=listbox],[role=menu]')?.id || '' : '';
+  const menu = role === 'combobox' && expanded && document.getElementById(popup);
+  const canEdit = ['textfield', 'textarea'].includes(role) || role === 'combobox' && (e.tagName === 'INPUT' || e.isContentEditable);
   if (!e.__uid) e.__uid = next++;
   nodes.set(e.__uid, e);
   const range = role === 'slider' && e.type === 'range';
   return {uid: e.__uid, role, name, rect, value, checked, secure, context: contextOf(e),
+    expanded, popup, option_count: menu ? menu.querySelectorAll(OPTIONS).length : null,
+    href: role === 'link' && e.tagName === 'A' ? e.href : '',
     low: range ? +(e.min || 0) : null, high: range ? +(e.max || 100) : null,
     enabled: !e.disabled && e.getAttribute('aria-disabled') !== 'true',
     focused: document.activeElement === e,
     selected: e.getAttribute('aria-selected') === 'true' || e.hasAttribute('aria-current'),
-    editable: ['textfield', 'textarea'].includes(role) && !e.readOnly && !e.disabled,
+    editable: canEdit && !e.readOnly && !e.disabled,
     native_id: e.id || '', list: role === 'row' ? listOf(e) : ''};
 }
 

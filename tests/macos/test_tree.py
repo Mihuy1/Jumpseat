@@ -115,6 +115,17 @@ def test_web_composer_keeps_overlapping_editable_combobox():
     assert where[elements[1].id] == ((root, page, composer), combo)
 
 
+def test_extra_unnamed_controls_keep_distinct_destinations_and_leave_local_ids_alone():
+    root = window(node("AXLink", href="https://example.test/a"), node("AXLink", href="https://example.test/b"),
+                  node("AXButton"), node("AXButton", y=30, enabled=False), node("AXButton", y=60, title="Next"),
+                  node("AXLink", y=90, title="Post", href="https://example.test/c"), node("AXLink", y=120, href="https://example.test/c"))
+    cloud, _, _ = read_tree([root])
+    assert [(e.role, e.name) for e in cloud] == [("link", ""), ("link", ""), ("button", ""), ("button", "Next"),
+                                                 ("link", "Post")]
+    local, _, _ = read_tree([root], unnamed=False)
+    assert [(e.id, e.name) for e in local] == [(1, "Next"), (2, "Post")]
+
+
 def test_overlapping_dedup_stays_unchanged_outside_composer_editors():
     dup_a = node("AXButton", 0, 0, 100, 20, title="Send", web=True, ref=1)
     dup_b = node("AXButton", 0, 0, 100, 20, title="Send", web=True, ref=2)

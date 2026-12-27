@@ -107,6 +107,10 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
         return "That is a password field. Please fill it in yourself."
     if sensitive and obs.secure_input:
         return "A password is being entered, so I’m keeping my hands off."
+    if action.kind == Kind.CLICK and element and element.nameless and element.href:
+        if PASSWORD_PAGES.match(element.href):
+            return "I don’t touch password managers."
+        return off_limits(host(element.href)) or _listed(element.href, never)
     address, focus = "", obs.focused
     if action.kind == Kind.TYPE and element is not None and _is_address_field(element):
         address = action.text

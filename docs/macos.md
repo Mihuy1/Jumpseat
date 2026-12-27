@@ -54,7 +54,7 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
      with the whole title, or is part of it and the container fills at least half of the window.
    - A checkbox in a mixed or unreadable state has `checked=None`, still with the role `checkbox`.
    - A link laid over a whole card has the frame of its headline only. With that out of view, it counts as seen where something in it is seen.
-   - Labels that repeat a control's name (a heading only when the control lies over it), window buttons, scroll bars and unnamed icons are dropped.
+   - Labels that repeat a control's name (a heading only when the control lies over it), window buttons and scroll bars are dropped. So are icons without a name for a local model; a cloud model gets up to 32.
    - At most 600 elements, of which at most 300 are plain text when controls need the room. Text may use whatever
      room controls leave. This is far more than the model sees: `listing.py` trims what it is shown.
      Rows, fields, browser tabs and whatever is selected or focused are never dropped for this, so a long list

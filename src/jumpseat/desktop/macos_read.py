@@ -25,11 +25,11 @@ MENU_LAYER = Quartz.CGWindowLevelForKey(Quartz.kCGPopUpMenuWindowLevelKey)
 ATTRIBUTES = [
     "AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXPosition", "AXSize", "AXEnabled",
     "AXChildren", "AXIdentifier", "AXFocused", "AXSelected", "AXPlaceholderValue", "AXHelp",
-    "AXTitleUIElement",
+    "AXTitleUIElement", "AXURL", "AXExpanded",
 ]
 VALUE_ROLES = TEXT_ROLES | {
     "AXTextField", "AXTextArea", "AXComboBox", "AXPopUpButton", "AXSlider", "AXIncrementor",
-    "AXCheckBox", "AXRadioButton", "AXDisclosureTriangle", "AXDateTimeArea",
+    "AXCheckBox", "AXSwitch", "AXRadioButton", "AXDisclosureTriangle", "AXDateTimeArea",
 }
 EDITABLE_ROLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXDateTimeArea"}
 MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText"}
@@ -146,6 +146,13 @@ def _root_at(app: Any, rect: Rect, roles: set[str]) -> Any:
     return None
 
 
+def url_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    absolute = getattr(value, "absoluteString", None)
+    return str(absolute() or "") if absolute else ""
+
+
 def make_node(
     ref: Any, attrs: dict[str, Any], clip: Rect | None, web: bool, in_row: bool = False
 ) -> Node:
@@ -164,6 +171,10 @@ def make_node(
         node.value = read_value(ref, role)
     if node.visible and role in ("AXSlider", "AXIncrementor"):
         read_range(ref, node)
+    if role in ("AXLink", "AXRadioButton"):
+        node.href = url_text(attrs.get("AXURL"))
+    if role in ("AXComboBox", "AXPopUpButton") and "AXExpanded" in attrs:
+        node.expanded = bool(attrs["AXExpanded"])
     if role == "AXMenuItem" and ax.get(ref, "AXMenuItemMarkChar"):
         node.value = "✓"
     label = attrs.get("AXTitleUIElement")
