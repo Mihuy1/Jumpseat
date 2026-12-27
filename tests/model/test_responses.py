@@ -245,6 +245,11 @@ def test_responses_complete_serializes_multimodal_decision_and_handles_vision_un
     assert content[1]["type"] == "input_text"
     assert "Open app: Safari" in content[1]["text"]
 
+    import base64
+    import io
+    raw = base64.b64decode(content[0]["image_url"].removeprefix("data:image/png;base64,"))
+    assert Image.open(io.BytesIO(raw)).size == (1280, 640)
+
     # Vision-unsupported SSE error surfaces friendly ModelError.
     sse_service.replies = [[
         "data: " + json.dumps({

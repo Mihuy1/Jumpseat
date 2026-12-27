@@ -89,6 +89,10 @@ def test_multimodal_decision_messages_serialize_for_chat_completions(service):
     assert content[1]["type"] == "text"
     assert "Open app: Safari" in content[1]["text"]
 
+    import base64
+    raw = base64.b64decode(content[0]["image_url"]["url"].removeprefix("data:image/png;base64,"))
+    assert Image.open(io.BytesIO(raw)).size == (1280, 640)
+
 
 def test_multimodal_decision_vision_unsupported_raises_friendly_error():
     from jumpseat.agent import prompt

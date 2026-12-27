@@ -61,7 +61,7 @@ alongside **Try again**. A mistake in `config.toml` is reported with its line.
 - **Another cloud model or service:** in Settings or `config.toml`, change `model`, `thinking`, or `address` for
   OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Cerebras
   (`https://api.cerebras.ai/v1`), or another OpenAI-compatible service. Choose a model with vision support for
-  screenshot clicking. Each host and explicit port has its own Keychain entry. A custom path on a named
+  screenshots. Each host and explicit port has its own Keychain entry. A custom path on a named
   service host uses a separate key. If you previously used the named service’s key there, add it again for that path.
 - **Sign in with ChatGPT or OpenRouter:** instead of pasting an API key, sign in through your browser in Onboarding,
   Settings, or from the terminal.
@@ -107,7 +107,7 @@ Privacy & Security.
 | Permission | Why | Needed |
 |---|---|---|
 | Accessibility | Read what is on screen, click and type, notice the talk key and Esc | yes |
-| Screen & System Audio Recording | Find things that apps don't describe | for some apps |
+| Screen & System Audio Recording | Find things that apps don't describe, look at pictures and charts | for some apps |
 | Microphone | Hear you; macOS asks the first time you talk | only for voice |
 
 An app with these permissions passes them on to everything started from it. Consider a separate terminal app

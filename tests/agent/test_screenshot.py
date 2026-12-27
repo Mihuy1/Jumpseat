@@ -6,11 +6,11 @@ import io
 import json
 
 import pytest
+from fake import FakeDesktop, Watched, call, click, el, run, screen
 from PIL import Image
 
 from jumpseat.agent import prompt
 from jumpseat.model.client import OVERVIEW_WIDTH
-from fake import FakeDesktop, Watched, call, click, el, run, screen
 
 PAGE = screen(el(1, "button", "Next"), el(2, "text", "Chart"), window="Report")
 NEXT_PAGE = screen(el(1, "button", "Done"), el(2, "text", "Page 2"), window="Report 2")
@@ -57,8 +57,10 @@ def test_screenshot_schema_is_cloud_only_and_omitted_on_blocked_windows():
         "additionalProperties": False,
     }
 
-    local = run(FakeDesktop(PAGE), know("Red"), host="")
-    assert "screenshot" not in tool_names(local.model.schemas[0])
+    for draws in (False, True):
+        local = run(FakeDesktop(PAGE), know("Red"), host="", draws=draws)
+        assert "screenshot" not in tool_names(local.model.schemas[0])
+        assert '"screenshot"' not in local.model.messages[0]["content"]  # the schema is also in its prompt
 
     blocked = run(FakeDesktop(TERMINAL), know("Blocked"), host="api.example.com")
     assert "screenshot" not in tool_names(blocked.model.schemas[0])
@@ -71,9 +73,11 @@ def test_cloud_prompt_guides_screenshot_for_visual_inspection_and_keeps_look_for
     for word in ("image", "chart", "diagram", "color", "layout"):
         assert word in cloud_sys
     assert "look" in cloud_sys
+    assert (prompt.SCREENSHOT_MARKS in cloud_sys) is draws
 
-    local_sys = prompt.messages("what color is the chart?", [], "screen", draws=False, cloud=False)[0]["content"]
+    local_sys = prompt.messages("what color is the chart?", [], "screen", draws=draws, cloud=False)[0]["content"]
     assert "Use screenshot" not in local_sys
+    assert prompt.SCREENSHOT_MARKS not in local_sys
 
 
 def test_visual_question_captures_alone_attaches_resized_png_and_finishes_with_no_actions():
@@ -90,6 +94,9 @@ def test_visual_question_captures_alone_attaches_resized_png_and_finishes_with_n
     assert desktop.captures == 1
     assert desktop.capture_alone == [True]
     assert not desktop.sent
+    statuses = [e.text for e in result.events if e.kind == "status"]
+    assert "Taking a screenshot" in statuses
+    assert not any("by sight" in s for s in statuses)
 
     # Turn 1 had no image; turn 2 had the resized PNG alongside the Screen list.
     assert len(model.all_messages) == 2
@@ -106,6 +113,39 @@ def test_visual_question_captures_alone_attaches_resized_png_and_finishes_with_n
 
     decoded = decode_data_url(image_parts[0]["image_url"]["url"])
     assert decoded.size == (OVERVIEW_WIDTH, 720)
+    assert decoded.convert("RGB").getpixel((decoded.width // 2, decoded.height // 2)) == (220, 40, 40)
+
+
+def test_a_mark_on_words_only_the_screenshot_shows_does_not_spoil_the_answer():
+    """The app runs cloud models with drawing, and they mark what they read in a chart."""
+    pears = {"shape": "box", "on": {"id": 2, "words": "Pears", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
+    answer = call("answer", asked_to_know=True, asked_to_show=True, content="Pears, in purple.", marks=[pears])
+
+    outcome = run(FakeDesktop(PAGE), call("screenshot"), answer, draws=True, host="api.example.com").outcome
+
+    assert (outcome.status, outcome.message, outcome.answer) == ("done", "", "Pears, in purple.")
+    assert outcome.only_answered
+
+
+def test_mark_only_answer_with_unfindable_mark_after_screenshot_is_unverified():
+    pears = {"shape": "box", "on": {"id": 2, "words": "Pears", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
+    answer = call("answer", asked_to_know=False, asked_to_show=True, content="", marks=[pears])
+
+    outcome = run(FakeDesktop(PAGE), call("screenshot"), answer, draws=True, host="api.example.com").outcome
+
+    assert outcome.status == "unverified"
+    assert "drew nothing" in outcome.message
+
+
+def test_unfindable_mark_on_later_non_screenshot_turn_is_still_unverified():
+    pears = {"shape": "box", "on": {"id": 2, "words": "Pears", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
+    answer = call("answer", asked_to_know=True, asked_to_show=True, content="Page 2.", marks=[pears])
+    desktop = FakeDesktop(PAGE, {("click", "Next"): NEXT_PAGE})
+
+    outcome = run(desktop, call("screenshot"), click(1), answer, draws=True, host="api.example.com").outcome
+
+    assert outcome.status == "unverified"
+    assert "drew nothing" in outcome.message
 
 
 def test_image_is_dropped_after_single_turn_while_text_history_remains():

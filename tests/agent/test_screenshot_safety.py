@@ -146,17 +146,6 @@ def test_screenshot_masks_hidden_blocked_tabs_and_preserves_original_image(runs)
         assert word not in logs.casefold()
 
 
-def test_screenshot_always_captures_alone_even_without_never_list():
-    desktop = FakeDesktop(PAGE)
-    model = Watched(call("screenshot"), know("Looks good."))
-
-    result = run(desktop, model=model, never=Never(), host="api.example.com", request="describe this")
-
-    assert result.outcome.status == "done"
-    assert desktop.captures == 1
-    assert desktop.capture_alone == [True]
-
-
 @pytest.mark.parametrize("when", ["before", "during"])
 @pytest.mark.parametrize("place", ["site", "app", "unreadable", "other_window"])
 def test_screenshot_withholds_image_and_reobserves_on_mid_capture_window_change(runs, when, place):
@@ -259,6 +248,39 @@ def test_screenshot_withholds_image_when_password_state_appears_mid_capture(when
     assert "The screen changed before it could be done" in model.prompts[1]
 
 
+@pytest.mark.parametrize("sensitive", [
+    screen(el(1, "button", "Next"), el(2, "text", "Chart"), window="Report", secure_input=True),
+    screen(el(1, "textfield", "Password", secure=True, focused=True), el(2, "text", "Chart"), window="Report"),
+    replace(PAGE, app="Terminal", app_id="com.apple.Terminal"),
+], ids=["secure_input", "focused_password", "blocked"])
+def test_screenshot_is_not_sent_when_the_window_becomes_sensitive_after_capture(runs, sensitive):
+    desktop = FakeDesktop(PAGE)
+    observe, after_capture = desktop.observe, []
+
+    def later():
+        if desktop.captures:
+            after_capture.append(1)
+            if len(after_capture) == 2:  # the check after the capture still sees the old screen
+                desktop.now = sensitive
+        return observe()
+
+    desktop.observe = later
+    model = Watched(call("screenshot"), finish())
+
+    run(desktop, model=model, host="api.example.com", request="what is on screen?")
+
+    assert desktop.captures == 1
+    assert len(model.all_messages) == 2
+    assert not image_urls(model.all_messages[1])
+    assert "you did not get to see it" in model.prompts[1]
+    records = trace_records(runs)
+    if any(r["kind"] == "concealed" for r in records):
+        assert any(r["kind"] == "result" and "text" not in r for r in records)
+    else:
+        assert [r["screenshot"] for r in records if r["kind"] == "decision"] == [False, False]
+        assert any(r["kind"] == "result" and "you did not get to see it" in r.get("text", "") for r in records)
+
+
 # --- Safety refusals: Blocked windows, active secure_input, focused password fields ---
 
 
@@ -349,13 +371,14 @@ def test_screenshot_never_prompts_in_approve_some_mode():
 
 
 @pytest.mark.parametrize(
-    "error_text",
+    "error_text, expected",
     [
-        "Screen Recording permission is required to capture the window.",
-        "display is unavailable",
+        ("Screen Recording permission is required to capture the window.", "Screen Recording permission is required to capture the window."),
+        ("display is unavailable", "Display is unavailable"),
+        ("", "Could not take a screenshot."),
     ],
 )
-def test_screenshot_capture_desktop_error_fails_locally_with_zero_extra_model_calls(error_text):
+def test_screenshot_capture_desktop_error_fails_locally_with_zero_extra_model_calls(error_text, expected):
     desktop = FakeDesktop(PAGE)
 
     def fail_capture(alone: bool = False) -> Capture:
@@ -367,10 +390,54 @@ def test_screenshot_capture_desktop_error_fails_locally_with_zero_extra_model_ca
     result = run(desktop, model=model, host="api.example.com", request="what color is the chart?")
 
     assert result.outcome.status == "failed"
-    assert error_text[1:] in result.outcome.message
+    assert expected in result.outcome.message
     assert result.outcome.message[0].isupper()
     assert len(model.all_messages) == 1
     assert result.outcome.steps == 0
+
+
+def test_screenshot_capture_error_is_not_masked_when_reobserve_also_fails():
+    desktop = FakeDesktop(PAGE)
+    observe = desktop.observe
+    failed = False
+
+    def fail_capture(alone: bool = False) -> Capture:
+        nonlocal failed
+        failed = True
+        raise DesktopError("Screen Recording permission is missing.")
+
+    def fragile_observe():
+        if failed:
+            raise DesktopError("accessibility unavailable")
+        return observe()
+
+    desktop.capture = fail_capture
+    desktop.observe = fragile_observe
+    model = Watched(call("screenshot"), know("Should not be called"))
+
+    result = run(desktop, model=model, host="api.example.com", request="what is shown?")
+
+    assert result.outcome.status == "failed"
+    assert "Screen Recording permission is missing." in result.outcome.message
+    assert "accessibility unavailable" not in result.outcome.message
+    assert len(model.all_messages) == 1
+
+
+def test_window_that_goes_away_during_capture_is_looked_at_again_instead_of_failing():
+    desktop = FakeDesktop(PAGE)
+
+    def gone(alone: bool = False) -> Capture:
+        desktop.now = replace(NEXT_PAGE, window_key="Safari:2")
+        raise DesktopError("the window went away")
+
+    desktop.capture = gone
+    model = Watched(call("screenshot"), know("Page 2."))
+
+    result = run(desktop, model=model, host="api.example.com", request="what is shown?")
+
+    assert result.outcome.answer == "Page 2."
+    assert not image_urls(model.all_messages[1])
+    assert "The screen changed before it could be done" in model.prompts[1]
 
 
 def test_screenshot_capture_error_after_earlier_action_preserves_what_was_done():
@@ -407,7 +474,10 @@ def test_screenshot_unverifiable_blocked_tabs_fails_locally_with_zero_extra_mode
     result = run(desktop, model=model, never=NEVER, host="api.example.com", request="what is on screen?")
 
     assert result.outcome.status == "failed"
-    assert "off limits" in result.outcome.message.lower()
+    lowered = result.outcome.message.lower()
+    assert "off limits" in lowered
+    assert "so i took none" in lowered
+    assert "choose from the list" not in lowered
     assert desktop.captures == 0
     assert len(model.all_messages) == 1
 
@@ -489,3 +559,4 @@ def test_decision_trace_records_screenshot_on_garbled_retry_without_base64(runs)
     decisions = [r for r in trace_records(runs) if r["kind"] == "decision"]
     assert len(decisions) == 3
     assert [d["screenshot"] for d in decisions] == [False, True, True]
+    assert len(image_urls(model.all_messages[-1])) == 1  # the second try sees it too
