@@ -1,21 +1,33 @@
-"""Turns audio into text with the configured local Speech model."""
+"""Selects the Speech model and runs local inference."""
 from __future__ import annotations
 
 import threading
 from collections.abc import Callable
 from contextlib import ExitStack
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
 from ..settings import Speech
 from . import native
-from .audio import RATE, VoiceError
+from .audio import MIN_SAMPLES, RATE, VoiceError
 from .catalog import DEFAULT_SPEECH_MODEL, local_speech_model
 from .languages import infer_languages
 
-MIN_SAMPLES = RATE // 10
+if TYPE_CHECKING:
+    from .gemini import GeminiSpeechModel
+
 CHUNK = 60 * RATE  # memory grows with clip length, so long files go through in pieces
+
+
+def open_speech_model(
+    speech: Speech, *, inferred_languages: tuple[str, ...] | None = None,
+) -> LocalSpeechModel | GeminiSpeechModel:
+    if speech.use == "cloud":
+        from .gemini import GeminiSpeechModel
+
+        return GeminiSpeechModel(speech, inferred_languages=inferred_languages)
+    return LocalSpeechModel(speech, inferred_languages=inferred_languages)
 
 
 class LocalSpeechModel:
@@ -26,7 +38,7 @@ class LocalSpeechModel:
     ) -> None:
         speech = speech or Speech()
         if speech.use != "local":
-            raise VoiceError('Set [speech] use to "local" to use voice in this version of Jumpseat.')
+            raise VoiceError('A local Speech model requires [speech] use = "local".')
         self.spec = local_speech_model(speech.model)
         languages = speech.languages
         if languages is None:

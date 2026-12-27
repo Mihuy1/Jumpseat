@@ -42,10 +42,36 @@ These need no matching.
 | Busy or slow service | Asked again (`client.py`) | Doesn't apply |
 | Thinking level | `thinking` in the settings; the second try after a bad answer thinks more | No such setting |
 
+## Speech models
+
+The Speech model turns spoken words into text independently of the model that plans Actions.
+By default, `[speech].use = "local"` keeps audio on the Mac and uses Parakeet Unified 0.6B.
+Choose a different local model by setting `[speech].model` to its catalog ID.
+
+To send spoken audio to Google Gemini for transcription, set this in `config.toml`:
+
+```toml
+[speech]
+use = "cloud"
+model = "gemini-3.5-flash-lite"
+# languages = ["en"]
+```
+
+Cloud Speech reuses the saved Gemini API key in macOS Keychain and works with any main model.
+Save a Gemini key under **Settings → Model**. Gemini 3.5 Flash-Lite and Gemini 3.6 Flash are
+the built-in Cloud Speech choices. You can also enter another Gemini model ID that supports
+recorded audio input and text output.
+
+Jumpseat uses Silero on the Mac to trim silence before sending a clip to Google. Empty and silent
+recordings are dropped locally. One configured language gives the Speech model a hint. Multiple
+languages let it detect the spoken language. Omit `languages` to use your Mac’s language settings.
+
+**Settings → System** checks the silence detector cache and estimated memory. Cloud Speech only
+needs the small local silence detector. `jumpseat doctor` also checks the Gemini key and model
+connection without sending a recording. `jumpseat listen <file.wav>` uses the same Speech settings.
+
 ## The same with both
 
-- A local Speech model turns audio into text on the Mac. Choose its catalog ID with
-  `[speech].model` in `config.toml`. Parakeet Unified 0.6B is the default.
 - Typed Requests
 - Click, type, press keys, scroll, open apps and websites, set sliders
 - Finding something on a screenshot when it isn't in the list
@@ -55,10 +81,6 @@ These need no matching.
 
 The same feature doesn't mean the same quality: the latest changes were only measured with Flash-Lite. The last comparison of both is
 [decision 28](decisions.md).
-
-The Speech model has its own download and memory requirements. Run `jumpseat doctor` or open
-**Settings → System** to check the selected Speech model's cache status and the estimated memory
-needed for the current model settings.
 
 ## Making them equal later
 

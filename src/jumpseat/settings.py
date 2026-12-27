@@ -18,6 +18,8 @@ from .voice.catalog import DEFAULT_SPEECH_MODEL, local_speech_model
 from .voice.languages import language_code, normalize_languages
 
 DEFAULT = Path.home() / ".config/jumpseat/config.toml"
+GEMINI_HOST = "generativelanguage.googleapis.com"
+GEMINI_ADDRESS = f"https://{GEMINI_HOST}/v1beta/openai"
 
 TEMPLATE = f"""\
 # Settings of Jumpseat. The Settings window writes this file and applies its changes at once.
@@ -35,7 +37,7 @@ approve = "some"   # "some": ask before sending, buying, deleting. "nothing": ne
 #   Cerebras:   https://api.cerebras.ai/v1    (e.g. thinking = "low" or "")
 # Keys and sign-in tokens are not kept here. Store a key with: jumpseat key
 [cloud]
-address = "https://generativelanguage.googleapis.com/v1beta/openai"
+address = "{GEMINI_ADDRESS}"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
 tier = ""                 # "priority": faster responses on Gemini (free on the free plan, else about 1.8× cost)
@@ -46,7 +48,8 @@ tier = ""                 # "priority": faster responses on Gemini (free on the 
 # [local]
 # model = "4b"            # "4b" (default, ~4 GB) or "9b" (~7 GB)
 
-# The local Speech model turns spoken words into text for Requests.
+# The Speech model turns spoken words into text for Requests.
+# "local" keeps audio on the Mac. "cloud" sends it to Google Gemini using a model ID.
 [speech]
 use = "local"
 model = "{DEFAULT_SPEECH_MODEL}"
@@ -83,7 +86,7 @@ class SettingsError(Exception):
 
 @dataclass(frozen=True, slots=True)
 class Cloud:
-    address: str = "https://generativelanguage.googleapis.com/v1beta/openai"
+    address: str = GEMINI_ADDRESS
     model: str = "gemini-3.5-flash-lite"
     thinking: str = "minimal"
     tier: str = ""
@@ -393,8 +396,8 @@ CLOUD_SERVICES: tuple[CloudService, ...] = (
     CloudService(
         id="gemini",
         label="Gemini",
-        address="https://generativelanguage.googleapis.com/v1beta/openai",
-        host="generativelanguage.googleapis.com",
+        address=GEMINI_ADDRESS,
+        host=GEMINI_HOST,
         default_model="gemini-3.5-flash-lite",
         default_thinking="minimal",
         tested_models=(

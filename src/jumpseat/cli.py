@@ -244,10 +244,10 @@ def doctor_command(args: argparse.Namespace) -> int:
 def listen_command(args: argparse.Namespace) -> int:
     from .settings import read_existing
     from .voice.audio import read_wav
-    from .voice.speech import LocalSpeechModel
+    from .voice.speech import open_speech_model
     from .voice.vad import SpeechTrimmer
 
-    speech_model = LocalSpeechModel(read_existing().speech)
+    speech_model = open_speech_model(read_existing().speech)
     try:
         text = speech_model.transcribe(SpeechTrimmer().trim(read_wav(args.file)))
     finally:
