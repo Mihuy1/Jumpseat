@@ -8,6 +8,10 @@
 today's code makes of it (without text out of view), `raw` all that was read from macOS and is in view, `minimal` the raw
 tree without what is clearly noise. The requests and what is right are in runs/parsing/tasks.json, written before
 any model saw them. All formats get the same rules and the same tools.
+
+`run --app-tools` is the comparison closest to the app, for `now` and `minimal`: only the listed numbers may be answered,
+the special tools are offered as the app offers them, both get the text out of view that was saved, and `app_ok` is what is
+left after the app's own corrections, for both.
 """
 from __future__ import annotations
 
@@ -127,6 +131,12 @@ class Screen:
                                areas=grouping.group(self.roots, elements, where))
         self.shown = listing.describe(self.obs, more=listing.MORE)
         self.source = {i: n for i, (_, n) in where.items()}
+        beyond = re.search(r"\n## (?:above|below|folded), not on screen\n", data["current"])
+        self.beyond = data["current"][beyond.start():] if beyond else ""
+        # The number in the tree of what each element of the app would click.
+        self.controls = {i: self.control(n) for i, n in self.source.items()}
+        self.element = {self.control(n): i for i, n in reversed(self.source.items())}
+        self.element |= {self.number[id(n)]: i for i, n in self.source.items()}
 
     def text(self, form: str) -> str:
         if form == "raw":
@@ -142,6 +152,40 @@ class Screen:
                     text = re.sub(rf'(?m)(^\s*|: |; ){e.id} (\w+)( "[^"]*")?',
                                   lambda m, e=e: f"{m[0]} → {short(e.href)}", text, count=1)
         return text
+
+    def offered(self, form: str) -> tuple[frozenset[int], frozenset[int], dict[Kind, frozenset[int]]]:
+        """What may be answered, which of it are sliders, and the special tools, all in the numbers of this format."""
+        if form == "now":
+            ids = self.shown.ids
+            sliders = frozenset(e.id for e in self.obs.elements if e.role == "slider" and e.id in ids)
+            return ids, sliders, special.offered(self.obs, ids)
+        ids = frozenset(int(i) for i in re.findall(r"(?m)^ *(\d+) ", self.text("minimal"))
+                        if (n := self.nodes[int(i) - 1]).enabled and not n.secure)
+        sliders = frozenset(i for i in ids if role_of(self.nodes[i - 1], self.above.get(id(self.nodes[i - 1]))) == "slider")
+        every = special.offered(self.obs, frozenset(e.id for e in self.obs.elements))
+        return ids, sliders, {k: frozenset(self.controls[i] for i in v if i in self.controls) & ids for k, v in every.items()}
+
+    def corrected(self, form: str, action) -> int:
+        """What the app would act on for this answer, as a number of the tree; 0 for nothing."""
+        ids, _, tools = self.offered(form)
+        if action.kind not in (Kind.CLICK, *special.KINDS) or action.id not in ids:
+            return 0
+        if action.kind in special.KINDS and action.id not in tools.get(action.kind, ()):
+            return 0
+        tree = form == "minimal"
+        target = self.obs.by_id(self.element.get(action.id, 0) if tree else action.id)
+        known = frozenset(i for i, n in self.controls.items() if n in ids) if tree else ids
+        meant = None
+        if action.kind == Kind.CLICK and loop.means_other(action.text, target, self.obs):
+            return 0
+        if action.kind in (Kind.CLICK, Kind.OPEN_LINK):
+            meant = loop.means_named(action.text, target, self.obs, known) or loop.means_item(
+                action.text, target, self.obs, known)
+        if meant:
+            now = self.controls.get(meant.id, 0)
+            fits = action.kind == Kind.CLICK or (now if tree else meant.id) in tools[action.kind]
+            return now if fits else 0
+        return action.id if tree else self.controls.get(action.id, 0)
 
     def _raw(self, n: Node, depth: int) -> Iterator[str]:
         if not any(k.visible for k in n.walk()):
@@ -175,6 +219,9 @@ class Screen:
         seen = n.visible is not None and n.visible.w >= 4 and n.visible.h >= 4
         repeats = n.role == "AXStaticText" and any(name.casefold() in s for s in said)
         if seen and (role or block or name) and not repeats:
+            if n.secure:
+                yield "  " * depth + f'{what} "{listing._plain(name, 160)}", password, not to be touched'
+                return
             line = f"{self.number[id(n)]} {what}" if role else what
             line += f' "{listing._plain(name, 4000)}"' if name else ""
             if role and not text and n.value not in (None, "") and n.value != name and checked_of(n, role) is None \
@@ -237,22 +284,27 @@ def open_model(name: str) -> Measured:
 
 
 def run(args: argparse.Namespace) -> None:
-    tasks = json.loads((FOLDER / "tasks.json").read_text())
+    tasks = json.loads((FOLDER / args.tasks).read_text())
     if args.luna:
         tasks = [t for t in tasks if t.get("luna")]
     if args.only:
         tasks = [t for t in tasks if t["screen"] in args.only.split(",")]
     tasks = tasks[args.skip: args.skip + args.most]
-    model, out, screens = open_model(args.model), FOLDER / "results.jsonl", {}
+    model, out, screens = open_model(args.model), FOLDER / args.out, {}
     formats = args.formats.split(",")
     for turn, task in enumerate(tasks):
         screen = screens.setdefault(task["screen"], Screen(task["screen"]))
         for form in formats[turn % len(formats):] + formats[:turn % len(formats)]:
             obs = replace(screen.obs, window=screen.data["window"])
-            seen = observation(obs, screen.text(form), where=screen.data["where"])
+            seen = observation(obs, screen.text(form) + (screen.beyond if args.app_tools else ""),
+                               where=screen.data["where"])
+            tools = schema(cloud=True)
+            if args.app_tools:
+                ids, sliders, extra = screen.offered(form)
+                tools = schema(ids, sliders=sliders, cloud=True, specialized=extra)
             before, answer, error, action = len(model.calls), "", "", None
             try:
-                answer = model.complete(messages(task["request"], [], seen, cloud=True), schema(cloud=True))
+                answer = model.complete(messages(task["request"], [], seen, cloud=True), tools)
                 action = parse(answer)
             except (Garbled, ValueError) as e:
                 error = f"unusable answer: {e}"
@@ -261,6 +313,8 @@ def run(args: argparse.Namespace) -> None:
             calls = model.calls[before:]
             node, fixed = screen.picked(form, action) if action else (None, None)
             hit, app_hit = (screen.control(n) in task["right"] for n in (node, fixed))
+            if args.app_tools:
+                app_hit = bool(action) and screen.corrected(form, action) in task["right"]
             row = {"model": args.model, "format": form, "screen": task["screen"], "request": task["request"],
                    "ok": hit, "app_ok": app_hit, "chose": screen.control(node), "error": error, "answer": answer,
                    "seconds": round(sum(c[0] for c in calls), 2), "tokens_in": sum(c[1] for c in calls),
@@ -293,7 +347,12 @@ def main() -> None:
     ask.add_argument("--skip", type=int, default=0)
     ask.add_argument("--most", type=int, default=1000)
     ask.add_argument("--round", type=int, default=1)
+    ask.add_argument("--tasks", default="tasks.json")
+    ask.add_argument("--out", default="results.jsonl")
+    ask.add_argument("--app-tools", action="store_true", help="the app's own tools and corrections")
     args = p.parse_args()
+    if getattr(args, "app_tools", False) and not set(args.formats.split(",")) <= {"now", "minimal"}:
+        p.error("--app-tools is for --formats now,minimal")
     if args.command == "capture":
         if args.app == "com.google.Chrome" and not args.host:
             p.error("say which site it must be, with --host")
