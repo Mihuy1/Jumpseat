@@ -19,7 +19,7 @@ def this_mac(monkeypatch):
     """What doctor asks macOS and the disk, answered here."""
     monkeypatch.setattr(doctor, "check_permissions",
                         lambda: [doctor.Check("Accessibility", True, "allowed")])
-    monkeypatch.setattr(doctor, "check_speech", lambda: doctor.Check("Speech", True, "downloaded"))
+    monkeypatch.setattr(doctor, "check_speech", lambda _speech: doctor.Check("Speech", True, "downloaded"))
     monkeypatch.setattr(doctor, "available_gb", lambda: 2.0)
 
 

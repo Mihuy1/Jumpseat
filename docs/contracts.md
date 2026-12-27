@@ -77,10 +77,11 @@ class Memory:
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
     def take(self, host: str, never: Never) -> Last | None: ...        # None unless both are the same; empties it
 
-# voice/stt.py
-class Transcriber:
+# voice/speech.py
+class LocalSpeechModel:
     def load(self) -> None: ...
     def transcribe(self, pcm: np.ndarray) -> str: ...   # float32 mono 16 kHz
+    def close(self) -> None: ...
 # voice/mic.py
 class Recorder:
     def start(self) -> None: ...

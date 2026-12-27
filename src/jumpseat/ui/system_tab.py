@@ -7,8 +7,9 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from .. import settings
+from ..voice.catalog import local_speech_model
 from . import theme
-from .doctor import active_local_model, local_needed_gb
+from .doctor import active_local_model, local_needed_gb, speech_needed_gb
 from .permissions_tab import _MEMORY_HINTS, _SYSTEM_SPECS, _DiagnosticsTab, _ElidedLabel
 from .setup_actions import SetupActions
 
@@ -63,10 +64,18 @@ class SystemTab(_DiagnosticsTab):
 
     # Public API
 
-    def set_mode(self, use: str, model: str = "4b") -> None:
+    def set_mode(self, use: str, model: str, speech: settings.Speech) -> None:
         self._mode = "local" if use == "local" else "cloud"
-        hint = _MEMORY_HINTS[self._mode].format(needed=local_needed_gb(active_local_model(model)))
-        self.rows["memory"].set_default_hint(hint)
+        needed = speech_needed_gb(speech)
+        if speech.use == "local":
+            name = local_speech_model(speech.model).name
+            speech_hint = f"{name} runs on this Mac."
+        else:
+            speech_hint = f"{speech.model} is configured for Cloud."
+        self.rows["speech"].set_default_hint(speech_hint)
+        if self._mode == "local":
+            needed = local_needed_gb(active_local_model(model), speech)
+        self.rows["memory"].set_default_hint(_MEMORY_HINTS[self._mode].format(needed=needed))
         self.invalidate_checks()
         self.config_path_label.setText(settings._shown(settings.path()))
 

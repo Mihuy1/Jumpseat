@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from jumpseat.voice.audio import read_wav
-from jumpseat.voice.stt import Transcriber
+from jumpseat.voice.speech import LocalSpeechModel
 from jumpseat.voice.vad import SpeechTrimmer
 
 pytestmark = pytest.mark.skipif(not os.environ.get("JUMPSEAT_REAL_SPEECH"),
@@ -19,8 +19,9 @@ pytestmark = pytest.mark.skipif(not os.environ.get("JUMPSEAT_REAL_SPEECH"),
 
 @pytest.fixture(scope="module")
 def hear():
-    trimmer, transcriber = SpeechTrimmer(), Transcriber()
-    return lambda pcm: transcriber.transcribe(trimmer.trim(pcm))
+    trimmer, model = SpeechTrimmer(), LocalSpeechModel()
+    yield lambda pcm: model.transcribe(trimmer.trim(pcm))
+    model.close()
 
 
 @pytest.mark.parametrize("voice", ["Samantha", "Daniel"])

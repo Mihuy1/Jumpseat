@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from .never import Never, plain_app, site_host, words
+from .voice.catalog import DEFAULT_SPEECH_MODEL, local_speech_model
+from .voice.languages import language_code, normalize_languages
 
 DEFAULT = Path.home() / ".config/jumpseat/config.toml"
 
-TEMPLATE = """\
+TEMPLATE = f"""\
 # Settings of Jumpseat. The Settings window writes this file and applies its changes at once.
 # What you change here by hand is read at the next start.
 
@@ -43,6 +45,12 @@ tier = ""                 # "priority": faster responses on Gemini (free on the 
 # The local model on this Mac. Used when use = "local".
 # [local]
 # model = "4b"            # "4b" (default, ~4 GB) or "9b" (~7 GB)
+
+# The local Speech model turns spoken words into text for Requests.
+[speech]
+use = "local"
+model = "{DEFAULT_SPEECH_MODEL}"
+# languages = ["en"]     # Omit to use the Mac's language and keyboard settings.
 
 # Apps and websites Jumpseat must stay out of, such as your bank. It doesn't open them, click or
 # type in them, and what they show is not sent to the model. Take away the # in front of a line to
@@ -102,6 +110,13 @@ class Local:
 
 
 @dataclass(frozen=True, slots=True)
+class Speech:
+    use: str = "local"
+    model: str = DEFAULT_SPEECH_MODEL
+    languages: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     use: str = "cloud"
     cloud: Cloud = field(default_factory=Cloud)
@@ -109,6 +124,7 @@ class Settings:
     local: Local = field(default_factory=Local)
     approve: str = "some"
     cloud_models: tuple[tuple[str, str], ...] = ()
+    speech: Speech = field(default_factory=Speech)
 
 
 def _use(value: Any) -> str:
@@ -165,6 +181,12 @@ def _texts(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, str) for v in value)
 
 
+def _speech_languages(value: Any) -> str:
+    if not _texts(value) or any(language_code(code) is None for code in value):
+        return 'must be a list of ISO language codes in quotes, such as ["en", "fi"]'
+    return ""
+
+
 def _apps(value: Any) -> str:
     if not _texts(value):
         return 'must be a list of names in quotes, such as ["Discord"]'
@@ -202,6 +224,7 @@ SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
               "auth": _auth},
     "local": {"model": _local_model},
+    "speech": {"use": _use, "model": _model, "languages": _speech_languages},
     "never": {"apps": _apps, "sites": _sites, "tab_words": _tab_words},
 }
 
@@ -263,6 +286,18 @@ def parse(text: str) -> Settings:
     cloud_models = _canonical_cloud_models(cloud_models_raw or {})
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
     local = Local(**data.get("local", {}))
+    speech_raw = data.get("speech", {})
+    speech_use = speech_raw.get("use", "local")
+    speech_model = speech_raw.get("model", DEFAULT_SPEECH_MODEL)
+    if speech_use == "cloud" and "model" not in speech_raw:
+        raise _mistake(_line(text, "speech"), '[speech] needs a model when use = "cloud"')
+    if speech_use == "local":
+        try:
+            local_speech_model(speech_model)
+        except KeyError:
+            raise _mistake(_line(text, "speech", "model"),
+                           f"{speech_model!r} is not a local Speech model ID") from None
+    languages = normalize_languages(speech_raw["languages"]) if "languages" in speech_raw else None
     return Settings(
         data.get("use", "cloud"),
         cloud,
@@ -270,6 +305,7 @@ def parse(text: str) -> Settings:
         local,
         data.get("approve", "some"),
         cloud_models,
+        Speech(speech_use, speech_model, languages),
     )
 
 
@@ -567,6 +603,17 @@ def format_toml(settings: Settings) -> str:
         "[local]",
         f'model = {_toml_str(local.model)}  # "4b" (~4 GB, default) or "9b" (~7 GB)',
     ])
+    lines.extend([
+        "",
+        "# The Speech model turns spoken words into text for Requests.",
+        "[speech]",
+        f"use = {_toml_str(settings.speech.use)}",
+        f"model = {_toml_str(settings.speech.model)}",
+    ])
+    if settings.speech.languages is not None:
+        lines.append(f"languages = {_toml_list(settings.speech.languages)}")
+    else:
+        lines.append('# languages = ["en"]  # Omit to use the Mac’s language and keyboard settings.')
     lines.extend([
         "",
         "# Apps and websites Jumpseat must stay out of, such as your bank.",

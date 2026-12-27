@@ -168,15 +168,23 @@ class Controller(QObject):
 
     def _load_voice(self) -> None:
         problem = ""
+        transcriber = None
         try:
             transcriber = self.parts.transcriber()
             transcriber.load()
             self._recorder = self.parts.recorder(self.level_changed.emit, self._full.emit)
             self._transcriber = transcriber
         except Exception as error:
+            if close := getattr(transcriber, "close", None):
+                close()
             log.info("Speech is unavailable", exc_info=True)
             problem = _explain(error)
         self._voice_loaded.emit(problem)
+
+    def _close_voice(self) -> None:
+        if close := getattr(self._transcriber, "close", None):
+            close()
+        self._transcriber = None
 
     def _load_model(self) -> None:
         problem = ""
@@ -272,6 +280,7 @@ class Controller(QObject):
             self._confirmation.answer(False)
         if self._recorder:
             self._voice.do(self._recorder.cancel)
+        self._voice.do(self._close_voice)
         self._voice.finish()
         # First, because it also ends a request the agent may be waiting for.
         if self._server:

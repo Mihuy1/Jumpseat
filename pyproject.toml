@@ -17,6 +17,7 @@ dependencies = [
     "pyobjc-framework-ScreenCaptureKit>=11; sys_platform == 'darwin'",
     "pyobjc-framework-AVFoundation>=11; sys_platform == 'darwin'",
     "pyjwt[crypto]>=2.10.1",
+    "iso639-lang>=2.6.3",
 ]
 
 [project.scripts]

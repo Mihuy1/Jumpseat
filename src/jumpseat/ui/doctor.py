@@ -13,12 +13,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..settings import Cloud, SettingsError, read_existing
+from ..settings import Cloud, Settings, SettingsError, Speech, read_existing
 from ..settings import load as load_settings
+from ..voice.catalog import local_speech_model
 
 SETTINGS = "System Settings > Privacy & Security > "
-SPEECH_GB = 1.0  # speech with its model, rounded up
-NEEDED_GB = 4.0 + SPEECH_GB  # a model on this Mac takes about 4 GB more
+SILERO_GB = 0.1  # estimated budget for local silence trimming with Cloud Speech models
 TRY_MESSAGES = [{"role": "user", "content": "Set ok to true."}]
 TRY_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
 
@@ -89,8 +89,12 @@ def active_local_model(model: str) -> str:
     return (os.environ.get("JUMPSEAT_MODEL") or model).lower()
 
 
-def local_needed_gb(model: str = "4b") -> float:
-    return (7.0 if model == "9b" else 4.0) + SPEECH_GB
+def speech_needed_gb(speech: Speech) -> float:
+    return SILERO_GB if speech.use == "cloud" else local_speech_model(speech.model).ram_gb
+
+
+def local_needed_gb(model: str = "4b", speech: Speech | None = None) -> float:
+    return (7.0 if model == "9b" else 4.0) + speech_needed_gb(speech or Speech())
 
 
 def _configured_local_model() -> str:
@@ -167,28 +171,39 @@ def check_cloud(service: Cloud) -> Check:
     return Check("Model", True, f"{used} answers")
 
 
-def check_speech() -> Check:
+def check_speech(speech: Speech) -> Check:
     from ..voice import native
 
+    local = local_speech_model(speech.model) if speech.use == "local" else None
+    title = f"{local.name} (Local)" if local else f"{speech.model} (Cloud)"
     try:
         native.library()
     except Exception as error:  # noqa: BLE001 - whatever breaks a native import
-        return Check("Speech", False, f"transcribe-cpp does not load ({error})", "Run: uv sync",
+        return Check("Speech model", False, f"{title} · local speech support could not load ({error})",
+                     "Run uv sync and try again.", required=False)
+    weights = native.cached(local.files) if local else None
+    vad = native.cached(native.VAD)
+    if local and not weights:
+        detail = "not downloaded yet"
+    elif not vad:
+        detail = "silence detector not downloaded yet"
+    else:
+        detail = "downloaded" if local else "configured"
+    if not vad or (local and not weights):
+        return Check("Speech model", False, f"{title} · {detail}",
+                     "Start Jumpseat with an internet connection to download the missing files.",
                      required=False)
-    if not all(native.cached(m) for m in (native.SPEECH, native.VAD)):
-        return Check("Speech", False, "model not downloaded yet",
-                     "Start jumpseat with an internet connection; it downloads once.",
-                     required=False)
-    return Check("Speech", True, "downloaded")
+    return Check("Speech model", True, f"{title} · {detail}", required=False)
 
 
-def check_memory(needed: float = NEEDED_GB) -> Check:
+def check_memory(needed: float, *, local_agent: bool = False) -> Check:
     free = available_gb()
     if free is None:
-        return Check("Memory", True, "could not be measured", required=False)
+        return Check("Memory", True, f"could not be measured, about {needed:g} GB needed",
+                     required=False)
     ok = free >= needed
-    otherwise = "everything will be slow" if needed > SPEECH_GB else "speech may not load"
-    return Check("Memory", ok, f"{free:.1f} GB can be used now, about {needed:.0f} GB needed",
+    otherwise = "everything will be slow" if local_agent else "the Speech model may not load"
+    return Check("Memory", ok, f"{free:.1f} GB can be used now, about {needed:g} GB needed",
                  f"Close some apps before starting, or {otherwise}.", required=False)
 
 
@@ -216,32 +231,33 @@ def parse_vm_stat(text: str) -> float | None:
 
 def check_system(use: str | None = None) -> list[Check]:
     """Permissions, speech, and memory checks without touching the network or Keychain."""
-    local_model = "4b"
-    if use is None:
-        try:
-            loaded = read_existing()
-            use = loaded.use
-            local_model = loaded.local.model
-        except SettingsError:
-            use = "cloud"
-    elif use == "local":
-        local_model = _configured_local_model()
-    needed = local_needed_gb(active_local_model(local_model)) if use == "local" else SPEECH_GB
-    return [*check_permissions(), check_speech(), check_memory(needed)]
+    try:
+        settings = read_existing()
+    except SettingsError:
+        settings = Settings()
+    return [*check_permissions(), *_speech_and_memory(settings, use or settings.use)]
+
+
+def _speech_and_memory(settings: Settings, use: str) -> list[Check]:
+    needed = (
+        local_needed_gb(active_local_model(settings.local.model), settings.speech)
+        if use == "local" else speech_needed_gb(settings.speech)
+    )
+    return [check_speech(settings.speech), check_memory(needed, local_agent=use == "local")]
 
 
 def check_all() -> list[Check]:
-    needed = SPEECH_GB
     try:
         settings = load_settings()
     except SettingsError as error:  # which model is meant is not known, so none is checked
+        settings = Settings()
         model = [Check("Settings", False, str(error), "The model is checked once this is right.")]
     else:
         if settings.use == "cloud":
             model = [check_cloud(settings.cloud)]
         else:
-            model, needed = [check_model(), check_server()], local_needed_gb(active_local_model(settings.local.model))
-    return [*check_permissions(), *model, check_speech(), check_memory(needed)]
+            model = [check_model(), check_server()]
+    return [*check_permissions(), *model, *_speech_and_memory(settings, settings.use)]
 
 
 def report(checks: list[Check]) -> tuple[str, bool]:

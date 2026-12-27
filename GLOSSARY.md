@@ -10,6 +10,10 @@ An assistant that does what its user says or types on their own computer. These 
 What the user said or typed, in their own words, including misheard names.
 _Avoid_: Command, prompt, query, goal
 
+**Speech model**:
+What turns the user's spoken words into text for a Request, either on this computer or through a cloud service.
+_Avoid_: STT, ASR, transcriber, dictation model
+
 **Open**:
 To bring up what the user means, wherever it is: a thing in the current window, an open tab or app, an installed app, or
 a website, in that order.

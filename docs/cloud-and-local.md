@@ -44,7 +44,9 @@ These need no matching.
 
 ## The same with both
 
-- Speech to text, which always runs on the Mac, and typed requests
+- A local Speech model turns audio into text on the Mac. Choose its catalog ID with
+  `[speech].model` in `config.toml`. Parakeet Unified 0.6B is the default.
+- Typed Requests
 - Click, type, press keys, scroll, open apps and websites, set sliders
 - Finding something on a screenshot when it isn't in the list
 - Requests with several steps, answers to questions, remembering the last request for 2 minutes
@@ -53,6 +55,10 @@ These need no matching.
 
 The same feature doesn't mean the same quality: the latest changes were only measured with Flash-Lite. The last comparison of both is
 [decision 28](decisions.md).
+
+The Speech model has its own download and memory requirements. Run `jumpseat doctor` or open
+**Settings → System** to check the selected Speech model's cache status and the estimated memory
+needed for the current model settings.
 
 ## Making them equal later
 
