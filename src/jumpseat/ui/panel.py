@@ -24,7 +24,15 @@ from PySide6.QtGui import (
     QPainter,
     QPen,
 )
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QMenu, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMenu,
+    QProgressBar,
+    QVBoxLayout,
+    QWidget,
+)
 
 from . import native, theme
 from .panel_text import clean, soft
@@ -46,6 +54,7 @@ class Panel(QWidget):
     typing_requested = Signal()
     close_clicked = Signal()
     retry_clicked = Signal()
+    speech_retry_clicked = Signal()
     settings_requested = Signal()
 
     def __init__(self, settings: QSettings | None = None) -> None:
@@ -109,6 +118,17 @@ class Panel(QWidget):
         self.heard = _label(13, wrap=True)
         self.detail = _label(14, wrap=True)
         self.answer = _label(16, QFont.Weight.Medium, wrap=True)
+        self.speech_status = _label(12, wrap=True)
+        self.speech_progress = QProgressBar()
+        self.pill_progress = QProgressBar(self)
+        self.pill_progress.setGeometry(14, PILL.height() - 6, PILL.width() - 28, 3)
+        for bar in (self.speech_progress, self.pill_progress):
+            bar.setAccessibleName("Speech model download progress")
+            bar.setFixedHeight(3)
+            bar.setTextVisible(False)
+            bar.hide()
+        self.speech_retry = Button("Retry Speech model")
+        self.speech_retry.clicked.connect(self.speech_retry_clicked)
         self.field = QLineEdit()
         self.field.setFont(theme.font(14))
         self.field.setPlaceholderText("What should I do?")
@@ -135,8 +155,10 @@ class Panel(QWidget):
         body = QVBoxLayout(self.body)
         body.setContentsMargins(29, 1, 7, 8)  # text lines up with the title, not the indicator
         body.setSpacing(7)
-        for widget in (self.heard, self.detail, self.answer, self.countdown, self.field, self.answers):
+        for widget in (self.heard, self.detail, self.answer, self.countdown, self.field,
+                       self.answers, self.speech_status, self.speech_progress):
             body.addWidget(widget)
+        body.addWidget(self.speech_retry, alignment=Qt.AlignmentFlag.AlignLeft)
 
         layout = QVBoxLayout(self.content)
         layout.setContentsMargins(13, 6, 6, 6)
@@ -148,12 +170,17 @@ class Panel(QWidget):
         t = self._theme = theme.current()
         for widget in (self.indicator, self.pill, self.stop_button, self.retry_button,
                        self.settings_button, self.type_button, self.more_button, self.close_button,
-                       self.countdown, self.deny_button, self.allow_button):
+                       self.countdown, self.deny_button, self.allow_button, self.speech_retry):
             widget.theme = t
         self.indicator.still = self.pill.still = theme.reduced_motion()
         for label, color in ((self.title, t.text), (self.hint, t.muted), (self.heard, t.muted),
-                             (self.detail, t.text), (self.answer, t.text)):
+                             (self.detail, t.text), (self.answer, t.text), (self.speech_status, t.muted)):
             label.setStyleSheet(f"color: {theme.css(color)}")
+        for bar in (self.speech_progress, self.pill_progress):
+            bar.setStyleSheet(
+                f"QProgressBar {{ background: {theme.css(t.raised)}; border-radius: 1px; }}"
+                f"QProgressBar::chunk {{ background: {theme.css(t.accent)}; border-radius: 1px; }}"
+            )
         self.field.setStyleSheet(
             f"QLineEdit {{ color: {theme.css(t.text)}; background: {theme.css(t.raised)};"
             f" border: 1.5px solid {theme.css(t.border)}; border-radius: 9px; padding: 6px 9px;"
@@ -175,6 +202,7 @@ class Panel(QWidget):
         self.indicator.set_mode(mode)
         self.pill.set_mode(mode)
         self.pill.setAccessibleName(state.title)
+        self._render_speech(state)
         if state.hidden:
             self._second.stop()
             self._keyboard_after(before)
@@ -209,8 +237,9 @@ class Panel(QWidget):
         self.field.setVisible(state.typing)
         self.countdown.setVisible(asked)
         self.answers.setVisible(asked)
-        self.body.setVisible(not all(w.isHidden() for w in (self.heard, self.detail, self.answer, self.field,
-                                                            self.answers)))
+        self.body.setVisible(not all(w.isHidden() for w in (
+            self.heard, self.detail, self.answer, self.field, self.answers, self.speech_status,
+        )))
 
         if asked and entering:
             self._confirm_since = time.monotonic()
@@ -225,6 +254,22 @@ class Panel(QWidget):
         self._keyboard_after(before)
         if entering and (asked or mode in RESULTS):
             self._announce(" ".join(filter(None, [f"{state.title}.", state.detail, state.answer])))
+
+    def _render_speech(self, state: PanelState) -> None:
+        progress = state.speech_progress
+        text = soft(clean(state.speech_error, 700))
+        if progress is not None:
+            text = "Downloading Speech model…"
+            if progress >= 0:
+                text = f"{text} {progress}%"
+            for bar in (self.speech_progress, self.pill_progress):
+                bar.setRange(0, 0 if progress < 0 else 100)
+                bar.setValue(max(0, progress))
+        self.speech_status.setText(text)
+        self.speech_status.setVisible(bool(text))
+        self.speech_retry.setVisible(bool(state.speech_error))
+        self.speech_progress.setVisible(progress is not None)
+        self.pill_progress.setVisible(progress is not None and state.small and not state.hidden)
 
     @staticmethod
     def _hint(state: PanelState) -> str:
@@ -292,7 +337,7 @@ class Panel(QWidget):
         """As wide as the text needs on one line, up to WIDTH."""
         if not self.field.isHidden() or not self.answers.isHidden():
             return WIDTH
-        texts = [w for w in (self.heard, self.detail, self.answer) if not w.isHidden()]
+        texts = [w for w in (self.heard, self.detail, self.answer, self.speech_status) if not w.isHidden()]
         outer, inner = self.content.layout(), self.body.layout().contentsMargins()
         margins = outer.contentsMargins()
         sides = margins.left() + margins.right()

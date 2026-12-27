@@ -96,7 +96,7 @@ class World:
         self.permission = ""
         self.controller = Controller(
             Parts(lambda: self.desktop, lambda: self.server, self._agent,
-                  lambda: self.transcriber, lambda on_level, on_full: self.recorder, self._watch,
+                  lambda speech: self.transcriber, lambda on_level, on_full: self.recorder, self._watch,
                   permission_problem=lambda: self.permission),
             clock=lambda: self.now)
 

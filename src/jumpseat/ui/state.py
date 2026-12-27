@@ -61,6 +61,8 @@ class PanelState:
     can_retry: bool = False  # starting up failed
     queued: bool = False  # a request is waiting to start; set by the controller
     news: bool = False  # the app was just started, so getting ready and being ready are said; set by the controller
+    speech_progress: int | None = None  # percent, or -1 while the total is unknown
+    speech_error: str = ""
 
     @property
     def running(self) -> bool:

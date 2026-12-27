@@ -37,6 +37,11 @@ Set `languages = ["fi"]` to give the Speech model a Finnish hint where supported
 With multiple languages selected, the Speech model detects the spoken language where supported.
 Omit `languages` to use the Mac's preferred languages and enabled keyboards.
 
+When Jumpseat needs to download a local Speech model, the floating panel shows its progress.
+You can type Requests while the download runs. If the download fails, use **Retry Speech model**
+in the panel. **Apply** in Settings waits for any current recording and transcription to finish
+before releasing the previous Speech model from memory and preparing the new one.
+
 - The microphone runs in a process of its own (`voice/mic_helper.py`, started by `voice/mic_process.py`), because
   turning it off can hang for good. After 1 s without an answer that process is replaced. What was said is kept.
 - If nobody spoke, the trimmed clip is empty and the Speech model has nothing to process.

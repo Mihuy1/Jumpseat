@@ -59,27 +59,51 @@ def cached(model: tuple[str, str]) -> Path | None:
 
 
 def fetch(
-    model: tuple[str, str], *,
-    on_progress: Callable[[int, int], None] | None = None,
+    model: tuple[str, str], *, on_progress: Callable[[int, int], None] | None = None,
 ) -> Path:
     """The file on disk, downloaded the first time."""
     if path := cached(model):
         return path
     from huggingface_hub import hf_hub_download
 
-    class Progress:
-        """Track reconstructed file bytes, including for Xet transfers."""
+    token = os.environ.get("HF_TOKEN", "").strip() or False
+    options: dict[str, Any] = {"token": token}
+    if on_progress is not None:
+        on_progress(0, 0)
+        options["tqdm_class"] = _progress_bar(on_progress)
+    for attempt in range(3):
+        try:
+            return Path(hf_hub_download(*model, **options))
+        except Exception as error:
+            status, transient = _download_failure(error)
+            if transient and attempt < 2:
+                time.sleep(0.5 * 2**attempt)
+                continue
+            if status == 429:
+                raise VoiceError(
+                    "Hugging Face rate-limited the Speech model download (429). "
+                    "Try again later or set HF_TOKEN and restart Jumpseat."
+                ) from error
+            reason = f"HTTP {status}" if status is not None else type(error).__name__
+            raise VoiceError(
+                f"The Speech model could not be downloaded ({reason}). "
+                "Check the internet connection and try again."
+            ) from error
 
-        def __init__(self, *, total=None, initial=0, **kwargs):
+
+def _progress_bar(report: Callable[[int, int], None]) -> type:
+    """Adapt both the Hub's HTTP and Xet progress to reconstructed file bytes."""
+    class Progress:
+        def __init__(self, *args, total=None, initial=0, **kwargs):
             self.total = total or 0
             self.n = initial or 0
-            self.update(0)
+            report(self.n, self.total)
 
-        def update(self, n=1) -> None:
+        def update(self, n: int = 1) -> None:
             self.n += n
-            on_progress(self.n, self.total)
+            report(self.n, self.total)
 
-        def update_transfer(self, n) -> None:
+        def update_transfer(self, n: int) -> None:
             pass
 
         def set_postfix_str(self, *args, **kwargs) -> None:
@@ -96,26 +120,7 @@ def fetch(
         def __exit__(self, *args) -> None:
             self.close()
 
-    token = os.environ.get("HF_TOKEN", "").strip() or False
-    progress_options = {"tqdm_class": Progress} if on_progress is not None else {}
-    for attempt in range(3):
-        try:
-            return Path(hf_hub_download(*model, token=token, **progress_options))
-        except Exception as error:
-            status, transient = _download_failure(error)
-            if transient and attempt < 2:
-                time.sleep(0.5 * 2**attempt)
-                continue
-            if status == 429:
-                raise VoiceError(
-                    "Hugging Face rate-limited the Speech model download (429). "
-                    "Try again later or set HF_TOKEN and restart Jumpseat."
-                ) from error
-            reason = f"HTTP {status}" if status is not None else type(error).__name__
-            raise VoiceError(
-                f"The Speech model could not be downloaded ({reason}). "
-                "Check the internet connection and try again."
-            ) from error
+    return Progress
 
 
 def download(
@@ -160,9 +165,13 @@ def download(
 
 
 def _download_worker(model: tuple[str, str], send: Connection) -> None:
+    def report(done: int, total: int) -> None:
+        if done or total:  # Settings says "Preparing download…" until there is something to show
+            send.send((done, total))
+
     with send:
         try:
-            fetch(model, on_progress=lambda done, total: send.send((done, total)))
+            fetch(model, on_progress=report)
         except KeyboardInterrupt:
             return
         except VoiceError as error:

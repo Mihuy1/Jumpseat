@@ -14,6 +14,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
+from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
 from . import state as states
 from .confirmation import Confirmation
@@ -36,11 +37,13 @@ class Parts:
     desktop: Callable[[], Any]
     server: Callable[[], Any]  # start() returns the model, ready to use
     agent: Callable[..., Any]  # (desktop, model, on_event, confirm, mode)
-    transcriber: Callable[[], Any]
+    transcriber: Callable[[Speech], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
     watcher: Callable[..., Any]  # (on_ptt, on_takeover)
     loading_text: Callable[[], str] = lambda: "Starting the model"
     permission_problem: Callable[[], str] = lambda: ""
+    read_speech: Callable[[], Speech] = Speech
+    download_speech: Callable[[Speech, Callable[[int, int], None]], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,7 @@ class Controller(QObject):
     approval_save_failed = Signal(str)
 
     _voice_loaded = Signal(str)  # an error message, or ""
+    _voice_progress = Signal(int)
     _model_loaded = Signal(str)
     _opened = Signal(int)  # clip; the microphone works
     _heard = Signal(int, str, str)  # clip, text, error
@@ -115,13 +119,15 @@ class Controller(QObject):
         )
         self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
         self._greeted = False  # being ready was said once
-        self._asked_voice = False
+        self._speech_settings: Speech | None = None
+        self._pending_speech: Speech | None = None
+        self._speech_progress: int | None = None
         self._voice_problem: str | None = None  # None: still loading
         self._model_problem = ""
         self._reload_pending = False
         self._quitting = False
         self._clip = 0
-        self._recording = self._mic_open = False
+        self._recording = self._transcribing = self._mic_open = False
         self._pressed_at = self._tapped_at = -10.0
 
         self._linger = QTimer(self, singleShot=True)
@@ -130,6 +136,7 @@ class Controller(QObject):
         self._hold.timeout.connect(self._replace_question)
         for signal, slot in (
             (self._voice_loaded, self._on_voice_loaded),
+            (self._voice_progress, self._on_voice_progress),
             (self._model_loaded, self._on_model_loaded),
             (self._opened, self._on_opened),
             (self._heard, self._on_heard),
@@ -152,9 +159,8 @@ class Controller(QObject):
             return
         self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text()))
         self._model_problem = ""
-        if self._voice_problem or not self._asked_voice:
-            self._asked_voice, self._voice_problem = True, None
-            self._voice.do(self._load_voice)
+        if self._speech_settings is None:
+            self._reload_speech()
         if self.desktop is None:
             # Here and not in the loader: macOS reveals the keyboard layout to the main thread only.
             try:
@@ -166,25 +172,68 @@ class Controller(QObject):
         self._loader = threading.Thread(target=self._load_model, name="load", daemon=True)
         self._loader.start()
 
-    def _load_voice(self) -> None:
-        problem = ""
-        transcriber = None
+    def reload_settings(self) -> None:
+        """Apply changes to the Speech model and the model that runs Requests."""
+        self._reload_speech()
+        self.reload_model()
+
+    def retry_speech(self) -> None:
+        if self._voice_problem:
+            self._reload_speech(retry=True)
+
+    def _reload_speech(self, *, retry: bool = False) -> None:
+        if self._quitting:
+            return
         try:
-            transcriber = self.parts.transcriber()
-            transcriber.load()
-            self._recorder = self.parts.recorder(self.level_changed.emit, self._full.emit)
-            self._transcriber = transcriber
+            speech = self.parts.read_speech()
+        except SettingsError as error:
+            if self._speech_settings is None:
+                self._on_voice_loaded(_explain(error))
+            return
+        if speech == self._speech_settings and not retry:
+            self._pending_speech = None
+            return
+        self._pending_speech = speech
+        self._start_pending_speech()
+
+    def _start_pending_speech(self) -> bool:
+        speech = self._pending_speech
+        loading = self._speech_settings is not None and self._voice_problem is None
+        if self._quitting or speech is None or loading or self._recording or self._transcribing:
+            return False
+        self._speech_settings, self._pending_speech = speech, None
+        self._voice_problem = None
+        self._show_voice_status()
+        self._voice.do(lambda: self._load_voice(speech))
+        return True
+
+    def _load_voice(self, speech: Speech) -> None:
+        problem = ""
+
+        def progress(done: int, total: int) -> None:
+            self._voice_progress.emit(max(0, min(100, done * 100 // total)) if total else -1)
+
+        try:
+            self._close_voice()
+            if speech.use == "local" and self.parts.download_speech is not None:
+                self.parts.download_speech(speech, progress)
+            self._transcriber = self.parts.transcriber(speech)
+            self._transcriber.load()
+            if self._recorder is None:
+                self._recorder = self.parts.recorder(self.level_changed.emit, self._full.emit)
         except Exception as error:
-            if close := getattr(transcriber, "close", None):
-                close()
             log.info("Speech is unavailable", exc_info=True)
             problem = _explain(error)
+            try:
+                self._close_voice()
+            except Exception:
+                log.exception("Closing the Speech model failed")
         self._voice_loaded.emit(problem)
 
     def _close_voice(self) -> None:
-        if close := getattr(self._transcriber, "close", None):
+        transcriber, self._transcriber = self._transcriber, None
+        if close := getattr(transcriber, "close", None):
             close()
-        self._transcriber = None
 
     def _load_model(self) -> None:
         problem = ""
@@ -206,9 +255,21 @@ class Controller(QObject):
 
     @Slot(str)
     def _on_voice_loaded(self, problem: str) -> None:
+        self._speech_progress = None
         self._voice_problem = problem
-        if self.state.mode is Mode.READY:
-            self._idle()
+        if not self._start_pending_speech():
+            self._show_voice_status()
+
+    @Slot(int)
+    def _on_voice_progress(self, progress: int) -> None:
+        self._speech_progress = progress
+        self._show_voice_status()
+
+    def _show_voice_status(self) -> None:
+        state = self.state
+        if state.mode is Mode.READY:
+            state = replace(state, detail=self._ready_hint())
+        self._show(state, restart_linger=False)
 
     def reload_model(self) -> None:
         """Reloads settings and the active model live. Defers if a Request is running."""
@@ -307,13 +368,13 @@ class Controller(QObject):
     def _press(self) -> None:
         self._pressed_at = self._clock()
         if self._voice_problem != "":
-            text = self._voice_problem or "Speech is still loading. Try again in a moment."
-            if self.state.mode is not Mode.LOADING and not self.state.running:
-                self._show(states.show(self.state, Mode.FAILED, text, heard=""))
+            if self.state.small and self._speech_progress is None and not self.state.running:
+                self._idle()
             return
         self._clip += 1
         clip = self._clip
         self._recording, self._mic_open = True, False
+        self._transcribing = False
         self._voice.do(lambda: self._start_recording(clip))
         if self.state.mode is Mode.CONFIRM:
             self._hold.start()  # neither a tap nor a broken microphone may throw away the question
@@ -356,17 +417,18 @@ class Controller(QObject):
             self.open_typing()
 
     def _finish_recording(self) -> None:
-        self._recording = False
+        self._recording, self._transcribing = False, True
         self._next = None  # what was just said replaces it
         self._show(states.show(self.state, Mode.HEARING))
         clip = self._clip
         self._voice.do(lambda: self._transcribe(clip))
 
     def _cancel_recording(self) -> None:
-        if self._recording or self.state.mode is Mode.HEARING:
-            self._recording = False
+        if self._recording or self._transcribing:
+            self._recording = self._transcribing = False
             self._clip += 1
             self._voice.do(self._recorder.cancel)
+            self._start_pending_speech()
         if not self._launch_next() and self.state.mode in {Mode.LISTENING, Mode.HEARING}:
             self._idle()
 
@@ -398,12 +460,13 @@ class Controller(QObject):
         if clip != self._clip:
             return
         self._clip += 1  # one result per clip: after an error, nothing more is expected
-        self._recording = False
+        self._recording = self._transcribing = False
         if text:
             self.request(text)
         elif self.state.mode is not Mode.CONFIRM and not self._launch_next():
             self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
                                    heard=""))
+        self._start_pending_speech()
 
     @Slot(str)
     def _on_touched(self, source: str) -> None:
@@ -675,7 +738,9 @@ class Controller(QObject):
     # Showing
 
     def _ready_hint(self) -> str:
-        return {None: "Loading speech", "": ""}.get(self._voice_problem, "Voice is off, typing works")
+        if self._speech_progress is not None:
+            return ""
+        return {None: "Loading Speech model", "": ""}.get(self._voice_problem, "Voice is off, typing works")
 
     def _idle(self) -> None:
         goal = self._next.goal if self._next else ""
@@ -701,8 +766,9 @@ class Controller(QObject):
         self._greeted = True
         self._show(replace(states.ready(self.state, self._ready_hint()), typing=False, draft=""))
 
-    def _show(self, state: PanelState) -> None:
-        state = replace(state, queued=self._next is not None, news=not self._greeted)
+    def _show(self, state: PanelState, *, restart_linger: bool = True) -> None:
+        state = replace(state, queued=self._next is not None, news=not self._greeted,
+                        speech_progress=self._speech_progress, speech_error=self._voice_problem or "")
         if self._quitting or state == self.state:
             return
         was_dim = self.state.mode in {Mode.PAUSED, Mode.CONFIRM}
@@ -711,10 +777,11 @@ class Controller(QObject):
         self.state_changed.emit(state)
         if was_dim != now_dim:
             self.pointer_dimmed.emit(now_dim)
-        if state.lingers and not state.typing:
-            self._linger.start(int(state.lingers * 1000))
-        else:
-            self._linger.stop()
+        if restart_linger:
+            if state.lingers and not state.typing:
+                self._linger.start(int(state.lingers * 1000))
+            else:
+                self._linger.stop()
 
 
 def target_of(event: Event) -> QRectF | None:
