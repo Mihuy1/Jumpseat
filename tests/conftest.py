@@ -7,10 +7,37 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
+try:
+    import httpx2
+except ImportError:  # pragma: no cover - optional when huggingface_hub doesn't pull httpx2
+    httpx2 = None
+
 from jumpseat import settings
 from jumpseat.model import key
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
+
+def _is_allowed_host(host: str) -> bool:
+    return host in LOCAL_HOSTS or host == "invalid" or host.endswith(".invalid")
+
+
+def _guard_httpx_library(monkeypatch, lib) -> None:
+    real_sync = lib.HTTPTransport.handle_request
+    real_async = lib.AsyncHTTPTransport.handle_async_request
+
+    def _guard_sync(self, req):
+        if not _is_allowed_host(req.url.host):
+            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
+        return real_sync(self, req)
+
+    async def _guard_async(self, req):
+        if not _is_allowed_host(req.url.host):
+            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
+        return await real_async(self, req)
+
+    monkeypatch.setattr(lib.HTTPTransport, "handle_request", _guard_sync)
+    monkeypatch.setattr(lib.AsyncHTTPTransport, "handle_async_request", _guard_async)
 
 # Stands in for macOS's `security`. Notes how it was called, and keeps the keys in a file.
 SECURITY = """#!{python}
@@ -52,16 +79,31 @@ def not_the_users_own(tmp_path_factory):
         if not os.environ.get("JUMPSEAT_REAL_SPEECH"):
             hf_home = folder / "hf"
             hf_cache = hf_home / "hub"
+            hf_xet = hf_home / "xet"
             patch.setenv("HF_HOME", str(hf_home))
             patch.setenv("HF_HUB_CACHE", str(hf_cache))
-            if "huggingface_hub.constants" in sys.modules:
-                patch.setattr(sys.modules["huggingface_hub.constants"], "HF_HUB_CACHE", str(hf_cache))
+            patch.setenv("HF_XET_CACHE", str(hf_xet))
+            if (hf_constants := sys.modules.get("huggingface_hub.constants")) is not None:
+                for attr, value in (
+                    ("HF_HOME", str(hf_home)),
+                    ("HF_HUB_CACHE", str(hf_cache)),
+                    ("HUGGINGFACE_HUB_CACHE", str(hf_cache)),
+                    ("HF_XET_CACHE", str(hf_xet)),
+                    ("HF_TOKEN_PATH", str(hf_home / "token")),
+                    ("HF_STORED_TOKENS_PATH", str(hf_home / "stored_tokens")),
+                ):
+                    if hasattr(hf_constants, attr):
+                        patch.setattr(hf_constants, attr, value)
+            if (
+                hf_cache_mgr := sys.modules.get("huggingface_hub.utils._cache_manager")
+            ) is not None and hasattr(hf_cache_mgr, "HF_HUB_CACHE"):
+                patch.setattr(hf_cache_mgr, "HF_HUB_CACHE", str(hf_cache))
         yield
 
 
 @pytest.fixture(autouse=True)
 def block_outbound_http(request, monkeypatch):
-    """Fail loudly if a non-live test tries to reach the real internet over httpx."""
+    """Fail loudly if a non-live test tries to reach the real internet over httpx/httpx2."""
     if (
         request.node.get_closest_marker("live")
         or request.node.get_closest_marker("model")
@@ -69,21 +111,9 @@ def block_outbound_http(request, monkeypatch):
     ):
         return
 
-    real_sync = httpx.HTTPTransport.handle_request
-    real_async = httpx.AsyncHTTPTransport.handle_async_request
-
-    def _guard_sync(self, req):
-        if req.url.host not in LOCAL_HOSTS:
-            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
-        return real_sync(self, req)
-
-    async def _guard_async(self, req):
-        if req.url.host not in LOCAL_HOSTS:
-            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
-        return await real_async(self, req)
-
-    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _guard_sync)
-    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", _guard_async)
+    _guard_httpx_library(monkeypatch, httpx)
+    if httpx2 is not None:
+        _guard_httpx_library(monkeypatch, httpx2)
 
 
 @pytest.fixture(autouse=True)
