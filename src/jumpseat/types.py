@@ -347,6 +347,7 @@ class Kind(StrEnum):
     OPEN = "open"
     SCROLL = "scroll"
     LOOK = "look"  # find by sight, then click
+    SCREENSHOT = "screenshot"  # view the current window without clicking
     SLIDE = "slide"  # put a slider at a value
     CLICK_ALL = "click_all"  # click several things, one after the other
     DONE = "done"

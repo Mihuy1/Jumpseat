@@ -97,6 +97,16 @@ MODEL_LIST_SERVICES = frozenset({"gemini", "cerebras"})
 _VALID_MODEL_ID = re.compile(r"[!-~]+")
 
 
+def encode_png(image: Image.Image) -> str:
+    """Resize to `OVERVIEW_WIDTH` if wider and encode as a PNG data URL."""
+    if image.width > OVERVIEW_WIDTH:
+        height = round(OVERVIEW_WIDTH * image.height / image.width)
+        image = image.resize((OVERVIEW_WIDTH, height), Image.Resampling.LANCZOS)
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", compress_level=1)
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
 def local_client(api_key: str = "", **options: Any) -> httpx.Client:
     return httpx.Client(**_options(api_key), **options)
 
@@ -656,18 +666,11 @@ class Model:
               stop: StopToken | None = None) -> tuple[float, float]:
         """Screen point of the described thing. The model always answers, even when the thing is
         not there, so the caller must check what is at that point."""
-        image = capture.image
-        small = image
-        if image.width > OVERVIEW_WIDTH:
-            height = round(OVERVIEW_WIDTH * image.height / image.width)
-            small = image.resize((OVERVIEW_WIDTH, height), Image.Resampling.LANCZOS)
-        return capture.from_model(*self._locate(small, target, stop))
+        return capture.from_model(*self._locate(capture.image, target, stop))
 
     def _locate(self, image: Image.Image, target: str,
                 stop: StopToken | None) -> tuple[int, int]:
-        buffer = io.BytesIO()
-        image.save(buffer, "PNG", compress_level=1)
-        url = "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+        url = encode_png(image)
         text = POINT_PROMPT.format(schema=json.dumps(POINT_SCHEMA), target=target)
         messages = [
             {

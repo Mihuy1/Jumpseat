@@ -38,7 +38,8 @@ class FakeDesktop:
         # An app, or a pair of what it is called and the app.
         named = [a if isinstance(a, tuple) else (a.name, a) for a in apps]
         self.apps = {name.casefold(): app for name, app in named}
-        self.sent, self.captures, self.under = [], 0, None
+        self.sent, self.captures, self.capture_alone, self.under = [], 0, [], None
+        self.capture_image = None
 
     def _send(self, *what):
         self.stop.check()
@@ -81,7 +82,9 @@ class FakeDesktop:
 
     def capture(self, alone=False):
         self.captures += 1
-        return Capture(Image.new("RGB", (100, 100)), (0, 0), 1)
+        self.capture_alone.append(alone)
+        image = self.capture_image or Image.new("RGB", (100, 100))
+        return Capture(image, (0, 0), 1)
 
     def element_at(self, x, y):
         return self.under
@@ -135,11 +138,17 @@ class FakeModel:
 
     def __init__(self, *answers):
         self.answers, self.prompts, self.schemas = list(answers), [], []
+        self.all_messages = []
         self.how = []  # what else each question came with
 
     def complete(self, messages, schema, stop=None, **how):
         self.messages = messages
-        self.prompts.append("\n".join(m["content"] for m in messages[1:]))
+        self.all_messages.append(messages)
+        self.prompts.append("\n".join(
+            m["content"] if isinstance(m["content"], str)
+            else "\n".join(p["text"] for p in m["content"] if p.get("type") == "text")
+            for m in messages[1:]
+        ))
         self.schemas.append(schema)
         self.how.append(how)
         answer = self.answers.pop(0) if self.answers else finish()
