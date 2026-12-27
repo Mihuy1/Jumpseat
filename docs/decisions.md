@@ -1278,3 +1278,14 @@ Speech models or Gemini, apart from the model that plans Actions. The list is in
 of its answers. One try each shows no rate.
 
 **Not tried here:** the seven other local models, real voices, languages other than English, Gemini 3.6 Flash.
+
+## 55. Closing no longer asks because of a title
+2026-12-27. "Approve some" took a dot or star at either end of a title, "Edited" or "unsaved" as unsaved work and asked before closing. A chat
+in front called "• Fluxer" made it ask for each of three tabs, as the title of the window counted for all of them.
+
+- **Titles are not looked at any more.** The same dot often means unread messages. The user's choice. Replaces that part of entry 15's "Approve
+  some", and the question about the button in entry 44.
+- **The app's own question is what protects unsaved work.** After closing a tab, or anything with a shortcut, a dialog that comes up ends the
+  Request and is left to the user.
+  "Don't Save", "Discard" and "Delete" still ask first.
+- **What would change it:** an app that loses work on closing without asking anything itself.

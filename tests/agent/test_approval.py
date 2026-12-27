@@ -57,7 +57,7 @@ def test_return_by_both_routes(field, serious):
 
 
 @pytest.mark.parametrize("keys, window, serious", [
-    ("cmd+q", "Report", False), ("Command + W", "Report — Edited", True),
+    ("cmd+q", "Report", False), ("Command + W", "Report — Edited", False),
     ("shift+cmd+backspace", "Finder", True), ("cmd+c", "Report — Edited", False)])
 def test_shortcuts(keys, window, serious):
     assert bool(asks(None, Action(Kind.KEY, text=keys), window=window)) == serious

@@ -157,7 +157,7 @@ uv run jumpseat listen recording.wav        # only turns speech into text, with 
 
 ## Safety
 
-- With “Approve some”, sending, buying, deleting, closing unsaved work and shutting down ask first. No answer means no.
+- With “Approve some”, sending, buying, deleting and shutting down ask first. No answer means no.
 - Letters typed where there is no text field ask too, because they may be commands. One yes covers that window until the request ends.
 - Password managers, permission prompts, security settings and terminals are never touched, also with “Approve nothing”.
 - Those rules are ordinary code. The model reads text from the screen, which may try to mislead it, so it

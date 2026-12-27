@@ -31,10 +31,7 @@ _APPROVAL_SPECS: tuple[tuple[str, str, str, str], ...] = (
         "some",
         "Approve some",
         "Default",
-        (
-            "Ask before sending or posting, buying, deleting for good, closing unsaved work, "
-            "or shutting down."
-        ),
+        "Ask before sending or posting, buying, deleting for good, or shutting down.",
     ),
     (
         "nothing",

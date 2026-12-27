@@ -47,6 +47,7 @@ from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
 from .words import Phrase, item_of, phrase, quote
 
+CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
 RECHECK_DRIFT = 36  # points a uniquely matched button may drift on one bounded recheck
 STABLE_SPOT = 2  # points a rechecked button may shift between fresh and settled reads
@@ -723,7 +724,7 @@ class Agent:
             if why := approval.blocked(click, now, element, never=self.never):
                 raise Halt("refused", why)
             words = phrase(click, now, element)
-            if asked := bool(question := self._question(click, now, element)):
+            if question := self._question(click, now, element):
                 if not self._allowed(question):
                     self._denied = words.ask
                     raise Halt("stopped", f"You didn’t allow it: {words.ask}")
@@ -743,7 +744,7 @@ class Agent:
                 self._pressed = target  # even when it is cut off, it can be seen whether the tab has gone
             try:
                 if element.unshown:
-                    self._select_and_close(element, now, asked)
+                    self._select_and_close(element, now)
                 else:
                     self.desktop.click(element)
             except DesktopError as error:  # nothing was sent, so once more
@@ -818,30 +819,21 @@ class Agent:
             raise Halt("unverified", f"I could not tell for sure where {several.said(target, start)} is now.")
         return now, element
 
-    def _select_and_close(self, closer: Element, obs: Observation, asked: bool) -> None:
+    def _select_and_close(self, closer: Element, obs: Observation) -> None:
         """A tab the browser shows no close button on: selected, then closed by the button it has then, else by the
-        shortcut. Uncertain when it was not closed, Halt when the user said no. `asked`: the user already allowed
-        closing it."""
+        shortcut. Uncertain when it was not closed."""
         tab = obs.by_id(closer.closes)
         now = obs
         if not several.alone_in_front(tab, obs):
             self.desktop.click(tab)
             now = self._settle(obs, False)
-        while True:  # again after a question: the user had time to do something
-            found = several.find(self.desktop, tab, obs, now)
-            if found is None or not several.alone_in_front(found, now) or now.window_key != obs.window_key or now.dialog != obs.dialog:
-                raise Uncertain("I selected the tab, but could not be sure that it is in front, so I did not close it")
-            button = next((e for e in now.elements if e.closes == found.id and not e.unshown), None)
-            action = Action(Kind.CLICK, id=button.id) if button else Action(Kind.KEY, text="cmd+w")
-            if why := approval.blocked(action, now, button, never=self.never):
-                raise Uncertain(f"I selected the tab, but did not close it. {why}".rstrip("."))
-            # Only now the window may say that there are unsaved changes.
-            if asked or not (question := self._question(action, now, button)):
-                break
-            if not self._allowed(question):
-                self._denied = phrase(action, now, button).ask
-                raise Halt("stopped", f"You didn’t allow closing {several.said(closer, obs)}.")
-            asked, now = True, self._observe()
+        found = several.find(self.desktop, tab, obs, now)
+        if found is None or not several.alone_in_front(found, now) or now.window_key != obs.window_key or now.dialog != obs.dialog:
+            raise Uncertain("I selected the tab, but could not be sure that it is in front, so I did not close it")
+        button = next((e for e in now.elements if e.closes == found.id and not e.unshown), None)
+        action = Action(Kind.CLICK, id=button.id) if button else Action(Kind.KEY, text="cmd+w")
+        if why := approval.blocked(action, now, button, never=self.never):
+            raise Uncertain(f"I selected the tab, but did not close it. {why}".rstrip("."))
         self._sent = time.monotonic()
         if button:
             self.desktop.click(button)
@@ -1205,7 +1197,7 @@ class Agent:
             selected = [e for e in obs.elements if several.is_tab(e) and e.selected]
             if len(selected) == 1:
                 closer = next((e for e in obs.elements if e.closes == selected[0].id), None)
-        closes = (closer is not None or sent.kind == Kind.KEY and approval.combo(sent.text) in approval.CLOSING
+        closes = (closer is not None or sent.kind == Kind.KEY and approval.combo(sent.text) in CLOSING
                   or point and element is not None and not element.page and element.name.casefold().startswith("close"))
         self._closing = obs.dialog if closes else None
         self._trace.write("action", action=words.ask)
@@ -1221,10 +1213,7 @@ class Agent:
                 did, unclear = said(went, element, scrolling.in_dialog(obs))
                 words = words._replace(did=did)
             else:
-                self._send(sent, obs, element, point, goal, browser, bool(question))
-        except Halt as halt:  # selected, and then not allowed to close
-            self._did.append(Did(sent.kind, f"Selected the tab {several.said(element, obs)}", False))
-            return self._ended(halt.status, halt.why)
+                self._send(sent, obs, element, point, goal, browser)
         except Paused:
             self._did.append(Did(sent.kind, f"{words.did} (interrupted)", False))
             self._sure = False
@@ -1356,15 +1345,15 @@ class Agent:
         return bool(_words(f"{asked} {self._request}") - _words(opened) - OPENING)
 
     def _by_shortcut(self, action: Action, obs: Observation, element: Element | None) -> bool:
-        """The close button of the tab in front is pressed as cmd+w, which is as sure and needs no aim. After the
-        question about the button, which knows the tab's name. Not where keys are not sent."""
+        """The close button of the tab in front is pressed as cmd+w, which is as sure and needs no aim. Not where
+        keys are not sent."""
         return (action.kind == Kind.CLICK and element is not None and bool(element.closes)
                 and obs.address is not Address.NONE and several.alone_in_front(obs.by_id(element.closes), obs)
                 and not approval.blocked(Action(Kind.KEY, text="cmd+w"), obs, never=self.never))
 
     def _send(self, action: Action, obs: Observation, element: Element | None,
               point: tuple[float, float] | None, goal: AppRef | str,
-              browser: AppRef | None, asked: bool) -> None:
+              browser: AppRef | None) -> None:
         desktop = self.desktop
         match action.kind:
             case Kind.LOOK:
@@ -1372,7 +1361,7 @@ class Agent:
             case Kind.OPEN if element is None:
                 desktop.open(goal, browser)
             case Kind.CLICK if element.unshown:
-                self._select_and_close(element, obs, asked)
+                self._select_and_close(element, obs)
             case Kind.CLICK | Kind.OPEN:
                 desktop.click(element)
             case Kind.KEY:

@@ -435,9 +435,10 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.
   - They are covered in the picture, for `look` and `screenshot`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
     picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
-- **"some"** asks before serious actions only: sending or posting, buying, deleting, closing with unsaved work, shutting
-  down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
-  a message field. Opening an item never asks, whatever its title.
+- **"some"** asks before serious actions only: sending or posting, buying, deleting, shutting down or restarting.
+  It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in a message field.
+  Opening an item never asks, whatever its title. Closing doesn't ask either: a dialog that comes up after closing a tab, or after a
+  closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
 - **"nothing"** never asks.
 
 ### Moved-button recheck
