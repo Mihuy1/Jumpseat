@@ -128,6 +128,7 @@ class Agent:
         self._marked = ""  # what was drawn, for the next request
         self._unfold = False  # the model was told that what it marked is folded away
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
+        self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         host = getattr(self.model, "host", "")
         self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
@@ -178,6 +179,9 @@ class Agent:
 
     def _wait_for_user(self) -> None:
         self._screen = None
+        self._pending_image, self._pending_place = "", None
+        if self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
+            self._last = None
         self._trace.write("paused")
         self._event("paused")
         since = time.monotonic()
@@ -461,7 +465,11 @@ class Agent:
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
-        image_url, self._pending_image = ("" if why else self._pending_image), ""
+        had_image = bool(self._pending_image)
+        stale = bool(why) or self._pending_place != _screenshot_place(obs)
+        image_url, self._pending_image, self._pending_place = ("" if stale else self._pending_image), "", None
+        if had_image and stale and self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
+            self._last = None
         for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
             # At "minimal" Flash-Lite sometimes gets lost in thought until it is cut off, also twice in a row. At "low"
             # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
@@ -532,6 +540,9 @@ class Agent:
                 self._note(CHANGED)
                 return None
             self._pending_image = encode_png(capture.image)
+            self._pending_place = _screenshot_place(obs)
+            self._last = (action, _signature(obs))
+            self._tried.append((_step(action, None), _things(obs)))
             self._note("Captured a screenshot of the current window. Inspect the attached image to continue")
             return None
         element, point, goal = _target(action, obs), None, ""
@@ -1580,6 +1591,10 @@ NO_PICTURE = ("a picture of this window could show something that is off limits.
 
 def _place_of(obs: Observation) -> tuple:
     return obs.window_key, obs.app_id, obs.url, obs.dialog
+
+
+def _screenshot_place(obs: Observation) -> tuple:
+    return obs.window_key, obs.app_id, obs.window, obs.url, obs.dialog, obs.address
 
 
 def _name(e: Element | None) -> tuple | None:
