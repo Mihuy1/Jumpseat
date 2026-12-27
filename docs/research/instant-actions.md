@@ -56,8 +56,9 @@ and mixed speech. Test “skrollaa vähän alas” alongside “älä skrollaa a
 Report wrong Instant Actions, correctly handled Requests, deferrals and latency by language. Measure cold start,
 warm 95th percentile latency, download size and memory on Apple silicon. Check the shipped quantized model again.
 
-## Questions awaiting answers
+## Experiment agreed
 
-- Q16. Is about 120 MB of additional model data acceptable if the improvement justifies it?
-- Q17. Should we compare recognition approaches before integrating Instant Actions into Jumpseat?
-- Q18. Should everyday phrasing and mixed languages be explicit acceptance criteria?
+Compare approaches before integration, beginning with a phrase dictionary and MiniLM. An extra download of about
+120 MB is acceptable if results justify it. Evaluate colloquial and mixed-language Requests explicitly.
+Start with the [scroll examples](../../evals/instant/scroll.json). See [evaluation notes](../evals.md#instant-actions)
+for assumptions and labels.

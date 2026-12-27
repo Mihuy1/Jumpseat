@@ -1,5 +1,17 @@
 # Evals
 
+## Instant Actions
+
+[Scroll examples](../evals/instant/scroll.json) group sample Requests by expected outcome. Assume the main part of a
+scrollable Current window with no prior Request. The language tags describe examples for scoring. Look up phrases
+across all languages, independent of Speech model preferences. Here `fi-en` means mixed Finnish and English.
+
+For a phrase dictionary, index only entries with an Action. Match the entire Request, ignoring case, extra spaces
+and final punctuation. An unmatched Request or a conflicting label must defer. The `defer` examples have a null
+Action and check that nothing runs. “A little more” needs previous context, which these examples omit.
+
+Use this as seed data. Keep separate examples for measuring generalization. See the [experiment design](research/instant-actions.md).
+
 ## Replay a page through the accessibility pipeline
 
 Use this when an item opens the wrong thing or a useful label disappears. Start capture on macOS with
