@@ -1,5 +1,6 @@
 """The production Parts and SetupActions hand the chosen Speech model to the runtime."""
 import threading
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -14,42 +15,29 @@ MODEL = "moonshine-streaming-small"
 FILES = ("handy-computer/moonshine-streaming-small-gguf", "moonshine-streaming-small-Q8_0.gguf")
 
 
-def test_real_parts_read_download_run_and_unload_the_configured_model(config, monkeypatch):
-    class Loaded:
-        closed = False
-
-        def session(self):
-            class Session:
-                def run(self, pcm, *, language=None):
-                    return type("Result", (), {"text": f" Heard in {language}. "})()
-
-                def close(self):
-                    pass
-
-            return Session()
-
-        def close(self):
-            self.closed = True
-
-    loaded, fetched, progress = Loaded(), [], []
-    monkeypatch.setattr("jumpseat.voice.languages.infer_languages", lambda: ("en",))
-    monkeypatch.setattr(native, "load", lambda files: loaded if files == FILES else None)
-    monkeypatch.setattr(
-        native, "fetch", lambda files, on_progress: (fetched.append(files), on_progress(1, 2)),
+def test_real_parts_use_the_speech_model_saved_after_the_start(config, monkeypatch):
+    downloads, loaded = [], []
+    session = SimpleNamespace(
+        run=lambda pcm, *, language: SimpleNamespace(text=f" Heard in {language}. "), close=lambda: None,
     )
+    monkeypatch.setattr("jumpseat.voice.languages.infer_languages", lambda: ("en",))
+    monkeypatch.setattr(native, "download", lambda *args: downloads.append(args))
+    monkeypatch.setattr(native, "load", lambda files: loaded.append(files) or SimpleNamespace(
+        session=lambda: session, close=lambda: loaded.remove(files),
+    ))
     parts = jumpseat.real_parts()
     speech = settings.Speech(model=MODEL)
-    settings.save(settings.Settings(speech=speech))  # saved after start, as Apply does
+    settings.save(settings.Settings(speech=speech))
 
     assert parts.read_speech() == speech
-    parts.download_speech(speech, lambda done, total: progress.append((done, total)))
-    assert fetched == [FILES] and progress == [(1, 2)]
+    report, cancel = (lambda done, total: None), threading.Event()
+    parts.download_speech(MODEL, report, cancel)
+    assert downloads == [(FILES, report, cancel)]
     commands = parts.transcriber(speech)
-    commands.load()
     assert commands.transcribe(np.ones(RATE, np.float32)) == "Heard in en"
-    assert not loaded.closed
+    assert loaded == [FILES]
     commands.close()
-    assert loaded.closed
+    assert loaded == []
 
 
 def test_real_setup_actions_work_on_the_files_of_the_chosen_model(config, monkeypatch, tmp_path):

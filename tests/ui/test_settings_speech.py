@@ -15,6 +15,7 @@ from jumpseat.ui.doctor import Check
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
 from jumpseat.voice.catalog import DEFAULT_SPEECH_MODEL
+from jumpseat.voice.download import SpeechDownload
 
 OTHER_MODEL = "moonshine-streaming-small"
 DEFAULT_NAME = "Parakeet Unified 0.6B"
@@ -81,8 +82,8 @@ class FakeSpeech:
 def open_speech(app, config):
     windows = []
 
-    def open_window(fake, on_applied=None, actions=None):
-        window = SettingsWindow(actions or fake.actions(), on_applied=on_applied)
+    def open_window(fake, *, actions=None, **options):
+        window = SettingsWindow(actions or fake.actions(), **options)
         windows.append(window)
         window.show()
         QTest.mouseClick(window.tabs["speech"], Qt.MouseButton.LeftButton)
@@ -383,6 +384,18 @@ def test_inline_download_cancel_retry_and_remove(open_speech, until, config):
     assert fake.cached == {DEFAULT_SPEECH_MODEL}
     assert button(window, f"Download {OTHER_NAME}")
     assert not config.exists()
+
+
+def test_a_download_of_the_app_is_shown_and_cancelled_instead_of_started_again(open_speech, until):
+    fake = FakeSpeech()
+    job = SpeechDownload(OTHER_MODEL)
+    threading.Thread(target=job.run, args=(fake.download, lambda *_: None), daemon=True).start()
+    window = open_speech(fake, app_speech_download=lambda: job)
+    until(lambda: "50.0 MB / 200.0 MB" in labels(window))
+    click(window, "Cancel")
+    until(lambda: fake.cancelled.is_set() and "Download cancelled." in labels(window))
+    assert fake.downloads == [OTHER_MODEL]
+    assert button(window, f"Download {OTHER_NAME}").isEnabled()
 
 
 def test_failing_mac_services_show_plain_messages(open_speech, until, config):

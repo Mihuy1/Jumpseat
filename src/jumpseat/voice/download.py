@@ -1,4 +1,4 @@
-"""A cancellable Speech model download whose progress can follow it between windows."""
+"""A cancellable Speech model download that Settings, Onboarding and the controller can share."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -14,6 +14,14 @@ class SpeechDownload:
         self._changed = Condition()
         self._progress = (0, 0)
         self._result: str | None = None  # None until done, empty on success
+
+    @property
+    def finished(self) -> bool:
+        return self._result is not None
+
+    @property
+    def failed(self) -> bool:
+        return self.cancel.is_set() or bool(self._result)
 
     def run(
         self, download: Callable[[str, Callable[[int, int], None], Event], None],

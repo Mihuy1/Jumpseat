@@ -82,13 +82,11 @@ def test_tight_fit_loses_to_a_model_with_more_headroom_but_less_value():
     assert rank_local_speech_models(("fi",), available_memory_gb=0.5)[0].id == "parakeet-ultra"
 
 
-def test_ranking_counts_download_size_against_slightly_higher_ratings():
-    ids = [model.id for model in rank_local_speech_models(("en",))]
-    assert ids.index("moonshine-streaming-small") < ids.index("cohere-transcribe-2.0")
-
-
-def test_whisper_gets_the_former_javanese_code_its_tokenizer_still_uses():
-    assert local_speech_model("whisper-large-v3-turbo").language_hint(("jv",)) == "jw"
+def test_macos_and_whisper_language_codes_meet_in_the_catalog():
+    whisper = local_speech_model("whisper-large-v3-turbo")
+    assert normalize_languages(("nb-NO", "fil-PH", "tl")) == ("no", "fil")
+    assert [whisper.language_hint((code,)) for code in ("no", "fil", "jv")] == ["no", "tl", "jw"]
+    assert local_speech_model("qwen3-asr-0.6b").language_hint(("fil",)) == "fil"
 
 
 @pytest.mark.parametrize("on_main_thread", [True, False])

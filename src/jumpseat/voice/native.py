@@ -169,6 +169,8 @@ def _download_worker(model: tuple[str, str], send: Connection) -> None:
         if done or total:  # Settings says "Preparing download…" until there is something to show
             send.send((done, total))
 
+    # A parent started in the background can pass on an ignored SIGINT, which is how `download` cancels.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     with send:
         try:
             fetch(model, on_progress=report)

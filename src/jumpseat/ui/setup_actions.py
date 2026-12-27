@@ -75,6 +75,13 @@ def _list_saved_service_models(service_id: str) -> list[tuple[str, str]]:
     return client.list_service_models(service.id, api_key)
 
 
+def download_speech_model(model: str, on_progress: Callable[[int, int], None], cancel: Event) -> None:
+    from ..voice import native
+    from ..voice.catalog import local_speech_model
+
+    native.download(local_speech_model(model).files, on_progress, cancel)
+
+
 def real_setup_actions() -> SetupActions:
     """Production wiring backed by macOS Keychain, OAuth, doctor checks, and native launchers."""
     from ..model import key, oauth
@@ -93,9 +100,6 @@ def real_setup_actions() -> SetupActions:
         from ..model.server import download_model_files, model_files
 
         return download_model_files(model_files(model), on_progress=on_progress, cancel=cancel)
-
-    def _download_speech(model: str, on_progress: Callable[[int, int], None], cancel: Event) -> None:
-        speech_cache.download(local_speech_model(model).files, on_progress, cancel)
 
     def _speech_cached(model: str) -> bool:
         return speech_cache.cached(local_speech_model(model).files) is not None
@@ -130,7 +134,7 @@ def real_setup_actions() -> SetupActions:
         available_disk_gb=doctor.available_disk_gb,
         infer_speech_languages=infer_languages,
         speech_model_cached=_speech_cached,
-        download_speech_model=_download_speech,
+        download_speech_model=download_speech_model,
         remove_speech_model=_remove_speech,
         test_cloud_speech=doctor.check_cloud_speech,
     )

@@ -1,8 +1,8 @@
 # Jumpseat
 
 Say or type what you want done on your Mac, and watch it happen. A cloud model plans each Action. It receives your
-Request, text from the Current window and occasional screenshots. Your voice is turned into text on your Mac. You can
-also choose a model that runs on your Mac; then nothing is sent.
+Request, text from the Current window and occasional screenshots. A Speech model on your Mac turns your voice into text.
+You can also choose a model that runs on your Mac; with a local Speech model too, nothing is sent.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
@@ -14,10 +14,10 @@ can undo, and stay at the computer while it works. macOS on Apple silicon only; 
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/) and about 1 GB of disk space. Starting Jumpseat without an existing
+You need [uv](https://docs.astral.sh/uv/) and about 1 GB of disk space, more for the larger Speech models. Starting Jumpseat without an existing
 configuration file opens guided setup (**Onboarding**) automatically so you can choose a cloud service (Gemini, OpenAI,
 OpenRouter, or Cerebras) or a local model on your Mac (`4b` or `9b`), sign in or save an API key in macOS Keychain,
-and check permissions.
+pick a Speech model for your languages, and check permissions.
 
 ```sh
 uv sync
@@ -28,8 +28,9 @@ If you prefer the terminal, you can still store a cloud key with `uv run jumpsea
 comes from [AI Studio](https://aistudio.google.com/apikey)) or use `uv run jumpseat login chatgpt` or `uv run jumpseat login openrouter`
 with the matching service settings below.
 
-The first start downloads the speech model. `uv run jumpseat doctor` checks the permissions and speech. With the
-cloud model it also tries your key and the model with one tiny call, with nothing from the screen in it.
+A local Speech model downloads in the background, and you can type Requests meanwhile. `uv run jumpseat doctor` checks the
+permissions and the Speech model. With a cloud model it also tries your key and the model with one tiny call, with nothing
+from the screen in it. With Cloud Speech it checks access to the Gemini model without sending audio.
 
 ## Settings
 
@@ -39,7 +40,7 @@ Terminal commands such as `doctor` and `key` can create the default file before 
 `JUMPSEAT_CONFIG` to use another path. Saving from the app replaces the file with a commented template,
 so custom comments and formatting are lost. Keychain edits take effect immediately, even if you close setup.
 
-After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across four tabs, with live reload
+After setup, open **Settings…** (`⌘,` or the wave in the menu bar) to adjust options across five tabs, with live reload
 so you do not need to restart Jumpseat:
 
 - **Model**: switch between **Cloud** and **Local (On this Mac)**, manage per-host API keys in
@@ -47,12 +48,16 @@ so you do not need to restart Jumpseat:
   caution note), run **Test connection**, and apply changes with **Apply**. If a request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses.
+- **Speech**: pick a Speech model, separately from the model above. **Local (On this Mac)** recommends one of eight for the
+  languages you speak, and shows download size, approximate Speed and Accuracy, and whether it fits your Mac. **Cloud** sends
+  what you say to Google Gemini and uses your Gemini API key. **Apply** switches without a restart, and **Remove** deletes a
+  downloaded model you don't use.
 - **Blocked**: view always-blocked protections and edit your own blocked apps, websites, and extra tab
   words. Changes validate inline and save immediately.
 - **Permissions**: choose the **Approval mode** (**Approve some** or **Approve nothing**, saved in `config.toml` and
   synced live with the menu bar), check live macOS permission status (Accessibility, Screen Recording, Microphone),
   click **Re-check**, and jump straight to System Settings.
-- **System**: check speech and memory status, click **Re-check**, **Run setup again…** (closing early keeps your
+- **System**: check Speech model and memory status, click **Re-check**, **Run setup again…** (closing early keeps your
   existing settings and leaves Jumpseat running), or open `config.toml` directly.
 
 If an existing `config.toml` is missing credentials or fails to start, the failed-start panel includes **Open Settings**
@@ -79,6 +84,9 @@ alongside **Try again**. A mistake in `config.toml` is reported with its line.
   `JUMPSEAT_MMPROJ_FILE`. The download buttons prepare the named presets. An external
   `JUMPSEAT_SERVER_URL` directs Requests to that server instead of starting one on this Mac.
 
+- **A Speech model by hand:** `[speech]` has `use` (`"local"` or `"cloud"`), `model`, and optionally `languages`, such as
+  `["en", "fi"]`. Without `languages`, Jumpseat uses the languages and keyboards set on your Mac. See
+  [Speech models](docs/cloud-and-local.md#speech-models).
 - **Apps and websites it must stay out of**, such as your bank: list them under `[never]`.
 
 ```toml
@@ -96,8 +104,11 @@ is left alone too. An app name that is misspelled blocks nothing, so try it once
 
 The cloud model receives your Request and the Screen list for the Current window. That can include messages and
 open tab titles. It may also receive a screenshot of that window and a summary of the previous Request within
-two minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs,
-skips Blocked windows and keeps voice audio on your Mac. A password you say in the Request itself is sent.
+two minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
+and skips Blocked windows. A password you say in the Request itself is sent.
+
+With a local Speech model, which is the default, voice audio stays on your Mac. With Cloud Speech, each recording goes to
+Google Gemini after silence is trimmed on your Mac, also when the model that plans Actions is local.
 
 ## Permissions
 
@@ -141,7 +152,7 @@ uv run jumpseat --dry-run do "open Safari"  # shows the first thing it would do
 uv run jumpseat key                         # stores or replaces the key of the cloud service
 uv run jumpseat login                       # signs in with ChatGPT or OpenRouter in your browser
 uv run jumpseat logout                      # removes stored sign-in credentials from the Keychain
-uv run jumpseat listen recording.wav        # only turns speech into text
+uv run jumpseat listen recording.wav        # only turns speech into text, with your Speech model
 ```
 
 ## Safety
@@ -159,7 +170,7 @@ None of this makes it safe to leave alone. The rules can miss a risky button wit
 
 ## Limits
 
-- Speech is English only.
+- The default Speech model only understands English. Others cover up to 100 languages; their Speed and Accuracy are approximate.
 - Apps that describe themselves poorly to macOS are slower and less reliable to control.
 - Expect short, concrete requests to work better than long tasks with many steps. It is not a good puzzle solver.
 
@@ -172,7 +183,7 @@ Measured results are in [docs/decisions.md](docs/decisions.md).
 | `src/jumpseat/agent` | Lets the model pick one action at a time, checks it and does it |
 | `src/jumpseat/desktop` | Reads and controls the computer |
 | `src/jumpseat/model` | Talks to the model, runs the local one, keeps the key |
-| `src/jumpseat/voice` | Turns speech into text |
+| `src/jumpseat/voice` | Records, and turns speech into text with a local or cloud Speech model |
 | `src/jumpseat/ui` | Onboarding, Settings, panel, menu bar, outline, terminal, doctor |
 | `evals` | Tests with real tasks in a sandboxed browser |
 

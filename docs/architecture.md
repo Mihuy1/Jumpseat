@@ -1,10 +1,10 @@
 # Architecture
 
 Jumpseat lets you say or type what you want done on your computer and does it. By default a cloud
-model decides each step; a local one can be chosen instead, with [fewer features](cloud-and-local.md). Speech becomes text on the same machine. This page explains how the parts fit. [decisions.md](decisions.md) says why.
+model decides each step; a local one can be chosen instead, with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cloud-and-local.md#speech-models) turns speech into text, on the same machine unless the user picks Gemini. This page explains how the parts fit. [decisions.md](decisions.md) says why.
 
 ```
- hold hotkey + speak ─→ speech-to-text ─┐
+ hold hotkey + speak ─→ Speech model ───┐
  typed request ─────────────────────────┤
                                         ▼
       ┌──────────→ 1. Look: the front window as a grouped list
@@ -33,7 +33,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
-| `voice/` | Microphone to text; the microphone itself is in a helper process | audio |
+| `voice/` | Microphone to text: trims silence, then runs the chosen local Speech model or asks Gemini; the catalog, languages and downloads. The microphone itself is in a helper process | audio, the `[speech]` settings |
 | `ui/` | Onboarding, Settings, floating panel, menu bar icon, Assistant pointer, drawings, hotkeys | events from the agent |
 | `evals/` | Pointing and full-task tests in a sandboxed browser | everything |
 
@@ -50,8 +50,9 @@ model decides each step; a local one can be chosen instead, with [fewer features
 ## Cloud or local
 
 `ChosenModel` in `app.py` reads the settings and returns a `Model` that is ready to use. The loop, the approvals and the
-panel don't know which one it is. Settings changes apply live via `Controller.reload_model()` (deferred while a request
-runs) and `Controller.reload_never()`. The latter updates Blocked rules for subsequent Requests without
+panel don't know which one it is. Settings changes apply live via `Controller.reload_settings()`, which swaps the Speech model (deferred while
+recording or transcribing) and calls `Controller.reload_model()` (deferred while a request runs), and via
+`Controller.reload_never()`. The latter updates Blocked rules for subsequent Requests without
 restarting the server. First-run Onboarding writes the file before starting the controller. Settings and
 Onboarding share the forms and the `SetupActions` boundary described in [ui.md](ui.md).
 

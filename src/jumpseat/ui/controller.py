@@ -16,6 +16,7 @@ from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
+from ..voice.audio import VoiceError
 from ..voice.download import SpeechDownload
 from . import state as states
 from .confirmation import Confirmation
@@ -44,7 +45,8 @@ class Parts:
     loading_text: Callable[[], str] = lambda: "Starting the model"
     permission_problem: Callable[[], str] = lambda: ""
     read_speech: Callable[[], Speech] = Speech
-    download_speech: Callable[[Speech, Callable[[int, int], None]], None] | None = None
+    # (model ID, on_progress, cancel)
+    download_speech: Callable[[str, Callable[[int, int], None], threading.Event], None] | None = None
 
 
 @dataclass(frozen=True)
@@ -180,10 +182,16 @@ class Controller(QObject):
         self._reload_speech()
         self.reload_model()
 
+    @property
+    def speech_download(self) -> SpeechDownload | None:
+        """What the app downloads now or next, so that Settings can show and cancel the same one."""
+        return self._pending_speech_download or self._active_speech_download
+
     def adopt_speech_download(self, download: SpeechDownload) -> None:
-        """Keep the Onboarding transfer for the next load of the saved Speech model."""
+        """Keep a transfer from Onboarding or Settings for the next load of the saved Speech model."""
         self._cancel_pending_speech_download()
-        self._pending_speech_download = download
+        if not download.failed:  # otherwise the app fetches it anew
+            self._pending_speech_download = download
 
     def _cancel_pending_speech_download(self) -> None:
         if self._pending_speech_download is not None:
@@ -208,11 +216,15 @@ class Controller(QObject):
         if download is not None and (speech.use != "local" or speech.model != download.model):
             self._cancel_pending_speech_download()
         replacing_failed_download = self._pending_speech_download is not None and self._voice_problem
-        if speech == self._speech_settings and not (retry or replacing_failed_download):
+        active = self._active_speech_download
+        superseded = active is not None and active.cancel.is_set()
+        if speech == self._speech_settings and not (retry or replacing_failed_download or superseded):
             self._pending_speech = None
             self._cancel_pending_speech_download()
             return
         self._pending_speech = speech
+        if active is not None and (speech.use != "local" or speech.model != active.model):
+            active.cancel.set()  # the new choice doesn't wait for a file nobody wants anymore
         self._start_pending_speech()
 
     def _start_pending_speech(self) -> bool:
@@ -221,14 +233,19 @@ class Controller(QObject):
         if self._quitting or speech is None or loading or self._recording or self._transcribing:
             return False
         self._speech_settings, self._pending_speech = speech, None
-        download = self._active_speech_download = self._pending_speech_download
-        self._pending_speech_download = None
+        download, self._pending_speech_download = self._pending_speech_download, None
+        fetch = None
+        if download is None and speech.use == "local" and self.parts.download_speech is not None:
+            download, fetch = SpeechDownload(speech.model), self.parts.download_speech
+        self._active_speech_download = download
         self._voice_problem = None
         self._show_voice_status()
-        self._voice.do(lambda: self._load_voice(speech, download))
+        self._voice.do(lambda: self._load_voice(speech, download, fetch))
         return True
 
-    def _load_voice(self, speech: Speech, download: SpeechDownload | None) -> None:
+    def _load_voice(self, speech: Speech, download: SpeechDownload | None,
+                    fetch: Callable[..., None] | None) -> None:
+        """Without `fetch`, the download already runs elsewhere and is only followed."""
         problem = ""
 
         def progress(done: int, total: int) -> None:
@@ -236,11 +253,13 @@ class Controller(QObject):
 
         try:
             self._close_voice()
-            downloaded = download is not None and download.wait(progress)
+            if download is not None:
+                if fetch is not None:
+                    download.run(fetch, progress)
+                if not download.wait(progress) and not self._quitting:
+                    raise VoiceError("The Speech model download was cancelled.")
             if self._quitting:
                 return
-            if not downloaded and speech.use == "local" and self.parts.download_speech is not None:
-                self.parts.download_speech(speech, progress)
             self._transcriber = self.parts.transcriber(speech)
             self._transcriber.load()
             if self._recorder is None:

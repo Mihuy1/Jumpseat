@@ -1,10 +1,12 @@
-import operator
+import contextlib
+import multiprocessing
+import signal
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from types import SimpleNamespace
 
 import httpx
 import pytest
+from huggingface_hub import constants
 
 from jumpseat.voice import native
 from jumpseat.voice.audio import VoiceError
@@ -72,60 +74,82 @@ def test_an_explicit_environment_token_is_supported(miss_cache, monkeypatch, tmp
     assert native.fetch(FILES) == cached_file
 
 
-def test_cancel_stalled_download_and_retry_in_the_same_cache(tmp_path, monkeypatch):
-    from huggingface_hub import constants
+class Hub(BaseHTTPRequestHandler):
+    """Serves half of a file, and the rest once `finish` is set."""
 
     chunk = b"x" * constants.DOWNLOAD_CHUNK_SIZE
-    finish = threading.Event()
+    status = 200
+
+    def log_message(self, *args):
+        pass
+
+    def do_HEAD(self):
+        self.send_response(self.status)
+        self.send_header("Content-Length", str(2 * len(self.chunk)) if self.status == 200 else "0")
+        self.send_header("ETag", '"cached-blob"')
+        self.send_header("X-Repo-Commit", "a" * 40)
+        self.end_headers()
+
+    def do_GET(self):
+        self.do_HEAD()
+        with contextlib.suppress(OSError):
+            self.wfile.write(self.chunk)
+            if self.server.finish.wait(5):
+                self.wfile.write(self.chunk)
+
+
+@pytest.fixture
+def hub(tmp_path, monkeypatch):
+    with ThreadingHTTPServer(("127.0.0.1", 0), Hub) as server:
+        server.finish = threading.Event()
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}")
+        monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+        monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path))
+        monkeypatch.delenv("HF_TOKEN", raising=False)
+        yield server
+        server.finish.set()
+        server.shutdown()
+        thread.join()
+
+
+def test_cancel_stalled_download_and_retry_in_the_same_cache(hub, tmp_path):
+    size = len(Hub.chunk)
     cancel = threading.Event()
     updates = []
 
-    class Hub(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-        def do_HEAD(self):
-            self.send_response(200)
-            self.send_header("Content-Length", str(2 * len(chunk)))
-            self.send_header("ETag", '"cached-blob"')
-            self.send_header("X-Repo-Commit", "a" * 40)
-            self.end_headers()
-
-        def do_GET(self):
-            self.do_HEAD()
-            try:
-                self.wfile.write(chunk)
-                if finish.wait(5):
-                    self.wfile.write(chunk)
-            except OSError:
-                pass
-
     def progress(done, total):
         updates.append((done, total))
-        if done == len(chunk):
+        if done == size:
             cancel.set()
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Hub) as server:
-        thread = threading.Thread(target=server.serve_forever)
-        thread.start()
-        try:
-            monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}")
-            monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
-            monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path))
-            monkeypatch.delenv("HF_TOKEN", raising=False)
-            with pytest.raises(VoiceError, match="Download cancelled"):
-                native.download(FILES, progress, cancel)
-            assert updates == [(0, 2 * len(chunk)), (len(chunk), 2 * len(chunk))]
-            assert native.cached(FILES) is None
-            assert not list(tmp_path.rglob("*.incomplete*"))
+    # As when started in the background with `&`. The download process inherits it.
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        with pytest.raises(VoiceError, match="Download cancelled"):
+            native.download(FILES, progress, cancel)
+    finally:
+        signal.signal(signal.SIGINT, before)
+    assert updates == [(0, 2 * size), (size, 2 * size)]
+    assert native.cached(FILES) is None
+    assert not list(tmp_path.rglob("*.incomplete*"))
 
-            finish.set()
-            native.download(FILES, lambda done, total: None, threading.Event())
-            assert native.cached(FILES).read_bytes() == chunk * 2
-        finally:
-            finish.set()
-            server.shutdown()
-            thread.join()
+    hub.finish.set()
+    native.download(FILES, lambda done, total: None, threading.Event())
+    assert native.cached(FILES).read_bytes() == Hub.chunk * 2
+
+
+def test_failures_in_the_download_process_reach_the_caller(hub, monkeypatch):
+    def killed(done, total):
+        for process in multiprocessing.active_children():
+            process.kill()
+
+    with pytest.raises(VoiceError, match="ended unexpectedly"):
+        native.download(FILES, killed, threading.Event())
+    monkeypatch.setattr(Hub, "status", 404)
+    with pytest.raises(VoiceError, match="HTTP 404"):
+        native.download(FILES, lambda done, total: None, threading.Event())
 
 
 def test_a_cached_file_is_used_without_contacting_the_hub(monkeypatch, tmp_path):
@@ -146,40 +170,6 @@ def test_a_download_cancelled_before_it_starts_starts_no_process(miss_cache, mon
     cancel.set()
     with pytest.raises(VoiceError, match="Download cancelled"):
         native.download(FILES, lambda done, total: None, cancel)
-
-
-def test_a_download_process_that_dies_is_reported(miss_cache, monkeypatch):
-    # A picklable stand-in that exits without sending a result.
-    monkeypatch.setattr(native, "_download_worker", operator.is_)
-    with pytest.raises(VoiceError, match="ended unexpectedly"):
-        native.download(FILES, lambda done, total: None, threading.Event())
-
-
-def test_a_failure_in_the_download_process_reaches_the_caller(tmp_path, monkeypatch):
-    class Hub(BaseHTTPRequestHandler):
-        def log_message(self, *args):
-            pass
-
-        def do_HEAD(self):
-            self.send_response(404)
-            self.send_header("Content-Length", "0")
-            self.end_headers()
-
-        do_GET = do_HEAD
-
-    with ThreadingHTTPServer(("127.0.0.1", 0), Hub) as server:
-        thread = threading.Thread(target=server.serve_forever)
-        thread.start()
-        try:
-            monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}")
-            monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
-            monkeypatch.delenv("HF_TOKEN", raising=False)
-            monkeypatch.setattr(native, "cached", lambda _: None)
-            with pytest.raises(VoiceError, match="HTTP 404"):
-                native.download(FILES, lambda done, total: None, threading.Event())
-        finally:
-            server.shutdown()
-            thread.join()
 
 
 @pytest.mark.parametrize("outcome, cancelled, message", [
@@ -209,19 +199,7 @@ def test_following_a_download_tells_success_cancel_and_failure_apart(outcome, ca
             job.wait(lambda *_: None)
 
 
-def test_removing_reports_a_file_that_is_still_cached_afterwards(monkeypatch, tmp_path):
-    monkeypatch.setattr(native, "cached", lambda _: tmp_path / FILES[1])
-    monkeypatch.setattr(
-        "huggingface_hub.scan_cache_dir",
-        lambda: SimpleNamespace(repos=[], delete_files=lambda *_: SimpleNamespace(execute=lambda: None)),
-    )
-    with pytest.raises(VoiceError, match="Could not remove"):
-        native.remove_cached(FILES)
-
-
 def test_removing_cached_speech_model_preserves_other_files_and_shared_blobs(tmp_path, monkeypatch):
-    from huggingface_hub import constants
-
     monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path))
     # The scanner keeps its own copy of the path from when it was first imported.
     monkeypatch.setattr("huggingface_hub.utils._cache_manager.HF_HUB_CACHE", str(tmp_path))

@@ -223,7 +223,7 @@ def test_first_run_uses_the_same_speech_download_after_onboarding(
     )
     parts = replace(
         world.controller.parts, read_speech=lambda: settings.read_existing().speech,
-        download_speech=lambda speech, _: fallback_downloads.append(speech),
+        download_speech=lambda model, *_: fallback_downloads.append(model),
         transcriber=SpeechModel,
     )
 
@@ -278,7 +278,7 @@ def test_first_run_uses_the_same_speech_download_after_onboarding(
     _assert_no_errors(errors, safety)
 
 
-def test_speech_changes_from_settings_and_setup_swap_the_running_model(
+def test_downloads_from_settings_and_setup_are_handed_to_the_running_app(
         world, app, config, signals, monkeypatch, until):
     class Lock:
         def unlock(self):
@@ -300,10 +300,12 @@ def test_speech_changes_from_settings_and_setup_swap_the_running_model(
     monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
     before_widgets = set(app.topLevelWidgets())
     first, second, third = settings.Speech().model, "moonshine-streaming-small", "parakeet-ultra"
-    events, setup_downloads, controller_downloads, cached = [], [], [], {first, second}
+    events, window_downloads, controller_downloads, cached = [], [], [], {first}
+    finish = threading.Event()
 
     def download(model, report, cancel):
-        setup_downloads.append(model)
+        window_downloads.append(model)
+        assert finish.wait(3) and not cancel.is_set()
         cached.add(model)
 
     actions = replace(
@@ -313,7 +315,7 @@ def test_speech_changes_from_settings_and_setup_swap_the_running_model(
     )
     parts = replace(
         world.controller.parts, read_speech=lambda: settings.read_existing().speech,
-        download_speech=lambda speech, _: controller_downloads.append(speech.model),
+        download_speech=lambda model, *_: controller_downloads.append(model),
         transcriber=SpeechModel,
     )
 
@@ -324,6 +326,13 @@ def test_speech_changes_from_settings_and_setup_swap_the_running_model(
     def choose(parent, name):
         next(radio for radio in parent.findChildren(QtWidgets.QRadioButton)
              if radio.isVisible() and radio.text() == name).click()
+
+    def press(parent, name, click=True):
+        button = next(b for b in parent.findChildren(QtWidgets.QPushButton)
+                      if b.isVisible() and b.accessibleName() == name)
+        if click:
+            button.click()
+        return button
 
     def change_models():
         from jumpseat.ui.menu import Menu
@@ -336,7 +345,12 @@ def test_speech_changes_from_settings_and_setup_swap_the_running_model(
         settings_win.select_tab("speech")
         app.processEvents()
         choose(settings_win, "Moonshine Small")
+        press(settings_win, "Download Moonshine Small")
+        until(lambda: window_downloads == [second])
         settings_win.apply_button.click()
+        assert not settings_win.apply_button.isEnabled()
+        assert press(settings_win, "Cancel", click=False)  # still shown, though the app has it now
+        finish.set()
         until(lambda: ("load", second) in events)
         assert ("close", first) in events
 
@@ -353,8 +367,7 @@ def test_speech_changes_from_settings_and_setup_swap_the_running_model(
         rerun.next_button.click()
         until(lambda: ("load", third) in events)
         assert ("close", second) in events
-        assert setup_downloads == [third]
-        assert third not in controller_downloads  # the controller followed Setup's download
+        assert window_downloads == [second, third] and controller_downloads == [first]
 
     errors, safety = _run_with_callback(app, change_models)
     assert jumpseat.run(parts, setup_actions=actions) == 0

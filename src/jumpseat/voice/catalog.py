@@ -18,11 +18,11 @@ QWEN = frozenset({
 })
 WHISPER_TURBO = frozenset({
     "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy",
-    "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "haw", "ha",
+    "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fil", "fo", "fr", "gl", "gu", "haw", "ha",
     "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jv", "ka", "kk", "km", "kn",
     "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt",
     "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si",
-    "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl",
+    "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk",
     "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "yue", "zh",
 })
 ENGLISH = frozenset({"en"})
@@ -48,8 +48,10 @@ class LocalSpeechModelSpec:
     def language_hint(self, languages: tuple[str, ...]) -> str | None:
         if len(languages) != 1 or languages[0] not in self.languages:
             return None
-        # The Whisper tokenizer still uses the former ISO code for Javanese.
-        return "jw" if languages[0] == "jv" else languages[0]
+        if self.languages is WHISPER_TURBO:
+            # The Whisper tokenizer has the former code for Javanese, and Tagalog for Filipino.
+            return {"jv": "jw", "fil": "tl"}.get(languages[0], languages[0])
+        return languages[0]
 
 
 # The pinned runtime's per-model docs publish relative Metal timings and accuracy benchmarks

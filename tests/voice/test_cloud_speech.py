@@ -153,6 +153,17 @@ def test_multiple_languages_use_auto_detection_and_thoughts_are_not_returned(sav
         model.close()
 
 
+@pytest.mark.parametrize("content", [{"role": "model"}, {"parts": []}, {"parts": [{"text": "<noise>"}]}])
+def test_a_finished_answer_without_words_means_nobody_spoke(saved_key, content):
+    body = {"candidates": [{"content": content, "finishReason": "STOP"}]}
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, json=body)))
+    try:
+        assert model.transcribe(np.full(RATE, 0.25)) == ""
+    finally:
+        model.close()
+
+
 @pytest.mark.parametrize(("status", "body", "message"), [
     (400, {"error": {"details": [{"reason": "API_KEY_INVALID"}]}}, "API key"),
     (403, {}, "access"),
@@ -269,5 +280,3 @@ def test_connection_probe_reports_an_invalid_key_or_incompatible_model(saved_key
 
     check = doctor.check_cloud_speech(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
     assert not check.ok and message in check.fix
-
-

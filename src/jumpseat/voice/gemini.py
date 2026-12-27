@@ -150,10 +150,13 @@ def _transcript(data: dict) -> str:
             raise VoiceError("Gemini blocked the Speech model response.")
         if reason not in (None, "STOP"):
             raise VoiceError("Gemini did not finish transcribing the recording. Try again.")
-        parts = candidate["content"]["parts"]
+        parts = candidate["content"].get("parts")
+        if parts is None and reason == "STOP":
+            return ""  # Gemini leaves the parts out when nobody speaks
         texts = [part["text"] for part in parts if "text" in part and not part.get("thought")]
-        if texts:
-            return "".join(texts).strip()
+        if texts or reason == "STOP":
+            # Sounds without speech come back as a tag, such as <noise>, which is not a Request.
+            return re.sub(r"<[^<>]*>", "", "".join(texts)).strip()
     except (AttributeError, IndexError, KeyError, TypeError):
         pass
     raise VoiceError("Gemini returned an unreadable transcript.")

@@ -441,6 +441,20 @@ def speech_radio(window, text):
                 if radio.isVisible() and radio.text() == text)
 
 
+def test_recommended_speech_model_follows_the_languages_until_one_is_picked(make_onboarding):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(replace(fake.actions, infer_speech_languages=lambda: ("en", "fi")))
+    win.mode_local_card.click()
+    win.next_button.click()
+    win.next_button.click()
+    assert speech_radio(win, "Parakeet Ultra").isChecked()
+    speech_button(win, "Finnish  ×").click()
+    assert speech_radio(win, "Parakeet Unified 0.6B").isChecked()
+    speech_radio(win, "Moonshine Small").click()
+    speech_button(win, "Use Mac languages").click()
+    assert speech_radio(win, "Moonshine Small").isChecked()
+
+
 def test_a_superseded_speech_download_is_cancelled_and_escape_stops_the_current_one(
     config, make_onboarding, until,
 ):
@@ -502,12 +516,14 @@ def test_only_a_test_of_the_current_model_and_key_unlocks_cloud_speech(
     win.next_button.click()
     win.next_button.click()
     speech_button(win, "Cloud").click()
+    before = set(threading.enumerate())
     speech_button(win, "Test").click()
     picker = next(combo for combo in win.findChildren(QComboBox)
                   if combo.isVisible() and combo.accessibleName() == "Gemini Speech model")
     picker.setCurrentIndex(1)  # while the first model is still being tested
     release.set()
-    until(lambda: not any(t.name == "test-cloud-speech" for t in threading.enumerate()))
+    for worker in set(threading.enumerate()) - before:
+        worker.join(3)
     app.processEvents()
     assert not win.next_button.isEnabled()
 

@@ -147,6 +147,7 @@ class OnboardingWindow(QMainWindow):
         on_finished: Callable[[settings.Settings], None] | None = None,
         on_cancelled: Callable[[], None] | None = None,
         on_speech_download: Callable[[SpeechDownload], None] | None = None,
+        app_speech_download: Callable[[], SpeechDownload | None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -155,6 +156,7 @@ class OnboardingWindow(QMainWindow):
         self._on_finished = on_finished
         self._on_cancelled = on_cancelled
         self._on_speech_download = on_speech_download
+        self._app_speech_download = app_speech_download
         self._theme = theme.current()
         self._step = 1
         self._visited_speech = False
@@ -386,7 +388,9 @@ class OnboardingWindow(QMainWindow):
         return page
 
     def _build_step_three(self) -> QWidget:
-        self.speech_form = SpeechSelector(self.actions, require_cloud_test=True)
+        self.speech_form = SpeechSelector(
+            self.actions, require_cloud_test=True, app_download=self._app_speech_download,
+        )
         self.speech_form.changed.connect(self._sync_footer)
         self.speech_form.cloud_test_changed.connect(self._sync_footer)
         self.cloud_form.key_changed.connect(self.speech_form.gemini_key_changed)
@@ -604,8 +608,7 @@ class OnboardingWindow(QMainWindow):
         self.cloud_form.end_session()
         self.local_form.cancel_download()
         if not self._finished:
-            self.speech_form.cancel_download()
-            self.speech_form.take_download()
+            self.speech_form.discard_download()
         native.leave_interactive(self)
         if not self._finished and not self._cancelled_emitted and not self._suppress_cancel:
             self._cancelled_emitted = True

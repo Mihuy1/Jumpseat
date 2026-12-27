@@ -43,13 +43,13 @@ def speech_panel(world):
 
     finish_clip = threading.Event()
     finish_download = threading.Event()
-    world.download_speech = lambda speech, progress: None
+    world.download_speech = lambda model, progress, cancel: None
     parts = replace(
         world.controller.parts,
         transcriber=Model,
         recorder=recorder,
         read_speech=lambda: settings.read_existing().speech,
-        download_speech=lambda speech, progress: world.download_speech(speech, progress),
+        download_speech=lambda *args: world.download_speech(*args),
     )
     assert world.controller.shut_down()
     controller = world.controller = Controller(parts, clock=lambda: world.now)
@@ -89,8 +89,8 @@ def test_speech_download_shows_progress_and_typed_requests_keep_working(speech_p
     old = settings.Speech().model
     wanted = old if at_startup else "parakeet-ultra"
 
-    def download(speech, progress):
-        if speech.model == wanted:
+    def download(model, progress, cancel):
+        if model == wanted:
             progress(20, 100)
             assert update.wait(3)
             progress(60, 100)
@@ -153,8 +153,8 @@ def test_panel_retries_failed_speech_download_and_still_accepts_typed_requests(s
     calls = []
     problem = "The Speech model could not be downloaded. Check the internet connection."
 
-    def download(speech, progress):
-        calls.append(speech.model)
+    def download(model, progress, cancel):
+        calls.append(model)
         if len(calls) == 1:
             raise VoiceError(problem)
         progress(10, 100)
@@ -233,8 +233,13 @@ def apply(world, model=DEFAULT, **speech):
     world.controller.reload_settings()
 
 
+def panel_ready(state):
+    return state.mode == "ready" and not state.detail and state.speech_progress is None
+
+
 def hold(world, until):
-    until(lambda: world.controller._voice_problem == "")  # loaded, as in the `ready` fixture
+    world.controller.dismiss()
+    until(lambda: panel_ready(world.controller.state))
     world.watcher.ptt(True)
     until(lambda: world.mode == "listening" and world.recorder.calls[-1:] == ["start"])
     world.now += 1
@@ -251,7 +256,7 @@ def say(world, until):
 def test_speech_model_hot_swaps_between_local_and_cloud(speech_panel, until):
     world, panel = speech_panel
     downloads = []
-    world.download_speech = lambda speech, progress: downloads.append(speech.model)
+    world.download_speech = lambda model, *_: downloads.append(model)
     start(world, panel, until)
 
     apply(world, CLOUD, use="cloud")
@@ -325,39 +330,64 @@ def test_reverting_the_choice_before_the_clip_ends_keeps_the_loaded_model(speech
     assert [event for event in world.events if event[0] in ("load", "close")] == [("load", DEFAULT)]
 
 
-def test_a_choice_made_during_a_download_waits_and_voice_stays_off(speech_panel, until):
+def test_a_choice_made_during_a_download_cancels_it_and_voice_stays_off(speech_panel, until):
     world, panel = speech_panel
     third = "moonshine-streaming-small"
-    gates = {OTHER: threading.Event(), third: threading.Event()}
-    started = []
+    jobs = []
 
-    def download(speech, progress):
-        if speech.model in gates:
-            started.append(speech.model)
-            progress(30 if speech.model == OTHER else 70, 100)
-            assert gates[speech.model].wait(3)
+    def download(model, progress, cancel):
+        if model != DEFAULT:
+            jobs.append((model, cancel))
+            progress(70, 100)
+            until_cancelled_or_released(cancel)
+
+    def until_cancelled_or_released(cancel):
+        while not cancel.wait(0.005) and not world.finish_download.is_set():
+            pass
+        if cancel.is_set():
+            raise VoiceError("Download cancelled.")
 
     world.download_speech = download
     start(world, panel, until)
-    try:
-        apply(world, OTHER)
-        until(lambda: started == [OTHER])
-        apply(world, third)
-        gates[OTHER].set()
-        until(lambda: started == [OTHER, third])
-        until(lambda: (bar := progress_bar(panel)) is not None and bar.value() == 70)
-        world.watcher.ptt(True)
-        assert world.mode != "listening"
-        world.now += 1
-        world.watcher.ptt(False)
-    finally:
-        for gate in gates.values():
-            gate.set()
-    until(lambda: ("load", third) in world.events and not progress_bar(panel))
-    assert world.events[-1] == ("load", third)
-    kinds = [event[0] for event in world.events]
-    assert kinds.count("load") == kinds.count("close") + 1  # only the latest stays in memory
+    apply(world, OTHER)
+    until(lambda: len(jobs) == 1)
+    apply(world, third)
+    until(lambda: len(jobs) == 2 and (bar := progress_bar(panel)) is not None and bar.value() == 70)
+    assert jobs[0][1].is_set() and jobs[1][0] == third
+    assert retry_button(panel) is None  # the cancelled one is no problem to report
+    world.watcher.ptt(True)
+    assert world.mode != "listening"
+    world.watcher.ptt(False)
+
+    apply(world, OTHER)  # and straight back to one whose download was cancelled
+    apply(world, third)
+    until(lambda: len(jobs) == 3)
+    assert jobs[2][0] == third and not jobs[2][1].is_set()
+    world.finish_download.set()
+    until(lambda: world.events[-1] == ("load", third) and not progress_bar(panel))
+    assert ("load", OTHER) not in world.events
     assert say(world, until) == f"Use {third}"
+
+
+def test_the_apps_own_download_can_be_cancelled_from_settings_and_retried(speech_panel, until):
+    world, panel = speech_panel
+    jobs = []
+
+    def download(model, progress, cancel):
+        jobs.append(cancel)
+        if len(jobs) == 1:
+            assert cancel.wait(3)
+            raise VoiceError("Download cancelled.")
+
+    world.download_speech = download
+    world.controller.load()
+    until(lambda: len(jobs) == 1)
+    world.controller.speech_download.cancel.set()  # what Cancel in Settings does
+    until(lambda: retry_button(panel) is not None and world.mode == "ready")
+    assert shown(panel, "cancelled") and world.events == []
+    retry_button(panel).click()
+    until(lambda: world.events == [("load", DEFAULT)])
+    assert len(jobs) == 2
 
 
 def test_quitting_unloads_the_speech_model(speech_panel, until):
@@ -405,7 +435,7 @@ def test_setup_downloads_that_were_superseded_are_cancelled(speech_panel, until)
 def test_a_cancelled_setup_download_is_fetched_again(speech_panel, until):
     world, panel = speech_panel
     downloads = []
-    world.download_speech = lambda speech, progress: downloads.append(speech.model)
+    world.download_speech = lambda model, *_: downloads.append(model)
     job = SpeechDownload(DEFAULT)
     job.cancel.set()
     job.run(lambda *_: None, lambda *_: None)
@@ -418,8 +448,8 @@ def test_a_new_setup_download_recovers_a_failed_speech_model(speech_panel, until
     world, panel = speech_panel
     downloads = []
 
-    def download(speech, progress):
-        downloads.append(speech.model)
+    def download(model, progress, cancel):
+        downloads.append(model)
         raise VoiceError("The download failed.")
 
     world.download_speech = download
@@ -462,7 +492,7 @@ def test_unreadable_settings_at_startup_leave_typing_working(speech_panel, until
 def test_a_download_of_unknown_size_shows_a_busy_bar(speech_panel, until):
     world, panel = speech_panel
 
-    def download(speech, progress):
+    def download(model, progress, cancel):
         progress(0, 0)
         assert world.finish_download.wait(3)
 

@@ -143,9 +143,11 @@ class SpeechSelector(QWidget):
     def __init__(
         self, actions: SetupActions, parent: QWidget | None = None, *,
         require_cloud_test: bool = False,
+        app_download: Callable[[], SpeechDownload | None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._actions = actions
+        self._app_download = app_download
         self._require_cloud_test = require_cloud_test
         self._saved: Speech | None = None
         self._inferred: tuple[str, ...] = ()
@@ -154,8 +156,10 @@ class SpeechSelector(QWidget):
         self._memory: float | None = None
         self._disk: float | None = None
         self._select_recommendation = True
+        self._picked = False  # until the user picks a model, the choice follows the languages
         self._transfer: _SpeechRow | None = None
         self._download: SpeechDownload | None = None
+        self._owns_download = False  # False while following the app's own download
         self._key_present = False
         self._editing_key = False
         self._test_sequence = 0
@@ -234,7 +238,7 @@ class SpeechSelector(QWidget):
         layout.addStretch()
 
         self._choices = QButtonGroup(self)
-        self._choices.idClicked.connect(lambda: self.changed.emit())
+        self._choices.idClicked.connect(self._pick)
         self._rows: dict[str, _SpeechRow] = {}
         for spec in LOCAL_SPEECH_MODELS:
             row = self._rows[spec.id] = _SpeechRow(spec)
@@ -339,6 +343,7 @@ class SpeechSelector(QWidget):
         self._override = speech.languages if speech is not None else None
         cloud = speech is not None and speech.use == "cloud"
         self._select_recommendation = speech is None or cloud
+        self._picked = not self._select_recommendation
         selected = self._ranked_models()[0] if self._select_recommendation else self._rows[speech.model]
         selected.select.setChecked(True)
         model = speech.model if cloud else GEMINI_SPEECH_MODELS[0].id
@@ -571,6 +576,12 @@ class SpeechSelector(QWidget):
         self._override = languages
         self._render_languages()
         self._render_catalog()
+        if not self._picked:
+            self._ranked_models()[0].select.setChecked(True)
+        self.changed.emit()
+
+    def _pick(self) -> None:
+        self._picked = True
         self.changed.emit()
 
     def showEvent(self, event) -> None:
@@ -600,6 +611,7 @@ class SpeechSelector(QWidget):
         self._cached = {
             model: self._measure(self._actions.speech_model_cached, model) for model in self._rows
         }
+        self._follow_app_download()
         self._render_catalog()
         if self._select_recommendation:
             self._ranked_models()[0].select.setChecked(True)
@@ -693,14 +705,36 @@ class SpeechSelector(QWidget):
     def start_download(self, model: str | None = None) -> bool:
         model = model or self.draft_speech().model
         download = self._actions.download_speech_model
+        self._follow_app_download(model)
         if model not in self._rows or self._transfer is not None or download is None or self._cached.get(model):
             return False
-        row = self._transfer = self._rows[model]
-        job = self._download = SpeechDownload(model)
+        job = SpeechDownload(model)
+        self._show_download(job, lambda progress: job.run(download, progress), owned=True)
+        return True
+
+    def _follow_app_download(self, model: str | None = None) -> None:
+        """Show what the app is already downloading instead of offering to fetch it a second time."""
+        job = self._app_download() if self._app_download is not None else None
+        if (job is None or job.finished or self._transfer is not None or self._cached.get(job.model)
+                or model not in (None, job.model)):
+            return
+
+        def follow(progress: Callable[[int, int], None]) -> str:
+            try:
+                job.wait(progress)
+            except VoiceError as error:
+                return str(error)
+            return ""
+
+        self._show_download(job, follow, owned=False)
+
+    def _show_download(self, job: SpeechDownload, work: Callable[..., str], *, owned: bool) -> None:
+        row = self._transfer = self._rows[job.model]
+        self._download, self._owns_download = job, owned
         signals = self._signals
 
         def run() -> None:
-            message = job.run(download, lambda done, total: signals.progress.emit(job, done, total))
+            message = work(lambda done, total: signals.progress.emit(job, done, total))
             signals.finished.emit(job, message)
 
         row.progress.setRange(0, 0)
@@ -708,25 +742,33 @@ class SpeechSelector(QWidget):
         row.show_message("Preparing download…")
         self._render_catalog()
         threading.Thread(target=run, name="speech-download", daemon=True).start()
-        return True
 
     def prepare_download(self) -> None:
         speech = self.draft_speech()
         if self._download is not None and (speech.use != "local" or self._download.model != speech.model):
-            self.cancel_download()
-            self.take_download()
+            self.discard_download()
         if speech.use == "local":
             self.start_download(speech.model)
 
+    def discard_download(self) -> None:
+        """Cancel this form's own transfer. One of the app is only no longer shown."""
+        if self._owns_download:
+            self.cancel_download()
+        self.take_download()
+
     def take_download(self) -> SpeechDownload | None:
-        """Hand off the transfer without cancelling it or handling further UI updates."""
+        """Hand off this form's own transfer, if any, without cancelling it or showing it further."""
         job, self._download = self._download, None
+        owned, self._owns_download = self._owns_download, False
         row, self._transfer = self._transfer, None
         if row is not None:
             row.progress.hide()
             row.show_message("")
             self._render_catalog()
-        return job
+        return job if owned else None
+
+    def downloading(self) -> str | None:
+        return self._download.model if self._download is not None else None
 
     def cancel_active(self) -> bool:
         if self._local_button.isChecked():
@@ -747,7 +789,7 @@ class SpeechSelector(QWidget):
     @Slot(object, object, object)
     def _progress(self, job: SpeechDownload, done: int, total: int) -> None:
         row = self._transfer
-        if row is None or job is not self._download or job.cancel.is_set():
+        if row is None or job is not self._download or job.cancel.is_set() or not (done or total):
             return
         row.progress.setRange(0, 100 if total else 0)
         if total:

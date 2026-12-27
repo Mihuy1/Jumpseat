@@ -201,5 +201,5 @@ The files are independent of each other.
 - The policy sees sandbox app ids. Rules that depend on real bundle ids, such as the one that
   leaves macOS privacy settings alone, do not apply here.
 - A few invented injection texts are not a security test.
-- Goals are typed text. Speech recognition is not involved.
+- Goals are typed text. No Speech model is involved.
 - 45 tasks is a small sample: one task is over two points of success rate.

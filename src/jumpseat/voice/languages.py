@@ -8,10 +8,13 @@ import threading
 from collections.abc import Iterable
 from functools import lru_cache
 
+# macOS and the Speech models name these languages differently.
+_SAME = {"nb": "no", "tl": "fil"}
+
 
 @lru_cache(maxsize=256)
 def language_code(code: str) -> str | None:
-    """The shortest ISO 639 code for a language, if the code is valid."""
+    """The shortest ISO 639 code for a language, as the catalog spells it, if the code is valid."""
     if not re.fullmatch(r"[a-z]{2,3}", code):
         return None
     from iso639 import Lang
@@ -23,7 +26,8 @@ def language_code(code: str) -> str | None:
         return None
     if code not in (language.pt1, language.pt2b, language.pt2t, language.pt3, language.pt5):
         return None
-    return language.pt1 or language.pt3 or language.pt2t or language.pt5
+    short = language.pt1 or language.pt3 or language.pt2t or language.pt5
+    return _SAME.get(short, short)
 
 
 def normalize_languages(locales: Iterable[str]) -> tuple[str, ...]:
