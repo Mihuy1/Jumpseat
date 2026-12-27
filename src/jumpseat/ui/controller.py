@@ -16,6 +16,7 @@ from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
+from ..voice.download import SpeechDownload
 from . import state as states
 from .confirmation import Confirmation
 from .state import RESULTS, Mode, PanelState
@@ -121,6 +122,8 @@ class Controller(QObject):
         self._greeted = False  # being ready was said once
         self._speech_settings: Speech | None = None
         self._pending_speech: Speech | None = None
+        self._pending_speech_download: SpeechDownload | None = None
+        self._active_speech_download: SpeechDownload | None = None
         self._speech_progress: int | None = None
         self._voice_problem: str | None = None  # None: still loading
         self._model_problem = ""
@@ -177,6 +180,16 @@ class Controller(QObject):
         self._reload_speech()
         self.reload_model()
 
+    def adopt_speech_download(self, download: SpeechDownload) -> None:
+        """Keep the Onboarding transfer for the next load of the saved Speech model."""
+        self._cancel_pending_speech_download()
+        self._pending_speech_download = download
+
+    def _cancel_pending_speech_download(self) -> None:
+        if self._pending_speech_download is not None:
+            self._pending_speech_download.cancel.set()
+            self._pending_speech_download = None
+
     def retry_speech(self) -> None:
         if self._voice_problem:
             self._reload_speech(retry=True)
@@ -187,11 +200,17 @@ class Controller(QObject):
         try:
             speech = self.parts.read_speech()
         except SettingsError as error:
+            self._cancel_pending_speech_download()
             if self._speech_settings is None:
                 self._on_voice_loaded(_explain(error))
             return
-        if speech == self._speech_settings and not retry:
+        download = self._pending_speech_download
+        if download is not None and (speech.use != "local" or speech.model != download.model):
+            self._cancel_pending_speech_download()
+        replacing_failed_download = self._pending_speech_download is not None and self._voice_problem
+        if speech == self._speech_settings and not (retry or replacing_failed_download):
             self._pending_speech = None
+            self._cancel_pending_speech_download()
             return
         self._pending_speech = speech
         self._start_pending_speech()
@@ -202,12 +221,14 @@ class Controller(QObject):
         if self._quitting or speech is None or loading or self._recording or self._transcribing:
             return False
         self._speech_settings, self._pending_speech = speech, None
+        download = self._active_speech_download = self._pending_speech_download
+        self._pending_speech_download = None
         self._voice_problem = None
         self._show_voice_status()
-        self._voice.do(lambda: self._load_voice(speech))
+        self._voice.do(lambda: self._load_voice(speech, download))
         return True
 
-    def _load_voice(self, speech: Speech) -> None:
+    def _load_voice(self, speech: Speech, download: SpeechDownload | None) -> None:
         problem = ""
 
         def progress(done: int, total: int) -> None:
@@ -215,7 +236,10 @@ class Controller(QObject):
 
         try:
             self._close_voice()
-            if speech.use == "local" and self.parts.download_speech is not None:
+            downloaded = download is not None and download.wait(progress)
+            if self._quitting:
+                return
+            if not downloaded and speech.use == "local" and self.parts.download_speech is not None:
                 self.parts.download_speech(speech, progress)
             self._transcriber = self.parts.transcriber(speech)
             self._transcriber.load()
@@ -255,6 +279,7 @@ class Controller(QObject):
 
     @Slot(str)
     def _on_voice_loaded(self, problem: str) -> None:
+        self._active_speech_download = None
         self._speech_progress = None
         self._voice_problem = problem
         if not self._start_pending_speech():
@@ -331,6 +356,9 @@ class Controller(QObject):
     def shut_down(self, patience: float = 4.0) -> bool:
         """False when a thread is still busy, so the caller must not wait for it."""
         self._quitting = True
+        self._cancel_pending_speech_download()
+        if self._active_speech_download is not None:
+            self._active_speech_download.cancel.set()
         self._next = None
         self._linger.stop()
         if self._watcher:

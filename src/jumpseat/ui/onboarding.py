@@ -1,4 +1,4 @@
-"""3-screen first-run Onboarding window and Settings re-entry flow."""
+"""First-run Onboarding window and Settings re-entry flow."""
 from __future__ import annotations
 
 import os
@@ -20,12 +20,14 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from ..voice.download import SpeechDownload
 from . import native, theme
 from .cloud_form import CloudModelForm, semantic_colors
 from .doctor import Check
 from .local_form import LocalModelForm
 from .permissions_tab import PermissionsList
 from .setup_actions import SetupActions
+from .speech_form import SpeechSelector
 
 WIDTH = 640
 
@@ -132,7 +134,7 @@ class _ChoiceCard(QPushButton):
 
 
 class OnboardingWindow(QMainWindow):
-    """Guided 3-screen setup flow: Model location, Connect/Local setup, and Permissions."""
+    """Guide the user through Model, Setup, Speech, and Permissions."""
 
     completed = Signal(object)  # emits saved settings.Settings
     cancelled = Signal()        # emits when closed before Finish setup
@@ -144,6 +146,7 @@ class OnboardingWindow(QMainWindow):
         first_run: bool = True,
         on_finished: Callable[[settings.Settings], None] | None = None,
         on_cancelled: Callable[[], None] | None = None,
+        on_speech_download: Callable[[SpeechDownload], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -151,8 +154,10 @@ class OnboardingWindow(QMainWindow):
         self.first_run = first_run
         self._on_finished = on_finished
         self._on_cancelled = on_cancelled
+        self._on_speech_download = on_speech_download
         self._theme = theme.current()
         self._step = 1
+        self._visited_speech = False
         self._finished = False
         self._cancelled_emitted = False
         self._suppress_cancel = False
@@ -193,14 +198,14 @@ class OnboardingWindow(QMainWindow):
         step_layout.addStretch(1)
         self.step_buttons: dict[int, QPushButton] = {}
         self._step_seps: list[QFrame] = []
-        for idx, label in ((1, "1  Model"), (2, "2  Connect"), (3, "3  Permissions")):
+        for idx, label in enumerate(("Model", "Setup", "Speech", "Permissions"), 1):
             if idx > 1:
                 sep = QFrame()
                 sep.setObjectName("stepSep")
                 sep.setFixedSize(18, 1)
                 step_layout.addWidget(sep)
                 self._step_seps.append(sep)
-            btn = QPushButton(label)
+            btn = QPushButton(f"{idx}  {label}")
             btn.setObjectName("stepBtn")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _=False, n=idx: self.go_to_step(n))
@@ -216,6 +221,7 @@ class OnboardingWindow(QMainWindow):
         self.stack.addWidget(self._build_step_one())
         self.stack.addWidget(self._build_step_two())
         self.stack.addWidget(self._build_step_three())
+        self.stack.addWidget(self._build_step_four())
 
         # Footer bar
         self.footer = QFrame()
@@ -224,7 +230,7 @@ class OnboardingWindow(QMainWindow):
         footer_layout.setContentsMargins(26, 12, 26, 13)
         footer_layout.setSpacing(10)
 
-        self.footer_meta = QLabel("1 of 3")
+        self.footer_meta = QLabel()
         self.footer_meta.setFont(theme.font(11.5))
         self.back_button = QPushButton("Back")
         self.back_button.setObjectName("quietBtn")
@@ -276,10 +282,10 @@ class OnboardingWindow(QMainWindow):
             "External server" if external else "On this Mac",
             ("Your Requests and Current window data go to the server set by JUMPSEAT_SERVER_URL."
              if external else
-             "Nothing leaves your Mac. Needs ~5 GB of disk space and 16 GB+ memory. "
+             "Processes Requests on this Mac. Needs ~5 GB of disk space and 16 GB+ memory. "
              "Works offline after a one-time download."),
             ("Server override",) if external
-            else ("Nothing sent", "One-time download"),
+            else ("On-device processing", "One-time download"),
         )
         self.local_disclosure = self.mode_local_card.desc_label
         self._mode_group = QButtonGroup(self)
@@ -380,6 +386,14 @@ class OnboardingWindow(QMainWindow):
         return page
 
     def _build_step_three(self) -> QWidget:
+        self.speech_form = SpeechSelector(self.actions, require_cloud_test=True)
+        self.speech_form.changed.connect(self._sync_footer)
+        self.speech_form.cloud_test_changed.connect(self._sync_footer)
+        self.cloud_form.key_changed.connect(self.speech_form.gemini_key_changed)
+        self.speech_form.key_changed.connect(self._speech_key_changed)
+        return self.speech_form
+
+    def _build_step_four(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
         layout.setContentsMargins(28, 18, 28, 16)
@@ -389,7 +403,7 @@ class OnboardingWindow(QMainWindow):
             "Permissions",
             "macOS asks you to turn these on in System Settings. You can change them later anytime.",
         )
-        self._step3_title, self._step3_sub = head[1], head[2]
+        self._step4_title, self._step4_sub = head[1], head[2]
         layout.addLayout(head[0])
 
         self.permissions_list = PermissionsList(on_open_pane=self._open_system_settings)
@@ -451,7 +465,11 @@ class OnboardingWindow(QMainWindow):
         self._on_use_changed()
 
     def go_to_step(self, step: int) -> None:
-        target = max(1, min(3, step))
+        target = max(1, min(4, step))
+        if target == 4 and self._step != 4 and self._visited_speech:
+            if self.speech_form.validation_error():
+                return
+            self.speech_form.prepare_download()
         self._step = target
         self.stack.setCurrentIndex(target - 1)
         if target == 2:
@@ -461,9 +479,11 @@ class OnboardingWindow(QMainWindow):
                 self.local_form.refresh_status()
             else:
                 self.cloud_form.refresh_models()
-        elif target == 3 and not self._has_checked_permissions and not self._checking:
+        elif target == 3:
+            self._visited_speech = True
+        elif target == 4 and not self._has_checked_permissions and not self._checking:
             self.recheck_permissions()
-        self._update_stepper_labels()
+        self._update_stepper()
         self._sync_footer()
 
     def recheck_permissions(self) -> None:
@@ -497,6 +517,7 @@ class OnboardingWindow(QMainWindow):
         self._finished = False
         self._cancelled_emitted = False
         self._suppress_cancel = False
+        self._visited_speech = False
         self._has_checked_permissions = False
         self.save_error.clear()
         self.save_error.hide()
@@ -518,10 +539,16 @@ class OnboardingWindow(QMainWindow):
                 self.save_error.show()
                 return False
             if not self.cloud_form.connected():
-                self.save_error.setText("Return to Connect to sign in or save an API key.")
+                self.save_error.setText("Return to Setup to sign in or save an API key.")
                 self.save_error.show()
                 return False
         elif self.local_form.is_downloading():
+            return False
+
+        error = self.speech_form.validation_error()
+        if error:
+            self.save_error.setText(error)
+            self.save_error.show()
             return False
 
         try:
@@ -539,7 +566,7 @@ class OnboardingWindow(QMainWindow):
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=current.approve,
                 cloud_models=cloud_models,
-                speech=current.speech,
+                speech=self.speech_form.draft_speech(),
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -552,6 +579,9 @@ class OnboardingWindow(QMainWindow):
         self._finished = True
         self.cloud_form.cancel_active()
         self.local_form.cancel_download()
+        download = self.speech_form.take_download()
+        if download is not None and self._on_speech_download is not None:
+            self._on_speech_download(download)
         self.completed.emit(updated)
         if self._on_finished is not None:
             self._on_finished(updated)
@@ -573,6 +603,9 @@ class OnboardingWindow(QMainWindow):
         self._checking = False
         self.cloud_form.end_session()
         self.local_form.cancel_download()
+        if not self._finished:
+            self.speech_form.cancel_download()
+            self.speech_form.take_download()
         native.leave_interactive(self)
         if not self._finished and not self._cancelled_emitted and not self._suppress_cancel:
             self._cancelled_emitted = True
@@ -625,9 +658,9 @@ class OnboardingWindow(QMainWindow):
             + theme.scrollbar_qss(t)
         )
         for title in (self._step1_title, self._step2c_title, self._step2l_title,
-                      self._step3_title):
+                      self._step4_title):
             title.setStyleSheet(f"color: {theme.css(t.text)}")
-        for sub in (self._step1_sub, self._step2c_sub, self._step2l_sub, self._step3_sub):
+        for sub in (self._step1_sub, self._step2c_sub, self._step2l_sub, self._step4_sub):
             sub.setStyleSheet(f"color: {theme.css(t.muted)}")
         self.mode_cloud_card.restyle(t)
         self.mode_local_card.restyle(t)
@@ -638,9 +671,10 @@ class OnboardingWindow(QMainWindow):
         self.save_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.cloud_form.restyle()
         self.local_form.restyle()
+        self.speech_form.restyle()
         self.permissions_list.restyle(t)
         self._apply_test_status_style()
-        self._update_stepper_labels()
+        self._update_stepper()
 
     # Internals
 
@@ -655,18 +689,18 @@ class OnboardingWindow(QMainWindow):
             saved_models=dict(loaded.cloud_models),
         )  # step 2 does
         self.local_form.load_local(loaded.local, refresh=False)  # step 2 does
+        self.speech_form.load_speech(loaded.speech if os.path.lexists(settings.path()) else None)
         if loaded.use == "local":
             self.mode_local_card.setChecked(True)
         else:
             self.mode_cloud_card.setChecked(True)
-        self._update_stepper_labels()
+        self._update_stepper()
 
     def _on_use_changed(self) -> None:
         if self.selected_use() == "local":
             self.cloud_form.end_session()
         else:
             self.local_form.cancel_download()
-        self._update_stepper_labels()
         if self._step == 2:
             is_local = self.selected_use() == "local"
             self.step2_stack.setCurrentIndex(1 if is_local else 0)
@@ -676,34 +710,31 @@ class OnboardingWindow(QMainWindow):
                 self.cloud_form.refresh_models()
         self._sync_footer()
 
-    def _update_stepper_labels(self) -> None:
-        self.step_buttons[2].setText(
-            "2  Local model" if self.selected_use() == "local" else "2  Connect"
-        )
+    def _update_stepper(self) -> None:
         for idx, btn in self.step_buttons.items():
             btn.setProperty("current", "true" if idx == self._step else "false")
             btn.style().unpolish(btn)
             btn.style().polish(btn)
 
     def _sync_footer(self) -> None:
-        can_finish = (not self.local_form.is_downloading() if self.selected_use() == "local"
-                      else self.cloud_form.connected() and not self.cloud_form.validation_error())
-        self.step_buttons[3].setEnabled(can_finish)
-        self.footer_meta.setText(f"{self._step} of 3")
+        can_enter_speech = (not self.local_form.is_downloading() if self.selected_use() == "local"
+                            else self.cloud_form.connected() and not self.cloud_form.validation_error())
+        can_finish = can_enter_speech and not self.speech_form.validation_error()
+        self.step_buttons[3].setEnabled(can_enter_speech)
+        self.step_buttons[4].setEnabled(self._visited_speech and can_finish)
+        self.footer_meta.setText(f"{self._step} of 4")
         self.back_button.setVisible(self._step > 1)
         if self._step == 1:
             self.next_button.setText("Continue")
             self.next_button.setEnabled(True)
         elif self._step == 2:
             self.next_button.setText("Continue")
-            if self.selected_use() == "local":
-                self.next_button.setEnabled(not self.local_form.is_downloading())
-            else:
+            self.next_button.setEnabled(can_enter_speech)
+            if self.selected_use() == "cloud":
                 error = self.cloud_form.validation_error()
-                self.next_button.setEnabled(can_finish)
                 self.test_button.setEnabled(not self._test_running and not error)
         else:
-            self.next_button.setText("Finish setup")
+            self.next_button.setText("Next" if self._step == 3 else "Finish setup")
             self.next_button.setEnabled(can_finish)
 
     def _go_back(self) -> None:
@@ -711,17 +742,24 @@ class OnboardingWindow(QMainWindow):
             self.go_to_step(self._step - 1)
 
     def _go_next(self) -> None:
-        if self._step < 3:
+        if self._step < 4:
             self.go_to_step(self._step + 1)
         else:
             self.finish()
 
     def _handle_escape(self) -> bool:
+        if self._step == 3:
+            return self.speech_form.cancel_active()
         if self.selected_use() == "cloud":
             return self.cloud_form.cancel_active()
         if self.local_form.is_downloading():
             return self.local_form.cancel_download()
         return False
+
+    def _speech_key_changed(self, host: str) -> None:
+        service = self.cloud_form.current_service()
+        if service is not None and service.host == host:
+            self.cloud_form.refresh_key_status()
 
     def _on_test_state(self, running: bool, message: str, ok: bool) -> None:
         self._test_running = running

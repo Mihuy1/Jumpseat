@@ -245,6 +245,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 actions,
                 first_run=False,
                 on_finished=on_rerun_finished,
+                on_speech_download=controller.adopt_speech_download,
             )
             native.show_interactive(onboarding_window)
         else:
@@ -305,6 +306,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
             first_run=True,
             on_finished=start_app,
             on_cancelled=app.quit,
+            on_speech_download=controller.adopt_speech_download,
         )
         native.show_interactive(onboarding_window)
 

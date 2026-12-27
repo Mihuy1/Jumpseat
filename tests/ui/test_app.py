@@ -1,14 +1,19 @@
 import signal
+import threading
+import tomllib
+from dataclasses import replace
 
 import pytest
 from PySide6 import QtCore, QtWidgets
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtTest import QTest
 
 from jumpseat import app as jumpseat
 from jumpseat import settings
 from jumpseat.ui import native, single
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.onboarding import OnboardingWindow
+from jumpseat.ui.panel import Panel
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
 
@@ -177,6 +182,100 @@ def test_first_run_finish_writes_config_and_starts_controller(
     assert code == 0
     assert config.exists()
     assert world.server.started >= 1
+
+
+@pytest.mark.parametrize("finish_download_in_setup", [False, True])
+def test_first_run_uses_the_same_speech_download_after_onboarding(
+        world, app, config, signals, monkeypatch, until, finish_download_in_setup):
+    class Lock:
+        def unlock(self):
+            pass
+
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+    before_widgets = set(app.topLevelWidgets())
+    started, advance, updated, done = (threading.Event() for _ in range(4))
+    downloads, fallback_downloads, loaded = [], [], []
+    cached = set()
+
+    def download(model, report, cancel):
+        downloads.append(model)
+        report(20, 100)
+        started.set()
+        assert advance.wait(3) and not cancel.is_set()
+        report(65, 100)
+        updated.set()
+        assert done.wait(3) and not cancel.is_set()
+        cached.add(model)
+
+    class SpeechModel:
+        def __init__(self, speech):
+            self.speech = speech
+
+        def load(self):
+            loaded.append(self.speech)
+
+    actions = replace(
+        _fake_actions(), infer_speech_languages=lambda: ("en", "fi"),
+        available_disk_gb=lambda: 10, speech_model_cached=cached.__contains__,
+        download_speech_model=download,
+    )
+    parts = replace(
+        world.controller.parts, read_speech=lambda: settings.read_existing().speech,
+        download_speech=lambda speech, _: fallback_downloads.append(speech),
+        transcriber=SpeechModel,
+    )
+
+    def check_handoff():
+        windows = set(app.topLevelWidgets()) - before_widgets
+        win = next(w for w in windows if isinstance(w, OnboardingWindow))
+        panel = next(w for w in windows if isinstance(w, Panel))
+
+        def seeing_progress(value):
+            return any(bar.isVisible() and bar.value() == value
+                       and bar.accessibleName() == "Speech model download progress"
+                       for bar in panel.findChildren(QtWidgets.QProgressBar))
+
+        try:
+            win.mode_local_card.click()
+            for _ in range(3):
+                win.next_button.click()
+            assert win.current_step() == 4
+            until(started.is_set)
+            assert world.server.started == 0 and not config.exists()
+            if finish_download_in_setup:
+                advance.set()
+                done.set()
+                win.back_button.click()
+                until(lambda: any(label.isVisible() and label.text() == "Downloaded"
+                                  for label in win.findChildren(QtWidgets.QLabel)))
+                win.next_button.click()
+            win.next_button.click()
+            assert not win.isVisible()
+            assert tomllib.loads(config.read_text())["speech"] == {
+                "use": "local", "model": "parakeet-ultra",
+            }
+            if not finish_download_in_setup:
+                until(lambda: seeing_progress(20) and world.server.started == 1)
+                assert not loaded
+                panel.type_button.click()
+                QTest.keyClicks(panel.field, "Open Notes")
+                QTest.keyClick(panel.field, Qt.Key.Key_Return)
+                until(lambda: world.goals == ["Open Notes"])
+                advance.set()
+                until(lambda: updated.is_set() and seeing_progress(65))
+                done.set()
+            until(lambda: loaded and not seeing_progress(65))
+            assert loaded == [settings.Speech(model="parakeet-ultra")]
+            assert downloads == ["parakeet-ultra"] and fallback_downloads == []
+        finally:
+            advance.set()
+            done.set()
+
+    errors, safety = _run_with_callback(app, check_handoff)
+    assert jumpseat.run(parts, setup_actions=actions) == 0
+    _assert_no_errors(errors, safety)
 
 
 def test_existing_config_skips_onboarding_and_settings_can_reenter(
