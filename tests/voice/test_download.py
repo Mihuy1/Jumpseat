@@ -1,4 +1,5 @@
 import contextlib
+import itertools
 import multiprocessing
 import signal
 import threading
@@ -131,7 +132,10 @@ def test_cancel_stalled_download_and_retry_in_the_same_cache(hub, tmp_path):
             native.download(FILES, progress, cancel)
     finally:
         signal.signal(signal.SIGINT, before)
-    assert updates == [(0, 2 * size), (size, 2 * size)]
+    assert updates[0] == (0, 2 * size)
+    assert updates[-1] == (size, 2 * size)
+    assert len(updates) > 2
+    assert all(a < b for a, b in itertools.pairwise(updates))
     assert native.cached(FILES) is None
     assert not list(tmp_path.rglob("*.incomplete*"))
 
@@ -226,7 +230,7 @@ def test_removing_cached_speech_model_preserves_other_files_and_shared_blobs(tmp
     assert (repo / "refs" / "main").read_text() == "a" * 40
 
 
-def test_download_reports_resumed_file_bytes_without_counting_compressed_transfer(
+def test_download_tracks_resumed_transfer_without_double_counting_reconstruction(
     miss_cache, monkeypatch, tmp_path,
 ):
     updates = []
@@ -241,4 +245,28 @@ def test_download_reports_resumed_file_bytes_without_counting_compressed_transfe
 
     monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
     assert native.fetch(FILES, on_progress=lambda done, total: updates.append((done, total))) == model_file
-    assert updates == [(0, 0), (25, 100), (70, 100), (100, 100)]
+    assert updates == [(0, 0), (25, 100), (40, 100), (70, 100), (100, 100)]
+
+
+def test_xet_transfer_advances_between_buffered_writes():
+    updates = []
+    progress = native._progress_bar(lambda done, total: updates.append((done, total)))(total=300)
+    for _ in range(5):
+        progress.update_transfer(25)
+    assert updates == [(done, 300) for done in range(0, 126, 25)]
+
+    progress.update(100)  # A delayed write must not move the bar backwards.
+    progress.update_transfer(25)
+    progress.update(100)
+    progress.update_transfer(180)  # Network bytes can exceed the reconstructed size.
+    progress.update(100)
+    assert updates[6:] == [(150, 300), (200, 300), (297, 300), (300, 300)]
+
+
+def test_http_progress_resets_when_server_ignores_range_on_retry():
+    updates = []
+    progress = native._progress_bar(lambda done, total: updates.append(done))(total=100, initial=30)
+    for increment in (10, -40, 50, 50):
+        progress.update(increment)
+        progress.update_transfer(increment)
+    assert updates == [30, 40, 0, 50, 100]
