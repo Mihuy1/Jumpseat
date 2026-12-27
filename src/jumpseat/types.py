@@ -145,11 +145,20 @@ class Element:
     full: str = field(default="", repr=False)  # long texts of a page: all of it, where `name` is cut short
     closes: int = 0  # a tab's close button: the id of that tab, whose name is in `context`
     unshown: bool = False  # such a button that the browser doesn't show now: the tab has to be selected first
+    href: str = ""  # destination reported by the backend, if known
+    expanded: bool | None = None  # whether a dropdown is open, if the app says
+    popup: str = ""  # an explicitly associated web popup, shared by a dropdown and its options
+    option_count: int | None = None  # options in that popup, including those outside the visible list
 
     @property
     def key(self) -> str:
         """Identity across observations, where ids are not stable. Not guaranteed unique."""
         return f"{self.role}|{self.name}|{self.context}"
+
+    @property
+    def nameless(self) -> bool:
+        """A button or link, such as an arrow, that doesn't say what it does. Only a guess can tell."""
+        return self.role in ("button", "link") and not self.name
 
 
 @dataclass(frozen=True, slots=True)
@@ -293,6 +302,7 @@ class Observation:
     tabs: tuple[tuple[str, Rect], ...] | None = ()
     # Set by `agent.tabs.hide`: where the tabs are that were left out. None: not known for all.
     hidden: tuple[Rect, ...] | None = ()
+    menu_items: int | None = None  # count in a single isolated native menu, if one is in front
 
     def by_id(self, id: int) -> Element | None:
         return next((e for e in self.elements if e.id == id), None)
@@ -342,6 +352,9 @@ class AppRef:
 
 class Kind(StrEnum):
     CLICK = "click"
+    OPEN_LINK = "open_link"
+    SET_CHECKED = "set_checked"
+    SELECT_OPTION = "select_option"
     TYPE = "type"
     KEY = "key"
     OPEN = "open"
@@ -371,6 +384,7 @@ class Action:
     marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
     picks: tuple[tuple[int, str], ...] = ()  # click_all or close_tabs: each id, and what the model calls it
+    checked: bool | None = None  # set_checked: the requested state
 
 
 @dataclass(frozen=True, slots=True)

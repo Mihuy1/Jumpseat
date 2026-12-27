@@ -38,14 +38,14 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import addresses, approval, drawing, reveal, scrolling, several
+from . import addresses, approval, drawing, reveal, scrolling, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, background
 from .prompt import messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, item_of, phrase, quote
+from .words import Phrase, item_of, name_of, phrase, quote
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
@@ -83,11 +83,18 @@ class NoReturn(Uncertain):
 
 
 class Halt(Exception):
-    """A group of clicks may not go on: how the request ends then, and why."""
+    """How a request ends when a multi-step action cannot continue, and why."""
 
     def __init__(self, status: str, why: str) -> None:
         super().__init__(why)
         self.status, self.why = status, why
+
+
+class Unseen(Halt):
+    """A click was sent, but its result could not be confirmed. The model may look and go on, unless this was the last action."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__("unverified", why)
 
 
 class Agent:
@@ -97,6 +104,8 @@ class Agent:
                  runs: Path | None = None, never: Never = approval.NO_LIST,
                  memory: Memory | None = None, draws: bool = False) -> None:
         self.desktop, self.model = desktop, model
+        if hasattr(desktop, "include_unnamed"):
+            desktop.include_unnamed = bool(getattr(model, "host", ""))
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
         self.max_actions, self.max_seconds = max_actions, max_seconds
@@ -471,11 +480,13 @@ class Agent:
 
     def _decide(self, obs: Observation, why: str) -> Action:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
-        more = listing.MORE if getattr(self.model, "host", "") else 0  # long texts in full, for a cloud model
+        cloud = bool(getattr(self.model, "host", ""))
+        more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
         if more and not why:
             obs.column = self._column(obs)
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
         self._shown = shown.ids
+        self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
             obs.position = scrolling.where(self.desktop, obs)
@@ -494,11 +505,11 @@ class Agent:
             how = {"thinking": "low"} if again else {"patience": PATIENCE}
             if again:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
-            cloud = bool(getattr(self.model, "host", ""))
             try:
                 answer = self.model.complete(
                     messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
-                    schema(shown.ids, bool(why), sliders, self.draws, cloud), stop=self.desktop.stop, **how)
+                    schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids),
+                    stop=self.desktop.stop, **how)
                 action = parse(answer)
                 break
             except (Garbled, ValueError) as error:
@@ -513,19 +524,20 @@ class Agent:
         seconds = round(time.monotonic() - began, 2)
         self._answer = not_complete(answer)
         target = _target(action, obs)
+        # A link that was not offered is refused in `_special`, and so is a corrected one.
+        numbered = action.kind == Kind.CLICK or (
+            action.kind == Kind.OPEN_LINK and action.id in self._special_ids.get(Kind.OPEN_LINK, ()))
         if action.kind == Kind.CLICK and target is not None and target.closes:
             # By the tab's name, as all are called "Close". One that was not on the list is refused below.
             if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
                 action, target = replace(action, id=named.id), named
-        elif action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
+        elif numbered and (means_further(action.text, obs)
+                           or action.kind == Kind.CLICK and means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
-        elif action.kind == Kind.CLICK and (named := means_named(action.text, target, obs, shown.ids)):
-            action = replace(action, id=named.id)
-            target = named
-        elif action.kind == Kind.CLICK and (whole := means_item(action.text, target, obs, shown.ids)):
-            action = replace(action, id=whole.id)
-            target = whole
+        elif numbered and (meant := means_named(action.text, target, obs, shown.ids)
+                           or means_item(action.text, target, obs, shown.ids)):
+            action, target = replace(action, id=meant.id), meant
         chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
         secret = any(e.secure for e in (target, *chosen) if e is not None)
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
@@ -540,6 +552,8 @@ class Agent:
 
     def _perform(self, action: Action, obs: Observation) -> Outcome | None:
         """Everything that is sent to the computer goes through here."""
+        if action.kind in special.KINDS:
+            return self._special(action, obs)
         if action.kind in (Kind.CLICK_ALL, Kind.CLOSE_TABS):
             return self._click_all(action, obs)
         if action.kind == Kind.SCREENSHOT:
@@ -625,6 +639,277 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    # --- verified actions on one listed control ------------------------------------------------------
+
+    def _special(self, action: Action, obs: Observation) -> Outcome | None:
+        target = _target(action, obs)
+        if target is None or target.id not in self._special_ids.get(action.kind, ()):
+            raise DesktopError("this tool is unavailable for that control. Use click")
+        words = phrase(action, obs, target)
+        step = len(self._did)
+        try:
+            self._special_safe(action, obs, target)
+            if self.dry_run:
+                return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+            before, current = self._special_fresh(action, obs, target)
+            if action.kind == Kind.OPEN_LINK:
+                after, did = self._open_link(action, before, current, words, step)
+            elif action.kind == Kind.SET_CHECKED:
+                after, did = self._set_checked(action, before, current, words, step)
+            else:
+                after, did = self._select_option(action, before, current, words, step)
+        except Paused:
+            if len(self._did) == step:
+                raise
+            self._note("The user interrupted verification after a click. Check the current state before continuing.")
+            self._wait_for_user()
+            return self._ended("unverified", "Verification was interrupted after a click.")
+        except Halt as halt:
+            if halt.status == "refused":
+                self._trace.write("blocked", action=words.ask, why=halt.why)
+            if isinstance(halt, Unseen) and not action.last:
+                self._tried.append((_step(action, target), _things(obs)))
+                self._last = None
+                self._note(f"{_joined(self._did[step:])} {halt.why} Check the screen before you go on")
+                return None
+            self._note(halt.why)
+            return self._told(halt.status, halt.why)
+        except DesktopError as error:
+            if len(self._did) == step:
+                raise
+            self._note(str(error))
+            return self._ended("unverified", str(error))
+        self._did[step:] = [Did(action.kind, did)]
+        self._sure, self._screen, self._idle, self._last = True, after, -1, None
+        self._tried.append((_step(action, target), _things(obs)))
+        self._note(f"{did}.")
+        if action.last:
+            return self._ended("done")
+        if action.kind == Kind.OPEN_LINK:  # the address comes before the content, which the next decision needs
+            self._screen = None
+            with suppress(DesktopError, Uncertain):
+                self._screen = self._settle(obs, True)
+        return None
+
+    def _special_safe(self, action: Action, obs: Observation, element: Element) -> None:
+        why = approval.blocked(action, obs, element, never=self.never)
+        if not why and (obs.secure_input or (obs.focused and obs.focused.secure)):
+            why = "A password is being entered, so I’m keeping my hands off."
+        if not why and obs.address is Address.UNREADABLE:
+            why = "I can’t tell which page is in front."
+        if not why and action.kind == Kind.OPEN_LINK and (href := special.link_address(element)):
+            why = approval.blocked(Action(Kind.OPEN), obs, target=href, never=self.never)
+            if not why and approval.PASSWORD_PAGES.match(href):
+                why = "I don’t touch password managers."
+            if not why and not addresses.same_web_address(href, href):
+                why = "The link's address could not be read as a web address."
+            if not why and self.never.apps:
+                why = self._blocked_default(href, self._browser(action, obs))
+        if why:
+            raise Halt("refused", why)
+
+    def _special_fresh(self, action: Action, before: Observation, element: Element) -> tuple[Observation, Element]:
+        try:
+            now = self._observe(patient=False)
+        except (DesktopError, Uncertain) as error:
+            self._revalidation_failed("observation_failed", before)
+            raise DesktopError("I could not read the screen before the click") from error
+        found = special.same_control(self.desktop, element, before, now)
+        if (_place_of(now) != _place_of(before) or now.window != before.window or now.truncated
+                or found is None or not _near(found, element) or not _valid_rect(found.rect)):
+            self._revalidation_failed("special_target_changed", before, now)
+            raise DesktopError(f"{CHANGED} on this step")
+        self._special_safe(action, now, found)
+        return now, found
+
+    def _special_click(self, action: Action, obs: Observation, element: Element, step: int, *,
+                       refresh: Callable[[], tuple[Observation, Element]],
+                       skip: Callable[[Element], bool] | None = None, option: bool = False,
+                       ) -> tuple[Observation, Element, bool]:
+        """Use ordinary click approvals for every input, including a dropdown's actual option."""
+        click = Action(Kind.CLICK, text=element.name)
+        words = phrase(click, obs, element)
+
+        def question(point: Element, at: Observation) -> str:
+            return self._question(click, at, replace(point, role="menuitem") if option else point)
+
+        if skip and skip(element):
+            return obs, element, False
+        if not element.enabled:
+            raise DesktopError("the control is disabled")
+        self._event("action", words.doing)
+        self._event("highlight", rect=tuple(element.rect), **_highlight_meta(click, obs))
+        granted = question(element, obs)
+        if granted and not self._allowed(granted):
+            self._denied = words.ask
+            raise Halt("stopped", f"You didn’t allow it: {words.ask}")
+        old = obs
+        self.desktop.stop.check()
+        obs, element = refresh()
+        if question(element, obs) != granted or (granted and _fields(obs) != _fields(old)):
+            self._revalidation_failed("special_approval_changed", old, obs)
+            raise DesktopError(f"{CHANGED} on this step")
+        if skip and skip(element):
+            return obs, element, False
+        if not element.enabled:
+            raise DesktopError("the control is disabled")
+        self.desktop.stop.check()
+        if time.monotonic() >= self._deadline:
+            raise Halt("unverified", "I stopped here because it took too long.")
+        self._closing = None
+        self._trace.write("action", action=words.ask, tool=action.kind)
+        did, paused = words.did, None
+        try:
+            self.desktop.click(element)
+        except (Uncertain, Paused) as error:
+            did = f"Tried to click {name_of(element, obs)}"
+            if isinstance(error, Paused):
+                paused = error
+            else:
+                # The press may have taken effect. Read the result and never send the same press again.
+                self._trace.write("input", tool=action.kind, verdict="uncertain")
+        if len(self._did) > step:
+            did = f"{self._did[step].text} and {did[:1].lower()}{did[1:]}"
+        self._did[step:] = [Did(action.kind, did, False)]
+        self._sure = False
+        if paused is not None:
+            raise paused
+        return obs, element, True
+
+    def _special_wait(self, action: Action, before: Observation, seconds: float,
+                      ready: Callable[[Observation], bool]) -> Observation | None:
+        began = time.monotonic()
+        end = min(began + seconds, self._deadline)
+        delay, looks, verdict = 0.06, 0, "interrupted"
+        try:
+            while time.monotonic() < end:
+                self.desktop.stop.wait(min(delay, max(0, end - time.monotonic())))
+                delay = min(delay * 2, 0.24)
+                looks += 1
+                try:
+                    now = self._observe(patient=False)
+                except (DesktopError, Uncertain):
+                    continue
+                # An unreadable intermediate browser address is common during navigation. Its
+                # content is never used, but the next read may reveal an allowed destination.
+                known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
+                if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
+                    raise Halt("unverified", "A window that is off limits came to the front.")
+                # A page that was opened may greet with a dialog of its own, such as one about cookies.
+                elsewhere = (now.window_key, now.url) != (before.window_key, before.url)
+                if now.dialog and now.dialog != before.dialog and not (action.kind == Kind.OPEN_LINK and elsewhere):
+                    raise Halt("unverified", _asks(now.dialog))
+                # While a native menu is open, only the menu is read, not the dialog it was opened in.
+                here = replace(now, dialog=before.dialog) if now.menu_items is not None else now
+                if action.kind != Kind.OPEN_LINK and _place_of(here) != _place_of(before):
+                    raise Unseen("The window or page changed while I was checking the result.")
+                self.desktop.stop.check()
+                if now.address is not Address.UNREADABLE and ready(now):
+                    verdict = "evidence"
+                    return now
+            verdict = "timeout"
+            return None
+        finally:
+            self._trace.write("wait", tool=action.kind, seconds=round(time.monotonic() - began, 3),
+                              looks=looks, verdict=verdict)
+
+    def _open_link(self, action: Action, obs: Observation, target: Element, words: Phrase,
+                   step: int) -> tuple[Observation, str]:
+        before, target, _ = self._special_click(action, obs, target, step,
+                                               refresh=lambda: self._special_fresh(action, obs, target))
+        last = None
+        address = special.link_address(target)
+
+        def arrived(now: Observation) -> bool:
+            nonlocal last
+            place = (now.app, now.window_key, now.url, now.window if not address else "")
+            if not special.link_arrived(self.desktop, target, before, now, address):
+                last = None
+                return False
+            same = last == place
+            last = place
+            return same
+
+        after = self._special_wait(action, before, PAGE_PATIENCE, arrived)
+        if after is None:
+            raise Unseen("I could not verify where the link opened.")
+        return after, words.did
+
+    def _set_checked(self, action: Action, obs: Observation, target: Element, words: Phrase,
+                     step: int) -> tuple[Observation, str]:
+        def ready(element: Element) -> bool:
+            if element.checked is None:
+                raise DesktopError("the checkbox state is unknown")
+            return element.checked is action.checked
+
+        before, target, clicked = self._special_click(action, obs, target, step,
+                                                      refresh=lambda: self._special_fresh(action, obs, target), skip=ready)
+        if not clicked:
+            return before, f"{name_of(target, before)} was already {'on' if action.checked else 'off'}"
+
+        def checked(now: Observation) -> bool:
+            found = special.same_control(self.desktop, target, before, now)
+            return found is not None and found.checked is action.checked
+
+        after = self._special_wait(action, before, 1.2, checked)
+        if after is None:
+            raise Unseen(f"I could not verify that it was {'on' if action.checked else 'off'}.")
+        return after, words.did
+
+    def _select_option(self, action: Action, obs: Observation, target: Element, words: Phrase,
+                       step: int) -> tuple[Observation, str]:
+        wanted = special.label(action.text)
+
+        def no_open(element: Element) -> bool:
+            return element.expanded is True or special.label(element.value) == wanted
+
+        before, target, clicked = self._special_click(action, obs, target, step,
+                                                      refresh=lambda: self._special_fresh(action, obs, target), skip=no_open)
+        if not clicked and special.label(target.value) == wanted:
+            return before, f"{quote(action.text)} was already selected in {name_of(target, before)}"
+
+        def menu(now: Observation) -> list[Element] | None:
+            return special.options(self.desktop, target, before, now)
+
+        opened = self._special_wait(action, before, 1.2, lambda now: bool(menu(now)))
+        if opened is None:
+            raise Unseen("I could not read the complete list of options for that dropdown.")
+
+        def match(now: Observation) -> Element:
+            found = [e for e in menu(now) or () if special.label(e.name) == wanted]
+            if not found:
+                raise Unseen(f"I could not identify an option for {quote(action.text)}.")
+            if len(found) != 1 or found[0].name.endswith("…") or len(found[0].name) >= 200:
+                why = "More than one option matches" if len(found) > 1 else "I could not identify an option for"
+                raise Halt("unverified", f"{why} {quote(action.text)}.")
+            if not found[0].enabled:
+                raise Halt("unverified", f"The option {quote(action.text)} is disabled.")
+            return found[0]
+
+        option = match(opened)
+
+        def refresh_option() -> tuple[Observation, Element]:
+            now, current = self._special_fresh(Action(Kind.CLICK), opened, option)
+            if match(now).id != current.id:
+                raise DesktopError("the dropdown options changed")
+            return now, current
+
+        opened, option = refresh_option()
+        self._special_click(action, opened, option, step, refresh=refresh_option, option=True)
+
+        def chosen(now: Observation) -> bool:
+            current = special.same_control(self.desktop, target, before, now)
+            if (current is None or now.menu_items is not None or current.expanded
+                    or special.label(current.value) != wanted):
+                return False
+            return not current.popup or (current.expanded is False and not any(
+                e.id != current.id and e.popup == current.popup for e in now.elements))
+
+        after = self._special_wait(action, before, 1.2, chosen)
+        if after is None:
+            raise Unseen(f"I could not verify that {quote(action.text)} was selected.")
+        return after, words.did
 
     # --- several in one action -----------------------------------------------------------------------
 
@@ -1005,6 +1290,11 @@ class Agent:
                 raise
             if _name(now) != _name(element):
                 self._revalidation_failed("point_target_changed", obs, fresh, hit_found=now is not None)
+                return None
+        elif element is not None and element.nameless:  # nothing but the app can tell it from another
+            now = special.same_control(self.desktop, element, obs, fresh)
+            if now is None or not now.enabled or not _near(element, now):
+                self._revalidation_failed("target_not_near", obs, fresh, **_target_drift(element, fresh))
                 return None
         elif element is not None and element.closes:  # they are all called the same: by its tab
             now = several.find(self.desktop, element, obs, fresh)
@@ -1604,7 +1894,8 @@ class Agent:
 
 ALL_TOLD = 6  # actions that are told one by one
 DONE = {Kind.CLICK: "clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed", Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
-        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several"}
+        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
+        Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
@@ -1725,7 +2016,8 @@ def _step(action: Action, target: Element | None) -> tuple:
     """The same action, however the model words a click."""
     at = (target.role, target.name, *map(round, target.rect.center)) if target else action.id
     said = "" if action.kind == Kind.CLICK else action.text
-    return action.kind, at, said, action.url, action.direction, action.submit, action.picks, action.screens, action.percent
+    return (action.kind, at, said, action.url, action.direction, action.submit, action.picks, action.screens,
+            action.percent, action.checked)
 
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:
@@ -1805,7 +2097,7 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     number of something else. True when what it says fits such a text and not its target at all."""
     # "Start button in the game menu": the name comes first, then where it is.
     wanted = _words(re.split(r"\b(?:in|on|at|from|under|near)\b", said)[0]) - NOT_NAMES
-    if not wanted or target is None:
+    if not wanted or target is None or target.nameless:  # of that one it says what it does
         return False
     item = item_of(target, obs)
     about = [target.name, target.value or "", target.context]
@@ -1850,7 +2142,8 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
     """The model says exactly what one thing on the list is called, but gives the number of something that is
     called nothing like it: the thing it says."""
     wanted = _words(said) - NOT_NAMES
-    if target is None or not wanted or wanted & _words(f"{target.name} {target.value or ''} {target.context}"):
+    if target is None or target.nameless or not wanted or (
+            wanted & _words(f"{target.name} {target.value or ''} {target.context}")):
         return None
     if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
         return None
@@ -1866,8 +2159,10 @@ def means_item(said: str, target: Element | None, obs: Observation,
     item = item_of(target, obs) if target else None
     if item is None or item.open == target.id or item.open not in ids:
         return None
-    if target.role == "link" and _calls(said, item.title) and not _calls(said, target.name):
+    if (target.role == "link" or target.nameless) and _calls(said, item.title) and not _calls(said, target.name):
         return obs.by_id(item.open)
+    if target.nameless:  # "upvote" and the title: what it does, and to which item
+        return None
     wanted = _words(said) - NOT_NAMES
     own = _words(f"{target.name} {target.value or ''}")
     return obs.by_id(item.open) if wanted & _words(item.title) - own and not wanted & own else None

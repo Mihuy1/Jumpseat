@@ -17,6 +17,7 @@ from ..types import Element, ListInfo, Rect, number
 # Far above what the model is shown (`listing` trims to its limit), so that a long sidebar can't push
 # the content out before areas and items are known.
 MAX_ELEMENTS = 600
+MAX_UNNAMED = 32
 MAX_TEXTS = 300  # more only where controls leave room
 MAX_NAME = 120
 MAX_VALUE = 2000
@@ -31,6 +32,7 @@ ROLES = {
     "AXColorWell": "button",
     "AXDockItem": "button",
     "AXCheckBox": "checkbox",
+    "AXSwitch": "checkbox",
     "AXRadioButton": "radio",
     "AXPopUpButton": "combobox",
     "AXComboBox": "combobox",
@@ -98,6 +100,8 @@ class Node:
     unread: bool = False  # something inside could not be read
     kids: list[Node] = field(default_factory=list)
     ref: Any = field(default=None, repr=False)
+    href: str = ""
+    expanded: bool | None = None
 
     @property
     def secure(self) -> bool:
@@ -300,8 +304,8 @@ def _wraps_editor(node: Node) -> bool:
 
 
 class _Builder:
-    def __init__(self, window: Node | None, usable: Rect | None = None) -> None:
-        self.usable = usable
+    def __init__(self, window: Node | None, usable: Rect | None = None, unnamed: bool = False) -> None:
+        self.usable, self.unnamed = usable, unnamed
         self.window_title = clean(window.title) if window else ""
         self.window_rect = window.rect if window else None
         self.elements: list[Element] = []
@@ -360,7 +364,7 @@ class _Builder:
                 self.visit(kid, path, context, row)
                 continue
             if kid.role == "AXButton":
-                if name := name_of(kid, "button"):
+                if (name := name_of(kid, "button")) or self.unnamed:
                     self.add(kid, "button", name, path, context, row)
                 if _wraps_editor(kid):
                     self.visit_editor_controls(kid, path, context, row)
@@ -467,6 +471,7 @@ class _Builder:
             search=any(n.subrole in ("AXLandmarkSearch", "AXSearchField") for n in (*path, node)),
             secure=node.secure, page=in_page(node), low=node.low, high=node.high, said=node.said, context=context if context != name else "",
             native_id=node.identifier, list=list_id(path) if role == "row" else "",
+            href=node.href if role in ("link", "tab") else "", expanded=node.expanded,
         )
         if role == "text" and element.page and not node.secure:
             whole = own_text(node, MAX_FULL) if node.role in TEXT_ROLES else clean(
@@ -638,7 +643,7 @@ def tab_places(roots: list[Node]) -> tuple[tuple[str, Rect], ...] | None:
 
 def build(roots: list[Node]) -> tuple[list[Element], bool]:
     """Elements with ids from 1, and whether some were left out to keep the list short."""
-    elements, shortened, _ = read_tree(roots)
+    elements, shortened, _ = read_tree(roots, unnamed=False)
     return elements, shortened
 
 
@@ -672,23 +677,32 @@ def close_buttons(elements: list[Element], where: dict[int, tuple[tuple[Node, ..
 
 
 def read_tree(
-    roots: list[Node], usable: Rect | None = None,
+    roots: list[Node], usable: Rect | None = None, *, unnamed: bool = True,
 ) -> tuple[list[Element], bool, dict[int, tuple[tuple[Node, ...], Node]]]:
     """Like `build`, plus where each element id came from: its ancestors and its node. `usable`: the part of the
-    display that the Dock and the menu bar leave free."""
-    builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None), usable)
+    display that the Dock and the menu bar leave free. Holo leaves `unnamed` off to keep its list small."""
+    builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None), usable, unnamed)
     for root in roots:
         builder.visit(root, (), "", None)
     elements = _label_from_neighbours(builder.elements)
     elements = _without_link_preview(elements, builder.paths, roots)
-    elements = [e for e in elements if e.name or e.role in INPUTS or e.focused]
+    icons = _icons(elements, builder.nodes) if unnamed else set()
+    elements = [e for e in elements if e.name or e.role in INPUTS or e.focused or id(e) in icons]
     elements = _without_repeats(elements, builder.nodes, builder.paths)
-    _tell_twins_apart(elements, builder.paths)
+    _tell_twins_apart(elements, builder.paths, unnamed)
     kept = _cap(elements)
     for i, element in enumerate(kept, 1):
         element.id = i
     where = {e.id: (builder.paths[id(e)], builder.nodes[id(e)]) for e in kept}
     return kept, len(kept) < len(elements), where
+
+
+def _icons(elements: list[Element], nodes: dict[int, Node]) -> set[int]:
+    """The first buttons and links without a name that are worth listing. Not a picture that leads where a link with a name
+    does, nor a box around a field."""
+    told = {e.href for e in elements if e.name and e.role == "link" and e.href.startswith("http") and "#" not in e.href}
+    found = [id(e) for e in elements if e.nameless and e.enabled and e.href not in told and not _wraps_editor(nodes[id(e)])]
+    return set(found[:MAX_UNNAMED])
 
 
 def _without_link_preview(
@@ -760,6 +774,7 @@ def _without_repeats(
                 continue
         elif any(
             s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8
+            and (e.name or (s.nameless, s.href) == (e.nameless, e.href))
             and not _is_composer_editor(s, e, nodes, paths)
             for s in seen
         ):
@@ -793,14 +808,17 @@ def _overlap(a: Rect, b: Rect) -> float:
     return both.w * both.h / max(a.w * a.h, b.w * b.h, 1) if both else 0.0
 
 
-def _tell_twins_apart(elements: list[Element], paths: dict[int, tuple[Node, ...]]) -> None:
+def _tell_twins_apart(elements: list[Element], paths: dict[int, tuple[Node, ...]], unnamed: bool) -> None:
     """Five "Delete" buttons are useless without what each belongs to: use the text of the largest
     surrounding block that holds only one of them."""
     counts = Counter(e.key for e in elements if e.role != "text")
     for e in elements:
-        if e.role in ("text", "row") or counts[e.key] < 2:
+        icon = unnamed and e.nameless
+        if e.role in ("text", "row") or (counts[e.key] < 2 and not (icon and not e.context)):
             continue
         for ancestor in reversed(paths[id(e)]):
+            if icon and ancestor.role in ("AXWindow", "AXWebArea"):
+                break
             twins = (
                 n for n in ancestor.walk()
                 if (role := role_of(n)) == e.role and name_of(n, role) == e.name
@@ -810,6 +828,8 @@ def _tell_twins_apart(elements: list[Element], paths: dict[int, tuple[Node, ...]
             around = clean(inner_text(ancestor, skip_controls=True), 60)
             if around and around != e.name:
                 e.context = around
+                if icon:
+                    break  # the nearest label, before a whole page gets taken for it
 
 
 def _cap(elements: list[Element]) -> list[Element]:

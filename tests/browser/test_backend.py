@@ -1,6 +1,8 @@
+import json
 
 import pytest
 
+from jumpseat.agent.loop import Agent
 from jumpseat.desktop.browser import BrowserDesktop
 from jumpseat.types import DesktopError, StaleTarget, Stopped, StopToken
 
@@ -84,3 +86,34 @@ def test_closing_twice_is_safe():
     desktop = BrowserDesktop()
     desktop.close()
     desktop.close()
+
+
+def test_select_option_from_the_associated_fixture_popup(desktop, tmp_path):
+    desktop.open("Settings")
+    language = find(desktop, "Language", "combobox")
+    desktop.evaluate("Settings", "() => { window.DELAY = 250; }")
+
+    class Model:
+        host = "model.test"
+        calls = 0
+
+        def complete(self, messages, schema, **options):
+            self.calls += 1
+            return json.dumps({"tool_call": {"tool_name": "select_option", "id": language.id,
+                                             "value": "Deutsch"}, "request_complete": True})
+
+    model = Model()
+    agent = Agent(desktop, model, on_event=lambda event: None, confirm=lambda question: False, runs=tmp_path)
+    outcome = agent.run("Change the language to Deutsch")
+    assert outcome.status == "done" and model.calls == 1 and outcome.steps == 1
+    assert desktop.state("Settings")["language"] == "Deutsch"
+
+
+def test_radio_items_of_a_popup_are_counted_as_options(desktop):
+    desktop.open("Settings")
+    desktop.evaluate("Settings", """() => { document.body.innerHTML =
+      '<button role="combobox" aria-label="Sort" aria-controls="m" aria-expanded="true">New</button>' +
+      '<div role="menu" id="m"><button role="menuitem">Old</button><button role="menuitemradio">Old</button></div>' }""")
+    sort = find(desktop, "Sort", "combobox")
+    options = [e for e in desktop.observe().elements if e.popup == "m" and e.role == "menuitem"]
+    assert sort.option_count == len(options) == 2

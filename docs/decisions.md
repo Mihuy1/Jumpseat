@@ -1289,3 +1289,56 @@ in front called "• Fluxer" made it ask for each of three tabs, as the title of
   Request and is left to the user.
   "Don't Save", "Discard" and "Delete" still ask first.
 - **What would change it:** an app that loses work on closing without asking anything itself.
+
+## 56. The list says where links lead
+2026-12-27. On Reddit, "open the second post" opened the linked article. The photo's link repeats the post's title, the list shortens it to
+"r/science - …", and Gemini 3.6 Flash (medium) took that for the post.
+
+Compared on 14 saved screens, 29 requests, one decision each (`evals/real/parsing.py`), right first pick:
+
+| Format | Gemini 3.6 Flash | GPT-6 Luna, 13 of them | Tokens in, Gemini |
+|---|---|---|---|
+| The list as it was | 26 | 10 | 4,100 |
+| Minimal: the tree without clear noise, not grouped | 28 | 13 | 4,200 |
+| Raw: all attributes of what is in view | 28 | 11 | 20,600 |
+
+Three of Luna's misses with the list were first steps of another kind, such as closing a notice, not wrong picks.
+On the three requests that failed, repeated: the list 3 of 16, with addresses 16 of 16, minimal 16 of 16.
+
+- **Addresses were added to the list,** for cloud models only. The smallest change that helps, and no rule for one site.
+- **Not a full fix.** The finished code, on saved screens: those three requests 10 of 10, but "open the post about lawmakers and Cuba" 5 of 7, the
+  same as without addresses. Both misses were the photo. Minimal had 7 of 7.
+- **Open:** `open_link` skips the correction by title that `click` gets (`means_item`). One of the two misses gave the post's exact title with
+  the photo's number.
+- **Open:** whether the minimal tree is better over whole Requests. Two requests more on single decisions don't show that.
+
+**Second round, new pages.** 38 requests on 13 screens of 12 sites, such as Hacker News, the Linus Tech Tips forum, Yle and IKEA. The list with
+addresses against minimal, right first pick:
+
+| Format | Gemini 3.6 Flash | GPT-6 Luna | Tokens in, Gemini |
+|---|---|---|---|
+| The list with addresses | 37 | 34 | 5,300 |
+| Minimal | 37 | 36 | 4,800 |
+
+- **One clear difference: the list leaves out links and buttons without a name.** The upvote arrow of Hacker News is one: 0 of 10 with the list, 10 of 10
+  with minimal. Both models asked for `look` instead, which was not tried.
+- **Otherwise mixed.** Repeated five times each with Luna, two requests went better with minimal (5 against 3, 3 against 1) and one with the list (5 against 3).
+- **The grouping stays for now.** Minimal is slightly ahead, but not tried with the app's real tools, text out of view and close buttons.
+- Gemini's ticking of a box on IMDb says nothing about the lists: the test describes `set_checked` without offering it, and the answers were mostly
+  unusable (the list 1 of 5, minimal 0 of 5). Without that request Gemini has 36 of 37 with the list and 37 of 37 with minimal.
+
+**Not tried:** Holo, Finder, whole Requests, real clicks.
+
+**Follow-up after these measurements** (not measured with a model yet):
+
+- **Safer addresses.** Quoted, without login, query and fragment, at most 3000 characters together. They come after fitting, so they
+  change nothing about what is listed. The full address stays on the Mac for opening and checking.
+- **A link with the title of its item is kept** when its address differs from the item's.
+- **Links and buttons without a name are listed**, up to 32. On the ten screens looked at that adds the arrows of Hacker News and two buttons on
+  Steam, and no named control is lost. The first try let them push out the browser's buttons and links of lower stories, so the
+  limit now grows by what they take. The arrow is known by its story, as `how=up` is in the query.
+- **They are not asked about for having no name.** At first they always were, in the mode that asks. Removed on 2026-12-27, the user's
+  choice: they saw no point in it. The ordinary questions still apply, by what the model says the control does, such as "delete",
+  and so do the blocked sites. Only the model's guess says what it does, so a wrong guess can now click without a question.
+- **`open_link` takes the title too** and corrects the number as `click` does. Without it a slip to the photo's number
+  opens the outside article, and arriving there counts as proof. Not for links without a name: an arrow that votes opens nothing.

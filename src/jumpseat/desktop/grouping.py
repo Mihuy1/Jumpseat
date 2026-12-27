@@ -179,7 +179,11 @@ class _Tree:
         return [e.id for e in self.inside(block) if e.role == "text"]
 
     def controls(self, block: Node) -> list[Element]:
-        return [e for e in self.inside(block) if e.role != "text"]
+        """Without those that have no name: they belong to an item, but say nothing about what is one."""
+        return [e for e in self.inside(block) if e.role != "text" and (e.focused or not e.nameless)]
+
+    def _parts(self, block: Node, open_: Element) -> tuple[int, ...]:
+        return tuple(e.id for e in self.inside(block) if e.role != "text" and e is not open_)
 
     # --- the ways to find blocks ----------------------------------------------------------------
 
@@ -236,8 +240,7 @@ class _Tree:
             and piece.casefold() not in written
         )
         details = [*last, *list(marks)[:2], *(clean(t, MAX_PREVIEW) for t in rest)]
-        parts = tuple(e.id for e in controls if e is not open_)
-        return Item(title, tuple(details), open_.id, parts, row.visible)
+        return Item(title, tuple(details), open_.id, self._parts(row, open_), row.visible)
 
     def _headings(self, root: Node) -> list[tuple[Node, tuple[Node, ...]]]:
         """Headings that open something, with their ancestors."""
@@ -423,8 +426,7 @@ class _Tree:
             return None
         if heading is None and len(controls) == 1 and not _details(texts, title):
             return None  # nothing to group
-        parts = tuple(e.id for e in controls if e is not open_)
-        return Item(title, _details(texts, title), open_.id, parts, block.visible)
+        return Item(title, _details(texts, title), open_.id, self._parts(block, open_), block.visible)
 
     def _letter_height(self, element: Element) -> int:
         texts = [

@@ -107,6 +107,8 @@ class _Slider:
 class MacDesktop:
     """Create it on the main thread: only there does macOS reveal the keyboard layout."""
 
+    include_unnamed = True
+
     def __init__(
         self, stop: StopToken | None = None,
         app_folders: Iterable[Path] = macos_apps.APP_FOLDERS,
@@ -142,7 +144,7 @@ class MacDesktop:
             cut |= not _web_ready(roots)
         macos_read.mark_tab_lists(roots, _page_address)
         window = self._window_rect(front)
-        elements, shortened, where = read_tree(roots, macos_screen.usable(window))
+        elements, shortened, where = read_tree(roots, macos_screen.usable(window), unnamed=self.include_unnamed)
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         bundle = running.bundleURL() if running else None
         bundle = Path(str(bundle.path())) if bundle else None
@@ -173,6 +175,7 @@ class MacDesktop:
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=grouping.group(roots, elements, where),
             tabs=_tabs(front, roots),
+            menu_items=_menu_items(roots),
         )
 
     def _address(self, front: Front, roots: list[Node],
@@ -409,6 +412,9 @@ class MacDesktop:
         (x, y), (old_x, old_y) = rect.center, handle.rect.center
         if abs(x - old_x) > MOVED or abs(y - old_y) > MOVED:
             raise StaleTarget(f"{element.name or element.role!r} moved")
+        if (element.nameless and element.role == "link"
+                and macos_read.url_text(ax.get(handle.ref, "AXURL")) != element.href):
+            raise StaleTarget("the link leads somewhere else now")
         # Lists reuse one row object for different content while scrolling or reloading.
         if element.role == "row" and not self._same_row(handle.ref, handle, handle.name):
             raise StaleTarget(f"the row {handle.name!r} shows something else now")
@@ -1207,8 +1213,17 @@ def _number_text(value: float) -> str:
 
 
 def _page_address(ref: Any) -> str:
-    url = ax.get(ref, "AXURL")
-    return url if isinstance(url, str) else str(url.absoluteString() or "") if url else ""
+    return macos_read.url_text(ax.get(ref, "AXURL"))
+
+
+def _menu_items(roots: list[Node]) -> int | None:
+    if len(roots) != 1 or roots[0].role != "AXMenu":
+        return None
+    menu = list(roots[0].walk())
+    if any(n.unread for n in menu):
+        return None
+    # Separators have no name, and are not among the elements either.
+    return sum(n.role == "AXMenuItem" and bool(name_of(n, "menuitem")) for n in menu)
 
 
 def _tabs(front: Front, roots: list[Node]) -> tuple[tuple[str, Rect], ...] | None:

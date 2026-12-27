@@ -120,6 +120,22 @@ class InputWatcher:
   be read. The agent tells that value and never assumes. `share`: `to` is a part of the track, 0 to 1, for a slider without a known range.
 - `Element.low` and `high`: a slider's range, both or neither. `said`: its value as the app words it.
 
+## Listed links and dropdowns
+
+- `Element.href` holds a link or tab address when the backend provides one. The agent uses it for verification and
+  blocked-site checks. The cloud list can include a quoted HTTP(S) host, port and path. It leaves out credentials,
+  queries and fragments. The full destination stays local for verification.
+- `open_link` takes `element` (the title, stored in `Action.text`) and `id`. A correction is valid only between two
+  offered links. A link without a name is never offered, only `click`.
+- `Element.nameless` marks a button or link without a name. `MacDesktop.include_unnamed` says whether to read them; the agent
+  turns it off for a local model.
+- `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
+  options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
+  establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
+  when its full list cannot be accounted for.
+- `Action.checked` is the requested boolean for `set_checked`. `Action.text` holds the desired option label for
+  `select_option`.
+
 ## Places and scrolling
 
 - `Desktop.written(element, words, last=False)`: `Written(lines, shown)`, one rect per line, also out of view. `None` when it can't be told
@@ -235,6 +251,9 @@ the rule and omit `details`.
 | `loading` | In how many looks the page said it was loading. `null`: the browser doesn't say |
 | `things`, `texts` | In the page at the end: things in view, and pieces of text in all of it |
 | `rule` | What held the wait last: `first look` (waiting for confirmation), `enough` (nothing did, one look showed that the request can end), `changing`, `address` (unreadable page), `destination` (waiting for an open action), `no answer yet`, `loading, small`, `loading`, `small`, `keys` (the longer calm after keys without a field), `nothing new` |
+
+The specialized tools record `tool`, `seconds`, `looks`, and a `verdict` of `evidence`, `timeout`, or `interrupted`
+for each verification wait. The trace also records each dispatched click and any approval question.
 
 ## Events the UI depends on
 

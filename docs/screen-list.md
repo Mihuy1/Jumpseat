@@ -84,6 +84,22 @@ title next to the name of another control ("Community - Title"). A box named by 
 Elsewhere in a name the title becomes "…" ("Add … to cart"), so no button or box loses its number. A link called by a web
 address is shown as its site (`link "news.example"`): the address often spells out the title and was taken for the post.
 
+## Where links lead
+
+Cloud only. Two links with the same words can open a post and its photo. Both are kept when their addresses differ.
+After fitting the list, add up to 3000 characters of quoted HTTP(S) addresses, up to 80 each, as in
+`link "r/science - …" → "news.example/a"`. Leave out the scheme, leading `www.`, login, query and fragment.
+Paths stay readable and may themselves contain private information.
+
+## Links and buttons without a name
+
+Cloud only: up to 32 that are in view and enabled, as in `of 29: 28 link without a name → "news.ycombinator.com/vote"`. No quotes, as these
+are not words of the screen. Under an item it is clear what one belongs to; elsewhere the nearest text is given, as in
+`43 button without a name in "7,636 results match your search…"`. The limit grows by what they take, so they push nothing else
+out, and they have no say in what counts as an item. On a page that is too long they go with the other controls inside items.
+Left out: a picture that leads where a link with a name leads, and a box around a field. An up and a down vote on one item
+would look the same, as what tells them apart is in the query.
+
 ## Long texts
 
 A text is cut after 160 characters. For a cloud model, texts of a web page are written in full instead: up to 4000 characters each
@@ -141,5 +157,5 @@ Without areas (a backend that doesn't group) it is a plain list of elements.
 - **A side box** (a promotion with one heading link) can be taken for an item.
 - **Folded or scrolled away** is told apart by size: a fold taller than 40% of the page counts as scrolled, and a small box
   that scrolls by itself as folded.
-- **What the app doesn't expose** can't be listed, such as a thumbnail link without a name. The title link opens it.
+- **What the app doesn't expose** can't be listed, such as a picture with no accessible control.
 - **A page with no landmarks** and an unusual layout can put a sidebar in `main content`.

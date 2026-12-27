@@ -49,6 +49,14 @@ SCROLL_DESTINATIONS = (
     '"Scroll to the top" means scroll_to with percent 0. Use scroll only for relative movement.'
 )
 
+SPECIAL = (
+    '\n- When offered, use open_link for opening a listed link that has a name. As for click, element is its '
+    'title. For a control listed without a name use click, and say in element what it does. Use set_checked to turn a single listed checkbox or '
+    'switch on or off. Use select_option to choose a named value from a listed dropdown. Give the option label as '
+    'value. Each tool checks its own result. Use click for other listed actions and when the specialized tool is '
+    'unavailable.'
+)
+
 # Only for a cloud model, like DRAWING: Holo was never asked to.
 IN_VIEW = """
 - In type, existing says what happens to text that is already in the field: replace it, as for a new search, address or \
@@ -153,11 +161,12 @@ MARKS = {"type": "array", "maxItems": 12, "items": _object(
 
 def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            sliders: frozenset[int] = frozenset(), draws: bool = False, cloud: bool = False,
-           screenshot: bool = True) -> dict:
+           screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
-    that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window."""
+    that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window.
+    `specialized`: cloud-only tools and their eligible listed IDs for the current observation."""
     marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if draws and not blocked else {}
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT),
              # What the user wanted to know is kept apart from what the model says it did: nobody reads that.
@@ -181,6 +190,14 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         picks = {"type": "array", "minItems": 2, "items": _object(title=SHORT, id={"type": "integer"})}
         here.insert(1, _tool("click_all", targets=picks))
         here.insert(2, _tool("close_tabs", targets={**picks, "minItems": 1}))
+    if cloud and specialized:
+        for kind, choices in specialized.items():
+            if choices:
+                # Large duplicate ID enums across tools can exceed provider schema limits.
+                target = {"enum": sorted(choices)} if len(choices) <= 32 else {"type": "integer"}
+                args = {Kind.OPEN_LINK: {"element": NAME}, Kind.SET_CHECKED: {"checked": submit},
+                        Kind.SELECT_OPTION: {"value": NAME}}
+                here.append(_tool(kind.value, id=target, **args.get(kind, {})))
     here.append(_tool("type_keys", text=NAME, submit=submit))
     if ids is None or sliders:
         here.append(_tool("set_slider", id=id if ids is None else {"enum": sorted(sliders)}, value=NAME))
@@ -206,7 +223,9 @@ def _system(rules: str, draws: bool, cloud: bool) -> str:
 
 
 SYSTEM = _system(RULES, False, False)
-SYSTEM_CLOUD = RULES + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
+SYSTEM_CLOUD = RULES.replace('Use click for anything in the list, also when the user says "open".',
+                             'Use click for listed controls unless a specialized action fits.')
+SYSTEM_CLOUD += SPECIAL + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
 SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING + SCREENSHOT_MARKS
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
 
@@ -391,6 +410,8 @@ def _action(call: dict[str, Any]) -> Action:
         case "click":
             said = call.get("element") or call.get("text") or ""  # some services let it name the field as typing does
             return Action(Kind.CLICK, id=int(call["id"]), text=str(said).strip())
+        case "open_link" | "set_checked" | "select_option":
+            return _special_action(call)
         case "click_all" | "close_tabs":
             picks = tuple((int(t["id"]), str(t.get("title") or t.get("element") or "").strip()) for t in call["targets"])
             if not picks:
@@ -428,3 +449,23 @@ def _action(call: dict[str, Any]) -> Action:
             return Action(Kind.DONE, text=text, marks=tuple(marks) if isinstance(marks, list) else (),
                           show=call.get("asked_to_show") is True)
     raise ValueError("no such tool")
+
+
+def _special_action(call: dict[str, Any]) -> Action:
+    kind, id = Kind(call["tool_name"]), call["id"]
+    if type(id) is not int or id <= 0:
+        raise ValueError("invalid target number")
+    if kind == Kind.SET_CHECKED:
+        checked = call["checked"]
+        if type(checked) is not bool:
+            raise ValueError("invalid checked state")
+        return Action(kind, id=id, checked=checked)
+    if kind == Kind.SELECT_OPTION:
+        value = call["value"]
+        if not isinstance(value, str) or not value.strip() or len(value) > NAME["maxLength"]:
+            raise ValueError("invalid option label")
+        return Action(kind, id=id, text=value.strip())
+    title = call.get("element")
+    if not isinstance(title, str) or not title.strip() or len(title) > NAME["maxLength"]:
+        raise ValueError("invalid link title")
+    return Action(kind, id=id, text=title.strip())

@@ -23,6 +23,8 @@ LIMIT = 6000  # characters
 MAX_TEXT = 160
 MAX_VALUE = 100
 MAX_PART = 60  # names of controls inside items
+ADDRESS_ROOM = 3000  # extra characters for all destinations together
+MAX_LEADS = 80  # where a link leads
 MORE = 8000  # characters on top of LIMIT, for reading long texts in full; only cloud models get them
 FIRST = ("dialog", "menu", "main content")  # shortened last
 OUTLINE = 800  # characters kept for headings that are further away than what else fits
@@ -51,13 +53,16 @@ class _Entry:
     part_ids: tuple[int, ...] = ()
     close: Element | None = None  # of a tab: its close button, written under it
     full: str = ""  # a text that `line` cuts short
+    led: str = ""  # `line` and `parts` with where their links lead; only a cloud model is told
+    parts_led: str = ""
+    extra: int = 0  # characters of controls without a name; only a cloud model is told of them
     note: str = ""  # what of a text can't be seen; only a cloud model is told
 
 
 def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
     """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
-    model gets them, and with them the close buttons of tabs, which come on top of `limit` too: what else can be clicked
-    is the same with and without."""
+    model gets them, and with them the close buttons of tabs and where links lead, which come on top of `limit` too: what
+    else can be clicked is the same with and without."""
     closers = {e.closes: e for e in obs.elements if e.closes} if more else {}
     elements = {e.id: e for e in obs.elements}
     areas = obs.areas or ()
@@ -76,13 +81,14 @@ def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
         for entry in entries:
             if isinstance(entry, Item):
                 if entry.open in elements:
-                    out.append(_item(entry, elements))
+                    out.append(_item(entry, elements, cloud=bool(more)))
             elif e := elements.get(entry):
-                out.append(_element(e, twin=named[e.role, e.name] > 1))
+                out.append(_element(e, twin=named[e.role, e.name] > 1, cloud=bool(more)))
                 out[-1].note = cut.get(e.id, "")
                 out[-1].close = closers.get(e.id)
         built.append((name, out))
-    found, left = _fit(built, limit, more)
+    limit += sum(entry.extra for _, entries in built for entry in entries)  # they push nothing else out
+    found, left = _fit(built, limit, more, leads=bool(more))
     beyond = _beyond(obs.column, left) if more and obs.column else ""
     return replace(found, text=f"{found.text}\n{beyond}") if beyond else found
 
@@ -128,32 +134,50 @@ def _state(e: Element) -> str:
     return "".join(f", {w}" for w in words)
 
 
-def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT) -> str:
+def destination(href: str) -> str:
+    """Only the host, port and path for the model. The full address stays on the element."""
+    try:
+        url = urlsplit(href)
+        if url.scheme not in ("http", "https") or not url.hostname or "\\" in url.netloc:
+            return ""
+        host = url.hostname.removeprefix("www.")
+        port = f":{url.port}" if url.port is not None else ""
+    except ValueError:
+        return ""
+    return f' → "{_plain(host + port + url.path, MAX_LEADS)}"'
+
+
+def _leads(e: Element) -> str:
+    return destination(e.href) if e.role == "link" else ""
+
+
+def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT, leads: bool = False,
+             cloud: bool = False) -> str:
     head = f"{e.id} " if _usable(e) else ""
     name = e.name if name is None else name
-    name = f' "{_plain(name, limit)}"' if name else ""
-    return f"{head}{e.role}{name}{_state(e)}"
+    name = f' "{_plain(name, limit)}"' if name else " without a name" if cloud and e.nameless else ""
+    return f"{head}{e.role}{name}{_leads(e) if leads else ''}{_state(e)}"
 
 
-def _element(e: Element, twin: bool) -> _Entry:
+def _element(e: Element, twin: bool, cloud: bool) -> _Entry:
     if e.role == "text":
         line = f'text "{_plain(e.name)}"'
         full = e.full or (e.name if len(e.name) > MAX_TEXT else "")
         return _Entry(line, (), keep=_protected(e), text=True, full=full)
-    line = _control(e)
-    if twin and e.context:
-        line += f' in "{_plain(e.context, 60)}"'
-    return _Entry(line, (e.id,) if _usable(e) else (), keep=_protected(e))
+    unnamed = cloud and e.nameless
+    among = f' in "{_plain(e.context, 60)}"' if (twin or unnamed) and e.context else ""
+    line = _control(e, cloud=cloud) + among
+    return _Entry(line, (e.id,) if _usable(e) else (), keep=_protected(e),
+                  led=_control(e, leads=True, cloud=cloud) + among, extra=len(line) + 1 if unnamed else 0)
 
 
-def _item(item: Item, elements: dict[int, Element]) -> _Entry:
+def _item(item: Item, elements: dict[int, Element], *, cloud: bool) -> _Entry:
     main = elements[item.open]
     head = f"{main.id} " if _usable(main) else ""
     line = f'{head}item "{_plain(item.title)}"'
-    if item.details:
-        line += f" [{', '.join(_plain(d) for d in item.details)}]"
+    details = f" [{', '.join(_plain(d) for d in item.details)}]" if item.details else ""
     ids = (main.id,) if _usable(main) else ()
-    parts, part_ids, keep = [], [], _protected(main)
+    parts, led, part_ids, keep, extra = [], [], [], _protected(main), 0
     found = [e for i in item.parts if (e := elements.get(i))]
     state = _state(main)
     for e in found:
@@ -164,28 +188,37 @@ def _item(item: Item, elements: dict[int, Element]) -> _Entry:
             )
             keep |= _protected(e)
             continue
-        name = _part_name(e, item.title, found)
+        name = _part_name(e, item.title, found, main if cloud else None)
         if name is None:
             continue
-        parts.append(_control(e, name, MAX_PART))
+        parts.append(_control(e, name, MAX_PART, cloud=cloud))
+        led.append(_control(e, name, MAX_PART, leads=True, cloud=cloud))
+        extra += len(parts[-1]) + 2 if cloud and e.nameless else 0
         if _usable(e):
             part_ids.append(e.id)
         keep |= _protected(e)
+    of = f"  of {main.id}: "
     return _Entry(
-        line + state, ids, keep=keep, parts=f"  of {main.id}: {'; '.join(parts)}" if parts else "",
-        part_ids=tuple(part_ids),
+        line + details + state, ids, keep=keep, parts=of + "; ".join(parts) if parts else "",
+        part_ids=tuple(part_ids), led=line + _leads(main) + details + state,
+        parts_led=of + "; ".join(led) if led else "", extra=extra,
     )
 
 
-def _part_name(e: Element, title: str, parts: list[Element]) -> str | None:
+def _part_name(e: Element, title: str, parts: list[Element], main: Element | None = None) -> str | None:
     """A control inside an item, without saying the item's title again. None: not worth listing."""
-    # A second link with the same words leads to the same place: one is enough.
+    # A second link can have the same words but open something else.
     spare = e.role == "link" and not _protected(e)
     if spare and _same(e.name, title):
-        return None
+        elsewhere = main and main.href and destination(e.href) and e.href != main.href
+        return e.name if elsewhere else None
     # An address often spells out the title, and then reads like the way into the item. It leads somewhere else.
-    if e.role == "link" and e.name.startswith(("http://", "https://")) and (site := urlsplit(e.name).netloc):
-        return site.removeprefix("www.")
+    if e.role == "link" and e.name.startswith(("http://", "https://")):
+        try:
+            site = urlsplit(e.name)
+            return ((site.hostname if main else site.netloc) or "").removeprefix("www.")
+        except ValueError:
+            return ""
     name, said = e.name, title.rstrip("…")
     if len(said) < 12:
         return name
@@ -200,7 +233,7 @@ def _part_name(e: Element, title: str, parts: list[Element]) -> str | None:
         end = len(name)
     rest = (name[:at] + name[end:]).strip(" -–—:|·,")
     # "Community - Title" next to a link "Community".
-    if spare and any(p is not e and p.name == rest for p in parts):
+    if spare and any(p is not e and p.name == rest and (main is None or p.href == e.href) for p in parts):
         return None
     return f"{name[:at]}…{name[end:]}"
 
@@ -278,7 +311,8 @@ def _render(sections: list[tuple[str, list[_Entry]]], left_out: Counter[str]) ->
     return "\n".join(lines)
 
 
-def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int) -> tuple[Listing, int]:
+def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int,
+         leads: bool = False) -> tuple[Listing, int]:
     """The list, and how much of `more` is left. Leaves out, in this order: controls inside items, the ends of sidebars, menus bars and
     toolbars, then texts and entries from the end of the main content."""
     left_out: Counter[str] = Counter()
@@ -329,8 +363,16 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int) -> tup
                 while over() > 0 and (index := last(entries, text)) is not None:
                     drop(name, entries, index)
 
+    room = ADDRESS_ROOM
     for _, entries in sections:  # in reading order, the main content before the sidebar and the bars
         for entry in entries:
+            if leads:
+                if entry.led and len(entry.led) - len(entry.line) <= room:
+                    room -= len(entry.led) - len(entry.line)
+                    entry.line = entry.led
+                if entry.parts and len(entry.parts_led) - len(entry.parts) <= room:
+                    room -= len(entry.parts_led) - len(entry.parts)
+                    entry.parts = entry.parts_led
             if entry.full and more > 0:
                 line = f'text "{_plain(entry.full, MAX_TEXT + more)}"'
                 more -= len(line) - len(entry.line)

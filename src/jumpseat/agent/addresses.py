@@ -74,6 +74,16 @@ def _web_address(url: str) -> SplitResult | None:
     return None
 
 
+def same_web_address(expected: str, actual: str) -> bool:
+    """Match a link's destination, allowing an HTTP upgrade, default ports, "www." and a slash at the end."""
+    wanted, seen = _web_address(expected), _web_address(actual)
+    if wanted is None or seen is None:
+        return False
+    if wanted.scheme != seen.scheme and (wanted.scheme, seen.scheme) != ("http", "https"):
+        return False
+    return _destination(wanted) == _destination(seen)
+
+
 def host(url: str) -> str:
     try:
         name = urlsplit(url if "://" in url else "https://" + url).hostname or ""

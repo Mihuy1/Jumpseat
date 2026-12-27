@@ -75,6 +75,14 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))
+        case Kind.OPEN_LINK:
+            return Phrase(*(f"{verb} {name_of(element, obs)}" for verb in ("Open", "Opening", "Opened")))
+        case Kind.SET_CHECKED:
+            state = "on" if action.checked else "off"
+            return Phrase(*(f"{verb} {name_of(element, obs)} to {state}" for verb in ("Set", "Setting", "Set")))
+        case Kind.SELECT_OPTION:
+            return Phrase(*(f"{verb} {quote(action.text)} in {name_of(element, obs)}"
+                            for verb in ("Select", "Selecting", "Selected")))
         case Kind.SCREENSHOT:
             return Phrase("Take a screenshot", "Taking a screenshot", "Took a screenshot")
     return Phrase(action.text, action.text, action.text)
