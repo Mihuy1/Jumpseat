@@ -11,7 +11,6 @@ from PySide6.QtCore import QObject, QSignalBlocker, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QButtonGroup,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -232,7 +231,7 @@ class SpeechSelector(QWidget):
         self._language_picker = StyledComboBox()
         self._language_picker.setAccessibleName("Add language")
         self._language_picker.setEditable(True)
-        self._language_picker.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self._language_picker.setInsertPolicy(StyledComboBox.InsertPolicy.NoInsert)
         self._language_picker.setToolTip("Choose a language or enter its ISO language code.")
         self._language_picker.lineEdit().setPlaceholderText("Add a language…")
         self._language_picker.lineEdit().returnPressed.connect(self._add_language)
