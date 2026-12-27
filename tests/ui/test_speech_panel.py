@@ -10,6 +10,8 @@ from jumpseat import settings
 from jumpseat.app import connect
 from jumpseat.types import Outcome
 from jumpseat.ui.controller import Controller
+from jumpseat.ui.settings_window import SettingsWindow
+from jumpseat.ui.setup_actions import SetupActions
 from jumpseat.voice.audio import VoiceError
 from jumpseat.voice.download import SpeechDownload
 
@@ -388,6 +390,118 @@ def test_the_apps_own_download_can_be_cancelled_from_settings_and_retried(speech
     retry_button(panel).click()
     until(lambda: world.events == [("load", DEFAULT)])
     assert len(jobs) == 2
+
+
+@pytest.fixture
+def speech_settings(speech_panel, app):
+    """The Speech tab, connected to the running app as in app.py."""
+    world, _panel = speech_panel
+    cached, fetched = set(), []
+
+    def download(model, progress, cancel):
+        fetched.append(model)
+        progress(30, 100)
+        while not world.finish_download.wait(0.005):
+            if cancel.is_set():
+                raise VoiceError("Download cancelled.")
+        cached.add(model)
+
+    controller = world.controller
+    window = SettingsWindow(
+        SetupActions(
+            has_key=lambda host: False, save_key=lambda *_: None, delete_key=lambda host: False,
+            test_cloud=lambda cloud: None, infer_speech_languages=lambda: ("en",),
+            speech_model_cached=cached.__contains__, download_speech_model=download,
+            remove_speech_model=cached.remove,
+        ),
+        on_applied=controller.reload_settings,
+        on_speech_download=controller.adopt_speech_download,
+        app_speech_download=lambda: controller.speech_download,
+        resume_speech=controller.resume_speech,
+    )
+    window.show()
+    window.select_tab("speech")
+    app.processEvents()
+    window.fetched = fetched
+    yield window
+    window.close()
+
+
+def settings_button(window, name):
+    return next((button for button in window.findChildren(QAbstractButton)
+                 if button.isVisible() and button.accessibleName() == name), None)
+
+
+def test_downloading_the_active_model_in_settings_turns_voice_back_on(
+    speech_panel, speech_settings, until,
+):
+    world, panel = speech_panel
+    window, name = speech_settings, "Download Parakeet Unified 0.6B"
+    app_downloads = []
+
+    def fail(model, progress, cancel):
+        app_downloads.append(model)
+        raise VoiceError("The download failed.")
+
+    world.download_speech = fail
+    world.controller.load()
+    until(lambda: retry_button(panel) is not None and world.mode == "ready")
+
+    settings_button(window, name).click()
+    until(lambda: (bar := progress_bar(panel)) is not None and bar.value() == 30)
+    assert retry_button(panel) is None  # so that the same file can't be fetched a second time
+    settings_button(window, "Cancel").click()
+    until(lambda: retry_button(panel) is not None and settings_button(window, name) is not None)
+    assert world.events == []
+
+    settings_button(window, name).click()
+    window.close()
+    world.finish_download.set()
+    until(lambda: world.events == [("load", DEFAULT)] and panel_ready(world.controller.state))
+    assert retry_button(panel) is None
+    assert app_downloads == [DEFAULT] and window.fetched == [DEFAULT, DEFAULT]
+
+
+def test_downloading_the_active_model_again_leaves_working_voice_alone(
+    speech_panel, speech_settings, until,
+):
+    world, panel = speech_panel
+    start(world, panel, until)
+    settings_button(speech_settings, "Download Parakeet Unified 0.6B").click()  # its file was deleted
+    world.finish_download.set()
+    until(lambda: settings_button(speech_settings, "Download Parakeet Unified 0.6B") is None
+          and settings_button(speech_settings, "Cancel") is None)
+    assert world.events == [("load", DEFAULT)]
+    assert say(world, until) == f"Use {DEFAULT}"
+
+
+def test_a_removed_download_is_fetched_again_when_applied(speech_panel, speech_settings, until):
+    world, panel = speech_panel
+    window, app_downloads = speech_settings, []
+    world.download_speech = lambda model, *_: app_downloads.append(model)
+    start(world, panel, until)
+    world.finish_download.set()
+    settings_button(window, "Download Parakeet Ultra").click()
+    until(lambda: settings_button(window, "Remove Parakeet Ultra") is not None)
+    settings_button(window, "Remove Parakeet Ultra").click()
+    next(button for button in window.findChildren(QAbstractButton)
+         if button.text() == "Parakeet Ultra").click()
+    window.apply_button.click()
+    until(lambda: ("load", OTHER) in world.events)
+    assert app_downloads == [DEFAULT, OTHER]
+
+
+def test_a_speech_model_that_fails_to_close_does_not_block_the_next(speech_panel, until, monkeypatch):
+    world, panel = speech_panel
+    start(world, panel, until)
+
+    def broken():
+        raise RuntimeError("Closing failed.")
+
+    monkeypatch.setattr(world.controller._transcriber, "close", broken)
+    apply(world, OTHER)
+    until(lambda: ("load", OTHER) in world.events and retry_button(panel) is None)
+    assert say(world, until) == f"Use {OTHER}"
 
 
 def test_quitting_unloads_the_speech_model(speech_panel, until):

@@ -193,6 +193,14 @@ class Controller(QObject):
         if not download.failed:  # otherwise the app fetches it anew
             self._pending_speech_download = download
 
+    def resume_speech(self, download: SpeechDownload) -> bool:
+        """Take over a new download of the saved Speech model if voice is off or still waits for that model."""
+        if self._quitting or not (self._voice_problem or self._pending_speech is not None):
+            return False
+        self.adopt_speech_download(download)
+        self._reload_speech()
+        return self.speech_download is download
+
     def _cancel_pending_speech_download(self) -> None:
         if self._pending_speech_download is not None:
             self._pending_speech_download.cancel.set()
@@ -267,16 +275,16 @@ class Controller(QObject):
         except Exception as error:
             log.info("Speech is unavailable", exc_info=True)
             problem = _explain(error)
-            try:
-                self._close_voice()
-            except Exception:
-                log.exception("Closing the Speech model failed")
+            self._close_voice()
         self._voice_loaded.emit(problem)
 
     def _close_voice(self) -> None:
         transcriber, self._transcriber = self._transcriber, None
         if close := getattr(transcriber, "close", None):
-            close()
+            try:
+                close()
+            except Exception:  # the next model still loads, and whoever follows its download gets an end
+                log.exception("Closing the Speech model failed")
 
     def _load_model(self) -> None:
         problem = ""

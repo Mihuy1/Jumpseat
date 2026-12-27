@@ -65,6 +65,7 @@ class SettingsWindow(QMainWindow):
         on_run_setup: Callable[[], None] | None = None,
         on_speech_download: Callable[[SpeechDownload], None] | None = None,
         app_speech_download: Callable[[], SpeechDownload | None] | None = None,
+        resume_speech: Callable[[SpeechDownload], bool] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -76,6 +77,7 @@ class SettingsWindow(QMainWindow):
         self._on_approve_changed = on_approve_changed
         self._on_speech_download = on_speech_download
         self._app_speech_download = app_speech_download
+        self._resume_speech = resume_speech
         self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
         self._changed_hosts: set[str] = set()
@@ -237,7 +239,9 @@ class SettingsWindow(QMainWindow):
             on_run_setup=self._on_run_setup,
         )
         self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
-        self.speech_form = SpeechSelector(self.actions, app_download=self._app_speech_download)
+        self.speech_form = SpeechSelector(
+            self.actions, app_download=self._app_speech_download, resume_speech=self._resume_speech,
+        )
         self.speech_form.changed.connect(self._speech_changed)
         self.speech_form.key_changed.connect(self._speech_key_changed)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")

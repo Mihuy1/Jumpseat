@@ -144,10 +144,12 @@ class SpeechSelector(QWidget):
         self, actions: SetupActions, parent: QWidget | None = None, *,
         require_cloud_test: bool = False,
         app_download: Callable[[], SpeechDownload | None] | None = None,
+        resume_speech: Callable[[SpeechDownload], bool] | None = None,
     ) -> None:
         super().__init__(parent)
         self._actions = actions
         self._app_download = app_download
+        self._resume_speech = resume_speech
         self._require_cloud_test = require_cloud_test
         self._saved: Speech | None = None
         self._inferred: tuple[str, ...] = ()
@@ -651,7 +653,7 @@ class SpeechSelector(QWidget):
     def _render_row(self, row: _SpeechRow) -> None:
         spec = row.spec
         cached = self._cached[spec.id]
-        active = self._saved is not None and self._saved.use == "local" and self._saved.model == spec.id
+        active = self._is_active(spec.id)
         memory, disk = speech_model_fit(spec, self._memory, self._disk, cached=bool(cached))
         row.fit.setText(f"{_RAM[memory]} · {'No download needed' if cached else _DISK[disk]}")
         row.fit.setToolTip(
@@ -680,6 +682,9 @@ class SpeechSelector(QWidget):
             else self._actions.download_speech_model is not None
         )
 
+    def _is_active(self, model: str) -> bool:
+        return self._saved is not None and self._saved.use == "local" and self._saved.model == model
+
     def _act_on(self, row: _SpeechRow) -> None:
         if self._transfer is row:
             self.cancel_download()
@@ -690,13 +695,15 @@ class SpeechSelector(QWidget):
                 self.start_download(row.spec.id)
 
     def _remove_cached(self, row: _SpeechRow) -> None:
-        if self._saved and self._saved.use == "local" and self._saved.model == row.spec.id:
+        if self._is_active(row.spec.id):
             return
         remove = self._actions.remove_speech_model
         if remove is None:
             return
         try:
             remove(row.spec.id)
+            if self.downloading() == row.spec.id:
+                self.take_download()  # finished, but there is no file to hand over anymore
             row.show_message("")
         except Exception:  # noqa: BLE001 - cache paths and library errors stay out of Settings
             row.show_message("Could not remove the cached Speech model. Try again.")
@@ -710,6 +717,8 @@ class SpeechSelector(QWidget):
             return False
         job = SpeechDownload(model)
         self._show_download(job, lambda progress: job.run(download, progress), owned=True)
+        if self._is_active(model) and self._resume_speech is not None and self._resume_speech(job):
+            self._owns_download = False  # still shown here, but the app turns voice on when it is done
         return True
 
     def _follow_app_download(self, model: str | None = None) -> None:

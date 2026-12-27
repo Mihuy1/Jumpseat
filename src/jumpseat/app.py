@@ -262,6 +262,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 on_run_setup=open_onboarding_rerun,
                 on_speech_download=controller.adopt_speech_download,
                 app_speech_download=lambda: controller.speech_download,
+                resume_speech=controller.resume_speech,
             )
             controller.approval_changed.connect(
                 lambda: settings_window is not None

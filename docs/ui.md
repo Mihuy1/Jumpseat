@@ -39,8 +39,10 @@ Omit `languages` to use the Mac's preferred languages and enabled keyboards.
 
 When Jumpseat needs to download a local Speech model, the floating panel shows its progress.
 You can type Requests while the download runs. If the download fails or is cancelled, use **Retry Speech model**
-in the panel. **Settings → Speech** shows the same download with **Cancel**, and **Apply** hands a download started there to
-the app, so a file is never fetched twice. Choosing another Speech model cancels the download of the previous one. **Apply** in Settings waits for any current recording and transcription to finish
+in the panel, or download the active Speech model again in **Settings → Speech**: voice turns on when it is done.
+That tab shows the app's download with **Cancel**, and **Apply** hands a download started there to the app, so a file
+is never fetched twice. Choosing another Speech model cancels the download of the previous one.
+**Apply** in Settings waits for any current recording and transcription to finish
 before releasing the previous Speech model from memory and preparing the new one.
 
 - The microphone runs in a process of its own (`voice/mic_helper.py`, started by `voice/mic_process.py`), because
