@@ -161,11 +161,16 @@ def test_proxy_settings_are_ignored(fake, monkeypatch):
 
 # A stand-in for llama-server: notes its arguments and process id, and asks for the key.
 PROGRAM = """#!{python}
-import json, os, sys
+import json, os, socketserver, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 with open({seen!r}, "w") as f:
     json.dump({{"argv": sys.argv, "pid": os.getpid(), "key": os.environ.get("LLAMA_API_KEY")}}, f)
+
+class FastHTTPServer(HTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.socket.getsockname()[:2]
 
 class Handler(BaseHTTPRequestHandler):
     def reply(self, status, body):
@@ -196,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-HTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
+FastHTTPServer(("127.0.0.1", int(sys.argv[sys.argv.index("--port") + 1])), Handler).serve_forever()
 """
 
 
