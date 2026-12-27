@@ -1,24 +1,35 @@
 # Instant Actions design session, 2026-12-27
 
-Planned behaviour. See the [decision on recognition](../adr/0001-instant-actions.md).
+Planned behaviour for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40). See the [decision on recognition](../adr/0001-instant-actions.md).
 
 ## Agreed so far
 
-- Start with scrolling. Later candidates include navigation, tabs, apps, windows, media, system controls and editing.
+- First batch covers scrolling by amount or to a destination, back, forward, refresh, next and previous tab,
+  and opening or switching to an installed app. Windows, media, system controls and editing can follow.
   Leave destructive Actions, communication and tasks that require understanding content to the planning model.
+- Start with English, Finnish and Swedish. Combine exact phrases and reusable language-specific patterns that
+  match the whole Request. Keep built-in vocabulary and patterns easy to extend and under version control.
+  Leave fuzzy matching, transcription error variants and user overrides for later.
 - Check typed and transcribed Requests automatically in every language the recognizer supports, regardless of Speech
   model preferences. Accept conversational phrasing when the meaning is clear. A small additional model is acceptable.
-- For harmless repeats such as “a little more” and “again”, start with a configurable 30 seconds in the same window
-  and on the same page. Test whether that is long enough. Personal phrases can wait.
+- Use one configurable two-minute window from the end of the last Request for both planning context and harmless
+  repeats such as “a little more” and “again”. Only repeat in the same Current window and on the same page.
+  Keep the existing service and Blocked checks. Personal phrases can wait.
 - Begin promptly, keep the Assistant pointer where relevant, skip the thinking animation and briefly show a vivid
   lightning bolt. Identify Instant Actions in recent Requests. Review Assistant pointer speed separately later.
 - Initial targets to measure with the recognizer warm are under 50 ms for recognition, under 100 ms from recognition
   to starting the Action and under 150 ms from typed submission to visible response.
 
-## Still open
+## Filler words and punctuation
 
-Decide how to handle multiple Actions, ambiguous wording and unavailable planning models. Choose the recognition
-method and language tests before committing to a download size. No recognition results yet.
+Use the [shared vocabulary](../../evals/instant/fillers.json) for English, Finnish and Swedish. Match on a copy
+of typed or transcribed text. Allow hesitation sounds at word boundaries and conversational prefixes only before
+a complete matching Request. Keep words inside names and targets. “Öö, tota, avaa Chrome.” can match “Avaa Chrome”.
+“Klikkaa tota kuvaa” must retain “tota”. “Avaa Dota” keeps the app name.
+
+Treat sentence punctuation as separators where the pattern allows pauses. Keep decimals, domains, names,
+negations, corrections and quotes intact. Never join separate fragments to make a match. If unsure, defer the
+original Request. Use text fixtures without recording audio. The dictionary has only been checked against its own examples.
 
 ## Five ways to recognize the same Request
 
@@ -58,7 +69,8 @@ warm 95th percentile latency, download size and memory on Apple silicon. Check t
 
 ## Experiment agreed
 
-Compare approaches before integration, beginning with a phrase dictionary and MiniLM. An extra download of about
+Implement the multilingual phrase dictionary first and keep it as the first check. Evaluate MiniLM on the
+Requests the dictionary misses before deciding whether to add a classifier. An extra download of about
 120 MB is acceptable if results justify it. Evaluate colloquial and mixed-language Requests explicitly.
 Start with the [scroll examples](../../evals/instant/scroll.json). See [evaluation notes](../evals.md#instant-actions)
 for assumptions and labels.

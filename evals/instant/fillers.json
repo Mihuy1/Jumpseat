@@ -1,0 +1,14 @@
+{
+  "en": {
+    "hesitations": ["um", "uhm", "uh", "erm"],
+    "prefixes": ["well", "okay so"]
+  },
+  "fi": {
+    "hesitations": ["öö", "ööö", "ööh", "äh"],
+    "prefixes": ["tota noin", "tota", "no siis"]
+  },
+  "sv": {
+    "hesitations": ["öh", "eh", "öhm"],
+    "prefixes": ["alltså", "liksom"]
+  }
+}
