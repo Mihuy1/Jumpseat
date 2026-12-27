@@ -1,8 +1,8 @@
 """Checks what Jumpseat needs and says in plain words what to fix. Shows no window of its own and
 never downloads anything.
 
-With the cloud model it reads the key, for which macOS may ask to unlock the Keychain, and makes one
-tiny call to the service, with nothing from the screen in it."""
+Cloud checks read the keys, for which macOS may ask to unlock the Keychain, and make one small call
+per configured cloud model. The calls carry no screen content or recordings."""
 from __future__ import annotations
 
 import os
@@ -12,10 +12,14 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..settings import Cloud, Settings, SettingsError, Speech, read_existing
 from ..settings import load as load_settings
 from ..voice.catalog import local_speech_model
+
+if TYPE_CHECKING:
+    import httpx
 
 SETTINGS = "System Settings > Privacy & Security > "
 SILERO_GB = 0.1  # estimated budget for local silence trimming with Cloud Speech models
@@ -196,6 +200,24 @@ def check_speech(speech: Speech) -> Check:
     return Check("Speech model", True, f"{title} · {detail}", required=False)
 
 
+def check_cloud_speech(speech: Speech, *, transport: httpx.BaseTransport | None = None) -> Check:
+    """Check Gemini credentials, model reachability, and generateContent support."""
+    from ..voice import gemini
+    from ..voice.audio import VoiceError
+
+    name = "Speech model connection"
+    used = f"{speech.model} at Google Gemini"
+    try:
+        model = gemini.GeminiSpeechModel(speech, inferred_languages=(), transport=transport)
+        try:
+            model.probe()
+        finally:
+            model.close()
+    except VoiceError as error:
+        return Check(name, False, f"{used} is unavailable", str(error), required=False)
+    return Check(name, True, f"{used} is reachable", required=False)
+
+
 def check_memory(needed: float, *, local_agent: bool = False) -> Check:
     free = available_gb()
     if free is None:
@@ -257,6 +279,8 @@ def check_all() -> list[Check]:
             model = [check_cloud(settings.cloud)]
         else:
             model = [check_model(), check_server()]
+        if settings.speech.use == "cloud":
+            model.append(check_cloud_speech(settings.speech))
     return [*check_permissions(), *model, *_speech_and_memory(settings, settings.use)]
 
 

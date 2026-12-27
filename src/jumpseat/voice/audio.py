@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 RATE = 16_000
+MIN_SAMPLES = RATE // 10
 
 
 class VoiceError(Exception):

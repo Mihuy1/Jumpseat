@@ -110,9 +110,9 @@ class SpokenCommands:
     """Speech model output with the final full stop removed."""
 
     def __init__(self, inferred_languages: tuple[str, ...] | None = None) -> None:
-        from .voice.speech import LocalSpeechModel
+        from .voice.speech import open_speech_model
 
-        self._speech_model = LocalSpeechModel(
+        self._speech_model = open_speech_model(
             read_existing_settings().speech, inferred_languages=inferred_languages,
         )
 

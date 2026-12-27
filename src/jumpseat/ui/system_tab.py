@@ -71,7 +71,7 @@ class SystemTab(_DiagnosticsTab):
             name = local_speech_model(speech.model).name
             speech_hint = f"{name} runs on this Mac."
         else:
-            speech_hint = f"{speech.model} is configured for Cloud."
+            speech_hint = f"{speech.model} runs in Google Gemini. Silence is trimmed on this Mac."
         self.rows["speech"].set_default_hint(speech_hint)
         if self._mode == "local":
             needed = local_needed_gb(active_local_model(model), speech)

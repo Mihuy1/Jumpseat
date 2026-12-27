@@ -56,3 +56,27 @@ def test_cloud_speech_does_not_check_local_speech_model_weights(offline_checks, 
     assert lookups == [native.VAD]
     assert speech.ok and "gemini-audio" in speech.detail and "Cloud" in speech.detail
     assert memory.ok and "about 0.1 GB needed" in memory.detail
+
+
+def test_doctor_checks_gemini_but_system_checks_stay_offline(offline_checks, monkeypatch):
+    offline_checks.write_text('[speech]\nuse = "cloud"\nmodel = "gemini-audio"\n')
+    probes, lookups = [], []
+
+    def probe(speech):
+        probes.append(speech.model)
+        return doctor.Check("Speech model connection", False, "Gemini unavailable", required=False)
+
+    def cached(files):
+        lookups.append(files)
+
+    monkeypatch.setattr(doctor, "check_cloud_speech", probe)
+    monkeypatch.setattr(native, "cached", cached)
+    assert not any(c.name == "Speech model connection" for c in doctor.check_system())
+    assert probes == []
+
+    checks = doctor.check_all()
+    assert probes == ["gemini-audio"]
+    assert lookups == [native.VAD, native.VAD]
+    assert any("Gemini unavailable" in c.detail for c in checks)
+    assert "silence detector not downloaded" in checks[-2].detail
+    assert "about 0.1 GB needed" in checks[-1].detail

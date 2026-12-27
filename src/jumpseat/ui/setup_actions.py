@@ -11,7 +11,7 @@ from pathlib import Path
 from threading import Event
 from typing import Any
 
-from ..settings import Cloud
+from ..settings import Cloud, Speech
 from .doctor import Check
 
 
@@ -49,6 +49,7 @@ class SetupActions:
     speech_model_cached: Callable[[str], bool] | None = None
     download_speech_model: Callable[[str, Callable[[int, int], None], Event], None] | None = None
     remove_speech_model: Callable[[str], None] | None = None
+    test_cloud_speech: Callable[[Speech], Check] | None = None
 
 
 def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
@@ -131,4 +132,5 @@ def real_setup_actions() -> SetupActions:
         speech_model_cached=_speech_cached,
         download_speech_model=_download_speech,
         remove_speech_model=_remove_speech,
+        test_cloud_speech=doctor.check_cloud_speech,
     )
