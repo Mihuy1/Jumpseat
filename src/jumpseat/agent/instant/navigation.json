@@ -1,0 +1,356 @@
+{
+  "polite_prefixes": [
+    "please",
+    "can you",
+    "could you",
+    "would you",
+    "will you",
+    "can you please",
+    "could you please",
+    "would you please",
+    "voitko",
+    "voisitko",
+    "voit sä",
+    "voitko sä",
+    "voisitko sinä",
+    "voisitsä",
+    "kan du",
+    "skulle du kunna",
+    "snälla",
+    "kan du snälla"
+  ],
+  "polite_suffixes": [
+    "please",
+    "thanks",
+    "thank you",
+    "kiitos",
+    "kiitti",
+    "tack",
+    "tack så mycket",
+    "snälla"
+  ],
+  "actions": {
+    "back": {
+      "phrases": {
+        "en": [
+          "back",
+          "go back",
+          "navigate back",
+          "go back a page",
+          "go back one page",
+          "previous page",
+          "go to previous page",
+          "go to the previous page",
+          "back a page",
+          "back one page"
+        ],
+        "fi": [
+          "takaisin",
+          "takas",
+          "mene takaisin",
+          "mee takaisin",
+          "mennä takaisin",
+          "mene takas",
+          "mee takas",
+          "palaa",
+          "palaa takaisin",
+          "siirry takaisin",
+          "edellinen sivu",
+          "edelliselle sivulle",
+          "mene edelliselle sivulle",
+          "mee edelliselle sivulle",
+          "mennä edelliselle sivulle",
+          "palaa edelliselle sivulle"
+        ],
+        "sv": [
+          "tillbaka",
+          "bakåt",
+          "gå tillbaka",
+          "gå bakåt",
+          "navigera tillbaka",
+          "föregående sida",
+          "gå till föregående sida",
+          "gå tillbaka en sida",
+          "backa",
+          "backa en sida"
+        ],
+        "mixed": [
+          "mee back",
+          "mene back",
+          "mennä back",
+          "go back kiitos",
+          "gå back"
+        ]
+      },
+      "labels": [
+        "back",
+        "go back",
+        "click to go back",
+        "navigate back",
+        "back to previous page",
+        "go back one page",
+        "previous page",
+        "takaisin",
+        "siirry takaisin",
+        "palaa takaisin",
+        "edellinen sivu",
+        "tillbaka",
+        "gå tillbaka",
+        "föregående sida"
+      ]
+    },
+    "forward": {
+      "phrases": {
+        "en": [
+          "forward",
+          "go forward",
+          "navigate forward",
+          "go forward a page",
+          "go forward one page",
+          "next page",
+          "go to next page",
+          "go to the next page",
+          "forward a page",
+          "forward one page"
+        ],
+        "fi": [
+          "eteenpäin",
+          "eteen",
+          "mene eteenpäin",
+          "mee eteenpäin",
+          "mennä eteenpäin",
+          "siirry eteenpäin",
+          "seuraava sivu",
+          "seuraavalle sivulle",
+          "mene seuraavalle sivulle",
+          "mee seuraavalle sivulle",
+          "mennä seuraavalle sivulle"
+        ],
+        "sv": [
+          "framåt",
+          "gå framåt",
+          "navigera framåt",
+          "nästa sida",
+          "gå till nästa sida",
+          "gå framåt en sida"
+        ],
+        "mixed": [
+          "mee forward",
+          "mene forward",
+          "mennä forward",
+          "gå forward"
+        ]
+      },
+      "labels": [
+        "forward",
+        "go forward",
+        "click to go forward",
+        "navigate forward",
+        "go forward one page",
+        "next page",
+        "eteenpäin",
+        "siirry eteenpäin",
+        "seuraava sivu",
+        "framåt",
+        "gå framåt",
+        "nästa sida"
+      ]
+    },
+    "refresh": {
+      "phrases": {
+        "en": [
+          "refresh",
+          "reload",
+          "refresh page",
+          "refresh the page",
+          "refresh this page",
+          "reload page",
+          "reload the page",
+          "reload this page",
+          "refresh tab",
+          "refresh the tab",
+          "refresh this tab",
+          "reload tab",
+          "reload the tab",
+          "reload this tab"
+        ],
+        "fi": [
+          "päivitä",
+          "päivitä sivu",
+          "päivittää sivu",
+          "päivitä sivun",
+          "päivittää sivun",
+          "päivittää",
+          "päivitä tämä sivu",
+          "päivitä tää sivu",
+          "päivitä tämän sivun",
+          "päivittää tämän sivun",
+          "päivitä välilehti",
+          "päivittää välilehti",
+          "päivitä tämä välilehti",
+          "lataa uudelleen",
+          "lataa sivu uudelleen",
+          "lataa sivun uudelleen",
+          "lataa tämä sivu uudelleen",
+          "lataa välilehti uudelleen",
+          "lataa välilehden uudelleen"
+        ],
+        "sv": [
+          "uppdatera",
+          "uppdatera sidan",
+          "uppdatera den här sidan",
+          "uppdatera denna sida",
+          "uppdatera fliken",
+          "uppdatera den här fliken",
+          "ladda om",
+          "ladda om sidan",
+          "ladda om den här sidan",
+          "ladda om denna sida",
+          "ladda om fliken",
+          "ladda om den här fliken"
+        ],
+        "mixed": [
+          "refreshaa",
+          "refreshaa sivu",
+          "refreshaa tämä sivu",
+          "refreshaa tää sivu",
+          "reloadaa",
+          "reloadaa sivu",
+          "refresha",
+          "refresha sidan",
+          "ladda om tabben",
+          "uppdatera tabben",
+          "päivitä tabi",
+          "lataa tabi uudelleen"
+        ]
+      },
+      "labels": [
+        "reload",
+        "refresh",
+        "reload this page",
+        "refresh this page",
+        "reload page",
+        "refresh page",
+        "päivitä",
+        "päivitä sivu",
+        "päivitä tämä sivu",
+        "lataa uudelleen",
+        "lataa sivu uudelleen",
+        "lataa tämä sivu uudelleen",
+        "uppdatera",
+        "uppdatera sidan",
+        "ladda om",
+        "ladda om sidan",
+        "ladda om den här sidan",
+        "ladda om denna sida"
+      ]
+    },
+    "next_tab": {
+      "phrases": {
+        "en": [
+          "next tab",
+          "go to next tab",
+          "go to the next tab",
+          "switch to next tab",
+          "switch to the next tab",
+          "move to next tab",
+          "move to the next tab",
+          "open next tab",
+          "open the next tab",
+          "show next tab",
+          "show the next tab"
+        ],
+        "fi": [
+          "seuraava välilehti",
+          "seuraavaan välilehteen",
+          "vaihda seuraavaan välilehteen",
+          "vaihtaa seuraavaan välilehteen",
+          "mene seuraavaan välilehteen",
+          "mee seuraavaan välilehteen",
+          "mennä seuraavaan välilehteen",
+          "siirry seuraavaan välilehteen",
+          "siirtyä seuraavaan välilehteen",
+          "avaa seuraava välilehti",
+          "avata seuraava välilehti",
+          "näytä seuraava välilehti"
+        ],
+        "sv": [
+          "nästa flik",
+          "byt till nästa flik",
+          "byta till nästa flik",
+          "gå till nästa flik",
+          "växla till nästa flik",
+          "öppna nästa flik",
+          "visa nästa flik"
+        ],
+        "mixed": [
+          "seuraava tabi",
+          "seuraavaan tabiin",
+          "vaihda seuraavaan tabiin",
+          "vaihtaa seuraavaan tabiin",
+          "mene seuraavaan tabiin",
+          "mee seuraavaan tabiin",
+          "vaihda next tab",
+          "nästa tab",
+          "byt till next tab"
+        ]
+      }
+    },
+    "previous_tab": {
+      "phrases": {
+        "en": [
+          "previous tab",
+          "prev tab",
+          "go to previous tab",
+          "go to the previous tab",
+          "go to prev tab",
+          "go to the prev tab",
+          "switch to previous tab",
+          "switch to the previous tab",
+          "switch to prev tab",
+          "switch to the prev tab",
+          "move to previous tab",
+          "move to the previous tab",
+          "open previous tab",
+          "open the previous tab",
+          "show previous tab",
+          "show the previous tab"
+        ],
+        "fi": [
+          "edellinen välilehti",
+          "edelliseen välilehteen",
+          "vaihda edelliseen välilehteen",
+          "vaihtaa edelliseen välilehteen",
+          "mene edelliseen välilehteen",
+          "mee edelliseen välilehteen",
+          "mennä edelliseen välilehteen",
+          "siirry edelliseen välilehteen",
+          "siirtyä edelliseen välilehteen",
+          "avaa edellinen välilehti",
+          "avata edellinen välilehti",
+          "näytä edellinen välilehti"
+        ],
+        "sv": [
+          "föregående flik",
+          "byt till föregående flik",
+          "byta till föregående flik",
+          "gå till föregående flik",
+          "växla till föregående flik",
+          "öppna föregående flik",
+          "visa föregående flik"
+        ],
+        "mixed": [
+          "edellinen tabi",
+          "edelliseen tabiin",
+          "vaihda edelliseen tabiin",
+          "vaihtaa edelliseen tabiin",
+          "mene edelliseen tabiin",
+          "mee edelliseen tabiin",
+          "vaihda previous tab",
+          "föregående tab",
+          "byt till previous tab"
+        ]
+      }
+    }
+  }
+}
