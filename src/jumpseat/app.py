@@ -259,8 +259,8 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
         else:
             settings_window.present()
 
-    panel, ring, drawing = connect(controller, QSettings("Jumpseat", "Jumpseat"),
-                                   open_settings=open_settings)
+    panel, pointer, drawing = connect(controller, QSettings("Jumpseat", "Jumpseat"),
+                                      open_settings=open_settings)
 
     def make_menu() -> Menu:
         return Menu(controller, app.quit, open_settings=open_settings,
@@ -300,7 +300,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
         panel.hide()
         if icon is not None:
             icon.hide()
-        ring.clear()
+        pointer.clear(instant=True)
         drawing.close()
         clean = controller.shut_down()
         lock.unlock()
@@ -318,15 +318,17 @@ def connect(controller: Controller, settings: Any = None, *,
             open_settings: Any = None) -> tuple[Any, Any, Any]:
     from .ui.drawing import Drawings
     from .ui.panel import Panel
-    from .ui.ring import Ring
+    from .ui.pointer import AssistantPointer
 
-    panel, ring, drawing = Panel(settings), Ring(), Drawings()
+    panel, pointer, drawing = Panel(settings), AssistantPointer(), Drawings()
     controller.state_changed.connect(panel.render_state)
     controller.level_changed.connect(panel.pill.set_level)
     controller.highlight.connect(panel.avoid)
-    controller.highlight.connect(ring.point_at)
-    controller.highlight_cleared.connect(ring.clear)
     controller.highlight_cleared.connect(panel.go_home)
+    controller.pointer_moved.connect(pointer.point_at)
+    controller.pointer_dimmed.connect(pointer.set_dimmed)
+    controller.pointer_finished.connect(pointer.finish)
+    controller.pointer_cleared.connect(pointer.clear)
     controller.draw.connect(lambda made: drawing.show(made, controller.desktop))
     controller.draw.connect(lambda made: panel.avoid(*drawing.covers))
     controller.drawing_cleared.connect(drawing.clear)
@@ -341,7 +343,7 @@ def connect(controller: Controller, settings: Any = None, *,
     if open_settings is not None:
         panel.settings_requested.connect(open_settings)
     controller.being_read = panel.under_mouse
-    return panel, ring, drawing
+    return panel, pointer, drawing
 
 
 def quit_on_signals(app: Any) -> Any:

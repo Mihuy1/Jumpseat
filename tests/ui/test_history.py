@@ -283,7 +283,7 @@ def test_run_again_prefills_panel_without_submitting(ready, runs, monkeypatch):
             {"t": 0.4, "kind": "outcome", "status": "done", "message": "Done.", "answer": ""},
         ],
     )
-    panel, ring, drawing = jumpseat.connect(ready.controller)
+    panel, pointer, drawing = jumpseat.connect(ready.controller)
     panel.menu = Menu(ready.controller, lambda: None)
     tray_menu = Menu(ready.controller, lambda: None)
     try:
@@ -311,12 +311,12 @@ def test_run_again_prefills_panel_without_submitting(ready, runs, monkeypatch):
         assert ready.goals == []
     finally:
         panel.close()
-        ring.clear()
+        pointer.clear(instant=True)
         drawing.close()
 
 
 def test_both_menus_refresh_when_a_request_finishes(ready, runs, until):
-    panel, ring, drawing = jumpseat.connect(ready.controller)
+    panel, pointer, drawing = jumpseat.connect(ready.controller)
     panel.menu = Menu(ready.controller, lambda: None)
     tray_menu = Menu(ready.controller, lambda: None)
     try:
@@ -341,7 +341,7 @@ def test_both_menus_refresh_when_a_request_finishes(ready, runs, until):
         assert isinstance(tray_menu.recent_actions[0].data(), RecentRequest)
     finally:
         panel.close()
-        ring.clear()
+        pointer.clear(instant=True)
         drawing.close()
 
 

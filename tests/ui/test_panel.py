@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication
 from jumpseat.types import Drawing, Outcome
 from jumpseat.ui import state as s
 from jumpseat.ui.panel import BELOW_BAR, PILL, WIDTH, Panel
-from jumpseat.ui.ring import Ring
+from jumpseat.ui.pointer import DIM_OPACITY, HOT_X, HOT_Y, AssistantPointer
 
 READY = s.ready(s.PanelState())
 RUN = s.started(READY, "send the report")
@@ -163,13 +163,81 @@ def test_panel_moves_off_the_target_and_back(panel, until):
     until(lambda: panel.geometry() == home)
 
 
-def test_ring_surrounds_the_target_and_ignores_the_mouse(app):
-    ring = Ring()
-    ring.point_at(QRectF(100, 100, 80, 24))
-    assert ring.geometry().contains(QRect(100, 100, 80, 24))
-    assert ring.windowFlags() & Qt.WindowType.WindowTransparentForInput
-    ring.clear()
-    assert not ring.isVisible()
+def test_pointer_spawns_at_target_and_ignores_the_mouse(app):
+    ptr = AssistantPointer()
+    ptr.point_at(QRectF(100, 100, 80, 24))
+    assert ptr.isVisible()
+    assert ptr.hotspot.x() == pytest.approx(140.0)
+    assert ptr.hotspot.y() == pytest.approx(112.0)
+    assert ptr.x() == round(140.0 - HOT_X)
+    assert ptr.y() == round(112.0 - HOT_Y)
+    assert ptr.windowFlags() & Qt.WindowType.WindowTransparentForInput
+    ptr.clear(instant=True)
+    assert not ptr.isVisible()
+
+
+def test_pointer_glides_between_consecutive_actions_and_plays_all_kinds(app, until, monkeypatch):
+    monkeypatch.setattr("jumpseat.ui.theme.reduced_motion", lambda: False)
+    ptr = AssistantPointer()
+    ptr.point_at(QRectF(100, 100, 40, 20), "click")
+    until(lambda: ptr.windowOpacity() >= 0.95)
+    ptr.point_at(QRectF(300, 240, 40, 20), "double_click")
+    assert ptr._gliding
+    until(lambda: not ptr._gliding and ptr.hotspot.x() == pytest.approx(320.0))
+    for kind, direction in (("type", "down"), ("scroll", "up"), ("slide", "down")):
+        ptr.point_at(QRectF(300, 240, 40, 20), kind, direction)
+        ptr.repaint()
+    ptr.clear(instant=True)
+
+
+def test_pointer_dims_and_lingers_on_finish(app, until, monkeypatch):
+    monkeypatch.setattr("jumpseat.ui.theme.reduced_motion", lambda: False)
+    ptr = AssistantPointer()
+    ptr.point_at(QRectF(100, 100, 40, 20))
+    until(lambda: ptr.windowOpacity() >= 0.95)
+    ptr.set_dimmed(True)
+    assert ptr.dimmed
+    until(lambda: ptr.windowOpacity() <= DIM_OPACITY + 0.05)
+    ptr.set_dimmed(False)
+    assert not ptr.dimmed
+    until(lambda: ptr.windowOpacity() >= 0.95)
+    ptr._linger.setInterval(40)
+    ptr.finish()
+    assert ptr.isVisible()
+    until(lambda: not ptr.isVisible())
+
+
+def test_pointer_snaps_with_reduced_motion(app, monkeypatch):
+    monkeypatch.setattr("jumpseat.ui.theme.reduced_motion", lambda: True)
+    ptr = AssistantPointer()
+    ptr.point_at(QRectF(50, 50, 20, 20))
+    assert ptr.windowOpacity() == pytest.approx(1.0)
+    ptr.point_at(QRectF(300, 200, 20, 20))
+    assert not ptr._gliding
+    assert ptr.hotspot.x() == pytest.approx(310.0)
+    ptr.clear()
+    assert not ptr.isVisible()
+
+
+def test_pointer_cancels_outgoing_fade_and_glides_during_linger(app, until, monkeypatch):
+    monkeypatch.setattr("jumpseat.ui.theme.reduced_motion", lambda: False)
+    ptr = AssistantPointer()
+    ptr.point_at(QRectF(100, 100, 40, 20))
+    until(lambda: ptr.windowOpacity() >= 0.99)
+    # Immediate point_at() right after clear() must cancel the outgoing fade instead of fading to 0.
+    ptr.clear()
+    ptr.point_at(QRectF(260, 180, 40, 20))
+    assert ptr._gliding
+    until(lambda: not ptr._gliding and not ptr._fading_opacity)
+    assert ptr.isVisible() and ptr.windowOpacity() == pytest.approx(1.0)
+
+    # Back-to-back Request during linger glides from current spot instead of respawning.
+    ptr.finish()
+    ptr.point_at(QRectF(120, 140, 40, 20))
+    assert ptr._gliding and not ptr._linger.isActive()
+    until(lambda: not ptr._gliding)
+    assert ptr.isVisible() and ptr.hotspot.x() == pytest.approx(140.0)
+    ptr.clear(instant=True)
 
 
 def test_longer_text_makes_an_open_panel_grow(panel):

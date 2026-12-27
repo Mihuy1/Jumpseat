@@ -384,6 +384,60 @@ def test_highlight_targets():
     assert target_of(Event("highlight")) is None
 
 
+def test_pointer_signals_cover_finish_stop_pause_and_confirm(ready, until):
+    moved, dimmed, finished, cleared = [], [], [], []
+    ready.controller.pointer_moved.connect(lambda r, a, d: moved.append((r, a, d)))
+    ready.controller.pointer_dimmed.connect(dimmed.append)
+    ready.controller.pointer_finished.connect(lambda: finished.append(True))
+    ready.controller.pointer_cleared.connect(lambda: cleared.append(True))
+
+    def script(_desktop, on_event, confirm):
+        on_event(Event("highlight", data={"rect": (10, 20, 40, 20), "action": "scroll", "direction": "up"}))
+        allowed = confirm("Allow it?")
+        return Outcome("done" if allowed else "stopped", "")
+
+    ready.script = script
+    ready.controller.request("scroll and confirm")
+    until(lambda: ready.mode == "confirm")
+    assert len(moved) == 1 and moved[0][1:] == ("scroll", "up")
+    assert dimmed == [True]
+    ready.controller.answer(True)
+    until(lambda: ready.mode == "done")
+    assert dimmed == [True, False]
+    assert finished == [True] and cleared == []
+
+    # Denied confirmation clears immediately instead of lingering.
+    ready.controller.request("deny it")
+    until(lambda: ready.mode == "confirm")
+    ready.controller.answer(False)
+    until(lambda: ready.mode == "stopped")
+    assert len(cleared) >= 1
+
+    # Agent-emitted Event("paused") dims on Pause and restores on resume; Stop clears immediately.
+    dimmed.clear()
+    cleared.clear()
+    finished.clear()
+
+    def pause_script(desktop, on_event, _confirm):
+        on_event(Event("paused"))
+        desktop.stop.wait(0.05)
+        on_event(Event("status", "Continuing"))
+        desktop.stop.wait(0.05)
+        return Outcome("done", "")
+
+    ready.script = pause_script
+    ready.controller.request("pause and resume")
+    until(lambda: ready.mode == "done")
+    assert dimmed == [True, False]
+    assert finished == [True] and cleared == []
+
+    ready.controller.request("stop me")
+    until(lambda: ready.controller.state.running)
+    ready.controller.stop("esc")
+    until(lambda: ready.mode == "stopped")
+    assert len(cleared) >= 1
+
+
 def test_after_a_failed_request_the_model_is_loaded_again(ready, until):
     """The key or the settings may have been corrected."""
     starts, start = [], ready.server.start

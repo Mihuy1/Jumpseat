@@ -313,6 +313,26 @@ def test_stop_while_the_model_thinks():
     assert r.sent == [] and r.outcome.status == "stopped"
 
 
+def test_main_page_scroll_emits_highlight_with_direction():
+    from jumpseat.types import Position, Rect
+
+    page = screen(el(1, "text", "Article body", page=True), window_rect=Rect(0, 0, 800, 600))
+    page.position = Position(above=600, below=400, view=Rect(0, 0, 800, 600))
+    scrolled = screen(el(1, "text", "Top of article", page=True), window_rect=Rect(0, 0, 800, 600))
+    desktop = FakeDesktop(page, {("scroll", "down", "Article body"): scrolled})
+    r = run(desktop, call("scroll", direction="down"), finish())
+    highlights = [e for e in r.events if e.kind == "highlight"]
+    assert highlights and highlights[0].data["action"] == "scroll"
+    assert highlights[0].data["direction"] == "down"
+
+    # scroll_to upward (percent=0 from share=0.6) reports direction="up".
+    from jumpseat.agent.loop import _highlight_meta
+    from jumpseat.types import Action, Kind
+
+    assert _highlight_meta(Action(Kind.SCROLL, percent=0), page) == {"action": "scroll", "direction": "up"}
+    assert _highlight_meta(Action(Kind.SCROLL, percent=90), page) == {"action": "scroll", "direction": "down"}
+
+
 # The log
 
 @pytest.mark.parametrize("request_text", ["type hunter2 as my password", "put hunter2 there"])

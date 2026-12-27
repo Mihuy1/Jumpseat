@@ -19,7 +19,7 @@ from jumpseat.types import Event, Outcome
 from jumpseat.ui import state as s
 from jumpseat.ui import theme
 from jumpseat.ui.panel import WIDTH, Panel
-from jumpseat.ui.ring import Ring
+from jumpseat.ui.pointer import HOT_X, HOT_Y, AssistantPointer
 
 SCALE = 2
 GOAL = "Open the invoice from Tom and archive it"
@@ -94,8 +94,8 @@ def sheet(images: list[QImage], dark: bool) -> QImage:
     return out
 
 
-def ring() -> QImage:
-    """The ring over a light and a dark background."""
+def pointer() -> QImage:
+    """The Assistant pointer over a light and a dark background."""
     out = QImage(420 * SCALE, 90 * SCALE, QImage.Format.Format_RGB32)
     out.setDevicePixelRatio(SCALE)
     out.fill(QColor("#ffffff"))
@@ -109,9 +109,8 @@ def ring() -> QImage:
         p.setPen(QColor(ink))
         p.setFont(theme.font(13))
         p.drawText(QRectF(x, 31, 100, 28), int(Qt.AlignmentFlag.AlignCenter), "Archive")
-        r = Ring()
-        r.resize(128, 56)
-        r.render(p, QPoint(x - 14, 17))
+        ptr = AssistantPointer()
+        ptr.render(p, QPoint(round(x + 50 - HOT_X), round(45 - HOT_Y)))
     p.end()
     return out
 
@@ -126,7 +125,7 @@ def main() -> None:
         for key, image in images.items():
             image.save(str(folder / f"panel-{key}-{name}.png"))
         sheet(list(images.values()), name == "dark").save(str(folder / f"panel-{name}.png"))
-    ring().save(str(folder / "ring.png"))
+    pointer().save(str(folder / "pointer.png"))
 
 
 if __name__ == "__main__":
