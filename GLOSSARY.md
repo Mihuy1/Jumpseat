@@ -7,7 +7,7 @@ An assistant that does what its user says or types on their own computer. These 
 ### What is asked
 
 **Request**:
-What the user said or typed, in their own words, including misheard names.
+What the user said or typed in one go, in their own words, including misheard names. One Request can ask for several Actions.
 _Avoid_: Command, prompt, query, goal
 
 **Speech model**:
@@ -38,6 +38,10 @@ _Avoid_: Accessibility tree, element list
 **Action**:
 One thing done to the computer, such as a click, typed text or an opened address.
 _Avoid_: Step, command
+
+**Instant Action**:
+An Action Jumpseat recognizes on this computer and can perform without asking the planning model.
+_Avoid_: Local Action (the planning model can also run locally)
 
 **Assistant pointer**:
 The visible pointer Jumpseat moves across the screen to show where each Action lands.
