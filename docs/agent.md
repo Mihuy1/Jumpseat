@@ -133,6 +133,20 @@ that has no number (searched for by sight), a thing elsewhere on the list with e
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
 an address or the site's name before it, gives way to the title too.
 
+**Seeing the window** (`screenshot`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
+it never asks, and a Request that only needed it ends as an answer without actions.
+
+- The image comes with the next decision only, also with a second try after a bad answer. Later ones keep the note that it was taken, not the image.
+- It is dropped when a Pause comes, when the window, its title, page or dialog is another one by then, or when the window has become Blocked or a
+  password is being entered. The model is told that it did not get to see it, and may take another.
+- A second one in a row on an unchanged screen isn't taken. "Unchanged" goes by the Screen list: a slideshow whose next photo changes nothing
+  in the list looks unchanged.
+- If the picture can't be taken, such as without the Screen Recording permission, or Blocked tabs can't be covered for sure, the Request ends with the
+  reason and the model isn't asked again. If only the window changed meanwhile, the loop looks again. A dry run stops before the picture.
+- The log says for each decision whether an image came with it (`screenshot`), never the image.
+- With drawing, what only the image shows can't be marked by itself, as only the list says where words are. The whole picture can, if it has a
+  number. An answer from a screenshot counts as done also when its mark finds no place.
+
 **Further on in the page** (cloud only). A picture shows what is in view. So when `look`, or a click, names a text of three
 words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
 code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
@@ -411,14 +425,15 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 - **The user's own list** (`[never]` in the settings, `never.py`) is blocked the same way, on top of that. Apps match by whole name
   or id, sites by host and everything under it. The model isn't told which app or site it is, only that the window is blocked. The user is told
   which entry of the list it was.
-  - With `look`, the window is checked before the picture, again before it is sent, and again before the name of what was found is
-    used. The picture has only this window and its menus in it, not what lies over or beside it.
+  - With `look` and `screenshot`, the window is checked before the picture and again before it is sent; with `look` once more before the name
+    of what was found is used. The picture has only this window and its menus in it, not what lies over or beside it. For `screenshot` that
+    also goes without a list, and it is refused while a password is being entered or a password field has the keyboard.
   - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
     settings pages and files are not websites and go on working. `jumpseat see` prints what is known about the address.
   - Tabs whose name has the main part of a listed site's address in it, or one of `tab_words`, are left out (`tabs.py`), right after
     the screen is read, so that the list, the notes, `open` and the log never have them. Their pages are blocked by address once in front.
     What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.
-  - For `look` they are covered in the picture. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
+  - They are covered in the picture, for `look` and `screenshot`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
     picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, closing with unsaved work, shutting
   down or restarting. It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in
@@ -476,4 +491,5 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Words that are in view and also further down, such as an entry in a table of contents and its heading: the one in view is marked,
   unless the model says that it means the one further down.
 - Very long pages are read only as far as the time allows, so words far down may not be found.
-- Holo sees no screenshot when deciding; sight only finds something it already asked for. Cloud models can request a screenshot of the Current window on demand with `screenshot`, which is attached for the single next decision turn only.
+- Holo sees no screenshot when deciding; sight only finds something it already asked for. A cloud model sees one only when it asks for it, and
+  can't compare two: the earlier image is gone by then, and only what it wrote in its thought is left.

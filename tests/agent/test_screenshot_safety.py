@@ -259,6 +259,33 @@ def test_screenshot_withholds_image_when_password_state_appears_mid_capture(when
     assert "The screen changed before it could be done" in model.prompts[1]
 
 
+@pytest.mark.parametrize("sensitive", [
+    screen(el(1, "button", "Next"), el(2, "text", "Chart"), window="Report", secure_input=True),
+    screen(el(1, "textfield", "Password", secure=True, focused=True), el(2, "text", "Chart"), window="Report"),
+    replace(PAGE, app="Terminal", app_id="com.apple.Terminal"),
+], ids=["secure_input", "focused_password", "blocked"])
+def test_screenshot_is_not_sent_when_the_window_becomes_sensitive_after_capture(sensitive):
+    desktop = FakeDesktop(PAGE)
+    observe, after_capture = desktop.observe, []
+
+    def later():
+        if desktop.captures:
+            after_capture.append(1)
+            if len(after_capture) == 2:  # the check after the capture still sees the old screen
+                desktop.now = sensitive
+        return observe()
+
+    desktop.observe = later
+    model = Watched(call("screenshot"), finish())
+
+    run(desktop, model=model, host="api.example.com", request="what is on screen?")
+
+    assert desktop.captures == 1
+    assert len(model.all_messages) == 2
+    assert not image_urls(model.all_messages[1])
+    assert "you did not get to see it" in model.prompts[1]
+
+
 # --- Safety refusals: Blocked windows, active secure_input, focused password fields ---
 
 
@@ -371,6 +398,23 @@ def test_screenshot_capture_desktop_error_fails_locally_with_zero_extra_model_ca
     assert result.outcome.message[0].isupper()
     assert len(model.all_messages) == 1
     assert result.outcome.steps == 0
+
+
+def test_window_that_goes_away_during_capture_is_looked_at_again_instead_of_failing():
+    desktop = FakeDesktop(PAGE)
+
+    def gone(alone: bool = False) -> Capture:
+        desktop.now = replace(NEXT_PAGE, window_key="Safari:2")
+        raise DesktopError("the window went away")
+
+    desktop.capture = gone
+    model = Watched(call("screenshot"), know("Page 2."))
+
+    result = run(desktop, model=model, host="api.example.com", request="what is shown?")
+
+    assert result.outcome.answer == "Page 2."
+    assert not image_urls(model.all_messages[1])
+    assert "The screen changed before it could be done" in model.prompts[1]
 
 
 def test_screenshot_capture_error_after_earlier_action_preserves_what_was_done():
@@ -489,3 +533,4 @@ def test_decision_trace_records_screenshot_on_garbled_retry_without_base64(runs)
     decisions = [r for r in trace_records(runs) if r["kind"] == "decision"]
     assert len(decisions) == 3
     assert [d["screenshot"] for d in decisions] == [False, True, True]
+    assert len(image_urls(model.all_messages[-1])) == 1  # the second try sees it too

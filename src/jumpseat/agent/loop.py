@@ -129,6 +129,7 @@ class Agent:
         self._unfold = False  # the model was told that what it marked is folded away
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
+        self._pictured = False  # the last decision was made with a screenshot
         host = getattr(self.model, "host", "")
         self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
@@ -179,14 +180,24 @@ class Agent:
 
     def _wait_for_user(self) -> None:
         self._screen = None
-        self._pending_image, self._pending_place = "", None
-        if self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
-            self._last = None
+        self._drop_screenshot()
         self._trace.write("paused")
         self._event("paused")
         since = time.monotonic()
         self.desktop.stop.wait_for_quiet()
         self._deadline += time.monotonic() - since
+
+    def _drop_screenshot(self) -> None:
+        """What was captured may no longer be what is on screen, so another one may be taken. When no decision came of
+        it, the model is told so: else it would take the image for something it has seen."""
+        self._pending_image, self._pending_place = "", None
+        if self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
+            self._last = None
+        if self._turns and self._turns[-1][1].startswith(ATTACHED):
+            self._turns[-1] = self._turns[-1][0], NOT_ATTACHED
+            self._trace.write("result", text=NOT_ATTACHED)
+            taken = max(i for i, (step, _) in enumerate(self._tried) if step[0] == Kind.SCREENSHOT)
+            del self._tried[taken]
 
     def _event(self, kind: str, text: str = "", **data: object) -> None:
         self.on_event(Event(kind, text, data))
@@ -287,7 +298,7 @@ class Agent:
         self._trace.write("drawing", marks=len(ready) if made else 0, lost=lost, changed=changed,
                           out_of_view=len(found) - len(ready))
         if made is None:
-            if not show:
+            if not show or answer and self._pictured:  # what only the screenshot shows has no place to mark
                 return self._ended("done" if self._sure or not self._did else "unverified", answer=answer)
             why = ("The screen changed" if changed or ready else "It is folded away on the page" if any(f.folded for f in found)
                    else "I could not scroll to it" if found else "I could not find the place")
@@ -465,11 +476,11 @@ class Agent:
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
-        had_image = bool(self._pending_image)
-        stale = bool(why) or self._pending_place != _screenshot_place(obs)
-        image_url, self._pending_image, self._pending_place = ("" if stale else self._pending_image), "", None
-        if had_image and stale and self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
-            self._last = None
+        if self._pending_image and (self._pending_place != _screenshot_place(obs)
+                                    or approval.blocked(Action(Kind.SCREENSHOT), obs, never=self.never)):
+            self._drop_screenshot()
+        image_url, self._pending_image, self._pending_place = self._pending_image, "", None
+        self._pictured = bool(image_url)
         for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
             # At "minimal" Flash-Lite sometimes gets lost in thought until it is cut off, also twice in a row. At "low"
             # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
@@ -543,7 +554,7 @@ class Agent:
             self._pending_place = _screenshot_place(obs)
             self._last = (action, _signature(obs))
             self._tried.append((_step(action, None), _things(obs)))
-            self._note("Captured a screenshot of the current window. Inspect the attached image to continue")
+            self._note(ATTACHED)
             return None
         element, point, goal = _target(action, obs), None, ""
         words = phrase(action, obs, element)
@@ -903,11 +914,18 @@ class Agent:
         if before is None or approval.blocked(action, before, never=self.never):
             return None
         if before.hidden is None:
-            raise DesktopError(NO_PICTURE)
+            raise DesktopError(NO_SCREENSHOT if action.kind == Kind.SCREENSHOT else NO_PICTURE)
         alone = action.kind == Kind.SCREENSHOT or bool(self.never)
         status = "Taking a screenshot" if action.kind == Kind.SCREENSHOT else f"Searching for {quote(action.text)} by sight"
         self._event("status", status)
-        capture = self.desktop.capture(alone=True) if alone else self.desktop.capture()
+        try:
+            capture = self.desktop.capture(alone=True) if alone else self.desktop.capture()
+        except DesktopError:
+            if action.kind == Kind.SCREENSHOT:  # it ends the request, unless only the window went away meanwhile
+                with suppress(DesktopError):
+                    if self._same_place(obs) is None:
+                        return None
+            raise
         after = self._same_place(obs)
         if (after is None or approval.blocked(action, after, never=self.never)
                 or not obs.hidden == before.hidden == after.hidden):
@@ -1587,6 +1605,12 @@ CHANGED = "The screen changed before it could be done, so nothing was done"
 OFF_LIMITS = "what is at that spot is off limits"
 NO_PICTURE = ("a picture of this window could show something that is off limits. Choose from the list. "
               "If a menu is open, close it first")
+# For the user, as it ends the request.
+NO_SCREENSHOT = ("a screenshot could show something that is off limits, so I took none. If a menu is open, close it "
+                 "and try again.")
+ATTACHED = "Took a screenshot. It comes with the next screen only"
+NOT_ATTACHED = ("Took a screenshot, but the screen may have changed since, so you did not get to see it. Take another one "
+                "if you still need it")
 
 
 def _place_of(obs: Observation) -> tuple:

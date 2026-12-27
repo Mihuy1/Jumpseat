@@ -27,6 +27,9 @@ def _wait(start: Callable[[Callable[[Any, Any], None]], None], timeout: float = 
     if not done.wait(timeout):
         raise DesktopError("the screen could not be captured in time")
     if box["error"] is not None:
+        if box["error"].code() == SCK.SCStreamErrorUserDeclined:  # macOS says "The user declined TCCs"
+            raise DesktopError("Screen Recording permission is missing. Allow it in System Settings > Privacy & Security, "
+                               "then start Jumpseat again")
         raise DesktopError(f"screen capture failed: {box['error'].localizedDescription()}")
     return box["result"]
 

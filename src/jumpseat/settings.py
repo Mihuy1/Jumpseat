@@ -27,7 +27,7 @@ approve = "some"   # "some": ask before sending, buying, deleting. "nothing": ne
 # The cloud model. Your Request and the text of the Current window are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
 # Other services work too (change address, model and thinking, then run: jumpseat key;
-# pick a model with vision support if you want screenshot clicking to work):
+# pick a model with vision support if you want screenshots to work):
 #   OpenAI:     https://api.openai.com/v1     (API key, or auth = "chatgpt" with: jumpseat login)
 #   OpenRouter: https://openrouter.ai/api/v1  (key, or sign in with: jumpseat login openrouter)
 #   Cerebras:   https://api.cerebras.ai/v1    (e.g. thinking = "low" or "")

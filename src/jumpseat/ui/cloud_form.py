@@ -43,7 +43,7 @@ CUSTOM_MODEL_HINT = (
     "Enter the model ID served by this endpoint. Vision and structured JSON output are required."
 )
 OTHER_CAUTION = (
-    "Untested model — make sure it supports vision (for screenshot clicking) "
+    "Untested model — make sure it supports vision (for screenshots) "
     "and structured JSON output, then run Test connection."
 )
 THINKING_LABELS = {
@@ -1431,11 +1431,8 @@ class CloudModelForm(QWidget):
             (self._other_user_chosen and (not current or current not in known_ids))
             or self.other_input.hasFocus()
         )
-        if keep_other:
-            target = current
-        elif current in known_ids:
-            target = current
-        elif not self._model_is_fallback and (preserve_custom or was_other) and current:
+        if keep_other or current in known_ids or (
+                not self._model_is_fallback and (preserve_custom or was_other) and current):
             target = current
         else:
             target = (

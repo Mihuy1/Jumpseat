@@ -5,9 +5,9 @@ import base64
 import io
 
 import pytest
+from fake import FakeDesktop, Watched, call, click, el, run, screen
 from PIL import Image
 
-from fake import FakeDesktop, Watched, call, click, el, run, screen
 from jumpseat.types import Address
 
 PAGE = screen(el(1, "button", "Next"), el(2, "text", "Chart"), window="Report")
@@ -190,8 +190,28 @@ def test_pause_before_next_decision_discards_pending_screenshot_and_allows_fresh
     assert image_urls(model.all_messages[0]) == []
     # Pre-pause red screenshot must be discarded before Turn 2.
     assert image_urls(model.all_messages[1]) == []
+    assert "you did not get to see it" in model.prompts[1]
     # Fresh post-pause blue screenshot is attached on Turn 3.
     assert center_rgb(image_urls(model.all_messages[2])[0]) == (30, 80, 220)
+
+
+def test_pauses_while_deciding_on_a_screenshot_allow_another_each_time():
+    """The decision is thrown away, and the image with it. That is no going in circles."""
+    desktop = FakeDesktop(PAGE)
+
+    def paused():
+        desktop.stop.pause(0.03)
+        return know("Thrown away.")
+
+    model = Watched(*[call("screenshot"), paused] * 3, call("screenshot"), know("It is blue."))
+
+    result = run(desktop, request="what color is it?", model=model, host="api.example.com")
+
+    assert result.outcome.answer == "It is blue."
+    assert desktop.captures == 4
+    assert [len(image_urls(m)) for m in model.all_messages] == [0, 1] * 4
+    assert "you did not get to see it" in model.prompts[2]
+    assert "you may be going in circles" not in model.prompts[-1]
 
 
 @pytest.mark.parametrize(
@@ -251,12 +271,18 @@ def test_window_or_page_change_before_next_decision_discards_pending_screenshot(
 
     def capture(alone=False):
         desktop.capture_image = images[desktop.captures]
-        captured = original_capture(alone=alone)
-        if desktop.captures == 1:
-            desktop.now = changed_screen
-        return captured
+        return original_capture(alone=alone)
 
-    desktop.capture = capture
+    original_observe, looks = desktop.observe, []
+
+    def observe():
+        if desktop.captures == 1:
+            looks.append(1)
+            if len(looks) == 2:  # the check right after the capture still sees the old screen
+                desktop.now = changed_screen
+        return original_observe()
+
+    desktop.capture, desktop.observe = capture, observe
     model = Watched(call("screenshot"), call("screenshot"), know("Green on the new screen."))
 
     result = run(desktop, request="what color is it?", model=model, host="api.example.com")
@@ -268,5 +294,6 @@ def test_window_or_page_change_before_next_decision_discards_pending_screenshot(
     assert image_urls(model.all_messages[0]) == []
     # Stale red screenshot must NOT be sent paired with the changed Screen list.
     assert image_urls(model.all_messages[1]) == []
+    assert "you did not get to see it" in model.prompts[1]
     # Fresh green screenshot of the new window/page is attached on Turn 3.
     assert center_rgb(image_urls(model.all_messages[2])[0]) == (30, 200, 60)

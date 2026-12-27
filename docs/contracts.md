@@ -162,7 +162,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 - `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
   only once for a window that stays unreadable.
-- `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list.
+- `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list, and always for `screenshot`.
 
 ## Tabs
 

@@ -20,8 +20,8 @@ from jumpseat.desktop.hotkeys_macos import (
     Interpreter,
 )
 from jumpseat.desktop.macos_input import TAG, _source, is_ours
-from jumpseat.desktop.macos_screen import pick_region
-from jumpseat.types import Capture, Rect
+from jumpseat.desktop.macos_screen import _wait, pick_region
+from jumpseat.types import Capture, DesktopError, Rect
 
 
 def test_region_on_a_display_left_of_the_main_one():
@@ -39,6 +39,14 @@ def test_retina_pixels_map_back_to_points():
     shot = Capture(Image.new("RGB", (1000, 800)), (-1000, 100), 2)
     assert shot.to_screen(500, 400) == (-750, 300)
     assert shot.from_model(1000, 1000) == (-500, 500)
+
+
+def test_a_missing_screen_recording_permission_is_told_in_plain_words():
+    from types import SimpleNamespace
+
+    declined = SimpleNamespace(code=lambda: -3801, localizedDescription=lambda: "The user declined TCCs")
+    with pytest.raises(DesktopError, match="Screen Recording permission is missing"):
+        _wait(lambda done: done(None, declined))
 
 
 class Heard:

@@ -1244,3 +1244,16 @@ times, after a repair of the test itself. `smooth-100` missed once in 6 runs of 
 - **Auth-mode switch safety:** switching between **Sign in with ChatGPT** and **API key** resets Fast mode to **Off** (restoring the saved tier only when returning to the saved OpenAI auth mode) so plan-limit usage never silently becomes ~2× API billing.
 - **400 error guidance:** when a request included `service_tier` and returns HTTP 400, the error message mentions `tier` (Fast mode) alongside `model`, `address`, and `thinking` without silently retrying.
 - **What would change it:** OpenAI changing the `service_tier` value accepted by `/responses` or `/chat/completions` for Fast mode.
+
+## 53. The model can ask to see the window
+2026-12-27. Pictures, charts and colors are not in the Screen list, so questions about them could not be answered. A cloud model now has
+`screenshot`, apart from `look`, which only finds something to click. See "Seeing the window" in [agent.md](agent.md).
+
+- **Only when the model asks,** so that ordinary Requests stay fast and send no picture. **Only once,** with the next decision, so that long ones don't grow.
+- **An image that was dropped is said to be dropped.** The note first said "inspect the attached image" also when a Pause or a new page had removed it.
+- **Tried with a made-up chart** and the real services, with drawing on as in the app: Gemini 3.6 Flash (medium), 3.5 Flash-Lite and GPT-6 Luna (low, with a ChatGPT
+  plan) each asked for the screenshot and named the tallest bar and its color. All three also marked a word in the chart, which can't be found, and
+  the right answer ended as "Please check". Now they are told to mark the whole picture or nothing, and a mark without a place no longer spoils such an answer.
+  One try each before and after: that shows no rate.
+
+**Not tried:** real apps and pages, Holo, other services.

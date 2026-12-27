@@ -9,6 +9,8 @@ When something is built, take it off this page and record it in [decisions.md](d
   should work too.
 - **More drawing:** marks that follow a scroll (now they go away), going through them with "next", and free sketches in
   a window of their own. See [research/drawing.md](research/drawing.md).
+- **Comparing screenshots.** The model sees one image, once, so "compare the two charts" rests on what it wrote down about the first. A few recent
+  ones could be kept in memory, with a way to ask for one again.
 - **The local model doing what the cloud one does.** The list and the order: [cloud-and-local.md](cloud-and-local.md).
 - **Email, calendar and files** as features of their own. Today they work only as far as their windows and pages do.
 - **Windows and Linux.** Nothing is written yet; [windows.md](windows.md) and [linux.md](linux.md) say which parts of each system would do each job.

@@ -11,6 +11,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
       │                                 ▼
       │            2. Decide: the model picks one action, e.g. click 14, or says it is finished ─→ done
       │                 └─ look "red button" → screenshot → model points at it
+      │                 └─ screenshot → image of the window comes with the next decision (cloud only)
       │                                 ▼
       │            3. Approvals (plain code): go on / ask / blocked
       │                                 ▼

@@ -67,13 +67,17 @@ entries, use click_all with all of them at once, also the one in front, instead 
 the tab, entry or thing it is or belongs to, then its id. What you leave out stays as it is, so check every one \
 against what the user wants left. request_complete is then true, unless the user also asked for another kind of \
 step, such as opening something afterwards.
-- Use screenshot when answering a question or deciding the next step requires inspecting visual content not present in \
-the list, such as an image, photo, chart, diagram, color, icon or visual layout. Keep look for clicking something that \
-is not in the list.
 - For a question not about the open window: answer simple, timeless facts directly without opening anything. For current \
 or live information, recent events, specific prices, hours, specs, or anything you are unsure of, search the web (open a \
 Google search URL or use the browser search bar) and answer from what you find instead of guessing or saying you lack \
 access."""
+
+# Only for a cloud model, with or without drawing: Holo doesn't have the tool.
+SCREENSHOT = """
+- Use screenshot when answering a question or deciding the next step requires inspecting visual content not present in \
+the list, such as an image, photo, chart, diagram, color, icon or visual layout. The picture comes with the next screen \
+only: answer from what it shows as you would from the list, and keep in thought what you still need from it later. Keep \
+look for clicking something that is not in the list."""
 
 DRAWING = """
 - Drawing on screen (marks in answer) is a core way you answer — do NOT treat it as optional. ALWAYS include marks and \
@@ -110,6 +114,11 @@ searched for. words may go on from one text into the next, such as a heading and
 - to is only for an arrow: the thing it ends at. For other shapes its id is 0.
 - label is up to four words written beside the mark, in the user's language. Leave it empty if the mark says enough."""
 
+# Without it, words in a chart were marked, which nothing can find: only the list says where words are.
+SCREENSHOT_MARKS = """
+- What only a screenshot shows, such as words or a bar in a chart, can't be marked by itself. Mark the whole picture by \
+its id with words left empty, or if it has no id leave marks empty and set asked_to_show to false."""
+
 TEXT = {"type": "string"}
 NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never end
 # Without it, twice as fast and clearly worse. Holo writes until it is cut off, and at 120 or 160 it says
@@ -140,11 +149,12 @@ MARKS = {"type": "array", "maxItems": 12, "items": _object(
 
 
 def schema(ids: frozenset[int] | None = None, blocked: bool = False,
-           sliders: frozenset[int] = frozenset(), draws: bool = False, cloud: bool = False) -> dict:
+           sliders: frozenset[int] = frozenset(), draws: bool = False, cloud: bool = False,
+           screenshot: bool = True) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
-    that is there, and scrolling how far and which part."""
+    that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window."""
     marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if draws and not blocked else {}
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT),
              # What the user wanted to know is kept apart from what the model says it did: nobody reads that.
@@ -175,7 +185,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         *scroll,
         _tool("look", target=NAME),
     ]
-    if cloud:
+    if cloud and screenshot:
         here.append(_tool("screenshot"))
     return {
         "type": "object",
@@ -188,12 +198,12 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
 
 
 def _system(rules: str, draws: bool, cloud: bool) -> str:
-    return f"{rules}\n<output_format>\n{json.dumps(schema(draws=draws, cloud=cloud))}\n</output_format>"
+    return f"{rules}\n<output_format>\n{json.dumps(schema(draws=draws, cloud=cloud, screenshot=False))}\n</output_format>"
 
 
 SYSTEM = _system(RULES, False, False)
-SYSTEM_CLOUD = RULES + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW
-SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING
+SYSTEM_CLOUD = RULES + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
+SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING + SCREENSHOT_MARKS
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
 
 
