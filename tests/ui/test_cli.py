@@ -117,3 +117,22 @@ def test_login_and_logout_cli_for_chatgpt_and_openrouter(config, keychain, monke
 
     assert cli.main(["logout", "openrouter"]) == 0
     assert "Removed the OpenRouter key" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("needs_planner", [False, True])
+def test_do_starts_planning_model_only_after_deferral(needs_planner):
+    calls = []
+    server = SimpleNamespace(start=lambda: calls.append("start") or "model", stop=lambda: None)
+    watcher = SimpleNamespace(start=lambda: None, stop=lambda: None)
+
+    def agent(desktop, model, on_event, confirm):
+        def execute(goal, *, instant_actions=True):
+            calls.append((goal, model, instant_actions))
+            return Outcome("needs_planner" if needs_planner and model is None else "done", "")
+        return SimpleNamespace(run=execute)
+
+    goal = "Öö, avaa Chrome."
+    outcome = terminal.run(goal, desktop=SimpleNamespace(), server=server, make_agent=agent,
+                           make_watcher=lambda ptt, takeover: watcher)
+    assert outcome.status == "done"
+    assert calls == [(goal, None, True)] + (["start", (goal, "model", False)] if needs_planner else [])

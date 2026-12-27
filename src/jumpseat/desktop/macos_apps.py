@@ -6,7 +6,7 @@ import plistlib
 import re
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.parsers.expat import ExpatError
@@ -44,6 +44,7 @@ def norm(name: str) -> str:
 def match_app(spoken: str, names: Iterable[str]) -> str:
     """The app with this name. Raises NoMatch rather than take a similar one: Gmail is not Mail.
     A maker's name in front and an edition in brackets may be left out: "Chrome", "T3 Code"."""
+    catalog = names if isinstance(names, Mapping) else None
     names = list(names)
     wanted = norm(spoken)
     wanted = ALIASES.get(wanted, wanted)
@@ -51,11 +52,25 @@ def match_app(spoken: str, names: Iterable[str]) -> str:
         raise NoMatch("no app name given")
     for short in (norm, _without_edition, _without_maker):
         found = [n for n in names if short(n).replace(" ", "") == wanted.replace(" ", "")]
-        if len(found) == 1 or found and short is norm:
+        # Finder and the bundle may give the same app two names. Distinct bundles
+        # whose names collapse to the same spelling are ambiguous even on the first pass.
+        if len(found) == 1 or found and catalog is not None and len({catalog[n] for n in found}) == 1:
             return found[0]
         if found:
             raise NoMatch(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
     raise NoMatch(f"no installed app called {spoken!r}")
+
+
+def whole_name(spoken: str, names: Iterable[str]) -> bool:
+    """Instant Actions require intact words even if the ordinary app lookup joins them."""
+    if spoken == "default browser":
+        return True
+    wanted = norm(spoken)
+    wanted = ALIASES.get(wanted, wanted)
+    literal = spoken.casefold().removesuffix(".app")
+    if re.search(r"[^\w ]", literal):
+        return any(literal == " ".join(name.casefold().split()) for name in names)
+    return any(wanted in (norm(name), _without_edition(name), _without_maker(name)) for name in names)
 
 
 def _without_edition(name: str) -> str:

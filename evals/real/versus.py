@@ -240,7 +240,7 @@ class Ours:
         threading.Thread(target=guard, daemon=True).start()
         began = self.model.clock.monotonic()
         try:
-            outcome = agent.run(request)
+            outcome = agent.run(request, instant_actions=False)
         finally:
             seconds = self.model.clock.monotonic() - began
             ended.set()

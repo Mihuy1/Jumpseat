@@ -1,15 +1,12 @@
 """Simulated whole-Request tests for multilingual browser navigation and tab Instant Actions."""
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, FakeModel, el, screen
+from fake import FakeDesktop, el, run, screen
 
-from jumpseat.agent import approval
 from jumpseat.agent.instant import navigation
-from jumpseat.agent.loop import Agent
 from jumpseat.agent.tabs import hide
 from jumpseat.never import Never
 from jumpseat.types import Address, Area, Element, Observation, Rect
@@ -84,54 +81,6 @@ def tab_strip(
     return tuple(out)
 
 
-def execute_instant(desktop: FakeDesktop, request: str, *, never: Never = approval.NO_LIST, tmp_path=None):
-    """Run recognized navigation Action through the real Agent._perform path."""
-    obs = hide(desktop.observe(), never)
-    action = navigation.recognize(request, obs)
-    model = FakeModel()
-    asked: list[str] = []
-    events = []
-    agent = Agent(
-        desktop,
-        model,
-        on_event=events.append,
-        confirm=lambda q: (asked.append(q), True)[1],
-        runs=tmp_path,
-        never=never,
-    )
-    agent._request = request
-    agent._turns = []
-    agent._did = []
-    agent._idle = 0
-    agent._tried = []
-    agent._revealed = set()
-    agent._restless = Counter()
-    agent._answer = ""
-    agent._letters = set()
-    agent._hint = ""
-    agent._sure = True
-    agent._doubt = ""
-    agent._last = None
-    agent._refused = None
-    agent._screen = None
-    agent._closing = None
-    agent._silent = ""
-    agent._asked = ""
-    agent._denied = ""
-    agent._marked = ""
-    agent._unfold = False
-    agent._pending_image = ""
-    agent._pending_place = None
-    agent._pictured = False
-    agent._before = None
-    agent._start = 0.0
-    agent._deadline = float("inf")
-    agent._shown = frozenset(e.id for e in obs.elements)
-    agent._special_ids = {}
-    outcome = agent._perform(action, obs) if action is not None else None
-    return action, outcome, desktop.sent, model.prompts, asked, events
-
-
 @pytest.mark.parametrize("request_text", [
     "back",
     "go back",
@@ -154,12 +103,12 @@ def test_back_in_all_languages_clicks_toolbar_button_without_planner(request_tex
     after = replace(before, url="https://example.com/home", window="Home")
     desktop = FakeDesktop(before, {("click", "Back"): after})
 
-    action, outcome, sent, prompts, asked, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and action.last is True
-    assert sent == [("click", "Back")]
-    assert outcome is not None and outcome.status == "done"
-    assert prompts == [] and asked == []
+    assert r.sent == [("click", "Back")]
+    assert r.outcome.status == "done"
+    assert r.model.prompts == [] and r.asked == []
 
 
 @pytest.mark.parametrize("request_text", [
@@ -180,12 +129,12 @@ def test_forward_in_all_languages_clicks_toolbar_button_without_planner(request_
     after = replace(before, url="https://example.com/next", window="Next")
     desktop = FakeDesktop(before, {("click", "Forward"): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and action.last is True
-    assert sent == [("click", "Forward")]
-    assert outcome is not None and outcome.status == "done"
-    assert prompts == []
+    assert r.sent == [("click", "Forward")]
+    assert r.outcome.status == "done"
+    assert r.model.prompts == []
 
 
 @pytest.mark.parametrize("request_text", [
@@ -210,12 +159,12 @@ def test_refresh_in_all_languages_clicks_toolbar_button_without_planner(request_
     after = browser(*toolbar_buttons(), page=(Element(50, "link", "New post", Rect(20, 200, 80, 20), page=True),))
     desktop = FakeDesktop(before, {("click", "Reload"): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and action.last is True
-    assert sent == [("click", "Reload")]
-    assert outcome is not None and outcome.status == "done"
-    assert prompts == []
+    assert r.sent == [("click", "Reload")]
+    assert r.outcome.status == "done"
+    assert r.model.prompts == []
 
 
 @pytest.mark.parametrize(("labels", "request_text", "expected_click"), [
@@ -229,10 +178,11 @@ def test_localized_toolbar_button_labels_are_recognized(labels, request_text, ex
     after = replace(before, url="https://example.com/other", window="Other")
     desktop = FakeDesktop(before, {("click", expected_click): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and sent == [("click", expected_click)]
-    assert outcome is not None and outcome.status == "done" and prompts == []
+    assert r.sent == [("click", expected_click)]
+    assert r.outcome.status == "done" and r.model.prompts == []
 
 
 @pytest.mark.parametrize("request_text", [
@@ -252,11 +202,11 @@ def test_next_tab_switches_and_verifies_without_planner(request_text, tmp_path):
     after = browser(*tab_strip("Docs", "News", "Mail", selected=1))
     desktop = FakeDesktop(before, {("click", "News"): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and action.last is True
-    assert sent == [("click", "News")]
-    assert outcome is not None and outcome.status == "done" and prompts == []
+    assert r.sent == [("click", "News")]
+    assert r.outcome.status == "done" and r.model.prompts == []
 
 
 @pytest.mark.parametrize("request_text", [
@@ -277,11 +227,11 @@ def test_previous_tab_wraps_and_supports_vertical_strips(request_text, tmp_path)
     after = browser(*tab_strip("Docs", "News", "Mail", selected=2, vertical=True))
     desktop = FakeDesktop(before, {("click", "Mail"): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, request_text, tmp_path=tmp_path)
+    r = run(desktop, request=request_text, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and action.last is True
-    assert sent == [("click", "Mail")]
-    assert outcome is not None and outcome.status == "done" and prompts == []
+    assert r.sent == [("click", "Mail")]
+    assert r.outcome.status == "done" and r.model.prompts == []
 
 
 def test_next_tab_wraps_from_last_to_first_tab(tmp_path):
@@ -290,16 +240,20 @@ def test_next_tab_wraps_from_last_to_first_tab(tmp_path):
     after = browser(*tab_strip("Docs", "News", selected=0))
     desktop = FakeDesktop(before, {("click", "Docs"): after})
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, "next tab", tmp_path=tmp_path)
+    r = run(desktop, request="next tab", tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None and sent == [("click", "Docs")]
-    assert outcome is not None and outcome.status == "done" and prompts == []
+    assert r.sent == [("click", "Docs")]
+    assert r.outcome.status == "done" and r.model.prompts == []
 
 
 def test_page_back_button_alone_is_never_browser_navigation():
     page_back = Element(50, "button", "Back", Rect(20, 200, 80, 24), page=True)
     obs = browser(page=(page_back,))
-    assert navigation.recognize("go back", obs) is None
+    for seen in [obs, browser(*toolbar_buttons(), areas=()), browser(*toolbar_buttons(back_enabled=False))]:
+        r = run(FakeDesktop(seen), request="Go back.")
+        assert not r.sent and not r.outcome.instant
+        assert len(r.model.prompts) == 1 and "Go back." in r.model.prompts[0]
 
 
 def test_page_back_button_ignored_in_favor_of_toolbar_back():
@@ -389,49 +343,35 @@ def test_tab_context_safety_checks_and_blocked_tabs():
     assert navigation.recognize("next tab", obs_hidden) is None
 
 
-def test_stale_toolbar_button_blocks_click_on_revalidation(tmp_path):
-    before = browser(*toolbar_buttons())
-    # Button disappeared before input (Agent._still revalidates presence and position).
-    after_changed = browser(*toolbar_buttons()[1:])
-    desktop = FakeDesktop(before)
+@pytest.mark.parametrize("changed", [
+    browser(*toolbar_buttons()[1:]),
+    browser(*toolbar_buttons(back_enabled=False)),
+    browser(*toolbar_buttons(), Element(4, "button", "Back", Rect(120, 40, 28, 28))),
+    browser(*tab_strip("One", "Two", "Three", selected=2)),
+])
+def test_stale_navigation_defers_before_input(changed):
+    tabs = bool(changed.tabs)
+    desktop = FakeDesktop(browser(*tab_strip("One", "Two", "Three")) if tabs else browser(*toolbar_buttons()))
+    goal = "Next tab." if tabs else "Öh, go back."
 
-    obs = desktop.observe()
-    action = navigation.recognize("go back", obs)
-    assert action is not None
+    first = desktop.now
 
-    desktop.now = after_changed
-    model = FakeModel()
-    agent = Agent(
-        desktop,
-        model,
-        on_event=lambda _: None,
-        confirm=lambda _: True,
-        runs=tmp_path,
-    )
-    agent._request = "go back"
-    agent._turns = []
-    agent._did = []
-    agent._tried = []
-    agent._restless = Counter()
-    agent._answer = ""
-    agent._letters = set()
-    agent._hint = ""
-    agent._sure = True
-    agent._doubt = ""
-    agent._last = None
-    agent._refused = None
-    agent._screen = None
-    agent._closing = None
-    agent._silent = ""
-    agent._before = None
-    agent._deadline = float("inf")
-    agent._shown = frozenset(e.id for e in obs.elements)
-    agent._special_ids = {}
-    outcome = agent._perform(action, obs)
+    def observe():
+        current, desktop.now = desktop.now, changed
+        return current
 
-    assert outcome is None
-    assert desktop.sent == []
-    assert model.prompts == []
+    desktop.observe = observe
+    r = run(desktop, request=goal)
+    assert desktop.now != first and not r.sent and not r.outcome.instant
+    assert len(r.model.prompts) == 1 and goal in r.model.prompts[0]
+
+
+@pytest.mark.parametrize("goal, label", [("Back", "Back"), ("Refresh", "Reload")])
+def test_no_retry_after_uncertain_navigation(goal, label):
+    desktop = FakeDesktop(browser(*toolbar_buttons()))
+    r = run(desktop, request=goal)
+    assert r.outcome.instant and r.outcome.status == "unverified"
+    assert not r.model.prompts and r.sent == [("click", label)]
 
 
 def test_blocked_site_refuses_navigation_without_planner(tmp_path):
@@ -439,11 +379,11 @@ def test_blocked_site_refuses_navigation_without_planner(tmp_path):
     before = browser(*toolbar_buttons(), url="https://mybank.example/account")
     desktop = FakeDesktop(before)
 
-    action, outcome, sent, prompts, _, _ = execute_instant(desktop, "refresh", never=never, tmp_path=tmp_path)
+    r = run(desktop, request="refresh", never=never, tmp=tmp_path)
+    assert r.outcome.instant and not desktop.captures
 
-    assert action is not None
-    assert outcome is not None and outcome.status == "refused"
-    assert sent == [] and prompts == []
+    assert r.outcome.status == "refused"
+    assert r.sent == [] and r.model.prompts == []
 
 
 @pytest.mark.parametrize("request_text", [
@@ -468,4 +408,36 @@ def test_blocked_site_refuses_navigation_without_planner(tmp_path):
 ])
 def test_negations_questions_corrections_and_compounds_defer(request_text):
     obs = browser(*toolbar_buttons(), *tab_strip("Docs", "News", selected=0))
-    assert navigation.recognize(request_text, obs) is None
+    desktop = FakeDesktop(obs)
+    r = run(desktop, request=request_text)
+    assert not r.outcome.instant and not r.sent
+    assert len(r.model.prompts) == 1 and request_text in r.model.prompts[0]
+
+
+def test_approval_is_checked_before_instant_input(monkeypatch):
+    from jumpseat.agent import approval
+
+    monkeypatch.setattr(approval, "question", lambda *args: "Allow going back?")
+    desktop = FakeDesktop(browser(*toolbar_buttons()))
+    r = run(desktop, request="Back", allow=False)
+    assert r.asked == ["Allow going back?"] and r.outcome.status == "stopped"
+    assert not r.sent and not r.model.prompts
+    r = run(desktop, request="Back", mode=approval.NOTHING)
+    assert not r.asked and r.sent == [("click", "Back")] and not r.model.prompts
+
+
+def test_a_toolbar_change_alone_does_not_verify_refresh_or_back():
+    before = browser(*toolbar_buttons())
+    for goal, label in [("Refresh", "Reload"), ("Back", "Back")]:
+        after = browser(*toolbar_buttons(), el(4, "button", "New notification"))
+        desktop = FakeDesktop(before, {("click", label): after})
+        r = run(desktop, request=goal)
+        assert r.outcome.status == "unverified" and not r.model.prompts
+        assert r.sent == [("click", label)]
+
+
+def test_a_tab_listed_without_a_control_is_not_skipped():
+    one, two, three = tab_strip("One", "Two", "Three")
+    obs = browser(one, three, tabs=tuple((t.name, t.rect) for t in (one, two, three)))
+    r = run(FakeDesktop(obs), request="Next tab.")
+    assert not r.sent and len(r.model.prompts) == 1 and "Next tab." in r.model.prompts[0]

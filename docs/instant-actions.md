@@ -22,7 +22,8 @@ original Request and nothing has been sent. Once input has been sent there is no
 unclear result ends as **Please check**.
 
 Typed Requests work without a Speech model. An Instant Action makes no planning call and uploads no screen. If the planning
-model can't be used (no key, a mistake in the settings, still loading), Instant Actions still run. Any other Request waits
+model can't be used (missing key or still loading), Instant Actions still run with valid settings and
+a working input watcher. Invalid settings prevent Jumpseat from checking Blocked rules. Any other Request waits
 for the model, or says that it needs it and does nothing.
 
 ## Scrolling
@@ -47,7 +48,8 @@ instruction defer. So does a window where nothing is listed.
 
 - It ended as **Done**, within `remember_seconds` (120 by default, see [agent.md](agent.md#the-last-request-memorypy)), and was
   one Instant Action, or one planned scroll of the main part.
-- The window, app, page and dialog are the same. Where the address can't be read, nothing is repeated.
+- The window, app, page and dialog are the same. The full URL includes its fragment. Without a URL,
+  the full window title, including digits, identifies the page. Where the address can't be read, nothing is repeated.
 - “A little more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
   Instant Actions the old Request is recognized again in the window as it is now.
 - The service and `[never]` are unchanged. A failed, unverified, stopped or refused Request is never replayed.
@@ -71,7 +73,7 @@ Handled by `src/jumpseat/agent/instant/navigation.py` with vocabulary and contro
 - A web page button labelled “Back” (`page=True`) is never treated as browser navigation, and never overrides a disabled browser toolbar button.
 - Navigation defers whenever a modal dialog is open, the tree is truncated, a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
 - When `tabs.hide` removes a Blocked-site tab (`obs.hidden` is non-empty or `None`), next/previous tab defers instead of skipping over the hidden tab. When no tab was hidden (`obs.hidden == ()`), switching still works.
-- Next/previous tab wraps around at the ends of the tab strip and orders tabs left-to-right (or top-to-bottom for vertical tab strips).
+- An extra tab or group in the tab list without a corresponding control causes deferral. Next/previous tab wraps around at the ends of the tab strip and orders tabs left-to-right (or top-to-bottom for vertical tab strips).
 - Ambiguous wording such as “last tab” is deferred. “Back to top” and “back to comments” are not treated as browser Back.
 - All matched controls go through the normal `Agent._perform` path: Blocked checks, Approval mode, Pause, Stop, Assistant pointer, and target revalidation still apply.
 
@@ -100,12 +102,16 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 - Direct calls to `apps.recognize(text, obs)` without a `desktop` or `resolve_app` argument never inspect the live operating system; they match only unambiguous open tabs and defer app lookups.
 - The recognizer gets the cleaned text described under [How a Request is handled](#how-a-request-is-handled). The English-only
   `_wants_more_than` check after `open` does not apply to Instant Actions.
-- An app already in front ends at once. A Request that names a website is never opened as an app.
+- An app already in front ends at once. The same app name and bundle ID must resolve again before launch.
+  A split name such as “Chro me” defers. A dotted name has to match an app name literally or have the `.app` suffix.
 
 ## Limits
 
 - Tried only with a pretend desktop and Speech model. Nothing has been tried in real apps.
-- Recognition took under 1 ms with a simulated window of 400 elements (arm64, warm). Reading a real window, looking up an
-  app and the time until something is visible were not measured.
-- Refresh or Back can end as **Please check** when nothing visibly changes.
-- The [test runners](evals.md) use the same `Agent`, so a task worded like “open Discord” now runs without the model.
+- Recognition took under 1 ms with a simulated window of 400 elements (arm64, warm). An earlier run of 20 warm
+  offline Finnish app Requests measured medians of 0.26 ms for recognition, 0.22 ms from recognition to simulated
+  launch and 4.54 ms from typed submission to the offscreen Qt render. These measurements predate the stricter
+  target recheck. Real window reads, app lookup and on-screen latency remain unmeasured.
+- Back and Forward need a changed address in the same window. Refresh can also be verified by changed page
+  controls. A toolbar change alone ends as **Please check**. Jumpseat never retries that click through the planner.
+- [Planner evaluations](evals.md) disable Instant Actions explicitly.

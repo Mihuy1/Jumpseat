@@ -97,7 +97,7 @@ def agent_solver(url: str | None):
 
     def solve(task, desktop, on_event, confirm, limit):
         agent = Agent(desktop, model, on_event=on_event, confirm=confirm, max_seconds=limit)
-        return agent.run(task.goal)
+        return agent.run(task.goal, instant_actions=False)
 
     solve.close = server.stop if server else lambda: None
     return solve

@@ -127,3 +127,25 @@ def test_open_and_go_back_once_more():
         r = run(desktop, finish(), request=request, memory=memory)
         assert r.outcome.status == "done" and r.model.prompts == []
     assert desktop.sent == [("click", "Back")] * 2
+
+
+@pytest.mark.parametrize("old,new", [
+    ({"url": "https://example.test/#inbox"}, {"url": "https://example.test/#sent"}),
+    ({"window": "Document 1"}, {"window": "Document 2"}),
+])
+def test_distinct_routes_and_numbered_documents_in_one_window(talk, old, new):
+    first = screen(app="Finder", app_id="finder")
+    after = screen(app="Bread", app_id="bread", **old)
+    desktop = FakeDesktop(first, {("open", "Bread"): after}, apps=[AppRef("Bread", "bread")])
+    assert talk("open Bread", on=desktop).outcome.status == "done"
+    desktop.now = screen(app="Bread", app_id="bread", **new)
+    desktop.sent.clear()
+    r = talk("again", on=desktop)
+    assert not r.sent and len(r.model.prompts) == 1 and not r.outcome.instant
+
+
+def test_zero_seconds_disables_memory_even_with_a_frozen_clock(talk):
+    talk.memory.seconds = 0
+    talk("scroll down")
+    r = talk("again")
+    assert not r.moved and len(r.model.prompts) == 1 and "What you did" not in r.model.given

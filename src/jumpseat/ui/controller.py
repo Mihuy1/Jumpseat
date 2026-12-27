@@ -610,7 +610,7 @@ class Controller(QObject):
         self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        self._task = threading.Thread(target=self._run, args=(request.goal, model), name="agent",
+        self._task = threading.Thread(target=self._run, args=(request, model), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -620,7 +620,7 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, goal: str, model: Any) -> None:
+    def _run(self, request: Request, model: Any) -> None:
         try:
             if model is None:
                 self._agent = self.parts.instant(self.desktop, self._forward, self._confirm, self.approve)
@@ -628,7 +628,10 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            outcome = self._agent.run(goal)
+            if request.deferred:
+                outcome = self._agent.run(request.goal, instant_actions=False)
+            else:
+                outcome = self._agent.run(request.goal)
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except Exception as error:

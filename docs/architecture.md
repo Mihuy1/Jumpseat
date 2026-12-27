@@ -1,7 +1,8 @@
 # Architecture
 
-Jumpseat lets you say or type what you want done on your computer and does it. By default a cloud
-model decides each step; a local one can be chosen instead, with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cloud-and-local.md#speech-models) turns speech into text, on the same machine unless the user picks Gemini. This page explains how the parts fit. [decisions.md](decisions.md) says why.
+Jumpseat lets you say or type what you want done on your computer and does it. It checks for
+[Instant Actions](instant-actions.md) locally. Other Requests use cloud planning by default or a local model
+with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cloud-and-local.md#speech-models) turns speech into text, on the same machine unless the user picks Gemini. This page explains how the parts fit. [decisions.md](decisions.md) says why.
 
 ```
  hold hotkey + speak ─→ Speech model ───┐

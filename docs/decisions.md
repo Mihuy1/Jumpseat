@@ -308,7 +308,7 @@ Tested with a fake service and a fake `security` only, not with the real service
 - **Only `https`**, except to this Mac. Redirects are not followed, as the key would go along.
 - **`thinking = ""` leaves the field out**, for services that don't know it.
 - **20 s is for the whole answer.** httpx only limits the time between two pieces, so an answer that trickles in could take forever.
-- **Settings and key are read again at every try**, so Try again in the panel is enough after a correction.
+- **Settings and key are read again at every try**, so Retry in the panel is enough after a correction.
 - **The local model gets the same request as before**, to the letter; a test compares it.
 
 ## 22. A failing cloud model is explained

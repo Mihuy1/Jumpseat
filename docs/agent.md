@@ -9,6 +9,8 @@ one app; the 6,000 lines before it failed that way.
 
 A Request that is one [Instant Action](instant-actions.md) as a whole skips the model: it is checked, done and verified as
 below, once. Without a planning model (`model=None`) any other Request ends as `needs_planner`, with nothing done.
+When the model becomes available, the app and CLI resume that Request with `instant_actions=False` so it
+goes directly to planning even if the Current window changed while waiting.
 
 1. **Look.** `desktop.observe()`, written out by `listing.describe()` ([screen-list.md](screen-list.md)).
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
@@ -422,7 +424,7 @@ For "no, the other one", "go back", or a reply to a question of ours. Every requ
 
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to. Only
   of the last request, also when it was stopped, denied or failed: that is when "the other one" is said.
-- **How long:** 2 minutes after it ended (`remember_seconds` in `config.toml`, 0 to 3600, at the top level), in memory only. It is taken out when the next request starts; if none comes, it stays unused in
+- **How long:** 2 minutes by default after it ended (`remember_seconds` in `config.toml`, 0 to 3600, at the top level), in memory only. It is taken out when the next request starts; if none comes, it stays unused in
   memory until quitting. The log only says whether there was one.
 - **Where in the prompt:** in the message with the request, in front of it, as `<earlier_request>`. Everything else stays the same, and
   without a memory the message is only the request.

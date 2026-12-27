@@ -124,7 +124,7 @@ class Agent:
         self._acted: list[Action] = []  # what was sent, to tell whether it may be done once more
         self._after: Observation | None = None  # the screen the last of them left
 
-    def run(self, request: str) -> Outcome:
+    def run(self, request: str, *, instant_actions: bool = True) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
         self._request = request
         self._turns: list[tuple[str, str]] = []  # the model's answers and what came of them
@@ -150,7 +150,7 @@ class Agent:
         self._pictured = False  # the last decision was made with a screenshot
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
-        self._before = self.memory.take(host, self.never) if self.memory else None
+        self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
@@ -158,7 +158,7 @@ class Agent:
             self._trace.conceal()
         self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
         try:
-            outcome = self._try_instantly()
+            outcome = self._try_instantly() if instant_actions else None
             if outcome is None and self.model is None:
                 outcome = Outcome("needs_planner", "")
             elif outcome is None:
@@ -189,8 +189,10 @@ class Agent:
         if not self.memory:
             return
         if outcome.status == "needs_planner":
-            self.memory.give_back()
-        elif outcome.status != "refused" and not self._trace.concealed:
+            return
+        if self.model is None:
+            self.memory.take(host, self.never)  # consume the offline probe's previous Request
+        if outcome.status != "refused" and not self._trace.concealed:
             did = " ".join(filter(None, [self._told_did(4), self._marked]))
             request = "" if outcome.instant else self._request
             last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
@@ -199,7 +201,7 @@ class Agent:
 
     def _to_repeat(self) -> Repeat | None:
         """An Instant Action, or a scroll of the main part that was all the planning model did."""
-        if len(self._did) != 1 or len(self._acted) > 1 or self._after is None:
+        if len(self._did) != 1 or not self._did[0].clear or len(self._acted) > 1 or self._after is None:
             return None
         if self._instant:
             action, phrase = self._found
@@ -668,8 +670,6 @@ class Agent:
             slider_goal(action.text, element)
         if action.kind == Kind.OPEN:
             element, goal = self._destination(action, obs)
-            if self._instant and element is None and not isinstance(goal, AppRef):
-                raise DesktopError("an Instant Action opens only apps and tabs")
             words = phrase(action, obs, place=_place(action, element, goal))
         elif action.kind == Kind.LOOK:
             # Before a picture is taken of it.
@@ -1258,10 +1258,14 @@ class Agent:
 
     def _destination(self, action: Action, obs: Observation) -> tuple[Element | None, AppRef | str]:
         """An open tab, a running app, an installed app, a website, in that order."""
+        if isinstance(action, instant.apps.OpenApp):
+            return None, action.app
         name = app_name(action.text)
         tab = None if self._blocked_place(obs) else open_tab(name, obs)
         if tab is not None:
             return tab, ""
+        if self._instant:
+            raise DesktopError("the tab is no longer available")
         try:
             app = self.desktop.resolve_app(name)
             if not _only_the_way_there(app, name, action.url, self.never):
@@ -1337,8 +1341,8 @@ class Agent:
                question: str) -> tuple[Observation, Element | None] | None:
         """The screen and the target as they are right before input, or None when something the action
         depends on is different from what was decided and, with a `question`, approved."""
-        if action.kind == Kind.OPEN and element is None:
-            return obs, None  # doesn't depend on what is in front
+        if action.kind == Kind.OPEN and element is None and not self._instant:
+            return obs, None  # a planned launch doesn't depend on what is in front
         try:
             fresh = self._observe()
         except DesktopError:
@@ -1351,6 +1355,21 @@ class Agent:
                 dialog_changed=fresh.dialog != obs.dialog,
             )
             return None
+        if self._instant:
+            # A second matching button, a changed tab selection or a new page link can
+            # invalidate the decision even when the old target is still in place.
+            last = self._before.repeat if self._before else None
+            if (instant.place(obs) != instant.place(fresh)
+                    or instant.find(self._request, fresh, self.desktop, last) != self._found):
+                self._revalidation_failed("instant_target_changed", obs, fresh)
+                return None
+            if action.kind == Kind.OPEN:
+                tab, app = self._destination(action, fresh)
+                if app != goal or _name(tab) != _name(element):
+                    self._revalidation_failed("instant_destination_changed", obs, fresh)
+                    return None
+                if element is None:
+                    return fresh, None
         self._watch(obs, fresh)
         if action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None:
             was_focused, focused = obs.focused, fresh.focused
@@ -1371,6 +1390,13 @@ class Agent:
                 raise
             if _name(now) != _name(element):
                 self._revalidation_failed("point_target_changed", obs, fresh, hit_found=now is not None)
+                return None
+        elif self._instant and element is not None:
+            now = fresh.by_id(element.id)
+            if (not now or not now.enabled or now.page or now.closes or now.unshown
+                    or _name(now) != _name(element) or not _near(element, now)
+                    or now.native_id != element.native_id):
+                self._revalidation_failed("instant_control_changed", obs, fresh)
                 return None
         elif element is not None and element.nameless:  # nothing but the app can tell it from another
             now = special.same_control(self.desktop, element, obs, fresh)
@@ -1576,6 +1602,12 @@ class Agent:
         if found is None:
             self._note(CHANGED)
             return None
+        if self._instant:
+            self.desktop.stop.check()
+            if time.monotonic() > self._deadline:
+                return self._ended("unverified", "I stopped here because it took too long.")
+            if len(self._did) >= self.max_actions:
+                return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         self._tried.append((_step(action, _target(action, obs)), _things(obs)))
         # Judged by what was found by sight, before the screen is read again.
         missed = action.kind == Kind.LOOK and missed_words(action.text, element, obs, point)
@@ -1635,6 +1667,8 @@ class Agent:
                 if element is not None and (obs.window_key, obs.app_id) != (now.window_key, now.app_id):
                     return False
                 return addresses.arrived(goal, element, now)
+            if self._instant and action.kind == Kind.CLICK:
+                return instant.navigation.verified(self._found.phrase, obs, now)
             if closer is not None:
                 return self._gone(closer, obs, obs, now, [closer])
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:

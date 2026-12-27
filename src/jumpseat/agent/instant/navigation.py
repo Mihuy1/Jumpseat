@@ -19,7 +19,6 @@ _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
 _BREAK_PUNCT = re.compile(r"[,;:.!?…]\s|[;\n\r\t]")
 _PAGE_ACTIONS = frozenset(("back", "forward", "refresh"))
 _TAB_DELTAS = {"next_tab": 1, "previous_tab": -1}
-_NON_CHROME_AREAS = frozenset(("main content", "sidebar", "footer", "dialog", "menu", "tabs"))
 _NON_TAB_AREAS = frozenset(("main content", "sidebar", "footer", "dialog", "menu"))
 
 
@@ -139,17 +138,12 @@ def _page_button_action(intent: str, obs: Observation) -> Action | None:
     vocab = _vocab()
     wanted: frozenset[str] = vocab["labels"][intent]  # type: ignore[index]
     areas = _area_map(obs)
-    has_toolbar = any(a.name == "toolbar" for a in obs.areas)
     matches: list[Element] = []
     for element in obs.elements:
         if element.role != "button" or element.page or element.closes or element.secure:
             continue
-        if obs.areas:
-            area = areas.get(element.id, "")
-            if has_toolbar and area != "toolbar":
-                continue
-            if not has_toolbar and area in _NON_CHROME_AREAS:
-                continue
+        if areas.get(element.id) != "toolbar":
+            continue
         label = _TRAILING_PUNCT.sub("", _compact(element.name)).strip()
         if label in wanted:
             matches.append(element)
@@ -178,7 +172,13 @@ def _tab_action(delta: int, obs: Observation) -> Action | None:
             if not has_tabs_area and area in _NON_TAB_AREAS:
                 continue
         tabs.append(element)
-    if len(tabs) < 2:
+    if (len(tabs) < 2 or any(not _valid_rect(t.rect) or t.closes or t.unshown for t in tabs)
+            or len({t.rect.center for t in tabs}) != len(tabs)):
+        return None
+    # The independent macOS tab list can include a collapsed group or an
+    # additional tab absent from the controls. Do not silently skip over it.
+    places = {t.rect for t in tabs}
+    if any(rect not in places for _, rect in obs.tabs):
         return None
     selected = [t for t in tabs if t.selected]
     if len(selected) != 1:
@@ -198,3 +198,18 @@ def _order_tabs(tabs: list[Element]) -> list[Element]:
     if vertical:
         return sorted(tabs, key=lambda t: (t.rect.y, t.rect.x, t.id))
     return sorted(tabs, key=lambda t: (t.rect.x, t.rect.y, t.id))
+
+
+def verified(phrase: str, before: Observation, after: Observation) -> bool:
+    """An unrelated toolbar change or a newly focused window cannot confirm navigation."""
+    if (before.window_key, before.app_id) != (after.window_key, after.app_id) or after.loading:
+        return False
+    if before.url and after.url and before.url != after.url:
+        return True
+    if _match_intent(phrase) != "refresh":
+        return False
+
+    def controls(obs: Observation) -> list[tuple[str, str]]:
+        return [(e.role, e.name) for e in obs.elements if e.page and e.role != "text"]
+
+    return bool(controls(after)) and controls(before) != controls(after)

@@ -24,12 +24,14 @@ class Never:
 def hide(obs: Observation, never: Never) -> Observation: ...    # a copy without tabs of blocked sites
 
 # app.py
-def make_agent(..., *, never: Never, memory=None): ...   # never must be given, so that it can't be forgotten
+def make_agent(..., *, never: Never, memory=None, draws=False, host=None): ...   # never must be given, so that it can't be forgotten
 class ChosenModel:                      # what the controller and `do` start and stop
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
     def reload_never(self) -> Never: ...  # updates rules independently of model startup
     never: Never
+    host: str
+    remember_seconds: int
 
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
@@ -62,21 +64,22 @@ class Model:
 
 # agent/loop.py
 class Agent:
-    def __init__(self, desktop: Desktop, model: Model, *,
+    def __init__(self, desktop: Desktop, model: Model | None, *,
                  on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool],        # blocks; False on timeout
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
                  max_actions: int = 40, max_seconds: float = 300,
                  never: Never = Never(),
                  memory: Memory | None = None,          # the same one for every agent; None: remembers nothing
-                 draws: bool = False): ...              # somebody puts Outcome.drawing on the screen
-    def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
+                 draws: bool = False, host: str | None = None): ...  # host identifies the service while offline
+    def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
-# agent/memory.py                       # the last request, for 2 minutes, never on disk
+# agent/memory.py                       # the last Request, for 2 minutes by default
 class Memory:
+    def __init__(self, seconds: float = 120) -> None: ...  # remember_seconds in config.toml
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
-    def take(self, host: str, never: Never) -> Last | None: ...        # None unless both are the same; empties it
+    def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None: ...  # peek keeps eligible context
 
 # voice/speech.py
 def open_speech_model(speech: Speech, *, inferred_languages=None) -> LocalSpeechModel | GeminiSpeechModel: ...
@@ -235,6 +238,8 @@ The remaining details depend on the check:
   `invalid_geometry`, `context_changed`, `target_state_changed`, `window_title_changed`, `fields_changed`, `blocked`,
   `question_changed`, `place_changed`, `location_unstable`, `recheck_incomplete`, `recheck_secure`, or
   `observation_failed`), and available relative drift offsets.
+- `instant_target_changed` means the same Request no longer yields the same Instant Action at the same place.
+  `instant_destination_changed` and `instant_control_changed` identify a changed destination or control before input.
 - `approved_context_changed` records editable non-secure field counts, whether the ordered field names or values
   differed, and whether the window title changed. `question_changed` records whether approval was needed before and after the check.
 - `observation_failed` records a desktop error while reading the fresh screen. `blocked` records a refusal by the safety check.

@@ -13,6 +13,10 @@ Action and check that nothing runs. “A little more” needs previous context, 
 `tests/agent/test_instant_scroll.py` runs every example against a pretend desktop. The fillers and grammar that the app
 uses are in [`agent/instant/`](../src/jumpseat/agent/instant), not here.
 
+The planner evaluations in `evals/run.py` and `evals/real/` use `Agent.run(..., instant_actions=False)`
+so that an Instant Action cannot skip the model or a scripted step. The simulated whole-Request tests in
+`tests/agent/test_instant_*.py` exercise the normal route, including fallback.
+
 Use this as seed data. Keep separate examples for measuring generalization. See the [experiment design](research/instant-actions.md).
 
 ## Replay a page through the accessibility pipeline

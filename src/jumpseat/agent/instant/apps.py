@@ -10,11 +10,12 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
 from ...desktop.base import Desktop
-from ...desktop.macos_apps import looks_like_path_or_scheme
+from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
 from ...types import Action, AppRef, DesktopError, Item, Kind, Observation
 from .. import approval
 from ..addresses import FILE_ENDINGS, _tab_title, plain
@@ -50,6 +51,12 @@ def _vocab() -> dict[str, object]:
     }
 
 
+@dataclass(slots=True, kw_only=True)
+class OpenApp(Action):
+    """Pin the exact installed app across revalidation and repeats."""
+    app: AppRef
+
+
 def recognize(
     text: str,
     obs: Observation,
@@ -67,7 +74,12 @@ def recognize(
     if parsed is None:
         return None
     target, explicit_switch = parsed
+    resolver = resolve_app or (desktop.resolve_app if desktop is not None else None)
+    return _resolve(target, explicit_switch, obs, resolver, qualifiers=True)
 
+
+def _resolve(target: str, explicit_switch: bool, obs: Observation,
+             resolver: Callable[[str], AppRef] | None, *, qualifiers: bool) -> Action | None:
     vocab = _vocab()
     browser_aliases: frozenset[str] = vocab["browser_aliases"]  # type: ignore[assignment]
     is_browser_alias = target in browser_aliases
@@ -90,19 +102,21 @@ def recognize(
             return Action(Kind.OPEN, text=lookup, last=True)
 
     # 3. Running or installed app via the provided desktop resolver.
-    resolver = resolve_app or (desktop.resolve_app if desktop is not None else None)
     if resolver is None:
         return None
     app = _safe_resolve(resolver, lookup)
     if app is None:
-        for alt in _target_variants(lookup):
-            app = _safe_resolve(resolver, alt)
-            if app is not None:
-                lookup = alt
-                break
-    if app is None:
+        # Try the literal name first (App Store, Cash App). Apply the same control and
+        # tab precedence to the shorter name, and never peel off a series of words.
+        if qualifiers:
+            shorter = _strip_target_prefix(lookup)
+            variants = (shorter,) if shorter != lookup else _target_variants(lookup)
+            if variants and _safe_target(variants[0], vocab["reserved_targets"]):
+                return _resolve(variants[0], explicit_switch, obs, resolver, qualifiers=False)
         return None
-    return Action(Kind.OPEN, text=lookup, last=True)
+    if not whole_name(lookup, (app.name, *app.names)):
+        return None
+    return OpenApp(Kind.OPEN, text=lookup, last=True, app=app)
 
 
 def _compact(value: str) -> str:
@@ -137,7 +151,6 @@ def _parse_request(text: str) -> tuple[str, bool] | None:
         return None
     if _EDGE_QUOTE.search(target):
         return None
-    target = _strip_target_prefix(target)
     if not _safe_target(target, reserved):
         return None
     return target, explicit_switch
@@ -255,7 +268,9 @@ def _tab_match(target: str, obs: Observation) -> str:
             partial += 1
     count = exact or partial
     if count == 1:
-        return "unique"
+        # The tab lookup ignores punctuation. A domain or dotted app name must
+        # never be mistaken for a tab with the same words separated by spaces.
+        return "ambiguous" if re.search(r"[^\w ]", target) else "unique"
     if count > 1:
         return "ambiguous"
     return "none"

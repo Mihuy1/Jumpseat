@@ -4,7 +4,6 @@ Each category looks at a cleaned copy of the Request and at the Current window. 
 of them agree on counts. Nothing is sent from here: the agent carries the Action out on its ordinary path."""
 from __future__ import annotations
 
-import re
 from dataclasses import replace
 from typing import NamedTuple
 
@@ -38,9 +37,9 @@ def place(obs: Observation) -> tuple | None:
     """Where an Action can be done once more: the same window and page. None when that can't be told."""
     if obs.address is Address.UNREADABLE or not obs.window_key:
         return None
-    # A title stands in for the address where there is none. Its digits may be a count of unread mails.
-    page = obs.url.partition("#")[0] or re.sub(r"\d+", "", obs.window)
-    return obs.window_key, obs.app_id, page, obs.dialog
+    # Fragments can identify routes, and numbered documents may share one window.
+    page = obs.url or obs.window
+    return (obs.window_key, obs.app_id, obs.address, page, obs.dialog) if page else None
 
 
 def _ordinary(phrase: str, obs: Observation, desktop: Desktop) -> list[Action]:
@@ -76,4 +75,6 @@ def _again(kind: str, obs: Observation, desktop: Desktop, last: Repeat | None) -
     fresh = _ordinary(last.phrase, obs, desktop)
     if len(fresh) != 1 or fresh[0].kind != action.kind:
         return None
+    if action.kind == Kind.OPEN and fresh[0] != action:
+        return None  # a newly visible tab must not take the place of the app, or vice versa
     return Found(fresh[0], last.phrase)

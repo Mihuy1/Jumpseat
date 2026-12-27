@@ -44,12 +44,14 @@ class Memory:
     def __init__(self, seconds: float = KEPT) -> None:
         self.seconds = seconds
         self._kept: tuple[Last, str, Never, float] | None = None
-        self._taken: tuple[Last, str, Never, float] | None = None
 
     def keep(self, last: Last, host: str, never: Never) -> None:
         """`host`: of the cloud service that got the request, "" for the model on this Mac."""
         # Even a failed or stopped request may name a blocked place. Check every source,
         # including labels copied from the screen and questions written by the model.
+        if self.seconds <= 0:
+            self._kept = None
+            return
         if never:
             phrase = last.repeat.phrase if last.repeat else ""
             text = f"{last.request} {last.did} {last.answer} {last.asked} {last.denied} {phrase}"
@@ -60,19 +62,19 @@ class Memory:
                 return
         self._kept = last, host, never, time.time()  # not monotonic: that stands still during sleep
 
-    def take(self, host: str, never: Never) -> Last | None:
+    def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None:
         """Only for the same service and the same blocked apps and sites: what was said to the model on
-        this Mac must not go to the cloud. Nothing is kept after this."""
-        kept, self._kept = self._kept, None
-        self._taken = kept
+        this Mac must not go to the cloud. An offline probe may still need it for planning."""
+        kept = self._kept
+        if not peek:
+            self._kept = None
         if kept is None:
             return None
         last, *made_with, ended = kept
-        return last if made_with == [host, never] and 0 <= time.time() - ended <= self.seconds else None
-
-    def give_back(self) -> None:
-        """Undoes `take`: nothing came of the Request, so the one before it is still the last."""
-        self._kept = self._taken
+        if self.seconds > 0 and made_with == [host, never] and 0 <= time.time() - ended <= self.seconds:
+            return last
+        self._kept = None
+        return None
 
 
 def background(last: Last) -> str:

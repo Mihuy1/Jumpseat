@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 from ..desktop.base import Desktop
 from ..desktop.grouping import main_text
-from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget
+from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget, Uncertain
 from . import feeds
 from .words import quote, screens_of, to_place
 
@@ -165,7 +165,12 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             break
         now = moved
     if goal >= 1 and now is not None and element.page:  # a native window's bar says where its end is: no wait for more
-        now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
+        try:
+            now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
+        except DesktopError as error:
+            if not went.ways:
+                raise
+            raise Uncertain("I could not check the page after scrolling") from error
     if went.ways and now is not None and not (went.grows or there(now, goal, NEAR)):
         now = _still(desktop, element, main, now)  # once more before saying so: a page that animates tells its place late
     went.after, went.seconds = now, time.monotonic() - began
@@ -229,7 +234,10 @@ def _still(desktop: Desktop, element: Element, main: bool, before: Position, unt
     last, first = before, True
     while at < deadline:
         desktop.stop.wait(min(FIRST_LOOK if first else LOOK, deadline - at, quiet - at))
-        now = desktop.position(element, main)
+        try:
+            now = desktop.position(element, main)
+        except DesktopError as error:
+            raise Uncertain("I could not check the position after scrolling") from error
         if now is None:
             return None
         at = time.monotonic()

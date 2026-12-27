@@ -14,6 +14,18 @@ a cancellable download. **Apply** waits for any running Request before changing 
 recent Requests work with either choice. The Local column assumes the built-in server. Setting
 `JUMPSEAT_SERVER_URL` sends data to the chosen server, which can run on a different computer.
 
+## Instant Actions with either choice
+
+Jumpseat checks for [Instant Actions](instant-actions.md) locally before asking either planning model.
+A whole Request such as “scroll down three screens” or “scroll to the middle” works with either choice,
+even while the planning model is unavailable. The same applies to app switching, browser navigation,
+tabs and eligible repeats. The tables below describe Requests that need planning.
+
+An Instant Action sends no screen or Request to the planning service. A later Request can include a summary
+of the Action and its outcome for the same service and Blocked rules. Set `remember_seconds` at the top
+of `config.toml` to change the default 120 seconds or use 0 to disable this memory. Cloud Speech still
+receives audio when selected. Typed Requests need no Speech model.
+
 ## Only with a cloud model
 
 | Feature | What the local model does instead | Where | Why not local yet |

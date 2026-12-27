@@ -178,9 +178,10 @@ saved for the next start. Using it from the menu during a task also ends the pau
 
 ### A request that waits
 
-With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
-in the settings is shown under "Couldn’t start"; correct it with Open Settings, and Try again
-reads both anew.
+A missing key or a mistake in the settings is shown under “Couldn’t start”. Choose **Settings** to
+correct it and **Retry** to read both again. The keyboard button still opens a typed Request.
+Jumpseat needs valid settings to enforce Blocked rules. In the terminal, `jumpseat do` starts the input
+watcher, waits for `--wait` if given, then tries an Instant Action before starting the planning model.
 
 A Request that is an [Instant Action](instant-actions.md) doesn't wait for the model, and runs also when the model couldn't
 start. It needs the input watcher, so that Esc works. A Request that does need the planning model is then queued as below,
@@ -250,7 +251,7 @@ System Settings links) go through `ui/setup_actions.py`.
   in with ChatGPT and API key; switching OpenAI auth mode resets Fast mode to **Off** unless returning to the saved auth
   mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
   symlink stays one. `llama-server` is only checked while **Local** is shown.
-  When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
+  When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Retry** on the panel.
 - With **Sign in with ChatGPT**, Settings and Onboarding show the account’s last successful model list
   while checking for changes in the background. The picker updates only when IDs, names, or order change.
   GPT-6 Luna (default), GPT-6.1 Terra, and GPT-6.1 Sol appear first when available. As with Gemini, selecting a model
@@ -311,7 +312,7 @@ or takes it from a pipe.
 
 ## Known limits
 
-- When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes ([agent.md](agent.md)).
+- When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes by default ([agent.md](agent.md)).
 - When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
   is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed

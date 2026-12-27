@@ -140,3 +140,28 @@ def test_a_name_is_not_joined_across_a_period_and_dry_run_sends_nothing():
     desktop = page()
     agent = Agent(desktop, FakeModel(), on_event=lambda _: None, confirm=lambda _: True, dry_run=True)
     assert agent.run("scroll down").message.startswith("Dry run") and desktop.sent == []
+
+
+def test_read_failure_after_a_move_does_not_send_the_request_to_the_planner():
+    desktop = page()
+
+    def lost(*args):
+        raise DesktopError("the page is gone")
+
+    desktop.during = lambda: setattr(desktop, "position", lost)
+    r = instantly("Scroll down", desktop)
+    assert r.outcome.status == "unverified" and r.outcome.instant
+    assert len(r.sent) == 1 and not r.model.prompts
+
+
+@pytest.mark.parametrize("limits", [{"max_actions": 0}, {"max_seconds": -1}])
+def test_limits_still_apply_to_instant_actions(limits):
+    r = instantly("Scroll down", **limits)
+    assert r.outcome.status == "unverified" and not r.model.prompts and not r.sent
+
+
+def test_planner_evaluations_do_not_skip_the_scripted_step():
+    desktop, model = page(), FakeModel(finish())
+    agent = Agent(desktop, model, on_event=lambda _: None, confirm=lambda _: True)
+    outcome = agent.run("Scroll down.", instant_actions=False)
+    assert not outcome.instant and not desktop.sent and len(model.prompts) == 1

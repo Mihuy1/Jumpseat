@@ -94,6 +94,11 @@ def test_the_bolt_and_recent_requests(offline, until, app):
     broken(offline, until)
     panel = Panel()
     offline.controller.state_changed.connect(panel.render_state)
+    panel.typing_requested.connect(offline.controller.open_typing)
+    panel.render_state(offline.controller.state)
+    assert not panel.type_button.isHidden()
+    panel.type_button.click()
+    assert offline.controller.state.typing
     offline.controller.request("open Chrome")
     finished(offline, until)
     assert panel.pill.accessibleName() == "Instant Action: Done" and panel.pill._instant

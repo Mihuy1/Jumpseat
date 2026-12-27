@@ -88,9 +88,6 @@ def run(
     watcher = None
     try:
         print("Getting ready", flush=True)
-        model = server.start()
-        if desktop.stop.stopped:
-            return Outcome("stopped", "")
         watcher = make_watcher(lambda down: None, takeover)
         try:
             watcher.start()
@@ -103,7 +100,16 @@ def run(
                 time.sleep(0.05)
         print("Working. Press Esc to stop. Using the mouse or keyboard pauses.", flush=True)
         gate.start()
-        return make_agent(desktop, model, print_event, confirm).run(goal)
+        outcome = make_agent(desktop, None, print_event, confirm).run(goal)
+        if outcome.status != "needs_planner":
+            return outcome
+        if desktop.stop.stopped:
+            return Outcome("stopped", "")
+        print("This Request needs the planning model. Starting it now.", flush=True)
+        model = server.start()
+        if desktop.stop.stopped:
+            return Outcome("stopped", "")
+        return make_agent(desktop, model, print_event, confirm).run(goal, instant_actions=False)
     finally:
         gate.finish()
         signal.signal(signal.SIGINT, before)
