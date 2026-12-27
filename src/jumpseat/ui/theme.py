@@ -87,6 +87,18 @@ def palette(t: Theme | None = None) -> QPalette:
     return p
 
 
+def use_switch_qss(t: Theme) -> str:
+    return (
+        f"QFrame#useSwitch {{ background: {css(t.raised)};"
+        f" border: 1px solid {css(t.border)}; border-radius: 9px; }}"
+        f"QPushButton#useSegBtn {{ background: transparent; color: {css(t.muted)};"
+        f" border: 0; border-radius: 6px; padding: 5px 12px; font-size: 12.5px;"
+        f" font-weight: 500; }}"
+        f"QPushButton#useSegBtn:checked {{ background: {css(t.surface)};"
+        f" color: {css(t.text)}; border: 1px solid {css(t.border)}; }}"
+    )
+
+
 def scrollbar_qss(t: Theme | None = None) -> str:
     """Subtle macOS-style thin scrollbar matching Jumpseat's Light/Dark theme."""
     t = t or current()

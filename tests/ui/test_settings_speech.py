@@ -1,4 +1,4 @@
-"""Exercise the local Speech tab through Settings and its SetupActions boundary."""
+"""Exercise the Speech tab through Settings and its SetupActions boundary."""
 from __future__ import annotations
 
 import threading
@@ -7,7 +7,7 @@ import tomllib
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QLabel, QProgressBar, QPushButton, QRadioButton
+from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton
 
 from jumpseat import settings
 from jumpseat.ui.doctor import Check
@@ -18,6 +18,7 @@ from jumpseat.voice.catalog import DEFAULT_SPEECH_MODEL
 OTHER_MODEL = "moonshine-streaming-small"
 DEFAULT_NAME = "Parakeet Unified 0.6B"
 OTHER_NAME = "Moonshine Small"
+GEMINI_MODEL = "gemini-3.6-flash"
 
 
 class FakeSpeech:
@@ -29,11 +30,17 @@ class FakeSpeech:
         self.removals: list[str] = []
         self.finish = threading.Event()
         self.cancelled = threading.Event()
+        self.keys: dict[str, str] = {}
+        self.key_writes: list[tuple[str, str]] = []
+        self.cloud_tests: list[settings.Speech] = []
+        self.cloud_result = Check("Speech model connection", True, "Gemini is reachable")
+        self.cloud_release = threading.Event()
+        self.cloud_release.set()
 
     def actions(self) -> SetupActions:
         return SetupActions(
-            has_key=lambda host: False,
-            save_key=lambda host, value: None,
+            has_key=self.keys.__contains__,
+            save_key=self.save_key,
             delete_key=lambda host: False,
             test_cloud=lambda cloud: Check("Model", True, "answers"),
             available_memory_gb=lambda: self.memory,
@@ -42,7 +49,18 @@ class FakeSpeech:
             speech_model_cached=self.cached.__contains__,
             download_speech_model=self.download,
             remove_speech_model=self.remove,
+            test_cloud_speech=self.test_cloud_speech,
         )
+
+    def save_key(self, host, value):
+        self.key_writes.append((host, value))
+        self.keys[host] = value
+
+    def test_cloud_speech(self, speech):
+        assert self.keys[settings.GEMINI_HOST]
+        self.cloud_tests.append(speech)
+        assert self.cloud_release.wait(3.0)
+        return self.cloud_result
 
     def download(self, model, on_progress, cancel):
         self.downloads.append(model)
@@ -98,6 +116,126 @@ def model_buttons(window):
 
 def labels(window):
     return [label.text() for label in visible(window, QLabel)]
+
+
+def control(window, kind, accessible_name):
+    return next(widget for widget in visible(window, kind)
+                if widget.accessibleName() == accessible_name)
+
+
+def test_cloud_speech_reuses_gemini_key_and_preserves_agent_settings(open_speech, until, config):
+    fake = FakeSpeech()
+    fake.keys[settings.GEMINI_HOST] = "saved-gemini-key"
+    settings.save(settings.Settings(
+        use="local",
+        local=settings.Local("9b"),
+        cloud=settings.Cloud(address=settings.OPENAI_ADDRESS, model="gpt-example"),
+        speech=settings.Speech(languages=("en", "fi")),
+    ))
+    original = tomllib.loads(config.read_text())
+    applied = []
+    window = open_speech(fake, on_applied=lambda: applied.append(settings.read_existing().speech))
+
+    assert button(window, "Local (On this Mac)").isChecked()
+    assert model_buttons(window)
+    click(window, "Cloud")
+    assert button(window, "Cloud").isChecked()
+    assert not model_buttons(window)
+    assert any("spoken audio" in label.lower() and "sent to Google Gemini" in label
+               for label in labels(window))
+    assert any("Saved in macOS Keychain" in label for label in labels(window))
+    assert not any(
+        field.accessibleName() == "Gemini API key" for field in visible(window, QLineEdit)
+    )
+    assert fake.cloud_tests == []
+
+    models = control(window, QComboBox, "Gemini Speech model")
+    assert [models.itemText(i) for i in range(models.count())] == [
+        "Gemini 3.5 Flash-Lite", "Gemini 3.6 Flash", "Other model…",
+    ]
+    models.setCurrentIndex(models.findData(GEMINI_MODEL))
+    click(window, "Remove English")
+    fake.cloud_release.clear()
+    click(window, "Test")
+    try:
+        assert not button(window, "Test").isEnabled()
+        assert "Checking…" in labels(window)
+        until(lambda: bool(fake.cloud_tests))
+    finally:
+        fake.cloud_release.set()
+    until(lambda: "Gemini is reachable" in labels(window))
+    draft = settings.Speech("cloud", GEMINI_MODEL, ("fi",))
+    assert fake.cloud_tests == [draft]
+    assert not fake.key_writes
+
+    click(window, "Apply")
+    written = tomllib.loads(config.read_text())
+    assert written == {
+        **original, "speech": {"use": "cloud", "model": GEMINI_MODEL, "languages": ["fi"]},
+    }
+    assert applied == [draft]
+
+    reopened = open_speech(fake)
+    assert button(reopened, "Cloud").isChecked()
+    assert control(reopened, QComboBox, "Gemini Speech model").currentData() == GEMINI_MODEL
+    assert not button(reopened, "Apply").isEnabled()
+    click(reopened, "Local (On this Mac)")
+    assert model_buttons(reopened)
+    assert button(reopened, "Remove Finnish")
+    click(reopened, "Cloud")
+    assert not button(reopened, "Apply").isEnabled()
+    click(reopened, "Local (On this Mac)")
+    click(reopened, "Apply")
+    assert settings.read_existing().speech.use == "local"
+
+
+def test_save_and_test_gemini_key_inline_with_custom_speech_model(open_speech, until, config):
+    fake = FakeSpeech()
+    fake.keys["api.openai.com"] = "unrelated-key"
+    fake.cloud_result = Check(
+        "Speech model connection", False, "Unavailable", "Gemini rejected the key.",
+    )
+    window = open_speech(fake)
+    click(window, "Cloud")
+    assert not button(window, "Test").isEnabled()
+    key_input = control(window, QLineEdit, "Gemini API key")
+    assert key_input.echoMode() == QLineEdit.EchoMode.Password
+    secret = "new-gemini-key"
+    key_input.setText(secret)
+    click(window, "Save key")
+    assert fake.key_writes == [(settings.GEMINI_HOST, secret)]
+    assert key_input.text() == ""
+    assert button(window, "Test").isEnabled()
+
+    models = control(window, QComboBox, "Gemini Speech model")
+    models.setCurrentIndex(models.findText("Other model…"))
+    custom = control(window, QLineEdit, "Gemini Speech model ID")
+    for invalid in ("", "bad model name", "models/../bad", "https://example.com/model"):
+        custom.setText(invalid)
+        assert not button(window, "Test").isEnabled()
+        assert not button(window, "Apply").isEnabled()
+    assert any("Enter a Gemini Speech model ID" in label for label in labels(window))
+    assert fake.cloud_tests == [] and not config.exists()
+
+    custom.setText("  models/gemini-example  ")
+    assert button(window, "Apply").isEnabled()
+    click(window, "Test")
+    until(lambda: "Gemini rejected the key." in labels(window))
+    assert fake.cloud_tests == [settings.Speech("cloud", "models/gemini-example")]
+    fake.cloud_result = Check("Speech model connection", True, "Gemini is reachable")
+    click(window, "Test")
+    until(lambda: "Gemini is reachable" in labels(window))
+    click(window, "Apply")
+    assert secret not in config.read_text()
+    assert tomllib.loads(config.read_text())["speech"] == {
+        "use": "cloud", "model": "models/gemini-example",
+    }
+
+    reopened = open_speech(fake)
+    assert button(reopened, "Cloud").isChecked()
+    assert control(reopened, QComboBox, "Gemini Speech model").currentText() == "Other model…"
+    assert control(reopened, QLineEdit, "Gemini Speech model ID").text() == "models/gemini-example"
+    assert not button(reopened, "Apply").isEnabled()
 
 
 def test_inferred_languages_and_editing_reorder_one_catalog(open_speech, app):

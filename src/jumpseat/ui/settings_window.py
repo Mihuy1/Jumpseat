@@ -234,6 +234,7 @@ class SettingsWindow(QMainWindow):
         self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
         self.speech_form = SpeechSelector(self.actions)
         self.speech_form.changed.connect(self._speech_changed)
+        self.speech_form.key_changed.connect(self._speech_key_changed)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
         self.add_tab("speech", "Speech", self.speech_form, icon_name="mic")
         self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
@@ -448,7 +449,7 @@ class SettingsWindow(QMainWindow):
         return True
 
     def _apply_speech(self) -> bool:
-        if not self.speech_form.is_dirty():
+        if not self.speech_form.is_dirty() or self.speech_form.validation_error():
             return False
         speech = self.speech_form.draft_speech()
         try:
@@ -476,7 +477,7 @@ class SettingsWindow(QMainWindow):
             return
         if (
             event.key() == Qt.Key.Key_Escape and self.current_tab() == "speech"
-            and self.speech_form.cancel_download()
+            and self.speech_form.cancel_active()
         ):
             event.accept()
             return
@@ -512,13 +513,6 @@ class SettingsWindow(QMainWindow):
             f" color: {theme.css(t.text)}; }}"
             f"QToolButton#toolbarTab:checked {{ background: {theme.css(t.raised)};"
             f" border-color: {theme.css(t.border)}; color: {theme.css(t.text)}; }}"
-            f"QFrame#useSwitch {{ background: {theme.css(t.raised)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 9px; }}"
-            f"QPushButton#useSegBtn {{ background: transparent; color: {theme.css(t.muted)};"
-            f" border: 0; border-radius: 6px; padding: 5px 12px; font-size: 12.5px;"
-            f" font-weight: 500; }}"
-            f"QPushButton#useSegBtn:checked {{ background: {theme.css(t.surface)};"
-            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)}; }}"
             f"QFrame#footerBar {{ background: {c['toolbar_bg']};"
             f" border-top: 1px solid {theme.css(t.border)}; }}"
             f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
@@ -531,6 +525,7 @@ class SettingsWindow(QMainWindow):
             f" border-radius: 7px; padding: 5px 16px; font-weight: 600; }}"
             f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
             f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
+            + theme.use_switch_qss(t)
             + theme.scrollbar_qss(t)
         )
         self.model_title.setStyleSheet(f"color: {theme.css(t.text)}")
@@ -566,7 +561,7 @@ class SettingsWindow(QMainWindow):
 
     def _handle_escape(self) -> None:
         if self.current_tab() == "speech":
-            self.speech_form.cancel_download()
+            self.speech_form.cancel_active()
             return
         if self.current_tab() != "model":
             return
@@ -588,11 +583,17 @@ class SettingsWindow(QMainWindow):
         self._speech_message = ""
         self._sync_footer()
 
+    def _speech_key_changed(self, host: str) -> None:
+        service = self.model_form.current_service()
+        if service is not None and service.host == host:
+            self.model_form.refresh_key_status()
+            self._credential_changed(host)
+
     def _sync_footer(self) -> None:
         if self.current_tab() == "speech":
             dirty = self.speech_form.is_dirty()
             self.test_button.hide()
-            self.apply_button.setEnabled(dirty)
+            self.apply_button.setEnabled(dirty and not self.speech_form.validation_error())
             self.test_status.setText(self._speech_message)
             color = theme.css(self._theme.accent) if dirty else semantic_colors(self._theme)["ok"]
             self.test_status.setStyleSheet(f"color: {color}")
