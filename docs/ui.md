@@ -28,12 +28,18 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 
 `voice/mic.py` records while the key is held, at 16 kHz or at the device's own rate followed by a
 conversion. `voice/vad.py` (Silero) cuts everything before the first and after the last speech.
-`voice/stt.py` (Parakeet) turns the rest into text. The final full stop is removed, because it would
+`voice/speech.py` uses the selected Speech model to turn the rest into text. The final full stop is removed, because it would
 otherwise be typed into fields.
+
+Set `[speech].model` in `config.toml` to an ID from the [local catalog](../src/jumpseat/voice/catalog.py).
+For example, set `model = "parakeet-ultra"` for a Speech model that covers 25 European languages.
+Set `languages = ["fi"]` to give the Speech model a Finnish hint where supported.
+With multiple languages selected, the Speech model detects the spoken language where supported.
+Omit `languages` to use the Mac's preferred languages and enabled keyboards.
 
 - The microphone runs in a process of its own (`voice/mic_helper.py`, started by `voice/mic_process.py`), because
   turning it off can hang for good. After 1 s without an answer that process is replaced. What was said is kept.
-- Nobody spoke: the trimmed clip is empty and the speech model never sees it.
+- If nobody spoke, the trimmed clip is empty and the Speech model has nothing to process.
 - A press shorter than 0.25 s is a tap, not speech.
 - Recording ends by itself after 60 s. Longer files given to `jumpseat listen` are cut in pauses.
 - The microphone opens when the key goes down, not before. The first syllable can be lost if a device
@@ -272,4 +278,4 @@ or takes it from a pipe.
 - The first headless/automatic download shows no percentage; downloads started inside Onboarding or Settings show
   progress and can be cancelled.
 - `kill -9` on the app leaves the model server running.
-- Speech is English only. The talk key can't be changed.
+- The talk key is fixed.

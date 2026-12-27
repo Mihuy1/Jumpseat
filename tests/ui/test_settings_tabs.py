@@ -417,7 +417,7 @@ def test_system_tab_renders_live_doctor_statuses_rechecks_and_opens_config(
     assert tab.overall_badge.text() == "Needs attention"
     assert tab.rows["speech"].status_badge.text() == "Not downloaded"
     assert "18.4 GB free" in tab.rows["memory"].status_badge.text()
-    assert "Cloud mode" in tab.rows["memory"].hint_label.text()
+    assert "About 1 GB needed for speech on this Mac." in tab.rows["memory"].hint_label.text()
 
     # Clicking Open config.toml invokes the injected config opener.
     QTest.mouseClick(tab.open_config_button, Qt.MouseButton.LeftButton)
@@ -438,15 +438,17 @@ def test_system_tab_renders_live_doctor_statuses_rechecks_and_opens_config(
     assert "16.2 GB free" in tab.rows["memory"].status_badge.text()
 
 
-def test_system_tab_memory_hint_reflects_local_mode(config, until, make_window):
+def test_system_tab_memory_hint_includes_configured_speech_model(config, until, make_window):
     config.parent.mkdir(parents=True)
-    config.write_text('use = "local"\n', encoding="utf-8")
+    config.write_text('use = "local"\n[speech]\nmodel = "cohere-transcribe-2.0"\n',
+                      encoding="utf-8")
     fake = FakeSystemActions()
     win = make_window(fake.actions)
     QTest.mouseClick(win.tabs["system"], Qt.MouseButton.LeftButton)
     until(lambda: fake.check_calls == 1 and win.system_tab.recheck_button.isEnabled())
     assert "local model" in win.system_tab.rows["memory"].hint_label.text().lower()
-    assert "5 GB" in win.system_tab.rows["memory"].hint_label.text()
+    assert "6.5 GB" in win.system_tab.rows["memory"].hint_label.text()
+    assert "Cohere Transcribe 2.0" in win.system_tab.rows["speech"].hint_label.text()
 
 
 def test_run_setup_again_hook_disabled_until_wired(app, make_window):
@@ -485,7 +487,7 @@ def test_doctor_check_system_skips_cloud_call_and_scales_memory_threshold(monkey
 
     monkeypatch.setattr(doctor, "check_permissions",
                         lambda: [Check("Accessibility", True, "allowed")])
-    monkeypatch.setattr(doctor, "check_speech", lambda: Check("Speech", True, "downloaded"))
+    monkeypatch.setattr(doctor, "check_speech", lambda _speech: Check("Speech", True, "downloaded"))
     monkeypatch.setattr(doctor, "available_gb", lambda: 3.0)
     monkeypatch.setattr(
         doctor,

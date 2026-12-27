@@ -107,20 +107,25 @@ def make_watcher(on_ptt: Any, on_takeover: Any) -> Any:
 
 
 class SpokenCommands:
-    """The transcriber, with the final full stop removed."""
+    """Speech model output with the final full stop removed."""
 
-    def __init__(self) -> None:
-        from .voice.stt import Transcriber
+    def __init__(self, inferred_languages: tuple[str, ...] | None = None) -> None:
+        from .voice.speech import LocalSpeechModel
 
-        self._transcriber = Transcriber()
+        self._speech_model = LocalSpeechModel(
+            read_existing_settings().speech, inferred_languages=inferred_languages,
+        )
 
     def load(self) -> None:
-        self._transcriber.load()
+        self._speech_model.load()
 
     def transcribe(self, pcm: Any) -> str:
-        from .voice.stt import as_command
+        from .voice.speech import as_command
 
-        return as_command(self._transcriber.transcribe(pcm))
+        return as_command(self._speech_model.transcribe(pcm))
+
+    def close(self) -> None:
+        self._speech_model.close()
 
 
 def make_recorder(on_level: Any, on_full: Any) -> Any:
@@ -155,15 +160,17 @@ def permission_problem() -> str:
 
 def real_parts(dry_run: bool = False) -> Parts:
     from .agent.memory import Memory
+    from .voice.languages import infer_languages
 
     chosen, memory = ChosenModel(), Memory()  # here, because every request gets a new agent
+    languages = infer_languages()
 
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
                           memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
 
-    return Parts(make_desktop, lambda: chosen, agent, SpokenCommands, make_recorder, make_watcher,
-                 loading_text, permission_problem)
+    return Parts(make_desktop, lambda: chosen, agent, lambda: SpokenCommands(languages),
+                 make_recorder, make_watcher, loading_text, permission_problem)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,

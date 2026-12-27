@@ -242,11 +242,16 @@ def doctor_command(args: argparse.Namespace) -> int:
 
 
 def listen_command(args: argparse.Namespace) -> int:
+    from .settings import read_existing
     from .voice.audio import read_wav
-    from .voice.stt import Transcriber
+    from .voice.speech import LocalSpeechModel
     from .voice.vad import SpeechTrimmer
 
-    text = Transcriber().transcribe(SpeechTrimmer().trim(read_wav(args.file)))
+    speech_model = LocalSpeechModel(read_existing().speech)
+    try:
+        text = speech_model.transcribe(SpeechTrimmer().trim(read_wav(args.file)))
+    finally:
+        speech_model.close()
     if not text:
         print("No speech was found in this file.", file=sys.stderr)
         return 1

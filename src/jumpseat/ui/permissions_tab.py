@@ -45,8 +45,8 @@ _APPROVAL_SPECS: tuple[tuple[str, str, str, str], ...] = (
 )
 
 _MEMORY_HINTS = {
-    "cloud": "About 1 GB needed for speech in Cloud mode.",
-    "local": "About {needed:.0f} GB needed for the local model and speech.",
+    "cloud": "About {needed:g} GB needed for speech on this Mac.",
+    "local": "About {needed:g} GB needed for the local model and speech.",
 }
 
 _PERMISSION_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
@@ -85,7 +85,7 @@ _SYSTEM_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
         "memory",
         "Memory",
         "",
-        _MEMORY_HINTS["cloud"],
+        _MEMORY_HINTS["cloud"].format(needed=1.0),
         "",
     ),
 )
@@ -114,10 +114,10 @@ def _format_check(key: str, check: Check) -> tuple[str, str]:
         return ("Allowed", "ok") if check.ok else ("Not allowed", "warn")
     if key == "speech":
         if check.ok:
-            return "Downloaded", "ok"
+            return ("Downloaded", "ok") if "downloaded" in lower else ("Configured", "neutral")
         if "not downloaded" in lower:
             return "Not downloaded", "warn"
-        return (detail.capitalize() if detail else "Unavailable"), "warn"
+        return "Unavailable", "warn"
     if key == "memory":
         if "could not be measured" in lower:
             return "Unknown", "neutral"

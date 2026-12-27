@@ -329,7 +329,7 @@ class SettingsWindow(QMainWindow):
         self.blocked_tab.load_never(loaded.never)
         self.permissions_tab.load_approve(approve_mode)
         self.permissions_tab.invalidate_checks()
-        self.system_tab.set_mode(loaded.use, loaded.local.model)
+        self.system_tab.set_mode(loaded.use, loaded.local.model, loaded.speech)
         if self.current_tab() == "permissions":
             self.permissions_tab.ensure_checked()
         elif self.current_tab() == "system":
@@ -427,7 +427,7 @@ class SettingsWindow(QMainWindow):
             self._on_approve_changed(updated.approve)
         self.model_form.mark_saved(updated.cloud, saved_models=dict(updated.cloud_models))
         self.local_form.mark_saved(updated.local)
-        self.system_tab.set_mode(updated.use, updated.local.model)
+        self.system_tab.set_mode(updated.use, updated.local.model, updated.speech)
         self._test_message = ""
         self._test_ok = True
         self._saved_message = "Applied"
