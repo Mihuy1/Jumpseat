@@ -28,11 +28,12 @@ def make_desktop() -> Any:
 
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
-               dry_run: bool = False, *, never: Never, memory: Any = None, draws: bool = False) -> Any:
+               dry_run: bool = False, *, never: Never, memory: Any = None, draws: bool = False,
+               host: str | None = None) -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run, never=never, memory=memory, draws=draws)
+                 dry_run=dry_run, never=never, memory=memory, draws=draws, host=host)
 
 
 class ChosenModel:
@@ -52,6 +53,16 @@ class ChosenModel:
             raise RuntimeError("the settings have not been read yet")
         return self._settings.never
 
+    @property
+    def host(self) -> str:
+        """Of the cloud service the settings name, "" for the model on this Mac. Known before it is ready."""
+        settings = self._settings
+        return settings.cloud.host if settings and settings.use == "cloud" else ""
+
+    @property
+    def remember_seconds(self) -> int:
+        return self._settings.remember_seconds if self._settings else Settings().remember_seconds
+
     def reload_never(self) -> Never:
         """Re-reads `[never]` from settings so Blocked edits apply live without restarting."""
         with self._settings_lock:
@@ -59,7 +70,8 @@ class ChosenModel:
             if self._settings is None:
                 self._settings = updated
             else:
-                self._settings = replace(self._settings, never=updated.never)
+                self._settings = replace(self._settings, never=updated.never,
+                                         remember_seconds=updated.remember_seconds)
             return self._settings.never
 
     def start(self) -> Any:
@@ -170,12 +182,22 @@ def real_parts(dry_run: bool = False) -> Parts:
     languages = infer_languages()
 
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
+        memory.seconds = chosen.remember_seconds
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
                           memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
 
+    def instant(desktop: Any, on_event: Any, confirm: Any, mode: str) -> Any:
+        """An agent without a planning model, for while there is none. The settings are read here,
+        as the model may not have got that far."""
+        never = chosen.reload_never()
+        memory.seconds = chosen.remember_seconds
+        return make_agent(desktop, None, on_event, confirm, mode, dry_run, never=never,
+                          memory=memory, host=chosen.host)
+
     return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
                  make_recorder, make_watcher, loading_text, permission_problem,
-                 read_speech=lambda: read_existing_settings().speech, download_speech=download_speech_model)
+                 read_speech=lambda: read_existing_settings().speech, download_speech=download_speech_model,
+                 instant=instant)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,

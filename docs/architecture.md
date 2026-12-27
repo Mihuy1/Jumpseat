@@ -7,6 +7,9 @@ model decides each step; a local one can be chosen instead, with [fewer features
  hold hotkey + speak ─→ Speech model ───┐
  typed request ─────────────────────────┤
                                         ▼
+                    Instant Action? (whole Request, on this computer) ── yes ─→ 3, 4, 5 once ─→ done
+                                        │ no
+                                        ▼
       ┌──────────→ 1. Look: the front window as a grouped list
       │                                 ▼
       │            2. Decide: the model picks one action, e.g. click 14, or says it is finished ─→ done
@@ -20,7 +23,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
       └─────────── 5. Wait until the screen settles, note what changed
 ```
 
-[agent.md](agent.md) has the details.
+[agent.md](agent.md) has the details, and [instant-actions.md](instant-actions.md) the part without a model.
 
 ## Parts
 
@@ -32,6 +35,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
 | `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
+| `agent/instant/` | Recognizes a whole Request as one Action from JSON word lists and patterns; nothing is sent from here | `types.py`, `desktop.resolve_app` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text: trims silence, then runs the chosen local Speech model or asks Gemini; the catalog, languages and downloads. The microphone itself is in a helper process | audio, the `[speech]` settings |
 | `ui/` | Onboarding, Settings, floating panel, menu bar icon, Assistant pointer, drawings, hotkeys | events from the agent |

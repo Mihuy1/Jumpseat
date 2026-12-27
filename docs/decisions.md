@@ -1342,3 +1342,18 @@ addresses against minimal, right first pick:
   and so do the blocked sites. Only the model's guess says what it does, so a wrong guess can now click without a question.
 - **`open_link` takes the title too** and corrects the number as `click` does. Without it a slip to the photo's number
   opens the outside article, and arriving there counts as proof. Not for links without a name: an arrow that votes opens nothing.
+
+## 57. Instant Actions run without the planning model
+
+Built on 2026-12-27 for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40). See [instant-actions.md](instant-actions.md)
+and [ADR 0001](adr/0001-instant-actions.md).
+
+- **The whole Request or nothing.** Word lists and small patterns in JSON, per language. Anything else goes to the planning
+  model unchanged. A wrong Action is worse than a slower one.
+- **The same path as a planned Action**, so Approval mode, Blocked, Pause, Stop and verification need no second version.
+- **No second try after input.** The planning model could otherwise do the same thing twice.
+- **One memory, one window of time**, for the planning model's context and for “again”. The words of an Instant Action are
+  not passed on: what it did is enough.
+- **Without a planning model** the same `Agent` is made with no model, and the app keeps working for these Requests.
+
+**Not measured:** how often real typed or spoken Requests are recognized, and the time it takes in real apps.

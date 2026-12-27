@@ -10,6 +10,9 @@ For a phrase dictionary, index only entries with an Action. Match the entire Req
 and final punctuation. An unmatched Request or a conflicting label must defer. The `defer` examples have a null
 Action and check that nothing runs. “A little more” needs previous context, which these examples omit.
 
+`tests/agent/test_instant_scroll.py` runs every example against a pretend desktop. The fillers and grammar that the app
+uses are in [`agent/instant/`](../src/jumpseat/agent/instant), not here.
+
 Use this as seed data. Keep separate examples for measuring generalization. See the [experiment design](research/instant-actions.md).
 
 ## Replay a page through the accessibility pipeline

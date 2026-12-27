@@ -11,6 +11,7 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
+| Ask for one scroll, tab, app or browser step | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
 | Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
 | Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
@@ -80,6 +81,8 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 | Nothing to do | nothing: the window is off the screen, so it catches no clicks | |
 | Right Option is held | a small sound wave | when the key is let go |
 | Working, or getting ready again | a small turning circle; two bars while paused | when it is done |
+| Looking at a new Request | a still ring, “One moment” | at once, when it turns out what to do |
+| An Instant Action | a yellow lightning bolt, without the thinking animation | like Done |
 | Done without an answer, or stopped | a small tick or square | after 1.2 s |
 | An answer | the text, as wide as it needs | after 3 s + 1 s per 14 characters, at least 6 s |
 | Failed, or please check | the reason | after twice that, at least 10 s |
@@ -94,6 +97,12 @@ notch, tap right Option twice and use the three dots. Its **Recent requests** se
 the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
 (when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
 opens `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS` if set).
+
+An [Instant Action](instant-actions.md) is marked with the bolt and "Instant Action" in Recent requests too. The Assistant
+pointer pauses 0.05 s before it, not 0.25 s.
+
+| ![The panel during an Instant Action](images/panel-instant-light.png) | ![The same in dark mode](images/panel-instant-dark.png) |
+|---|---|
 
 `ui/state.py` holds everything the panel shows as a plain value, with functions that turn one state
 into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/controller.py` decides which
@@ -172,6 +181,10 @@ saved for the next start. Using it from the menu during a task also ends the pau
 With a cloud model there is nothing to load, so a request can start as soon as the key is read. A missing key or a mistake
 in the settings is shown under "Couldn’t start"; correct it with Open Settings, and Try again
 reads both anew.
+
+A Request that is an [Instant Action](instant-actions.md) doesn't wait for the model, and runs also when the model couldn't
+start. It needs the input watcher, so that Esc works. A Request that does need the planning model is then queued as below,
+or says: "That needs the planning model, which isn’t available, so nothing was done."
 
 A new request waits while the local model loads, or while the previous task is still stopping. Stop is in the menu all
 that time, and Stop or Esc cancels it. Moving the mouse or typing doesn't, in both cases: the request hasn't

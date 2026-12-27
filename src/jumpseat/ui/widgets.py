@@ -11,6 +11,7 @@ from . import theme
 from .state import Mode
 
 WAITING = {Mode.LOADING, Mode.HEARING, Mode.THINKING, Mode.ACTING}
+BOLT = ((11.5, 1), (4, 11.5), (9, 11.5), (7.5, 19), (16, 7.5), (10.5, 7.5))  # in the 20 by 20 of the sign
 PADDING = 26  # beside the text of a button, both sides together
 ALLOW_GUARD = 0.6  # seconds in which a click meant for something else can't hit Allow
 
@@ -97,12 +98,14 @@ class Indicator(QWidget):
         self.theme = theme.DARK
         self.still = False
         self._mode = Mode.LOADING
+        self._instant = False
         self._level = 0.0
         self._bars = [0.0] * bars
         self._timer = QTimer(self, interval=33)
         self._timer.timeout.connect(self._tick)
 
-    def set_mode(self, mode: Mode) -> None:
+    def set_mode(self, mode: Mode, instant: bool = False) -> None:
+        self._instant = instant and mode in (Mode.ACTING, Mode.DONE)  # a bolt, without movement
         if mode is Mode.LISTENING and self._mode is not mode:
             self._level, self._bars = 0.0, [0.0] * len(self._bars)
         self._mode = mode
@@ -113,7 +116,8 @@ class Indicator(QWidget):
         self._level = level
 
     def _sync_timer(self) -> None:
-        animated = self._mode is Mode.LISTENING or (self._mode in WAITING and not self.still)
+        animated = self._mode is Mode.LISTENING or (
+            self._mode in WAITING and not (self.still or self._instant))
         if animated and self.isVisible():
             self._timer.start()
         else:
@@ -137,6 +141,11 @@ class Indicator(QWidget):
         middle = QPointF(10, 10)
         if self._mode is not Mode.LISTENING:
             p.translate((self.width() - 20) / 2, 0)
+        if self._instant:
+            p.setPen(_pen(accent, 1.2))
+            p.setBrush(theme.BOLT)
+            p.drawPolygon([QPointF(*at) for at in BOLT])
+            return
         match self._mode:
             case Mode.LISTENING:
                 p.setPen(_pen(accent, 2.6))
@@ -152,6 +161,11 @@ class Indicator(QWidget):
                 turn = 0 if self.still else time.monotonic() * 0.8 % 1
                 p.setPen(_pen(accent, 2.2))
                 p.drawArc(QRectF(3, 3, 14, 14), int((90 - turn * 360) * 16), -100 * 16)
+            case Mode.STARTING:
+                track = QColor(muted)
+                track.setAlpha(70)
+                p.setPen(_pen(track, 2.2))
+                p.drawEllipse(middle, 7, 7)
             case Mode.PAUSED:
                 p.setPen(_pen(accent, 3))
                 for x in (7, 13):

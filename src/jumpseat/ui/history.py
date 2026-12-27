@@ -25,6 +25,7 @@ class RecentRequest:
     message: str
     log_path: Path
     total_actions: int = 0
+    instant: bool = False  # it was an Instant Action
 
 
 def read_recent(folder: Path, limit: int = DEFAULT_LIMIT) -> list[RecentRequest]:
@@ -71,6 +72,7 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
     status = ""
     message = ""
     answer = ""
+    instant = False
     actions: list[str] = []
     total_actions = 0
 
@@ -105,6 +107,7 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
                     raw_status = record.get("status")
                     raw_message = record.get("message")
                     raw_answer = record.get("answer")
+                    instant = record.get("instant") is True
                     if isinstance(raw_status, str):
                         status = _plain_line(raw_status)
                     if isinstance(raw_message, str):
@@ -115,7 +118,8 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
         return None
 
     # A running trace can still be truncated and marked concealed by the agent.
-    if not request or not status:
+    # Without the planning model it was only looked at. The Request runs again once there is one.
+    if not request or not status or status == "needs_planner":
         return None
     return RecentRequest(
         request=request,
@@ -126,6 +130,7 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
         message=message,
         log_path=path,
         total_actions=total_actions,
+        instant=instant,
     )
 
 

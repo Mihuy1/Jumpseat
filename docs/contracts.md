@@ -204,10 +204,11 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 `agent/trace.py` writes one JSON object per line to `~/Library/Application Support/Jumpseat/runs/<timestamp>.jsonl` on macOS (or
 `$JUMPSEAT_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
-`decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
+`instant` (the kind of Action and the seconds recognition took, instead of `decision`), `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
-and `outcome`. When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
+and `outcome` (with `instant`; the status `needs_planner` means nothing was done for want of a model, and such a run is left
+out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
@@ -261,6 +262,7 @@ for each verification wait. The trace also records each dispatched click and any
   `{"point": (x, y), "action": ...}` (with optional `"direction"` for scrolls). The UI blocks that callback for 0.25 s,
   glides the Assistant pointer to the target, and moves the panel if it covers the target, so a click can't land on the
   panel. After it, the agent re-checks the target as usual.
+- `instant` says that the Request is an Instant Action; its `highlight` events carry `"instant": true`, and the pause is 0.05 s.
 - `status` and `action` carry plain-language `text`, shown as written. `paused` has none; the next event ends it.
 - `Agent.run` never replaces `desktop.stop`. The app does that just before calling it.
 

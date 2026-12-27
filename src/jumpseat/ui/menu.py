@@ -132,7 +132,7 @@ class Menu(QMenu):
             title = _menu_text(clean(entry.request, TITLE_LIMIT))
             action = self.insertMenu(self._recent_end, submenu)
             action.setText(title)
-            action.setIcon(_status_icon(entry.status))
+            action.setIcon(_status_icon("instant" if entry.instant and entry.status == "done" else entry.status))
             action.setData(entry)
             self._dynamic_actions.append(action)
             self.recent_actions.append(action)
@@ -140,9 +140,9 @@ class Menu(QMenu):
     def _build_submenu(self, entry: RecentRequest, *, running: bool) -> QMenu:
         submenu = QMenu(self)
         status_label = STATUS_LABELS.get(entry.status, "Finished" if entry.status else "Incomplete")
-        header = status_label
+        header = f"Instant Action · {status_label}" if entry.instant else status_label
         if entry.timestamp is not None:
-            header = f"{status_label} · {entry.timestamp:%H:%M}"
+            header = f"{header} · {entry.timestamp:%H:%M}"
         _add_summary(submenu, header)
 
         if entry.message and entry.status != "done":
@@ -224,6 +224,9 @@ def _status_icon(status: str) -> QIcon:
                Qt.PenJoinStyle.RoundJoin)
     p.setPen(pen)
     match status:
+        case "instant":  # done at once: a lightning bolt
+            p.setBrush(Qt.GlobalColor.black)
+            p.drawPolygon([QPointF(*at) for at in ((8, 1), (3, 8), (6.5, 8), (5.5, 13), (11, 5.5), (7.5, 5.5))])
         case "done":
             p.drawPolyline([QPointF(2.8, 7.3), QPointF(5.7, 10.2), QPointF(11.2, 3.8)])
         case "unverified" | "failed" | "needs_user":

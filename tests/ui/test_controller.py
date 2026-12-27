@@ -355,7 +355,7 @@ def test_a_late_stop_does_not_reach_the_next_task(ready, until, late):
     go_on.set()
     watcher.join()
     wait(until, 0.05)
-    assert old.stopped and not ready.desktop.stop.stopped and ready.mode == "thinking"
+    assert old.stopped and not ready.desktop.stop.stopped and ready.mode == "starting"
     assert not ready.controller.state.stopping
     ready.controller.stop_clicked()
     until(lambda: ready.mode == "stopped")

@@ -38,9 +38,9 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import addresses, approval, drawing, reveal, scrolling, several, special
+from . import addresses, approval, drawing, instant, reveal, scrolling, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
-from .memory import Last, Memory, background
+from .memory import Last, Memory, Repeat, background
 from .prompt import messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
@@ -98,12 +98,13 @@ class Unseen(Halt):
 
 
 class Agent:
-    def __init__(self, desktop: Desktop, model: Model, *, on_event: Callable[[Event], None],
+    def __init__(self, desktop: Desktop, model: Model | None, *, on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
-                 memory: Memory | None = None, draws: bool = False) -> None:
-        self.desktop, self.model = desktop, model
+                 memory: Memory | None = None, draws: bool = False, host: str | None = None) -> None:
+        """`model`: None when there is no planning model, and then only Instant Actions are done."""
+        self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
         if hasattr(desktop, "include_unnamed"):
             desktop.include_unnamed = bool(getattr(model, "host", ""))
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
@@ -115,6 +116,13 @@ class Agent:
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
+        self._reset_instant()
+
+    def _reset_instant(self) -> None:
+        self._instant = False  # an Instant Action is being carried out
+        self._found: instant.Found | None = None
+        self._acted: list[Action] = []  # what was sent, to tell whether it may be done once more
+        self._after: Observation | None = None  # the screen the last of them left
 
     def run(self, request: str) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
@@ -140,7 +148,8 @@ class Agent:
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
-        host = getattr(self.model, "host", "")
+        self._reset_instant()
+        host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
         self._before = self.memory.take(host, self.never) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
@@ -149,9 +158,13 @@ class Agent:
             self._trace.conceal()
         self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
         try:
-            connections = getattr(self.model, "connection_scope", nullcontext)
-            with connections(), observe_streams(self._stream_event):
-                outcome = self._loop()
+            outcome = self._try_instantly()
+            if outcome is None and self.model is None:
+                outcome = Outcome("needs_planner", "")
+            elif outcome is None:
+                connections = getattr(self.model, "connection_scope", nullcontext)
+                with connections(), observe_streams(self._stream_event):
+                    outcome = self._loop()
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except ModelError as error:
@@ -160,7 +173,9 @@ class Agent:
             why = str(error)
             outcome = self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
-        self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer)
+        outcome.instant = self._instant
+        self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer,
+                          instant=outcome.instant)
         self._trace.close()
         self._tried.clear()
         self._revealed.clear()
@@ -169,11 +184,73 @@ class Agent:
 
     def _remember(self, outcome: Outcome, host: str) -> None:
         """Not the message: it may name what the user has blocked. Nothing of a refused request, as its
-        words may name it too, and nothing when a password may be in it."""
-        if self.memory and outcome.status != "refused" and not self._trace.concealed:
+        words may name it too, and nothing when a password may be in it. Not the words of an Instant Action
+        either: what it did is enough for the planning model."""
+        if not self.memory:
+            return
+        if outcome.status == "needs_planner":
+            self.memory.give_back()
+        elif outcome.status != "refused" and not self._trace.concealed:
             did = " ".join(filter(None, [self._told_did(4), self._marked]))
-            last = Last(self._request, did, outcome.status, outcome.answer, self._asked, self._denied)
+            request = "" if outcome.instant else self._request
+            last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
+                        self._to_repeat() if outcome.status == "done" else None)
             self.memory.keep(last, host, self.never)
+
+    def _to_repeat(self) -> Repeat | None:
+        """An Instant Action, or a scroll of the main part that was all the planning model did."""
+        if len(self._did) != 1 or len(self._acted) > 1 or self._after is None:
+            return None
+        if self._instant:
+            action, phrase = self._found
+        elif self._acted and self._acted[0].kind == Kind.SCROLL and self._acted[0].id is None:
+            action, phrase = self._acted[0], ""
+        else:
+            return None
+        place = instant.place(self._after)
+        return Repeat(action, phrase, place) if place else None
+
+    # --- Instant Actions --------------------------------------------------------------------------
+
+    def _try_instantly(self) -> Outcome | None:
+        """The whole Request as one Instant Action. None: nothing was sent, so the planning model decides."""
+        while True:
+            try:
+                return self._instantly()
+            except Paused:
+                if self._did:  # sent once is enough
+                    self._sure = False
+                    return self._ended("unverified", "You interrupted it, so please check what is there.")
+                self._instant = False
+                self._wait_for_user()
+
+    def _instantly(self) -> Outcome | None:
+        self.desktop.stop.check()
+        obs = self._observe()
+        began = time.monotonic()
+        last = self._before.repeat if self._before else None
+        self._found = found = instant.find(self._request, obs, self.desktop, last)
+        if found is None:
+            self._screen = obs  # still fresh for the planning model
+            return None
+        self._instant = True
+        self._trace.write("instant", tool=found.action.kind, recognition_seconds=round(time.monotonic() - began, 4))
+        self._event("instant")
+        self._answer, self._shown, self._special_ids = "", frozenset(), {}
+        try:
+            outcome = self._perform(found.action, obs)
+        except DesktopError as error:
+            self._trace.write("result", text=str(error))
+            outcome = None
+        if outcome is None and self._did:  # sent, but not seen to work: no second try by the planning model
+            unclear = not self._did[-1].clear or not self._sure
+            return self._ended("unverified", "" if unclear else "I could not confirm that it worked.")
+        if outcome is None:  # the window changed or it can't be done this way: the planning model looks
+            self._instant, self._found = False, None
+            self._turns.clear()
+            self._tried.clear()
+            self._last = self._refused = self._screen = self._sent = self._closing = None
+        return outcome
 
     def _loop(self) -> Outcome:
         tries = 0
@@ -210,6 +287,8 @@ class Agent:
             del self._tried[taken]
 
     def _event(self, kind: str, text: str = "", **data: object) -> None:
+        if self._instant and kind == "highlight":
+            data["instant"] = True
         self.on_event(Event(kind, text, data))
 
     def _stream_event(self, kind: str, **data: object) -> None:
@@ -589,6 +668,8 @@ class Agent:
             slider_goal(action.text, element)
         if action.kind == Kind.OPEN:
             element, goal = self._destination(action, obs)
+            if self._instant and element is None and not isinstance(goal, AppRef):
+                raise DesktopError("an Instant Action opens only apps and tabs")
             words = phrase(action, obs, place=_place(action, element, goal))
         elif action.kind == Kind.LOOK:
             # Before a picture is taken of it.
@@ -629,7 +710,7 @@ class Agent:
                 and addresses.arrived(goal, element, obs) and not self._blocked_place(obs)):
             fresh = self._same_place(obs)
             if fresh and addresses.arrived(goal, element, fresh):
-                self._sure, self._screen = True, fresh
+                self._sure, self._screen, self._after = True, fresh, fresh
                 self._note(f"{quote(action.text)} was open already")
                 self._did.append(Did(Kind.OPEN, f"{quote(action.text)} was open already"))
                 if action.last and not self._wants_more_than(f"{action.text} {words.did}"):
@@ -1515,6 +1596,8 @@ class Agent:
         self._closing = obs.dialog if closes else None
         self._trace.write("action", action=words.ask)
         self._sent = time.monotonic()
+        self._acted.append(action)
+        self._after = obs  # until the screen that followed is read
         unclear, stays = "", False  # `stays`: the tab was to close and has not yet
         went: scrolling.Went | None = None  # to a place: whether it got there is the check, not whether the screen changed
         try:
@@ -1562,15 +1645,17 @@ class Agent:
 
         try:
             checking = time.monotonic()
+            # An Instant Action reads the screen after a tab too: "again" needs the page it led to.
             if final and (went is not None and went.reached or action.kind == Kind.SLIDE
-                          or action.kind in (Kind.CLICK, Kind.OPEN) and self._confirmed_control(element, obs)):
+                          or not self._instant and action.kind in (Kind.CLICK, Kind.OPEN)
+                          and self._confirmed_control(element, obs)):
                 self._sure = True
                 self._note(f"{words.did}.")
                 return self._ended("done")
             if went is not None:
                 after = self._observe()  # scrolling already waited for the part to stand still
             else:
-                quick = final and not (loose or action.submit or closes and closer is None
+                quick = final and not (self._instant or loose or action.submit or closes and closer is None
                                        or action.kind == Kind.LOOK or element is not None and element.editable)
                 after = self._settle(obs, opening, CALM if loose else 0, enough=verified if quick else None,
                                      checked_for=time.monotonic() - checking)
@@ -1605,7 +1690,7 @@ class Agent:
         if action.kind == Kind.CLICK and element is not None and element.editable:
             changed += ". It is a field: to write in it, use type"
         self._note(f"{words.did}. Result: {changed}")
-        self._screen = after
+        self._screen = self._after = after
         if final and not stays and finished:
             return self._ended("done")
         return None
@@ -1654,6 +1739,8 @@ class Agent:
     def _wants_more_than(self, opened: str) -> bool:
         """The request has words that are not about what was opened: "the first post on Reddit". Holo
         often calls that complete once Reddit is open. Also those of a request that this one completes."""
+        if self._instant:  # recognized as the whole Request, in any of the languages
+            return False
         asked = self._before.request if self._before and self._before.asked else ""
         return bool(_words(f"{asked} {self._request}") - _words(opened) - OPENING)
 

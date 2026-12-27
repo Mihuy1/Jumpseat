@@ -414,7 +414,7 @@ class Drawing:
 @dataclass(slots=True)
 class Event:
     """Progress for the UI and the log. kind: status, heard, plan, action, result, paused,
-    highlight."""
+    highlight, instant (what follows is an Instant Action)."""
 
     kind: str
     text: str = ""
@@ -424,7 +424,8 @@ class Event:
 @dataclass(slots=True)
 class Outcome:
     """How a task ended. status: done (the model called it finished and the last action changed something),
-    unverified (maybe done: nothing changed, or it was unclear), failed, refused, stopped, needs_user."""
+    unverified (maybe done: nothing changed, or it was unclear), failed, refused, stopped, needs_user,
+    needs_planner (there was no planning model and it is no Instant Action: nothing was done)."""
 
     status: str
     message: str  # what was done and why it ended, told by code
@@ -432,6 +433,7 @@ class Outcome:
     seconds: float = 0.0
     answer: str = ""  # the model's words, only when the user asked to know something. Not to be trusted
     drawing: Drawing | None = field(default=None, repr=False)  # to be put on the screen
+    instant: bool = False  # it was an Instant Action
 
     @property
     def only_answered(self) -> bool:

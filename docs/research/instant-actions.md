@@ -22,7 +22,7 @@ Planned behaviour for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40).
 
 ## Filler words and punctuation
 
-Use the [shared vocabulary](../../evals/instant/fillers.json) for English, Finnish and Swedish. Match on a copy
+Use the [shared vocabulary](../../src/jumpseat/agent/instant/fillers.json) for English, Finnish and Swedish. Match on a copy
 of typed or transcribed text. Allow hesitation sounds at word boundaries and conversational prefixes only before
 a complete matching Request. Keep words inside names and targets. “Öö, tota, avaa Chrome.” can match “Avaa Chrome”.
 “Klikkaa tota kuvaa” must retain “tota”. “Avaa Dota” keeps the app name.

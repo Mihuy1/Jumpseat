@@ -1,0 +1,25 @@
+{
+  "polite_before": ["please", "can you", "could you", "voitko", "voisitko", "kan du", "snälla"],
+  "polite_after": ["please", "thanks", "thank you", "kiitos", "kiitti", "tack", "snälla"],
+  "again": {
+    "en": ["again", "do that again", "do it again", "once more", "once again", "one more time", "repeat that", "same again", "and again"],
+    "fi": ["uudestaan", "uudelleen", "taas", "vielä kerran", "vielä uudestaan", "uudestaan vaan", "tee se uudestaan", "tee se uudelleen", "sama uudestaan", "toista"],
+    "sv": ["igen", "en gång till", "gör det igen", "gör om det", "samma igen", "upprepa"]
+  },
+  "scroll_again": {
+    "en": ["scroll again", "scroll once more"],
+    "fi": ["skrollaa uudestaan", "skrollaa vielä", "vieritä uudestaan", "vieritä vielä", "skrollaa taas"],
+    "sv": ["scrolla igen", "skrolla igen", "rulla igen", "scrolla en gång till"]
+  },
+  "more": {
+    "en": ["a little more", "a bit more", "just a little more", "just a bit more", "a little bit more", "a little further"],
+    "fi": ["vähän lisää", "vielä vähän", "vielä vähän lisää", "hieman lisää", "lisää vähän", "pikkasen lisää", "vielä pikkasen"],
+    "sv": ["lite till", "lite mer", "lite längre", "lite mera"],
+    "mixed": ["vielä a little", "a little lisää"]
+  },
+  "scroll_more": {
+    "en": ["scroll a little more", "scroll a bit more", "scroll a little further"],
+    "fi": ["skrollaa vähän lisää", "skrollaa vielä vähän", "vieritä vähän lisää", "vieritä vielä vähän"],
+    "sv": ["scrolla lite till", "scrolla lite mer", "skrolla lite till", "rulla lite till"]
+  }
+}

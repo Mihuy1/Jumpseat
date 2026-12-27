@@ -1,8 +1,58 @@
-# Instant Actions (Browser Navigation and Apps)
+# Instant Actions
 
 Instant Actions recognize complete, unambiguous English, Finnish, and Swedish Requests on this computer and run them through the existing `Action` path without calling the planning model. When a Request or the Current window is unclear, ambiguous, negated, compound, or incomplete, Jumpseat defers the original Request unchanged to the selected planning model.
 
-This document covers the browser navigation and app opening slices from issue #40.
+This page covers the first batch from [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40): scrolling, browser
+navigation and tabs, opening and switching apps, and doing something once more. The code is in `src/jumpseat/agent/instant/`.
+Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was added.
+
+## How a Request is handled
+
+1. `Agent.run` observes the Current window, without the tabs of Blocked sites, and asks `instant.find`.
+2. The text is cleaned on a copy: one Unicode form, lower case, single spaces, and commas and periods at pauses become
+   spaces. Decimals, domains and names with dots stay whole. The [fillers](../src/jumpseat/agent/instant/fillers.json) are
+   then stripped from the front; a second reading also drops hesitation sounds anywhere. A name is never put together from
+   two sides of a comma or period.
+3. Scrolling, navigation and apps each look at the whole Request. Only one result that they agree on counts.
+4. The result runs on the same path as a planned Action: Blocked checks, Approval mode, Pause, Stop, the Assistant
+   pointer, the target recheck and verification. There is one Action, then the Request ends.
+
+When nothing is found, the window changed before input, or the Action can't be done that way, the planning model gets the
+original Request and nothing has been sent. Once input has been sent there is no second try by the planning model: an
+unclear result ends as **Please check**.
+
+Typed Requests work without a Speech model. An Instant Action makes no planning call and uploads no screen. If the planning
+model can't be used (no key, a mistake in the settings, still loading), Instant Actions still run. Any other Request waits
+for the model, or says that it needs it and does nothing.
+
+## Scrolling
+
+Handled by `scroll.py` with the grammar in `scroll.json`, in English, Finnish, Swedish and a few listed mixed phrases. It
+scrolls the main part of the Current window.
+
+| Asked | Example | Action |
+|---|---|---|
+| Down or up | “scroll down”, “vieritä ylös”, “scrolla ner” | 0.7 screens |
+| A little | “scroll down a little” | 0.25 screens |
+| Half a screen, a full screen | “scroll down half a screen” | 0.5 or 1 screen |
+| A count | “scroll down three screens” | that many, from 0.1 to 50 |
+| A place | “scroll to the top”, “… halfway”, “… the bottom” | 0, 50 or 100 percent |
+
+A place inside the page (“scroll to the comments”), a particular list, a corrected or negated Request and more than one
+instruction defer. So does a window where nothing is listed.
+
+## Again and a little more
+
+`repeat.py` knows phrases such as “again”, “a little more”, “vähän lisää” and “lite mer”. They use the last Request only:
+
+- It ended as **Done**, within `remember_seconds` (120 by default, see [agent.md](agent.md#the-last-request-memorypy)), and was
+  one Instant Action, or one planned scroll of the main part.
+- The window, app, page and dialog are the same. Where the address can't be read, nothing is repeated.
+- “A little more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
+  Instant Actions the old Request is recognized again in the window as it is now.
+- The service and `[never]` are unchanged. A failed, unverified, stopped or refused Request is never replayed.
+
+The planning model is told what an Instant Action did and how it ended, not the words of the Request.
 
 ## Browser navigation and tabs
 
@@ -48,4 +98,14 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 - Blocked apps (such as Terminal, 1Password, or entries in the user's `[never]` list) that resolve as installed apps are still routed through `Action(Kind.OPEN)` so `approval.blocked` refuses them locally with zero planning calls.
 - Opening an allowed app while a Blocked window is in front remains allowed; clicking a tab behind a modal dialog does not.
 - Direct calls to `apps.recognize(text, obs)` without a `desktop` or `resolve_app` argument never inspect the live operating system; they match only unambiguous open tabs and defer app lookups.
-- The recognizer expects normalized input (casefolded, whitespace and pauses cleaned, leading fillers stripped while preserving names and meaningful punctuation). Integration into `Agent.run` (including bypassing the English-only `_wants_more_than` check for multilingual Instant Actions) is owned by the Instant Actions loop integration.
+- The recognizer gets the cleaned text described under [How a Request is handled](#how-a-request-is-handled). The English-only
+  `_wants_more_than` check after `open` does not apply to Instant Actions.
+- An app already in front ends at once. A Request that names a website is never opened as an app.
+
+## Limits
+
+- Tried only with a pretend desktop and Speech model. Nothing has been tried in real apps.
+- Recognition took under 1 ms with a simulated window of 400 elements (arm64, warm). Reading a real window, looking up an
+  app and the time until something is visible were not measured.
+- Refresh or Back can end as **Please check** when nothing visibly changes.
+- The [test runners](evals.md) use the same `Agent`, so a task worded like “open Discord” now runs without the model.

@@ -199,9 +199,9 @@ class Panel(QWidget):
         entering = mode is not self._shown_mode or state.deadline != before.deadline
         self._shown_mode = mode
 
-        self.indicator.set_mode(mode)
-        self.pill.set_mode(mode)
-        self.pill.setAccessibleName(state.title)
+        self.indicator.set_mode(mode, state.instant)
+        self.pill.set_mode(mode, state.instant)
+        self.pill.setAccessibleName(f"Instant Action: {state.title}" if state.instant else state.title)
         self._render_speech(state)
         if state.hidden:
             self._second.stop()
