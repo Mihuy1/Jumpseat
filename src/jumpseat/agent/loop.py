@@ -478,7 +478,8 @@ class Agent:
             except (Garbled, ValueError) as error:
                 bad = answer if isinstance(error, ValueError) else ""
                 self._trace.write("decision", screen=seen, answer=bad, error=str(error),
-                                  model_seconds=round(time.monotonic() - began, 2))
+                                  model_seconds=round(time.monotonic() - began, 2),
+                                  screenshot=bool(image_url))
                 if again:
                     if isinstance(error, Garbled):
                         raise
@@ -505,7 +506,8 @@ class Agent:
         if secret or SECRET.search(action.text):
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
-                          model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why)
+                          model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
+                          screenshot=bool(image_url))
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -515,10 +517,20 @@ class Agent:
         if action.kind == Kind.CLICK_ALL:
             return self._click_all(action, obs)
         if action.kind == Kind.SCREENSHOT:
+            words = phrase(action, obs)
             if why := approval.blocked(action, obs, never=self.never):
+                self._trace.write("blocked", action=words.ask, why=why)
                 return self._told("refused", why)
-            self._event("status", "Taking a screenshot")
-            capture = self.desktop.capture(alone=True)
+            if self.dry_run:
+                return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+            try:
+                capture = self._picture(action, obs)
+            except DesktopError as error:
+                why = str(error) or "Could not take a screenshot."
+                return self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
+            if capture is None:
+                self._note(CHANGED)
+                return None
             self._pending_image = encode_png(capture.image)
             self._note("Captured a screenshot of the current window. Inspect the attached image to continue")
             return None
@@ -877,14 +889,17 @@ class Agent:
         """The window with the tabs of blocked sites covered. None when it changed meanwhile: it may
         show something else then, or the tabs moved, so nobody sees it."""
         before = self._same_place(obs)  # deciding took a while
-        if before is None:
+        if before is None or approval.blocked(action, before, never=self.never):
             return None
         if before.hidden is None:
             raise DesktopError(NO_PICTURE)
-        self._event("status", f"Searching for {quote(action.text)} by sight")
-        capture = self.desktop.capture(alone=True) if self.never else self.desktop.capture()
+        alone = action.kind == Kind.SCREENSHOT or bool(self.never)
+        status = "Taking a screenshot" if action.kind == Kind.SCREENSHOT else f"Searching for {quote(action.text)} by sight"
+        self._event("status", status)
+        capture = self.desktop.capture(alone=True) if alone else self.desktop.capture()
         after = self._same_place(obs)
-        if after is None or not obs.hidden == before.hidden == after.hidden:
+        if (after is None or approval.blocked(action, after, never=self.never)
+                or not obs.hidden == before.hidden == after.hidden):
             return None
         return capture.covered(before.hidden)
 
