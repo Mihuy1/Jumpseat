@@ -451,7 +451,7 @@ def test_recommended_speech_model_follows_the_languages_until_one_is_picked(make
     speech_button(win, "Finnish  ×").click()
     assert speech_radio(win, "Parakeet Unified 0.6B").isChecked()
     speech_radio(win, "Moonshine Small").click()
-    speech_button(win, "Use Mac languages").click()
+    speech_button(win, "English  ×").click()
     assert speech_radio(win, "Moonshine Small").isChecked()
 
 

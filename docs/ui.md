@@ -239,7 +239,9 @@ System Settings links) go through `ui/setup_actions.py`.
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
-  **Local (On this Mac)** lists recommended models first and shows language coverage, download size, approximate
+  **Local (On this Mac)** keeps the current model first, followed by recommendations and other models.
+  Removing the last spoken language restores the languages inferred from macOS.
+  Each card shows download status, language coverage, download size, approximate
   Speed and Accuracy, and available memory and disk fit. You can download models and remove cached models that
   are inactive. **Cloud** uses Gemini with a saved or newly entered API key and offers a connection test.
   **Apply** saves `[speech]` and switches Speech models after any active recording and transcription finish.

@@ -8,7 +8,15 @@ from dataclasses import replace
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton
+from PySide6.QtWidgets import (
+    QComboBox,
+    QLabel,
+    QLineEdit,
+    QProgressBar,
+    QPushButton,
+    QRadioButton,
+    QScrollArea,
+)
 
 from jumpseat import settings
 from jumpseat.ui.doctor import Check
@@ -247,7 +255,10 @@ def test_inferred_languages_and_editing_reorder_one_catalog(open_speech, app):
 
     assert button(window, "Remove English")
     assert button(window, "Remove Finnish")
-    assert model_buttons(window)[0].text() == "Parakeet Ultra"
+    assert model_buttons(window)[0].text() == DEFAULT_NAME
+    assert model_buttons(window)[0].isChecked()
+    assert "Current · Downloaded" in labels(window)
+    assert model_buttons(window)[1].text() == "Parakeet Ultra"
     assert len(model_buttons(window)) == 8
     assert "Recommended" in labels(window)
     assert "Other Speech models" in labels(window)
@@ -255,7 +266,7 @@ def test_inferred_languages_and_editing_reorder_one_catalog(open_speech, app):
                          if label.text() == "Other Speech models")
     assert {
         model.text() for model in model_buttons(window)
-        if height_in(model, window) < height_in(other_heading, window)
+        if model.text() != DEFAULT_NAME and height_in(model, window) < height_in(other_heading, window)
     } == {"Parakeet Ultra", "Qwen3 0.6B", "Qwen3 1.7B", "Whisper Large v3 Turbo"}
     assert {"English only · 731.4 MB", "25 European languages · 740.4 MB"} <= set(labels(window))
     assert "Speed and Accuracy ratings are approximate." in labels(window)
@@ -275,13 +286,13 @@ def test_inferred_languages_and_editing_reorder_one_catalog(open_speech, app):
     QTest.keyClick(picker.lineEdit(), Qt.Key.Key_Return)
     app.processEvents()
     assert button(window, "Remove Japanese")
-    assert model_buttons(window)[0].text() == "Qwen3 1.7B"
+    assert model_buttons(window)[1].text() == "Qwen3 1.7B"
 
     picker.setEditText("zu")
     QTest.keyClick(picker.lineEdit(), Qt.Key.Key_Return)
     app.processEvents()
     assert button(window, "Remove Zulu")
-    assert model_buttons(window)[0].text() == "Qwen3 1.7B"
+    assert model_buttons(window)[1].text() == "Qwen3 1.7B"
     assert any("Closest matches" in label for label in labels(window))
 
 
@@ -289,13 +300,14 @@ def test_fit_status_demotes_tight_models_and_updates_while_open(open_speech, unt
     fake = FakeSpeech()
     fake.memory = 1.05
     window = open_speech(fake)
-    assert model_buttons(window)[0].text() == OTHER_NAME
+    assert model_buttons(window)[0].text() == DEFAULT_NAME
+    assert model_buttons(window)[1].text() == OTHER_NAME
     assert "RAM tight · No download needed" in labels(window)
     assert "Not enough RAM · Disk fits" in labels(window)
 
     fake.memory = 10.0
     fake.disk = 0.3
-    until(lambda: model_buttons(window)[0].text() == DEFAULT_NAME, seconds=5)
+    until(lambda: "RAM fits · No download needed" in labels(window), seconds=5)
     assert "RAM fits · No download needed" in labels(window)
     assert "RAM fits · Not enough disk space" in labels(window)
 
@@ -341,13 +353,34 @@ def test_apply_preserves_model_tab_and_distinguishes_inferred_and_explicit_langu
     assert not any(
         widget.accessibleName() == "Remove Finnish" for widget in visible(window, QPushButton)
     )
-    click(window, "Use Mac languages")
+    assert all(widget.text() != "Use Mac languages" for widget in window.findChildren(QPushButton))
+    click(window, "Remove English")
+    assert button(window, "Remove Finnish")
+    assert button(window, "Remove English")
     click(window, "Apply")
     assert "languages" not in tomllib.loads(config.read_text())["speech"]
-    click(window, "Remove Finnish")
-    click(window, "Remove English")
+
+
+def test_card_click_changes_draft_and_apply_moves_current_model(open_speech, app):
+    fake = FakeSpeech()
+    fake.inferred = ("en", "fi", "ru")
+    fake.cached.add(OTHER_MODEL)
+    window = open_speech(fake)
+    moonshine = next(radio for radio in model_buttons(window) if radio.text() == OTHER_NAME)
+    scroll = window.speech_form.findChild(QScrollArea)
+    scroll.ensureWidgetVisible(moonshine)
+    assert scroll.verticalScrollBar().value() > 0
+    card = moonshine.parentWidget()
+    detail = next(label for label in card.findChildren(QLabel) if "RAM" in label.text())
+    QTest.mouseClick(detail, Qt.MouseButton.LeftButton)
+    assert moonshine.isChecked()
+    assert model_buttons(window)[0].text() == DEFAULT_NAME
     click(window, "Apply")
-    assert tomllib.loads(config.read_text())["speech"]["languages"] == []
+    app.processEvents()
+    assert scroll.verticalScrollBar().value() == 0
+    assert model_buttons(window)[0] is moonshine
+    assert len({radio.text() for radio in model_buttons(window)}) == 8
+    assert "Current · Downloaded" in [label.text() for label in card.findChildren(QLabel)]
 
 
 def test_inline_download_cancel_retry_and_remove(open_speech, until, config):
@@ -437,7 +470,7 @@ def test_failing_mac_services_show_plain_messages(open_speech, until, config):
 def test_apply_does_not_overwrite_a_config_changed_behind_its_back(open_speech, config, on_disk):
     applied = []
     window = open_speech(FakeSpeech(), on_applied=lambda: applied.append(True))
-    click(window, "Remove English")
+    next(radio for radio in model_buttons(window) if radio.text() == OTHER_NAME).click()
     config.parent.mkdir(exist_ok=True)
     config.write_text(on_disk)
     click(window, "Apply")
