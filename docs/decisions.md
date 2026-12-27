@@ -1342,3 +1342,23 @@ addresses against minimal, right first pick:
   and so do the blocked sites. Only the model's guess says what it does, so a wrong guess can now click without a question.
 - **`open_link` takes the title too** and corrects the number as `click` does. Without it a slip to the photo's number
   opens the outside article, and arriving there counts as proof. Not for links without a name: an arrow that votes opens nothing.
+
+## 57. Gemini Transcribe 1 is the default for Cloud Speech
+2026-12-27. Cloud Speech offered two general models, which wrote down every "um" and correction. Gemini Transcribe 1 is made for
+speech. Replaces the Cloud choices in entry 54. Issue #41.
+
+- **Faster, not cheapest.** One English clip of 5.7 s, three runs each: Transcribe 1 0.64 s on average and about 0.034 cents, Flash-Lite 1.06 s and
+  0.011 cents, 3.6 Flash 2.10 s and 0.18 cents (at the prices of January 2027), as it thinks first. So Flash-Lite stays and 3.6 Flash is no
+  longer in the list. A saved 3.6 Flash keeps working under **Other model…**.
+- **Transcribe models use `mode: "VERBATIM"`, not `SMART`.** Tested live on 2026-12-27: `SMART` turns on Google's voice editing,
+  so spoken editing Requests such as "Delete everything" and "Delete the second sentence" came back empty (`""`). `VERBATIM`
+  transcribed both verbatim and still dropped obvious fillers ("um", "uh", "like") in testing. General Gemini models still get a
+  written instruction to clean up fillers and self-corrections.
+- **All languages go along as hints** to Transcribe models (tested live with `["en", "fi", "ru"]`, `["en", "haw"]`, and `["zz"]`,
+  all HTTP 200). The others still get a hint only when there is one language.
+- **The model ID decides how it is asked:** anything with `transcribe` in it gets only audio. An unknown model needs no list.
+- **Parts are joined with a space** for Transcribe models. Google's documentation says a change of language starts a new part without one.
+- **Local and Cloud look the same** in Settings and Onboarding: languages, then cards. The line about audio going to Google is gone from the
+  form, the user's choice; the README still says it.
+
+**Not tried:** real voices and several languages mixed in one clip.

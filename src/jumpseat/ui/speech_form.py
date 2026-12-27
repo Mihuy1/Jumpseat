@@ -33,7 +33,7 @@ from ..voice.catalog import (
     speech_model_fit,
 )
 from ..voice.download import SpeechDownload
-from ..voice.gemini import GEMINI_SPEECH_MODELS, gemini_speech_model_id
+from ..voice.gemini import GEMINI_SPEECH_MODELS, CloudSpeechModelSpec, gemini_speech_model_id
 from ..voice.languages import normalize_languages
 from . import theme
 from .cloud_form import StyledComboBox, form_controls_qss, semantic_colors
@@ -81,39 +81,35 @@ def _button(text: str, role: str = "secondaryBtn") -> QPushButton:
     return button
 
 
-class _SpeechRow(QFrame):
-    def __init__(self, spec: LocalSpeechModelSpec) -> None:
+_TEST_PROMPT = "Test the Gemini connection to continue."
+
+
+class _SelectableSpeechRow(QFrame):
+    def __init__(self, radio_text: str) -> None:
         super().__init__()
-        self.spec = spec
         self.setObjectName("speechRow")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(5)
+        self._body = QVBoxLayout(self)
+        self._body.setContentsMargins(12, 8, 12, 8)
+        self._body.setSpacing(5)
 
-        top = QHBoxLayout()
-        self.select = QRadioButton(spec.name)
+        self._top = QHBoxLayout()
+        self.select = QRadioButton(radio_text)
         self.select.setFont(theme.font(13, QFont.Weight.DemiBold))
         self.select.toggled.connect(self._highlight)
-        top.addWidget(self.select)
-        top.addStretch()
+        self._top.addWidget(self.select)
+        self._top.addStretch()
         self.state = _label(muted=True)
-        top.addWidget(self.state)
-        self.action = _button("Download")
-        top.addWidget(self.action)
-        layout.addLayout(top)
+        self._top.addWidget(self.state)
+        self._body.addLayout(self._top)
 
-        coverage = _label(f"{spec.language_summary} · {format_bytes(spec.download_bytes)}", muted=True)
-        names = ", ".join(sorted(_LANGUAGE_NAMES[code] for code in spec.languages))
-        coverage.setToolTip(f"<p>{escape(names)}</p>")
-        layout.addWidget(coverage)
-
+    def _add_ratings(self, model_name: str, speed: int, accuracy: int) -> None:
         ratings = QHBoxLayout()
-        for name, value in (("Speed", spec.speed), ("Accuracy", spec.accuracy)):
+        for name, value in (("Speed", speed), ("Accuracy", accuracy)):
             ratings.addWidget(_label(name, muted=True))
             meter = QProgressBar()
             meter.setObjectName("speechRating")
-            meter.setAccessibleName(f"{spec.name} {name}")
+            meter.setAccessibleName(f"{model_name} {name}")
             meter.setRange(0, 5)
             meter.setValue(value)
             meter.setTextVisible(False)
@@ -122,20 +118,16 @@ class _SpeechRow(QFrame):
             ratings.addWidget(meter)
             ratings.addSpacing(8)
         ratings.addStretch()
-        layout.addLayout(ratings)
-        self.fit = _label(muted=True)
-        layout.addWidget(self.fit)
+        self._body.addLayout(ratings)
 
-        self.progress = QProgressBar()
-        self.progress.setAccessibleName(f"{spec.name} download progress")
-        self.progress.setTextVisible(False)
-        self.progress.setFixedHeight(7)
-        self.progress.hide()
-        layout.addWidget(self.progress)
-        self.message = _label(muted=True)
-        self.message.setWordWrap(True)
-        self.message.hide()
-        layout.addWidget(self.message)
+    def set_state(self, text: str, *, current: bool) -> None:
+        self.state.setText(text)
+        self.state.setVisible(bool(text))
+        name = "speechCurrent" if current else "speechDetail"
+        if self.state.objectName() != name:
+            self.state.setObjectName(name)
+            self.state.style().unpolish(self.state)
+            self.state.style().polish(self.state)
 
     def _highlight(self, selected: bool) -> None:
         self.setProperty("selected", selected)
@@ -146,14 +138,78 @@ class _SpeechRow(QFrame):
     def mouseReleaseEvent(self, event) -> None:
         if (event.button() == Qt.MouseButton.LeftButton
                 and self.rect().contains(event.position().toPoint())):
-            self.select.click()
+            if not self.select.isChecked():
+                self.select.click()
             event.accept()
             return
         super().mouseReleaseEvent(event)
 
+
+class _SpeechRow(_SelectableSpeechRow):
+    def __init__(self, spec: LocalSpeechModelSpec) -> None:
+        super().__init__(spec.name)
+        self.spec = spec
+        self.action = _button("Download")
+        self._top.addWidget(self.action)
+
+        coverage = _label(f"{spec.language_summary} · {format_bytes(spec.download_bytes)}", muted=True)
+        names = ", ".join(sorted(_LANGUAGE_NAMES[code] for code in spec.languages))
+        coverage.setToolTip(f"<p>{escape(names)}</p>")
+        self._body.addWidget(coverage)
+
+        self._add_ratings(spec.name, spec.speed, spec.accuracy)
+        self.fit = _label(muted=True)
+        self._body.addWidget(self.fit)
+
+        self.progress = QProgressBar()
+        self.progress.setAccessibleName(f"{spec.name} download progress")
+        self.progress.setTextVisible(False)
+        self.progress.setFixedHeight(7)
+        self.progress.hide()
+        self._body.addWidget(self.progress)
+        self.message = _label(muted=True)
+        self.message.setWordWrap(True)
+        self.message.hide()
+        self._body.addWidget(self.message)
+
     def show_message(self, message: str) -> None:
         self.message.setText(message)
         self.message.setVisible(bool(message))
+
+
+class _CloudSpeechRow(_SelectableSpeechRow):
+    def __init__(self, spec: CloudSpeechModelSpec) -> None:
+        super().__init__(spec.name)
+        self.spec = spec
+        self.state.hide()
+        summary = _label(spec.summary, muted=True)
+        summary.setWordWrap(True)
+        self._body.addWidget(summary)
+        self._add_ratings(spec.name, spec.speed, spec.accuracy)
+
+    def set_current(self, current: bool) -> None:
+        self.set_state("Current" if current else "", current=current)
+
+
+class _OtherCloudSpeechRow(_SelectableSpeechRow):
+    def __init__(self) -> None:
+        super().__init__("Other model…")
+        self.state.hide()
+        subtitle = _label("Use a different Gemini Speech model ID.", muted=True)
+        subtitle.setWordWrap(True)
+        self._body.addWidget(subtitle)
+        self.custom_input = QLineEdit()
+        self.custom_input.setAccessibleName("Gemini Speech model ID")
+        self.custom_input.setPlaceholderText("Gemini Speech model ID")
+        self.custom_input.hide()
+        self._body.addWidget(self.custom_input)
+        self.error_label = _label()
+        self.error_label.setWordWrap(True)
+        self.error_label.hide()
+        self._body.addWidget(self.error_label)
+
+    def set_current(self, current: bool) -> None:
+        self.set_state("Current" if current else "", current=current)
 
 
 class SpeechSelector(QWidget):
@@ -162,6 +218,7 @@ class SpeechSelector(QWidget):
     changed = Signal()
     key_changed = Signal(str)
     cloud_test_changed = Signal()
+    test_state_changed = Signal(bool, str, bool)  # (running, message, ok)
 
     def __init__(
         self, actions: SetupActions, parent: QWidget | None = None, *,
@@ -174,6 +231,7 @@ class SpeechSelector(QWidget):
         self._app_download = app_download
         self._resume_speech = resume_speech
         self._require_cloud_test = require_cloud_test
+        self._theme = theme.current()
         self._saved: Speech | None = None
         self._inferred: tuple[str, ...] = ()
         self._override: tuple[str, ...] | None = None
@@ -190,6 +248,7 @@ class SpeechSelector(QWidget):
         self._test_sequence = 0
         self._testing = False
         self._test_ok = False
+        self._last_cloud_selection: tuple[bool, str] | None = None
         self._signals = _SpeechSignals()
         self._signals.progress.connect(self._progress)
         self._signals.finished.connect(self._finished)
@@ -216,13 +275,16 @@ class SpeechSelector(QWidget):
         scroll.setWidget(page)
         root.addWidget(scroll)
 
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
         title = _label("Speech model")
         title.setFont(theme.font(17, QFont.Weight.DemiBold))
-        layout.addWidget(title)
+        desc = _label("Choose what turns your spoken words into text for a Request.", muted=True)
+        desc.setWordWrap(True)
+        title_col.addWidget(title)
+        title_col.addWidget(desc)
+        layout.addLayout(title_col)
         layout.addWidget(self._build_use_switch())
-        self._cloud_page = self._build_cloud()
-        self._cloud_page.hide()
-        layout.addWidget(self._cloud_page)
 
         layout.addWidget(_label("Spoken languages"))
         chips = QWidget()
@@ -254,6 +316,10 @@ class SpeechSelector(QWidget):
         self._catalog = QVBoxLayout()
         self._catalog.setSpacing(6)
         local_layout.addLayout(self._catalog)
+
+        self._cloud_page = self._build_cloud()
+        self._cloud_page.hide()
+        layout.addWidget(self._cloud_page)
         layout.addStretch()
 
         self._choices = QButtonGroup(self)
@@ -272,7 +338,7 @@ class SpeechSelector(QWidget):
         layout = QHBoxLayout(switch)
         layout.setContentsMargins(3, 3, 3, 3)
         layout.setSpacing(2)
-        self._local_button = QPushButton("Local (On this Mac)")
+        self._local_button = QPushButton("Local")
         self._cloud_button = QPushButton("Cloud")
         self._use_group = QButtonGroup(switch)
         for button in (self._local_button, self._cloud_button):
@@ -290,34 +356,6 @@ class SpeechSelector(QWidget):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(9)
-        privacy = _label("Spoken audio is sent to Google Gemini to turn it into text.")
-        privacy.setObjectName("speechPrivacy")
-        privacy.setWordWrap(True)
-        layout.addWidget(privacy)
-
-        model_row = QHBoxLayout()
-        model_label = _label("Gemini Speech model")
-        self._gemini_models = StyledComboBox()
-        self._gemini_models.setAccessibleName(model_label.text())
-        model_label.setBuddy(self._gemini_models)
-        for model in GEMINI_SPEECH_MODELS:
-            self._gemini_models.addItem(model.label, model.id)
-        self._gemini_models.addItem("Other model…")
-        self._gemini_models.currentIndexChanged.connect(self._cloud_model_changed)
-        model_row.addWidget(model_label)
-        model_row.addWidget(self._gemini_models, 1)
-        layout.addLayout(model_row)
-
-        self._gemini_custom = QLineEdit()
-        self._gemini_custom.setAccessibleName("Gemini Speech model ID")
-        self._gemini_custom.setPlaceholderText("Gemini Speech model ID")
-        self._gemini_custom.textChanged.connect(self._cloud_model_changed)
-        self._gemini_custom.hide()
-        layout.addWidget(self._gemini_custom)
-        self._model_error = _label()
-        self._model_error.setWordWrap(True)
-        self._model_error.hide()
-        layout.addWidget(self._model_error)
 
         key_row = QHBoxLayout()
         self._key_status = _label(muted=True)
@@ -342,16 +380,72 @@ class SpeechSelector(QWidget):
         edit_row.addWidget(save)
         layout.addWidget(self._key_editor)
 
-        test_row = QHBoxLayout()
-        self._test_button = _button("Test")
-        self._test_button.setToolTip("Check access to the selected Gemini Speech model.")
-        self._test_button.clicked.connect(self._test_connection)
+        layout.addWidget(_label("Speed and Accuracy ratings are approximate.", muted=True))
+
+        cloud_catalog = QVBoxLayout()
+        cloud_catalog.setSpacing(6)
+        layout.addLayout(cloud_catalog)
+
+        self._cloud_choices = QButtonGroup(self)
+        self._cloud_choices.idClicked.connect(self._pick_cloud)
+        self._cloud_rows: dict[str, _CloudSpeechRow] = {}
+
+        recommended_specs = [spec for spec in GEMINI_SPEECH_MODELS if spec.recommended]
+        other_specs = [spec for spec in GEMINI_SPEECH_MODELS if not spec.recommended]
+
+        if recommended_specs:
+            cloud_recommended = _label("Recommended")
+            cloud_recommended.setFont(theme.font(13, QFont.Weight.DemiBold))
+            cloud_catalog.addWidget(cloud_recommended)
+            for spec in recommended_specs:
+                row = self._cloud_rows[spec.id] = _CloudSpeechRow(spec)
+                self._cloud_choices.addButton(row.select)
+                cloud_catalog.addWidget(row)
+
+        cloud_other = _label("Other Speech models")
+        cloud_other.setFont(theme.font(13, QFont.Weight.DemiBold))
+        cloud_catalog.addWidget(cloud_other)
+        for spec in other_specs:
+            row = self._cloud_rows[spec.id] = _CloudSpeechRow(spec)
+            self._cloud_choices.addButton(row.select)
+            cloud_catalog.addWidget(row)
+
+        self._other_cloud_row = _OtherCloudSpeechRow()
+        self._gemini_custom = self._other_cloud_row.custom_input
+        self._model_error = self._other_cloud_row.error_label
+        self._gemini_custom.textChanged.connect(lambda _: self._cloud_model_changed())
+        self._cloud_choices.addButton(self._other_cloud_row.select)
+        cloud_catalog.addWidget(self._other_cloud_row)
+
+        self._test_bar = QFrame()
+        self._test_bar.setObjectName("quietCard")
+        test_row = QHBoxLayout(self._test_bar)
+        test_row.setContentsMargins(13, 9, 13, 9)
+        test_row.setSpacing(10)
         self._test_status = _label()
+        self._test_status.setFont(theme.font(11.5))
         self._test_status.setWordWrap(True)
-        test_row.addWidget(self._test_button)
+        self._test_button = _button("Test connection")
+        self._test_button.setToolTip("Check access to the selected Gemini Speech model.")
+        self._test_button.clicked.connect(self.test_connection)
         test_row.addWidget(self._test_status, 1)
-        layout.addLayout(test_row)
+        test_row.addWidget(self._test_button)
+        self._test_bar.setVisible(self._require_cloud_test)
+        layout.addWidget(self._test_bar)
         return page
+
+    def is_cloud_mode(self) -> bool:
+        return self._cloud_button.isChecked()
+
+    def can_test_cloud(self) -> bool:
+        return (
+            self._cloud_button.isChecked()
+            and self._actions.test_cloud_speech is not None
+            and self._key_present
+            and not self._editing_key
+            and not self._testing
+            and not self._cloud_model_error()
+        )
 
     def load_speech(self, speech: Speech | None) -> None:
         """Load a saved choice, or preselect a recommendation for first-run setup."""
@@ -364,19 +458,21 @@ class SpeechSelector(QWidget):
         selected = self._ranked_models()[0] if self._select_recommendation else self._rows[speech.model]
         selected.select.setChecked(True)
         model = speech.model if cloud else GEMINI_SPEECH_MODELS[0].id
-        index = self._gemini_models.findData(model)
-        with QSignalBlocker(self._gemini_models), QSignalBlocker(self._gemini_custom):
-            self._gemini_models.setCurrentIndex(
-                index if index >= 0 else self._gemini_models.count() - 1
-            )
-            self._gemini_custom.setText(model if index < 0 else "")
+        with QSignalBlocker(self._cloud_choices), QSignalBlocker(self._gemini_custom):
+            if model in self._cloud_rows:
+                self._cloud_rows[model].select.setChecked(True)
+                self._gemini_custom.setText("")
+            else:
+                self._other_cloud_row.select.setChecked(True)
+                self._gemini_custom.setText(model)
         with QSignalBlocker(self._use_group):
             (self._cloud_button if cloud else self._local_button).setChecked(True)
         self._clear_key_editor()
         if self.isVisible():
             self._load_languages()
+        self._render_cloud_rows()
         self._sync_mode()
-        self._cloud_model_changed()
+        self._cloud_model_changed(force_reset=True)
 
     def _load_languages(self) -> None:
         self._inferred = normalize_languages(self._measure(self._actions.infer_speech_languages) or ())
@@ -386,6 +482,7 @@ class SpeechSelector(QWidget):
         if speech.use == "local" and not self._is_active(speech.model):
             self._scroll.verticalScrollBar().setValue(0)
         self._saved = speech
+        self._render_cloud_rows()
         if self.isVisible() and self._local_button.isChecked():
             self.refresh_status()
 
@@ -418,27 +515,57 @@ class SpeechSelector(QWidget):
         return ""
 
     def _gemini_model(self) -> str:
-        return self._gemini_models.currentData() or self._gemini_custom.text().strip()
+        if self._other_cloud_row.select.isChecked():
+            return self._gemini_custom.text().strip()
+        for model_id, row in self._cloud_rows.items():
+            if row.select.isChecked():
+                return model_id
+        return GEMINI_SPEECH_MODELS[0].id
 
-    def _cloud_model_changed(self) -> None:
-        self._gemini_custom.setVisible(self._gemini_models.currentData() is None)
+    def _cloud_model_changed(self, *, force_reset: bool = False) -> None:
+        custom_selected = self._other_cloud_row.select.isChecked()
+        self._gemini_custom.setVisible(custom_selected)
         error = self._cloud_model_error() if self._cloud_button.isChecked() else ""
         self._model_error.setText(error)
-        self._model_error.setVisible(bool(error))
-        self._reset_cloud_test()
+        self._model_error.setVisible(bool(error) and custom_selected)
+        selection = (custom_selected, self._gemini_model())
+        if force_reset or selection != self._last_cloud_selection:
+            self._last_cloud_selection = selection
+            self._reset_cloud_test()
         self.changed.emit()
+
+    def _pick_cloud(self) -> None:
+        self._cloud_model_changed()
+        if self._other_cloud_row.select.isChecked():
+            self._gemini_custom.setFocus(Qt.FocusReason.OtherFocusReason)
+            # The card grows for the input once the layout has run.
+            QTimer.singleShot(0, self, lambda: self._scroll.ensureWidgetVisible(self._other_cloud_row))
+
+    def _render_cloud_rows(self) -> None:
+        saved_cloud = (
+            self._saved.model
+            if self._saved is not None and self._saved.use == "cloud"
+            else None
+        )
+        for model_id, row in self._cloud_rows.items():
+            row.set_current(saved_cloud == model_id)
+        self._other_cloud_row.set_current(
+            saved_cloud is not None and saved_cloud not in self._cloud_rows
+        )
 
     def _use_changed(self, _button: QPushButton, checked: bool) -> None:
         if checked:
             self._clear_key_editor()
             self._sync_mode()
-            self._cloud_model_changed()
+            self._cloud_model_changed(force_reset=True)
 
     def _sync_mode(self) -> None:
         cloud = self._cloud_button.isChecked()
         self._cloud_page.setVisible(cloud)
         self._local_page.setVisible(not cloud)
         self._refresh.stop()
+        if cloud:
+            self._render_cloud_rows()
         if self.isVisible():
             if cloud:
                 self._refresh_gemini_key()
@@ -502,23 +629,33 @@ class SpeechSelector(QWidget):
         self.cloud_test_changed.emit()
 
     def _sync_test_button(self) -> None:
-        self._test_button.setEnabled(
-            self._actions.test_cloud_speech is not None
-            and self._key_present and not self._editing_key and not self._testing
-            and not self._cloud_model_error()
-        )
+        self._test_button.setEnabled(self.can_test_cloud())
+
+    def _apply_test_status_style(self) -> None:
+        c = semantic_colors(self._theme)
+        message = self._test_status.text()
+        if self._testing or not message or message == _TEST_PROMPT:
+            color = theme.css(self._theme.muted)
+        else:
+            color = c["ok"] if self._test_ok else theme.css(self._theme.accent)
+        self._test_status.setStyleSheet(f"color: {color}")
+
+    def _set_test_status(self, message: str, *, running: bool, ok: bool) -> None:
+        self._test_status.setText(message)
+        self._apply_test_status_style()
+        self.test_state_changed.emit(running, message, ok)
 
     def _reset_cloud_test(self) -> None:
         self._test_sequence += 1
         self._testing = False
         self._test_ok = False
-        self._test_status.setText("Test the Gemini connection to continue."
-                                  if self._require_cloud_test else "")
+        message = _TEST_PROMPT if self._require_cloud_test else ""
+        self._set_test_status(message, running=False, ok=False)
         self._sync_test_button()
 
-    def _test_connection(self) -> None:
+    def test_connection(self) -> None:
         test = self._actions.test_cloud_speech
-        if test is None or not self._test_button.isEnabled():
+        if test is None or not self.can_test_cloud():
             return
         self._test_sequence += 1
         sequence = self._test_sequence
@@ -526,7 +663,7 @@ class SpeechSelector(QWidget):
         signals = self._signals
         self._testing = True
         self._test_ok = False
-        self._test_status.setText("Checking…")
+        self._set_test_status("Checking…", running=True, ok=False)
         self._sync_test_button()
         self.cloud_test_changed.emit()
 
@@ -544,7 +681,8 @@ class SpeechSelector(QWidget):
         if sequence == self._test_sequence:
             self._testing = False
             self._test_ok = check.ok
-            self._test_status.setText(check.detail if check.ok or not check.fix else check.fix)
+            message = check.detail if check.ok or not check.fix else check.fix
+            self._set_test_status(message, running=False, ok=check.ok)
             self._sync_test_button()
             self.cloud_test_changed.emit()
 
@@ -690,12 +828,7 @@ class SpeechSelector(QWidget):
         status = {True: "Downloaded", False: "Not downloaded", None: "Download status unknown"}[cached]
         if row is self._transfer:
             status = "Cancelling…" if self._download.cancel.is_set() else "Downloading…"
-        row.state.setText(f"Current · {status}" if active else status)
-        name = "speechCurrent" if active else "speechDetail"
-        if row.state.objectName() != name:
-            row.state.setObjectName(name)
-            row.state.style().unpolish(row.state)
-            row.state.style().polish(row.state)
+        row.set_state(f"Current · {status}" if active else status, current=active)
 
         if row is self._transfer:
             row.action.setText("Cancel")
@@ -849,18 +982,18 @@ class SpeechSelector(QWidget):
         self.refresh_status()
 
     def restyle(self) -> None:
-        t = theme.current()
+        t = self._theme = theme.current()
         c = semantic_colors(t)
         self.setPalette(theme.palette(t))
         self.setStyleSheet(
             f"QWidget#speechPage {{ background: {theme.css(t.surface)}; }}"
-            f"QLabel#speechPrivacy {{ background: {theme.css(t.raised)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; padding: 8px 10px; }}"
             f"QFrame#speechRow {{ background: {c['group_bg']};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 10px; }}"
             f"QFrame#speechRow:hover {{ background: {theme.css(t.hover)}; }}"
             f"QFrame#speechRow[selected=true] {{ background: {c['accent_soft']};"
             f" border-color: {theme.css(t.accent)}; }}"
+            f"QFrame#quietCard {{ background: {theme.css(t.raised)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 9px; }}"
             f"QLabel#speechCurrent {{ color: {theme.css(t.accent)}; font-weight: 600; }}"
             f"QLabel#speechDetail {{ color: {theme.css(t.muted)}; background: transparent; }}"
             f"QRadioButton {{ background: transparent; color: {theme.css(t.text)}; spacing: 7px; }}"
@@ -878,5 +1011,6 @@ class SpeechSelector(QWidget):
             + theme.use_switch_qss(t)
             + theme.scrollbar_qss(t)
         )
-        for combo in (self._language_picker, self._gemini_models):
-            combo.restyle(t)
+        self._model_error.setStyleSheet(f"color: {theme.css(t.accent)}")
+        self._apply_test_status_style()
+        self._language_picker.restyle(t)

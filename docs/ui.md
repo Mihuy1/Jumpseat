@@ -218,7 +218,7 @@ System Settings links) go through `ui/setup_actions.py`.
   Jumpseat uses your macOS preferred languages and enabled keyboards to preselect the top recommendation, which
   follows the languages when you edit them until you pick a model yourself. **Next** starts any needed local download while you continue to
   Permissions. The Speech step shows progress and **Cancel** if you stay there or go back. For **Cloud**, use a
-  Gemini API key saved in macOS Keychain or save one here, then select **Test** to verify the connection before continuing.
+  Gemini API key saved in macOS Keychain or save one here, then select **Test connection** below the models to verify the connection before continuing.
   With Cloud Speech, Jumpseat sends spoken audio to Google Gemini to turn it into text.
 - Step 4 (**Permissions**) reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required),
   **Screen Recording** (recommended), and **Microphone** (optional). It offers **Open System Settings** links,
@@ -245,11 +245,14 @@ System Settings links) go through `ui/setup_actions.py`.
   If the check fails, the saved list stays available. Before the first successful check, Jumpseat shows
   its tested models. The cache next to `config.toml` contains only model IDs and names. Credentials stay in Keychain.
 - **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
-  **Local (On this Mac)** keeps the current model first, followed by recommendations and other models.
+  **Local** and **Cloud** share one layout: spoken languages, then models as cards. **Local** keeps the current
+  model first, followed by **Recommended** and **Other Speech models**.
   Removing the last spoken language restores the languages inferred from macOS.
-  Each card shows download status, language coverage, download size, approximate
+  Each Local card shows download status, language coverage, download size, approximate
   Speed and Accuracy, and available memory and disk fit. You can download models and remove cached models that
-  are inactive. **Cloud** uses Gemini with a saved or newly entered API key and offers a connection test.
+  are inactive. **Cloud** uses Gemini with a saved or newly entered API key. It recommends
+  Gemini Transcribe 1 and lists Gemini 3.5 Flash-Lite and **Other model…** for another model ID. **Test connection** is in the
+  footer next to **Apply**, as on the **Model** tab, with the result in green or the accent color.
   **Apply** saves `[speech]` and switches Speech models after any active recording and transcription finish.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.

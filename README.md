@@ -49,9 +49,10 @@ so you do not need to restart Jumpseat:
   appear above **Untested models** when available. If a Request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses.
-- **Speech**: pick a Speech model, separately from the model above. **Local (On this Mac)** recommends one of eight for the
+- **Speech**: pick a Speech model, separately from the model above. **Local** recommends one of eight for the
   languages you speak, and shows download size, approximate Speed and Accuracy, and whether it fits your Mac. **Cloud** sends
-  what you say to Google Gemini and uses your Gemini API key. **Apply** switches without a restart, and **Remove** deletes a
+  what you say to Google Gemini and uses your Gemini API key, with Gemini Transcribe 1 unless you pick another model;
+  **Test connection** checks the key. **Apply** switches without a restart, and **Remove** deletes a
   downloaded model you don't use.
 - **Blocked**: view always-blocked protections and edit your own blocked apps, websites, and extra tab
   words. Changes validate inline and save immediately.

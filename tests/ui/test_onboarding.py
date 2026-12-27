@@ -9,12 +9,13 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton
+from PySide6.QtWidgets import QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton
 
 from jumpseat import settings
 from jumpseat.model.server import DownloadCancelled, DownloadProgress
 from jumpseat.never import Never
-from jumpseat.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL
+from jumpseat.ui import theme
+from jumpseat.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL, semantic_colors
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.onboarding import OnboardingWindow
 from jumpseat.ui.settings_window import SettingsWindow
@@ -414,7 +415,7 @@ def test_speech_next_downloads_top_recommendation_and_shows_inline_progress_on_b
     assert not win.step_buttons[4].isEnabled()
     win.next_button.click()
     assert win.current_step() == 3
-    assert speech_button(win, "Local (On this Mac)").isChecked()
+    assert speech_button(win, "Local").isChecked()
     assert speech_button(win, "English  ×") and speech_button(win, "Finnish  ×")
     selected = [button.text() for button in win.findChildren(QRadioButton)
                 if button.isVisible() and button.isChecked()]
@@ -486,13 +487,13 @@ def test_a_superseded_speech_download_is_cancelled_and_escape_stops_the_current_
     win.back_button.click()
     assert speech_radio(win, "Moonshine Small").isChecked()  # not reset to the recommendation
     speech_button(win, "Cloud").click()
-    speech_button(win, "Test").click()
+    speech_button(win, "Test connection").click()
     until(win.next_button.isEnabled)
     win.next_button.click()
     assert jobs[1][1].is_set() and len(jobs) == 2
 
     win.back_button.click()
-    speech_button(win, "Local (On this Mac)").click()
+    speech_button(win, "Local").click()
     win.next_button.click()
     until(lambda: len(jobs) == 3)
     win.back_button.click()
@@ -517,10 +518,8 @@ def test_only_a_test_of_the_current_model_and_key_unlocks_cloud_speech(
     win.next_button.click()
     speech_button(win, "Cloud").click()
     before = set(threading.enumerate())
-    speech_button(win, "Test").click()
-    picker = next(combo for combo in win.findChildren(QComboBox)
-                  if combo.isVisible() and combo.accessibleName() == "Gemini Speech model")
-    picker.setCurrentIndex(1)  # while the first model is still being tested
+    speech_button(win, "Test connection").click()
+    speech_radio(win, "Gemini 3.5 Flash-Lite").click()  # while the first model is still being tested
     release.set()
     for worker in set(threading.enumerate()) - before:
         worker.join(3)
@@ -528,7 +527,7 @@ def test_only_a_test_of_the_current_model_and_key_unlocks_cloud_speech(
     assert not win.next_button.isEnabled()
 
     def test_again():
-        speech_button(win, "Test").click()
+        speech_button(win, "Test connection").click()
         until(win.next_button.isEnabled)
 
     test_again()
@@ -559,7 +558,7 @@ def test_gemini_key_is_shared_between_the_setup_and_speech_steps(
          if field.isVisible() and field.accessibleName() == "Gemini API key"
          ).setText("first-gemini-key")
     speech_button(win, "Save key").click()
-    speech_button(win, "Test").click()
+    speech_button(win, "Test connection").click()
     until(win.next_button.isEnabled)
 
     win.step_buttons[1].click()
@@ -616,9 +615,9 @@ def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
     win.next_button.click()
     win.next_button.click()
     speech_button(win, "Cloud").click()
-    assert any(label.isVisible() and "Spoken audio is sent to Google Gemini" in label.text()
-               for label in win.findChildren(QLabel))
-    test = speech_button(win, "Test")
+    assert not any(label.isVisible() and "Spoken audio is sent to Google Gemini" in label.text()
+                   for label in win.findChildren(QLabel))
+    test = speech_button(win, "Test connection")
     assert test.isEnabled() == saved_key
     if not saved_key:
         key_input = next(field for field in win.findChildren(QLineEdit)
@@ -629,8 +628,9 @@ def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
     assert not win.step_buttons[4].isEnabled()
     test.click()
     until(lambda: len(probes) == 1 and test.isEnabled())
-    assert any(label.isVisible() and "Gemini rejected the key." == label.text()
-               for label in win.findChildren(QLabel))
+    error_label = next(label for label in win.findChildren(QLabel)
+                       if label.isVisible() and label.text() == "Gemini rejected the key.")
+    assert theme.css(theme.current().accent) in error_label.styleSheet()
     assert not win.next_button.isEnabled()
     assert not win.finish()
     assert not config.exists()
@@ -638,9 +638,10 @@ def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
     result = Check("Speech model connection", True, "Gemini is reachable")
     test.click()
     until(win.next_button.isEnabled)
-    picker = next(combo for combo in win.findChildren(QComboBox)
-                  if combo.isVisible() and combo.accessibleName() == "Gemini Speech model")
-    picker.setCurrentIndex(1)
+    ok_label = next(label for label in win.findChildren(QLabel)
+                    if label.isVisible() and label.text() == "Gemini is reachable")
+    assert semantic_colors(theme.current())["ok"] in ok_label.styleSheet()
+    speech_radio(win, "Gemini 3.5 Flash-Lite").click()
     assert not win.next_button.isEnabled()
     test.click()
     until(win.next_button.isEnabled)
@@ -650,8 +651,8 @@ def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
     win.next_button.click()
     saved = tomllib.loads(config.read_text())
     assert saved["use"] == "local"
-    assert saved["speech"] == {"use": "cloud", "model": picker.currentData()}
-    assert probes[-1] == (settings.Speech("cloud", picker.currentData()), secret)
+    assert saved["speech"] == {"use": "cloud", "model": "gemini-3.5-flash-lite"}
+    assert probes[-1] == (settings.Speech("cloud", "gemini-3.5-flash-lite"), secret)
     assert len(probes) == 3
     assert secret not in config.read_text()
 
