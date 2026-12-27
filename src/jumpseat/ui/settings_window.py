@@ -41,6 +41,7 @@ from .cloud_form import CloudModelForm, semantic_colors
 from .local_form import LocalModelForm
 from .permissions_tab import PermissionsTab
 from .setup_actions import SetupActions
+from .speech_form import SpeechSelector
 from .system_tab import SystemTab
 
 WIDTH = 620
@@ -82,6 +83,7 @@ class SettingsWindow(QMainWindow):
         self._test_ok = True
         self._test_message = ""
         self._saved_message = ""
+        self._speech_message = ""
 
         self.setWindowTitle("Jumpseat Settings")
         self.setWindowIcon(theme.app_icon())
@@ -230,7 +232,10 @@ class SettingsWindow(QMainWindow):
             on_run_setup=self._on_run_setup,
         )
         self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
+        self.speech_form = SpeechSelector(self.actions)
+        self.speech_form.changed.connect(self._speech_changed)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
+        self.add_tab("speech", "Speech", self.speech_form, icon_name="mic")
         self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
         self.add_tab("permissions", "Permissions", self.permissions_tab, icon_name="lock")
         self.add_tab("system", "System", self.system_tab, icon_name="gear")
@@ -272,7 +277,8 @@ class SettingsWindow(QMainWindow):
         index = self._tab_order.index(key)
         self.stack.setCurrentIndex(index)
         self.tabs[key].setChecked(True)
-        self.footer.setVisible(key == "model")
+        self.footer.setVisible(key in ("model", "speech"))
+        self._sync_footer()
         self._update_tab_icons()
         if key == "model":
             self.model_scroll.verticalScrollBar().setValue(0)
@@ -315,6 +321,7 @@ class SettingsWindow(QMainWindow):
             )
             loaded = replace(loaded, approve=approve_mode)
         self._loaded_settings = loaded
+        self.speech_form.load_speech(loaded.speech)
         self.model_form.load_cloud(
             loaded.cloud,
             refresh=loaded.use == "cloud",
@@ -335,6 +342,7 @@ class SettingsWindow(QMainWindow):
         elif self.current_tab() == "system":
             self.system_tab.ensure_checked()
         self._saved_message = ""
+        self._speech_message = ""
         self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
@@ -382,6 +390,8 @@ class SettingsWindow(QMainWindow):
         native.show_interactive(self)
 
     def apply(self) -> bool:
+        if self.current_tab() == "speech":
+            return self._apply_speech()
         use = self.selected_use()
         if use == "cloud" and self.model_form.validation_error():
             return False
@@ -427,6 +437,7 @@ class SettingsWindow(QMainWindow):
             self._on_approve_changed(updated.approve)
         self.model_form.mark_saved(updated.cloud, saved_models=dict(updated.cloud_models))
         self.local_form.mark_saved(updated.local)
+        self.speech_form.mark_saved(updated.speech)
         self.system_tab.set_mode(updated.use, updated.local.model, updated.speech)
         self._test_message = ""
         self._test_ok = True
@@ -436,9 +447,37 @@ class SettingsWindow(QMainWindow):
             self._on_applied()
         return True
 
+    def _apply_speech(self) -> bool:
+        if not self.speech_form.is_dirty():
+            return False
+        speech = self.speech_form.draft_speech()
+        try:
+            current = settings.read_existing()
+            if current.speech != self._loaded_settings.speech:
+                raise settings.SettingsError("Speech settings changed. Reopen Settings and try again.")
+            settings.save(replace(current, speech=speech))
+        except settings.SettingsError as error:
+            self._speech_message = str(error)
+            self._sync_footer()
+            return False
+        self._loaded_settings = replace(self._loaded_settings, speech=speech)
+        self.speech_form.mark_saved(speech)
+        self.system_tab.set_mode(current.use, current.local.model, speech)
+        self._speech_message = "Applied"
+        self._sync_footer()
+        if self._on_applied is not None:
+            self._on_applied()
+        return True
+
     def keyPressEvent(self, event) -> None:
         if event.matches(QKeySequence.StandardKey.Close):
             self.close()
+            event.accept()
+            return
+        if (
+            event.key() == Qt.Key.Key_Escape and self.current_tab() == "speech"
+            and self.speech_form.cancel_download()
+        ):
             event.accept()
             return
         if event.key() == Qt.Key.Key_Escape and self.current_tab() == "model":
@@ -468,7 +507,7 @@ class SettingsWindow(QMainWindow):
             f"QToolBar {{ background: {c['toolbar_bg']}; border: 0;"
             f" border-bottom: 1px solid {theme.css(t.border)}; padding: 6px 12px; spacing: 6px; }}"
             f"QToolButton#toolbarTab {{ background: transparent; color: {theme.css(t.muted)};"
-            f" border: 1px solid transparent; border-radius: 7px; padding: 5px 14px; }}"
+            f" border: 1px solid transparent; border-radius: 7px; padding: 5px 5px; }}"
             f"QToolButton#toolbarTab:hover {{ background: {theme.css(t.hover)};"
             f" color: {theme.css(t.text)}; }}"
             f"QToolButton#toolbarTab:checked {{ background: {theme.css(t.raised)};"
@@ -499,6 +538,7 @@ class SettingsWindow(QMainWindow):
         self.load_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.model_form.restyle()
         self.local_form.restyle()
+        self.speech_form.restyle()
         self.blocked_tab.restyle(t)
         self.permissions_tab.restyle(t)
         self.system_tab.restyle(t)
@@ -525,6 +565,9 @@ class SettingsWindow(QMainWindow):
         self.model_stack.setCurrentIndex(1 if is_local else 0)
 
     def _handle_escape(self) -> None:
+        if self.current_tab() == "speech":
+            self.speech_form.cancel_download()
+            return
         if self.current_tab() != "model":
             return
         if self.selected_use() == "cloud":
@@ -541,7 +584,19 @@ class SettingsWindow(QMainWindow):
         self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
+    def _speech_changed(self) -> None:
+        self._speech_message = ""
+        self._sync_footer()
+
     def _sync_footer(self) -> None:
+        if self.current_tab() == "speech":
+            dirty = self.speech_form.is_dirty()
+            self.test_button.hide()
+            self.apply_button.setEnabled(dirty)
+            self.test_status.setText(self._speech_message)
+            color = theme.css(self._theme.accent) if dirty else semantic_colors(self._theme)["ok"]
+            self.test_status.setStyleSheet(f"color: {color}")
+            return
         is_local = self.selected_use() == "local"
         use_dirty = self.selected_use() != self._loaded_settings.use
         if is_local:
@@ -606,6 +661,11 @@ def _tab_icon(name: str, color: QColor) -> QIcon:
             QPointF(9, 2), QPointF(10.8, 7.2), QPointF(16, 9), QPointF(10.8, 10.8),
             QPointF(9, 16), QPointF(7.2, 10.8), QPointF(2, 9), QPointF(7.2, 7.2),
         ])
+    elif name == "mic":
+        p.drawRoundedRect(QRectF(6.6, 2, 4.8, 8.5), 2.4, 2.4)
+        p.drawArc(QRectF(4.5, 5, 9, 8), 180 * 16, 180 * 16)
+        p.drawLine(QPointF(9, 13), QPointF(9, 16))
+        p.drawLine(QPointF(6.7, 16), QPointF(11.3, 16))
     elif name == "shield":
         p.drawPolygon([
             QPointF(9, 2.2), QPointF(14.5, 4.5), QPointF(14.5, 9),

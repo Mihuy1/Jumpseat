@@ -72,3 +72,18 @@ def test_language_tags_normalize_to_distinct_iso_base_codes_in_preference_order(
     assert normalize_languages(("en-GB", "eng", "fi_FI", "yue-Hant-HK", "invalid")) == (
         "en", "fi", "yue",
     )
+
+
+def test_tight_fit_loses_to_a_model_with_more_headroom_but_less_value():
+    from jumpseat.voice.catalog import HardwareFit, speech_model_fit
+
+    default = local_speech_model(DEFAULT_SPEECH_MODEL)
+    assert speech_model_fit(default, 1.1, 0.1, cached=True) == (
+        HardwareFit.TIGHT, HardwareFit.FITS
+    )
+    assert rank_local_speech_models(("en",), available_memory_gb=1.05)[0].id == (
+        "moonshine-streaming-small"
+    )
+    assert rank_local_speech_models(("fi",), available_memory_gb=0.5)[0].id == (
+        "parakeet-ultra"
+    )

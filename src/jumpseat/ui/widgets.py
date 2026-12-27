@@ -15,6 +15,16 @@ PADDING = 26  # beside the text of a button, both sides together
 ALLOW_GUARD = 0.6  # seconds in which a click meant for something else can't hit Allow
 
 
+def format_bytes(count: int) -> str:
+    if count >= 1_000_000_000:
+        return f"{count / 1_000_000_000:.1f} GB"
+    if count >= 1_000_000:
+        return f"{count / 1_000_000:.1f} MB"
+    if count >= 1_000:
+        return f"{count / 1_000:.0f} KB"
+    return f"{count} B"
+
+
 class Indicator(QWidget):
     """One quiet sign per state. Differs in shape, not only in colour."""
 

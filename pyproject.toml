@@ -7,7 +7,7 @@ dependencies = [
     "httpx>=0.28",
     "numpy>=2.0",
     "pillow>=11.0",
-    "huggingface-hub>=0.30",
+    "huggingface-hub>=2.8",
     "sounddevice>=0.5",
     "transcribe-cpp==0.6.0",
     "PySide6-Essentials>=6.8",

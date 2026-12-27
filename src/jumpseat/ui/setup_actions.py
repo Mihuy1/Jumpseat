@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 from ..settings import Cloud
@@ -44,6 +45,10 @@ class SetupActions:
     open_logs: Callable[[Path], None] | None = None
     open_log: Callable[[Path], None] | None = None
     available_disk_gb: Callable[[], float | None] | None = None
+    infer_speech_languages: Callable[[], tuple[str, ...]] | None = None
+    speech_model_cached: Callable[[str], bool] | None = None
+    download_speech_model: Callable[[str, Callable[[int, int], None], Event], None] | None = None
+    remove_speech_model: Callable[[str], None] | None = None
 
 
 def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
@@ -72,6 +77,11 @@ def _list_saved_service_models(service_id: str) -> list[tuple[str, str]]:
 def real_setup_actions() -> SetupActions:
     """Production wiring backed by macOS Keychain, OAuth, doctor checks, and native launchers."""
     from ..model import key, oauth
+    from ..settings import read_existing
+    from ..voice import native as speech_cache
+    from ..voice.audio import VoiceError
+    from ..voice.catalog import local_speech_model
+    from ..voice.languages import infer_languages
     from . import doctor, native
 
     def _download_local(
@@ -82,6 +92,18 @@ def real_setup_actions() -> SetupActions:
         from ..model.server import download_model_files, model_files
 
         return download_model_files(model_files(model), on_progress=on_progress, cancel=cancel)
+
+    def _download_speech(model: str, on_progress: Callable[[int, int], None], cancel: Event) -> None:
+        speech_cache.download(local_speech_model(model).files, on_progress, cancel)
+
+    def _speech_cached(model: str) -> bool:
+        return speech_cache.cached(local_speech_model(model).files) is not None
+
+    def _remove_speech(model: str) -> None:
+        speech = read_existing().speech
+        if speech.use == "local" and speech.model == model:
+            raise VoiceError("Choose a different Speech model before removing this one.")
+        speech_cache.remove_cached(local_speech_model(model).files)
 
     return SetupActions(
         has_key=key.has,
@@ -105,4 +127,8 @@ def real_setup_actions() -> SetupActions:
         open_log=native.open_text,
         open_logs=native.open_folder,
         available_disk_gb=doctor.available_disk_gb,
+        infer_speech_languages=infer_languages,
+        speech_model_cached=_speech_cached,
+        download_speech_model=_download_speech,
+        remove_speech_model=_remove_speech,
     )
