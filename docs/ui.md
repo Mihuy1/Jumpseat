@@ -201,23 +201,30 @@ Settings links) go through `ui/setup_actions.py`.
   `config.toml` when none exists.
 - Closing an unfinished first-run Onboarding window quits Jumpseat cleanly without creating `config.toml`.
 - When `config.toml` already exists, Onboarding is skipped and Jumpseat starts normally.
-- Screen 1 (**Model**) compares **Cloud model** (disclosing that requests, current window text, and occasional
-  screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory, nothing sent), and notes
+- Step 1 (**Model**) compares **Cloud model** (disclosing that Requests, Current window text, and occasional
+  screenshots leave the Mac) and **Local model** (on this Mac, ~5 GB disk, 16 GB+ memory), and notes
   that passwords, permission pop-ups, security settings, and Terminal stay Blocked in any Approval mode.
   If `JUMPSEAT_SERVER_URL` is set, both forms warn that the external server receives Request and Current window data.
-- Screen 2 reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
+- Step 2 (**Setup**) reuses `ui/cloud_form.py` (`allow_custom=False, show_advanced=False`) for the four named cloud services
   only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
   cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
   models plus live fetched models for Gemini and Cerebras and **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
   **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
   Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
-- Screen 3 reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required), **Screen
-  Recording** (recommended), and **Microphone** (optional) with **Open System Settings** links, **Re-check**, a quick
-  usage hint, and **Finish setup** (which writes `config.toml`, closes Onboarding, and starts the running app).
+- Step 3 (**Speech**) uses the same Speech model picker as **Settings → Speech**. Local is selected on first run.
+  Jumpseat uses your macOS preferred languages and enabled keyboards to preselect the top recommendation. You can
+  edit the languages or pick another model. **Next** starts any needed local download while you continue to
+  Permissions. The Speech step shows progress and **Cancel** if you stay there or go back. For **Cloud**, use a
+  Gemini API key saved in macOS Keychain or save one here, then select **Test** to verify the connection before continuing.
+  With Cloud Speech, Jumpseat sends spoken audio to Google Gemini to turn it into text.
+- Step 4 (**Permissions**) reuses `PermissionsList` from `ui/permissions_tab.py` for **Accessibility** (required),
+  **Screen Recording** (recommended), and **Microphone** (optional). It offers **Open System Settings** links,
+  **Re-check**, and a usage hint. **Finish setup** saves the model and `[speech]` choices to `config.toml` and opens
+  the floating panel. If the Speech model is still downloading, the panel shows its progress and accepts typed Requests.
 
 ### Settings window and live reload
 
-- Top toolbar tabs: **Model**, **Blocked**, **Permissions**, and **System**.
+- Top toolbar tabs are **Model**, **Speech**, **Blocked**, **Permissions**, and **System**.
 - **Model** switches between **Cloud** (`[cloud]`) and **Local (On this Mac)** (`[local]`, `model = "4b"` or `"9b"`).
   It adds **Custom (OpenAI-compatible)…** (Settings only) with `https://`/loopback enforcement, per-host Keychain keys,
   and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
@@ -228,6 +235,11 @@ Settings links) go through `ui/setup_actions.py`.
   mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
+- **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
+  **Local (On this Mac)** lists recommended models first and shows language coverage, download size, approximate
+  Speed and Accuracy, and available memory and disk fit. You can download models and remove cached models that
+  are inactive. **Cloud** uses Gemini with a saved or newly entered API key and offers a connection test.
+  **Apply** saves `[speech]` and switches Speech models after any active recording and transcription finish.
 - **Blocked** (`ui/blocked_tab.py`) lists always-blocked protections alongside user lists (`apps`, `sites`,
   `tab_words`) that validate inline and save immediately, calling `Controller.reload_never()` so rules update live.
 - **Permissions** (`ui/permissions_tab.py`) lets you choose the **Approval mode** (**Approve some** or **Approve

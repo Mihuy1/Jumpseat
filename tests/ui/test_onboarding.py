@@ -1,12 +1,15 @@
-"""Offscreen QTest tests for the 3-screen Onboarding flow and Settings re-entry."""
+"""Offscreen QTest tests for Onboarding and Settings re-entry."""
 from __future__ import annotations
 
 import threading
+import tomllib
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QComboBox, QLabel, QLineEdit, QProgressBar, QPushButton, QRadioButton
 
 from jumpseat import settings
 from jumpseat.model.server import DownloadCancelled, DownloadProgress
@@ -172,6 +175,9 @@ def test_step_one_disclosures_and_no_config_written_until_finish(app, config, ma
     assert not config.exists()
     assert win.back_button.isHidden()
     assert win.next_button.text() == "Continue"
+    assert [button.text() for button in win.step_buttons.values()] == [
+        "1  Model", "2  Setup", "3  Speech", "4  Permissions",
+    ]
 
     # Plain disclosures for Cloud, Local, and always-blocked protections.
     cloud_text = win.mode_cloud_card.text() + " " + win.cloud_disclosure.text()
@@ -183,11 +189,10 @@ def test_step_one_disclosures_and_no_config_written_until_finish(app, config, ma
     assert "Blocked" in win.blocked_note.text()
     assert "Approval mode" in win.blocked_note.text()
 
-    # Switching to Local updates selection and step 2 label without writing config.
+    # Switching to Local updates the selection without writing config.
     QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
     app.processEvents()
     assert win.selected_use() == "local"
-    assert "Local" in win.step_buttons[2].text()
     assert not config.exists()
 
 
@@ -238,10 +243,13 @@ def test_cloud_onboarding_excludes_custom_supports_key_other_model_and_test(
     until(lambda: len(fake.test_calls) == 1 and win.test_status.text() == "answers")
     assert fake.test_calls[0].model == "gemini-custom-preview"
 
-    # Continue to Step 3 (Permissions).
+    # Continue through Speech to Permissions.
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    assert win.current_step() == 3
+    assert win.next_button.text() == "Next"
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
     until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
-    assert win.current_step() == 3
+    assert win.current_step() == 4
     assert win.next_button.text() == "Finish setup"
     assert not config.exists()
 
@@ -314,6 +322,7 @@ def test_cloud_onboarding_oauth_waiting_copy_cancel_and_live_chatgpt_models(
     cf.service_combo.setCurrentIndex(cf.service_combo.findData("openai"))
     app.processEvents()
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
     until(lambda: fake.check_calls >= 1)
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
     app.processEvents()
@@ -356,15 +365,16 @@ def test_local_onboarding_select_9b_download_cancel_and_finish(
     assert "cancelled" in lf.download_message.text().lower()
     assert win.next_button.isEnabled()
 
-    # Complete download, continue to Permissions, Finish setup writes [local].
+    # Complete download, continue through Speech and Permissions, then save [local].
     fake.download_gate.set()
     QTest.mouseClick(lf.download_button, Qt.MouseButton.LeftButton)
     until(lambda: not lf.is_downloading() and fake.missing["9b"] == [])
     assert not config.exists()
 
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
     until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
-    assert win.current_step() == 3
+    assert win.current_step() == 4
     assert "right Option" in win.usage_hint.text()
 
     QTest.mouseClick(win.next_button, Qt.MouseButton.LeftButton)
@@ -374,11 +384,147 @@ def test_local_onboarding_select_9b_download_cancel_and_finish(
     assert saved.local.model == "9b"
 
 
+def speech_button(window, text):
+    return next(button for button in window.findChildren(QPushButton)
+                if button.isVisible() and button.text() == text)
+
+
+def test_speech_next_downloads_top_recommendation_and_shows_inline_progress_on_back(
+    config, make_onboarding, until,
+):
+    fake = FakeOnboardingActions()
+    downloads = []
+    cancelled = threading.Event()
+
+    def download(model, report, cancel):
+        downloads.append(model)
+        report(50_000_000, 200_000_000)
+        if cancel.wait(3):
+            cancelled.set()
+
+    win = make_onboarding(replace(
+        fake.actions,
+        infer_speech_languages=lambda: ("en-GB", "fi-FI"),
+        available_disk_gb=lambda: 10,
+        speech_model_cached=lambda _: False,
+        download_speech_model=download,
+    ))
+    win.mode_local_card.click()
+    win.next_button.click()
+    assert not win.step_buttons[4].isEnabled()
+    win.next_button.click()
+    assert win.current_step() == 3
+    assert speech_button(win, "Local (On this Mac)").isChecked()
+    assert speech_button(win, "English  ×") and speech_button(win, "Finnish  ×")
+    selected = [button.text() for button in win.findChildren(QRadioButton)
+                if button.isVisible() and button.isChecked()]
+    assert selected == ["Parakeet Ultra"]
+    assert downloads == []
+
+    win.next_button.click()
+    assert win.current_step() == 4
+    until(lambda: fake.check_calls == 1 and downloads == ["parakeet-ultra"])
+    assert win.next_button.isEnabled() and not config.exists()
+
+    win.back_button.click()
+    until(lambda: any(bar.isVisible() and bar.value() == 25
+                      for bar in win.findChildren(QProgressBar)))
+    assert any(label.isVisible() and "50.0 MB / 200.0 MB" == label.text()
+               for label in win.findChildren(QLabel))
+    win.close()
+    until(cancelled.is_set)
+    assert not config.exists()
+
+
+def test_rerun_saves_edited_speech_languages_without_downloading_a_cached_model(
+    config, make_onboarding,
+):
+    original = settings.Speech(model="parakeet-ultra", languages=("en", "fi"))
+    settings.save(settings.Settings(use="local", speech=original))
+    fake = FakeOnboardingActions()
+    downloads = []
+    win = make_onboarding(replace(
+        fake.actions,
+        speech_model_cached=lambda model: model == original.model,
+        download_speech_model=lambda model, *_: downloads.append(model),
+    ), first_run=False)
+    win.next_button.click()
+    win.next_button.click()
+    speech_button(win, "English  ×").click()
+    win.step_buttons[4].click()
+    assert win.current_step() == 4
+    win.next_button.click()
+    assert tomllib.loads(config.read_text())["speech"] == {
+        "use": "local", "model": "parakeet-ultra", "languages": ["fi"],
+    }
+    assert downloads == []
+
+
+@pytest.mark.parametrize("saved_key", [False, True])
+def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
+    config, make_onboarding, until, saved_key,
+):
+    fake = FakeOnboardingActions()
+    secret = "test-gemini-speech-key"
+    if saved_key:
+        fake.keys[settings.GEMINI_HOST] = secret
+    probes = []
+    result = Check("Speech model connection", False, "Rejected", "Gemini rejected the key.")
+
+    def validate(speech):
+        probes.append((speech, fake.keys[settings.GEMINI_HOST]))
+        return result
+
+    win = make_onboarding(replace(fake.actions, test_cloud_speech=validate))
+    win.mode_local_card.click()
+    win.next_button.click()
+    win.next_button.click()
+    speech_button(win, "Cloud").click()
+    assert any(label.isVisible() and "Spoken audio is sent to Google Gemini" in label.text()
+               for label in win.findChildren(QLabel))
+    test = speech_button(win, "Test")
+    assert test.isEnabled() == saved_key
+    if not saved_key:
+        key_input = next(field for field in win.findChildren(QLineEdit)
+                         if field.isVisible() and field.accessibleName() == "Gemini API key")
+        key_input.setText(secret)
+        speech_button(win, "Save key").click()
+    assert test.isEnabled() and not win.next_button.isEnabled()
+    assert not win.step_buttons[4].isEnabled()
+    test.click()
+    until(lambda: len(probes) == 1 and test.isEnabled())
+    assert any(label.isVisible() and "Gemini rejected the key." == label.text()
+               for label in win.findChildren(QLabel))
+    assert not win.next_button.isEnabled()
+    assert not win.finish()
+    assert not config.exists()
+
+    result = Check("Speech model connection", True, "Gemini is reachable")
+    test.click()
+    until(win.next_button.isEnabled)
+    picker = next(combo for combo in win.findChildren(QComboBox)
+                  if combo.isVisible() and combo.accessibleName() == "Gemini Speech model")
+    picker.setCurrentIndex(1)
+    assert not win.next_button.isEnabled()
+    test.click()
+    until(win.next_button.isEnabled)
+    win.next_button.click()
+    assert win.current_step() == 4
+    assert win.next_button.isEnabled() and not config.exists()
+    win.next_button.click()
+    saved = tomllib.loads(config.read_text())
+    assert saved["use"] == "local"
+    assert saved["speech"] == {"use": "cloud", "model": picker.currentData()}
+    assert probes[-1] == (settings.Speech("cloud", picker.currentData()), secret)
+    assert len(probes) == 3
+    assert secret not in config.read_text()
+
+
 def test_permissions_screen_live_status_and_recheck(app, config, make_onboarding, until):
     fake = FakeOnboardingActions()
     win = make_onboarding(fake.actions, first_run=True)
 
-    win.go_to_step(3)
+    win.go_to_step(4)
     until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
     rows = win.permissions_list.rows
     assert rows["accessibility"].status_badge.text() == "Not allowed"
@@ -488,6 +634,8 @@ def test_restyle_light_and_dark_keeps_onboarding_valid(app, config, make_onboard
     win.restyle()
     win.go_to_step(3)
     win.restyle()
+    win.go_to_step(4)
+    win.restyle()
     assert win.isVisible()
 
 
@@ -544,6 +692,7 @@ def test_missing_key_cannot_skip_connect_screen(make_onboarding, config):
     win.next_button.click()
     assert not win.next_button.isEnabled()
     assert not win.step_buttons[3].isEnabled()
+    assert not win.step_buttons[4].isEnabled()
     assert not win.finish()
     assert not config.exists()
 

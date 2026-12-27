@@ -34,6 +34,7 @@ from ..voice.catalog import (
     rank_local_speech_models,
     speech_model_fit,
 )
+from ..voice.download import SpeechDownload
 from ..voice.gemini import GEMINI_SPEECH_MODELS, gemini_speech_model_id
 from ..voice.languages import normalize_languages
 from . import theme
@@ -59,8 +60,8 @@ _LANGUAGE_NAMES = {
 
 
 class _SpeechSignals(QObject):
-    progress = Signal(object, object)  # Byte counts can exceed Qt's 32-bit int.
-    finished = Signal(str)
+    progress = Signal(object, object, object)  # Byte counts can exceed Qt's 32-bit int.
+    finished = Signal(object, str)
     tested = Signal(int, object)
 
 
@@ -137,10 +138,15 @@ class SpeechSelector(QWidget):
 
     changed = Signal()
     key_changed = Signal(str)
+    cloud_test_changed = Signal()
 
-    def __init__(self, actions: SetupActions, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, actions: SetupActions, parent: QWidget | None = None, *,
+        require_cloud_test: bool = False,
+    ) -> None:
         super().__init__(parent)
         self._actions = actions
+        self._require_cloud_test = require_cloud_test
         self._saved: Speech | None = None
         self._inferred: tuple[str, ...] = ()
         self._override: tuple[str, ...] | None = None
@@ -149,11 +155,12 @@ class SpeechSelector(QWidget):
         self._disk: float | None = None
         self._select_recommendation = True
         self._transfer: _SpeechRow | None = None
-        self._cancel: threading.Event | None = None
+        self._download: SpeechDownload | None = None
         self._key_present = False
         self._editing_key = False
         self._test_sequence = 0
         self._testing = False
+        self._test_ok = False
         self._signals = _SpeechSignals()
         self._signals.progress.connect(self._progress)
         self._signals.finished.connect(self._finished)
@@ -368,11 +375,22 @@ class SpeechSelector(QWidget):
         return self.draft_speech() != self._saved
 
     def validation_error(self) -> str:
-        if self._cloud_button.isChecked():
-            try:
-                gemini_speech_model_id(self._gemini_model())
-            except VoiceError as error:
-                return str(error)
+        if self._local_button.isChecked():
+            return ""
+        error = self._cloud_model_error()
+        if error or not self._require_cloud_test:
+            return error
+        if not self._key_present:
+            return "Save a Gemini API key on the Speech step."
+        if not self._test_ok or self._editing_key:
+            return "Test the Gemini connection on the Speech step before continuing."
+        return ""
+
+    def _cloud_model_error(self) -> str:
+        try:
+            gemini_speech_model_id(self._gemini_model())
+        except VoiceError as error:
+            return str(error)
         return ""
 
     def _gemini_model(self) -> str:
@@ -380,7 +398,7 @@ class SpeechSelector(QWidget):
 
     def _cloud_model_changed(self) -> None:
         self._gemini_custom.setVisible(self._gemini_models.currentData() is None)
-        error = self.validation_error()
+        error = self._cloud_model_error() if self._cloud_button.isChecked() else ""
         self._model_error.setText(error)
         self._model_error.setVisible(bool(error))
         self._reset_cloud_test()
@@ -406,6 +424,8 @@ class SpeechSelector(QWidget):
 
     def _refresh_gemini_key(self) -> None:
         present = self._measure(self._actions.has_key, GEMINI_HOST)
+        if self._key_present != bool(present):
+            self._reset_cloud_test()
         self._key_present = bool(present)
         if present is None:
             status = "Could not check the Gemini API key in macOS Keychain."
@@ -415,6 +435,13 @@ class SpeechSelector(QWidget):
             status = "Save a Gemini API key in macOS Keychain to test the connection."
         self._key_status.setText(status)
         self._show_key_editor()
+
+    def gemini_key_changed(self, host: str) -> None:
+        if host == GEMINI_HOST:
+            self._reset_cloud_test()
+            if self.isVisible() and self._cloud_button.isChecked():
+                self._refresh_gemini_key()
+            self.cloud_test_changed.emit()
 
     def _show_key_editor(self) -> None:
         self._key_editor.setVisible(not self._key_present or self._editing_key)
@@ -432,6 +459,7 @@ class SpeechSelector(QWidget):
         self._show_key_editor()
         if self._editing_key:
             self._key_input.setFocus()
+        self.cloud_test_changed.emit()
 
     def _save_gemini_key(self) -> None:
         value = self._key_input.text().strip()
@@ -447,18 +475,21 @@ class SpeechSelector(QWidget):
         self._reset_cloud_test()
         self._refresh_gemini_key()
         self.key_changed.emit(GEMINI_HOST)
+        self.cloud_test_changed.emit()
 
     def _sync_test_button(self) -> None:
         self._test_button.setEnabled(
             self._actions.test_cloud_speech is not None
             and self._key_present and not self._editing_key and not self._testing
-            and not self.validation_error()
+            and not self._cloud_model_error()
         )
 
     def _reset_cloud_test(self) -> None:
         self._test_sequence += 1
         self._testing = False
-        self._test_status.clear()
+        self._test_ok = False
+        self._test_status.setText("Test the Gemini connection to continue."
+                                  if self._require_cloud_test else "")
         self._sync_test_button()
 
     def _test_connection(self) -> None:
@@ -470,8 +501,10 @@ class SpeechSelector(QWidget):
         draft = self.draft_speech()
         signals = self._signals
         self._testing = True
+        self._test_ok = False
         self._test_status.setText("Checking…")
         self._sync_test_button()
+        self.cloud_test_changed.emit()
 
         def run() -> None:
             try:
@@ -486,8 +519,10 @@ class SpeechSelector(QWidget):
     def _test_finished(self, sequence: int, check: Check) -> None:
         if sequence == self._test_sequence:
             self._testing = False
+            self._test_ok = check.ok
             self._test_status.setText(check.detail if check.ok or not check.fix else check.fix)
             self._sync_test_button()
+            self.cloud_test_changed.emit()
 
     def _languages(self) -> tuple[str, ...]:
         return self._inferred if self._override is None else self._override
@@ -547,7 +582,8 @@ class SpeechSelector(QWidget):
     def hideEvent(self, event) -> None:
         self._refresh.stop()
         self._clear_key_editor()
-        self._reset_cloud_test()
+        if not (self._require_cloud_test and self._test_ok):
+            self._reset_cloud_test()
         super().hideEvent(event)
 
     @staticmethod
@@ -613,13 +649,13 @@ class SpeechSelector(QWidget):
         )
         status = {True: "Downloaded", False: "Not downloaded", None: "Download status unknown"}[cached]
         if row is self._transfer:
-            status = "Cancelling…" if self._cancel.is_set() else "Downloading…"
+            status = "Cancelling…" if self._download.cancel.is_set() else "Downloading…"
         row.state.setText(f"Active · {status}" if active else status)
 
         if row is self._transfer:
             row.action.setText("Cancel")
             row.action.setAccessibleName("Cancel")
-            row.action.setEnabled(not self._cancel.is_set())
+            row.action.setEnabled(not self._download.cancel.is_set())
             row.action.show()
             return
 
@@ -660,18 +696,12 @@ class SpeechSelector(QWidget):
         if model not in self._rows or self._transfer is not None or download is None or self._cached.get(model):
             return False
         row = self._transfer = self._rows[model]
-        cancel = self._cancel = threading.Event()
+        job = self._download = SpeechDownload(model)
         signals = self._signals
 
         def run() -> None:
-            message = ""
-            try:
-                download(model, signals.progress.emit, cancel)
-            except VoiceError as error:
-                message = str(error)
-            except Exception:  # noqa: BLE001 - unexpected failures still release the controls
-                message = "Could not download the Speech model. Try again."
-            signals.finished.emit(message)
+            message = job.run(download, lambda done, total: signals.progress.emit(job, done, total))
+            signals.finished.emit(job, message)
 
         row.progress.setRange(0, 0)
         row.progress.show()
@@ -679,6 +709,24 @@ class SpeechSelector(QWidget):
         self._render_catalog()
         threading.Thread(target=run, name="speech-download", daemon=True).start()
         return True
+
+    def prepare_download(self) -> None:
+        speech = self.draft_speech()
+        if self._download is not None and (speech.use != "local" or self._download.model != speech.model):
+            self.cancel_download()
+            self.take_download()
+        if speech.use == "local":
+            self.start_download(speech.model)
+
+    def take_download(self) -> SpeechDownload | None:
+        """Hand off the transfer without cancelling it or handling further UI updates."""
+        job, self._download = self._download, None
+        row, self._transfer = self._transfer, None
+        if row is not None:
+            row.progress.hide()
+            row.show_message("")
+            self._render_catalog()
+        return job
 
     def cancel_active(self) -> bool:
         if self._local_button.isChecked():
@@ -689,32 +737,31 @@ class SpeechSelector(QWidget):
         return False
 
     def cancel_download(self) -> bool:
-        if self._cancel is None:
+        if self._transfer is None:
             return False
-        self._cancel.set()
-        if self._transfer is not None:
-            self._transfer.show_message("Cancelling download…")
-            self._render_row(self._transfer)
+        self._download.cancel.set()
+        self._transfer.show_message("Cancelling download…")
+        self._render_row(self._transfer)
         return True
 
-    @Slot(object, object)
-    def _progress(self, done: int, total: int) -> None:
+    @Slot(object, object, object)
+    def _progress(self, job: SpeechDownload, done: int, total: int) -> None:
         row = self._transfer
-        if row is None or self._cancel.is_set():
+        if row is None or job is not self._download or job.cancel.is_set():
             return
         row.progress.setRange(0, 100 if total else 0)
         if total:
             row.progress.setValue(min(100, round(100 * done / total)))
         row.show_message(f"{format_bytes(done)} / {format_bytes(total)}" if total else format_bytes(done))
 
-    @Slot(str)
-    def _finished(self, message: str) -> None:
+    @Slot(object, str)
+    def _finished(self, job: SpeechDownload, message: str) -> None:
         row = self._transfer
-        if row is None:
+        if row is None or job is not self._download:
             return
-        if self._cancel.is_set():
+        if job.cancel.is_set():
             message = "Download cancelled."
-        self._transfer = self._cancel = None
+        self._transfer = None
         row.progress.hide()
         row.show_message(message)
         self.refresh_status()
