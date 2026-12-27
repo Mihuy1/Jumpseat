@@ -8,7 +8,8 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local    # use: "cloud" or "local"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str    # use: "cloud" or "local"
+class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
 # never.py                              # frozen; empty when the user blocked nothing
@@ -78,10 +79,18 @@ class Memory:
     def take(self, host: str, never: Never) -> Last | None: ...        # None unless both are the same; empties it
 
 # voice/speech.py
-class LocalSpeechModel:
+def open_speech_model(speech: Speech, *, inferred_languages=None) -> LocalSpeechModel | GeminiSpeechModel: ...
+class LocalSpeechModel:                 # voice/gemini.py: GeminiSpeechModel has the same methods, and probe()
     def load(self) -> None: ...
     def transcribe(self, pcm: np.ndarray) -> str: ...   # float32 mono 16 kHz
-    def close(self) -> None: ...
+    def close(self) -> None: ...        # after a transcription in progress; frees the memory
+
+# voice/download.py                     # one transfer, shared by Settings, Onboarding and the controller
+class SpeechDownload:
+    model: str; cancel: Event; finished: bool; failed: bool
+    def run(self, download, on_progress) -> str: ...    # the owner's thread; an error message, or ""
+    def wait(self, on_progress) -> bool: ...            # any other thread; False when cancelled, VoiceError when it failed
+
 # voice/mic.py
 class Recorder:
     def start(self) -> None: ...

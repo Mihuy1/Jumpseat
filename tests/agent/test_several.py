@@ -334,38 +334,11 @@ def test_a_question_after_closing_one_tab_is_left_open(action):
     assert r.outcome.status == "unverified" and "A dialog came up" in r.outcome.message
 
 
-def test_a_tab_without_a_button_is_asked_about_once():
-    d = Browser("News", "● Report", "Shop", front=2, unshown=True)
-    r = run(d, model=Model(last(call("click", id=102, element="Close"))))
-    assert len(r.asked) == 1 and d.closed == ["● Report"] and r.outcome.status == "done"
-
-
-class Draft(Browser):
-    """Only in front does the window say that there are unsaved changes, and no tab shows a button."""
-
-    def observe(self):
-        seen = super().observe()
-        window = "● Draft" if self.front == "tab1" else seen.window
-        return replace(seen, window=window, elements=[replace(e, unshown=True) if e.closes else e for e in seen.elements])
-
-
-@pytest.mark.parametrize("action", [pick((102, "Draft"), (103, "Shop"))])
-def test_a_no_after_the_tab_was_selected_ends_it_as_stopped(action):
-    d = Draft("News", "Draft", "Shop", front=2)
-    r = run(d, model=Model(action, finish()), allow=False)
-    assert d.sent == [("select", "Draft")] and d.closed == []
-    assert r.outcome.status == "stopped" and "You didn’t allow closing “Draft”" in r.outcome.message
-
-
-def test_nothing_is_closed_when_another_tab_came_to_the_front_during_the_question():
-    d = Draft("News", "Draft", "Shop", front=2)
-
-    def yes():
-        d.front = "tab0"
-        return True
-
-    r = run(d, model=Model(last(pick((102, "Draft"), (103, "Shop")))), allow=yes)
-    assert d.sent == [("select", "Draft")] and d.closed == [] and r.outcome.status == "unverified"
+@pytest.mark.parametrize("unshown", [False, True])
+def test_a_dot_in_a_title_does_not_ask_before_closing(unshown):
+    d = Browser("News", "• Fluxer", "Shop", "● Report", front=1, unshown=unshown)
+    r = run(d, model=Model(last(pick((101, "News"), (102, "• Fluxer"), (104, "● Report")))), mode="some", allow=False)
+    assert r.asked == [] and left(d) == ["Shop"] and r.outcome.status == "done"
 
 
 def test_another_window_in_front_does_not_show_that_the_last_tab_closed():

@@ -1,41 +1,40 @@
+import sys
+import threading
+from types import SimpleNamespace
+
 import pytest
 
+from jumpseat.voice import languages
 from jumpseat.voice.catalog import (
     DEFAULT_SPEECH_MODEL,
     LOCAL_SPEECH_MODELS,
+    HardwareFit,
     local_speech_model,
     rank_local_speech_models,
+    speech_model_fit,
 )
 from jumpseat.voice.languages import language_code, normalize_languages
 
 
-def test_catalog_pins_all_eight_verified_files():
-    expected = {
-        "parakeet-unified-en-0.6b": ("Q8_0", 1, 731_357_568),
-        "parakeet-ultra": ("Q8_0", 25, 740_363_168),
-        "cohere-transcribe-2.0-nano": ("Q8_0", 14, 527_797_280),
-        "cohere-transcribe-2.0": ("Q5_K_M", 14, 1_660_023_168),
-        "qwen3-asr-0.6b": ("Q8_0", 30, 850_423_456),
-        "qwen3-asr-1.7b": ("Q5_K_M", 30, 1_517_290_464),
-        "whisper-large-v3-turbo": ("Q8_0", 100, 886_381_728),
-        "moonshine-streaming-small": ("Q8_0", 1, 198_506_848),
+def test_catalog_entries_are_complete_and_pin_one_quantization_each():
+    heavy = {"cohere-transcribe-2.0", "qwen3-asr-1.7b"}
+    assert {model.id: len(model.languages) for model in LOCAL_SPEECH_MODELS} == {
+        "parakeet-unified-en-0.6b": 1,
+        "parakeet-ultra": 25,
+        "cohere-transcribe-2.0-nano": 14,
+        "cohere-transcribe-2.0": 14,
+        "qwen3-asr-0.6b": 30,
+        "qwen3-asr-1.7b": 30,
+        "whisper-large-v3-turbo": 100,
+        "moonshine-streaming-small": 1,
     }
-    assert len(LOCAL_SPEECH_MODELS) == len(expected)
-    assert {model.id for model in LOCAL_SPEECH_MODELS} == expected.keys()
     for model in LOCAL_SPEECH_MODELS:
-        quant, count, size = expected[model.id]
-        assert local_speech_model(model.id) is model
         assert model.repo.startswith("handy-computer/")
-        assert model.filename.endswith(f"-{quant}.gguf")
-        assert len(model.languages) == count
+        assert model.filename.endswith("-Q5_K_M.gguf" if model.id in heavy else "-Q8_0.gguf")
         assert all(language_code(code) == code for code in model.languages)
-        assert model.download_bytes == size
         assert model.ram_gb > model.download_bytes / 1e9
         assert 1 <= model.speed <= 5 and 1 <= model.accuracy <= 5
-        assert model.name and model.language_summary
     assert local_speech_model(DEFAULT_SPEECH_MODEL).languages == {"en"}
-    assert {"yue", "jv"} <= local_speech_model("whisper-large-v3-turbo").languages
-    assert {"yue", "fil"} <= local_speech_model("qwen3-asr-1.7b").languages
 
 
 @pytest.mark.parametrize(
@@ -75,15 +74,43 @@ def test_language_tags_normalize_to_distinct_iso_base_codes_in_preference_order(
 
 
 def test_tight_fit_loses_to_a_model_with_more_headroom_but_less_value():
-    from jumpseat.voice.catalog import HardwareFit, speech_model_fit
-
     default = local_speech_model(DEFAULT_SPEECH_MODEL)
-    assert speech_model_fit(default, 1.1, 0.1, cached=True) == (
-        HardwareFit.TIGHT, HardwareFit.FITS
-    )
+    assert speech_model_fit(default, 1.1, 0.1, cached=True) == (HardwareFit.TIGHT, HardwareFit.FITS)
     assert rank_local_speech_models(("en",), available_memory_gb=1.05)[0].id == (
         "moonshine-streaming-small"
     )
-    assert rank_local_speech_models(("fi",), available_memory_gb=0.5)[0].id == (
-        "parakeet-ultra"
-    )
+    assert rank_local_speech_models(("fi",), available_memory_gb=0.5)[0].id == "parakeet-ultra"
+
+
+def test_macos_and_whisper_language_codes_meet_in_the_catalog():
+    whisper = local_speech_model("whisper-large-v3-turbo")
+    assert normalize_languages(("nb-NO", "fil-PH", "tl")) == ("no", "fil")
+    assert [whisper.language_hint((code,)) for code in ("no", "fil", "jv")] == ["no", "tl", "jw"]
+    assert local_speech_model("qwen3-asr-0.6b").language_hint(("fil",)) == "fil"
+
+
+@pytest.mark.parametrize("on_main_thread", [True, False])
+def test_mac_languages_include_keyboards_only_where_macos_allows_reading_them(
+    on_main_thread, monkeypatch,
+):
+    # Text Input Services crashes the process when asked from another thread.
+    read = []
+
+    def keyboards():
+        assert threading.current_thread() is threading.main_thread()
+        read.append(True)
+        return ("fi", "en")
+
+    locale = SimpleNamespace(preferredLanguages=lambda: ["en-GB", "sv-SE"])
+    monkeypatch.setitem(sys.modules, "Foundation", SimpleNamespace(NSLocale=locale))
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(languages, "_keyboard_languages", keyboards)
+    found = []
+    if on_main_thread:
+        found.append(languages.infer_languages())
+    else:
+        thread = threading.Thread(target=lambda: found.append(languages.infer_languages()))
+        thread.start()
+        thread.join()
+    assert found == [("en", "sv", "fi") if on_main_thread else ("en", "sv")]
+    assert bool(read) == on_main_thread

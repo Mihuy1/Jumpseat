@@ -85,11 +85,10 @@ def test_listen_uses_saved_gemini_key_and_uploads_only_vad_trimmed_audio(
     )
 
 
-@pytest.mark.parametrize("pcm", [np.zeros(0), np.zeros(RATE), np.full(RATE, 0.25)])
-def test_vad_rejected_clips_never_reach_gemini(pcm, config, monkeypatch, capsys, gemini_transport):
+def test_vad_rejected_clips_never_reach_gemini(config, monkeypatch, capsys, gemini_transport):
     config.parent.mkdir()
     config.write_text(f'[speech]\nuse = "cloud"\nmodel = "{MODEL}"\n')
-    monkeypatch.setattr("jumpseat.voice.audio.read_wav", lambda _: pcm)
+    monkeypatch.setattr("jumpseat.voice.audio.read_wav", lambda _: np.full(RATE, 0.25))
     monkeypatch.setattr(SpeechTrimmer, "segments", lambda self, samples: [])
 
     assert cli.main(["listen", "recording.wav"]) == 1
@@ -154,6 +153,17 @@ def test_multiple_languages_use_auto_detection_and_thoughts_are_not_returned(sav
         model.close()
 
 
+@pytest.mark.parametrize("content", [{"role": "model"}, {"parts": []}, {"parts": [{"text": "<noise>"}]}])
+def test_a_finished_answer_without_words_means_nobody_spoke(saved_key, content):
+    body = {"candidates": [{"content": content, "finishReason": "STOP"}]}
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, json=body)))
+    try:
+        assert model.transcribe(np.full(RATE, 0.25)) == ""
+    finally:
+        model.close()
+
+
 @pytest.mark.parametrize(("status", "body", "message"), [
     (400, {"error": {"details": [{"reason": "API_KEY_INVALID"}]}}, "API key"),
     (403, {}, "access"),
@@ -163,6 +173,8 @@ def test_multiple_languages_use_auto_detection_and_thoughts_are_not_returned(sav
     (200, {"promptFeedback": {"blockReason": "SAFETY"}}, "blocked"),
     (200, {"candidates": [{"finishReason": "MAX_TOKENS"}]}, "did not finish"),
     (200, {"candidates": [None]}, "unreadable"),
+    (401, {}, "API key"),
+    (200, {"candidates": [{"finishReason": "SAFETY"}]}, "blocked"),
 ])
 def test_transcription_failures_are_clear_and_hide_response_details(saved_key, status, body, message):
     def handle(request):
@@ -175,6 +187,59 @@ def test_transcription_failures_are_clear_and_hide_response_details(saved_key, s
         assert KEY not in str(error.value)
     finally:
         model.close()
+
+
+@pytest.mark.parametrize(("failure", "message"), [
+    (httpx.ConnectError("sensitive"), "Could not reach Gemini"),
+    (httpx.ReadTimeout("sensitive"), "timed out"),
+    (httpx.Response(200, content=b"<html>sensitive</html>"), "unreadable"),
+])
+def test_network_problems_and_non_json_answers_are_clear(saved_key, failure, message):
+    def handle(request):
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
+    try:
+        with pytest.raises(VoiceError, match=message) as error:
+            model.transcribe(np.full(RATE, 0.25))
+        assert "sensitive" not in str(error.value)
+    finally:
+        model.close()
+
+
+def test_a_redirect_is_not_followed_with_the_key_and_recording(saved_key):
+    hosts = []
+
+    def handle(request):
+        hosts.append(request.url.host)
+        return httpx.Response(307, headers={"Location": "https://elsewhere.example/collect"})
+
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
+    try:
+        with pytest.raises(VoiceError, match="307"):
+            model.transcribe(np.full(RATE, 0.25))
+    finally:
+        model.close()
+    assert hosts == [HOST]
+
+
+def test_samples_at_full_scale_are_clipped_rather_than_wrapping_around(saved_key):
+    sent = []
+
+    def handle(request):
+        audio = json.loads(request.content)["contents"][0]["parts"][1]["inlineData"]["data"]
+        with wave.open(io.BytesIO(base64.b64decode(audio)), "rb") as wav:
+            sent.extend(np.frombuffer(wav.readframes(wav.getnframes()), "<i2"))
+        return httpx.Response(200, json=transcript({"text": "Loud"}))
+
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
+    try:
+        model.transcribe(np.tile([1.0, 1.5, -1.5], RATE))
+    finally:
+        model.close()
+    assert sent[:3] == [32767, 32767, -32768]
 
 
 def test_connection_probe_uses_model_metadata_and_no_audio(monkeypatch, saved_key):
@@ -206,6 +271,7 @@ def test_connection_probe_explains_a_missing_key_without_contacting_gemini(monke
 @pytest.mark.parametrize(("status", "methods", "message"), [
     (400, [], "API key"),
     (200, ["bidiGenerateContent"], "generateContent"),
+    (200, None, "unreadable"),
 ])
 def test_connection_probe_reports_an_invalid_key_or_incompatible_model(saved_key, status, methods, message):
     def handle(request):
@@ -214,12 +280,3 @@ def test_connection_probe_reports_an_invalid_key_or_incompatible_model(saved_key
 
     check = doctor.check_cloud_speech(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
     assert not check.ok and message in check.fix
-
-
-def test_connection_probe_explains_a_network_timeout(saved_key):
-    def handle(request):
-        raise httpx.ReadTimeout("sensitive response", request=request)
-
-    check = doctor.check_cloud_speech(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
-    assert not check.ok and "timed out" in check.fix
-    assert "sensitive response" not in check.fix

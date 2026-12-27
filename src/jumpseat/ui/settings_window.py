@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 
 from .. import settings
 from ..never import Never
+from ..voice.download import SpeechDownload
 from . import native, theme
 from .blocked_tab import BlockedTab
 from .cloud_form import CloudModelForm, semantic_colors
@@ -62,6 +63,9 @@ class SettingsWindow(QMainWindow):
         approve_unsaved: Callable[[], bool] | None = None,
         on_approve_changed: Callable[[str], None] | None = None,
         on_run_setup: Callable[[], None] | None = None,
+        on_speech_download: Callable[[SpeechDownload], None] | None = None,
+        app_speech_download: Callable[[], SpeechDownload | None] | None = None,
+        resume_speech: Callable[[SpeechDownload], bool] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -71,6 +75,9 @@ class SettingsWindow(QMainWindow):
         self._current_approve = current_approve
         self._approve_unsaved = approve_unsaved
         self._on_approve_changed = on_approve_changed
+        self._on_speech_download = on_speech_download
+        self._app_speech_download = app_speech_download
+        self._resume_speech = resume_speech
         self._on_run_setup = on_run_setup
         self._loaded_settings = settings.Settings()
         self._changed_hosts: set[str] = set()
@@ -232,7 +239,9 @@ class SettingsWindow(QMainWindow):
             on_run_setup=self._on_run_setup,
         )
         self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
-        self.speech_form = SpeechSelector(self.actions)
+        self.speech_form = SpeechSelector(
+            self.actions, app_download=self._app_speech_download, resume_speech=self._resume_speech,
+        )
         self.speech_form.changed.connect(self._speech_changed)
         self.speech_form.key_changed.connect(self._speech_key_changed)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
@@ -462,12 +471,16 @@ class SettingsWindow(QMainWindow):
             self._sync_footer()
             return False
         self._loaded_settings = replace(self._loaded_settings, speech=speech)
-        self.speech_form.mark_saved(speech)
+        if (self._on_speech_download is not None and speech.use == "local"
+                and self.speech_form.downloading() == speech.model
+                and (download := self.speech_form.take_download()) is not None):
+            self._on_speech_download(download)
+        if self._on_applied is not None:
+            self._on_applied()
+        self.speech_form.mark_saved(speech)  # and goes on showing the download, which is the app's now
         self.system_tab.set_mode(current.use, current.local.model, speech)
         self._speech_message = "Applied"
         self._sync_footer()
-        if self._on_applied is not None:
-            self._on_applied()
         return True
 
     def keyPressEvent(self, event) -> None:

@@ -92,19 +92,34 @@ def fetch(
 
 
 def _progress_bar(report: Callable[[int, int], None]) -> type:
-    """Adapt both the Hub's HTTP and Xet progress to reconstructed file bytes."""
+    """Estimate file progress from the Hub’s transfer and reconstruction counters."""
     class Progress:
         def __init__(self, *args, total=None, initial=0, **kwargs):
             self.total = total or 0
             self.n = initial or 0
+            self.transferred = self.n
+            self.reported = self.n
             report(self.n, self.total)
+
+        def _report(self) -> None:
+            # Xet receives bytes continuously but reconstructs in large batches. HTTP
+            # counts the same bytes twice. Never add the streams or let compressed
+            # transfer estimates alone show 100% before reconstruction finishes.
+            estimate = self.transferred
+            if self.total:
+                estimate = min(estimate, self.total * 99 // 100)
+            done = max(self.n, estimate)
+            if done != self.reported:
+                self.reported = done
+                report(done, self.total)
 
         def update(self, n: int = 1) -> None:
             self.n += n
-            report(self.n, self.total)
+            self._report()
 
         def update_transfer(self, n: int) -> None:
-            pass
+            self.transferred += n
+            self._report()
 
         def set_postfix_str(self, *args, **kwargs) -> None:
             pass
@@ -169,8 +184,15 @@ def _download_worker(model: tuple[str, str], send: Connection) -> None:
         if done or total:  # Settings says "Preparing download…" until there is something to show
             send.send((done, total))
 
+    # A parent started in the background can pass on an ignored SIGINT, which is how `download` cancels.
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     with send:
         try:
+            from huggingface_hub import constants
+
+            # HTTP emits one update per chunk (10 MiB by default). This setting
+            # is local to the spawned worker and leaves Xet parallelism intact.
+            constants.DOWNLOAD_CHUNK_SIZE = min(constants.DOWNLOAD_CHUNK_SIZE, 1024 * 1024)
             fetch(model, on_progress=report)
         except KeyboardInterrupt:
             return

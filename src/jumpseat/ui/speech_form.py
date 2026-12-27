@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
     QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -38,9 +37,10 @@ from ..voice.download import SpeechDownload
 from ..voice.gemini import GEMINI_SPEECH_MODELS, gemini_speech_model_id
 from ..voice.languages import normalize_languages
 from . import theme
+from .cloud_form import StyledComboBox, form_controls_qss, semantic_colors
 from .doctor import Check
 from .setup_actions import SetupActions
-from .widgets import format_bytes
+from .widgets import FlowLayout, format_bytes
 
 _RAM = {
     HardwareFit.UNKNOWN: "RAM fit unknown",
@@ -74,11 +74,20 @@ def _label(text: str = "", *, muted: bool = False) -> QLabel:
     return label
 
 
+def _button(text: str, role: str = "secondaryBtn") -> QPushButton:
+    button = QPushButton(text)
+    button.setObjectName(role)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.setFont(theme.font(12, QFont.Weight.Medium))
+    return button
+
+
 class _SpeechRow(QFrame):
     def __init__(self, spec: LocalSpeechModelSpec) -> None:
         super().__init__()
         self.spec = spec
         self.setObjectName("speechRow")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(5)
@@ -86,11 +95,12 @@ class _SpeechRow(QFrame):
         top = QHBoxLayout()
         self.select = QRadioButton(spec.name)
         self.select.setFont(theme.font(13, QFont.Weight.DemiBold))
-        top.addWidget(self.select, 1)
+        self.select.toggled.connect(self._highlight)
+        top.addWidget(self.select)
+        top.addStretch()
         self.state = _label(muted=True)
         top.addWidget(self.state)
-        self.action = QPushButton("Download")
-        self.action.setObjectName("speechButton")
+        self.action = _button("Download")
         top.addWidget(self.action)
         layout.addLayout(top)
 
@@ -128,6 +138,20 @@ class _SpeechRow(QFrame):
         self.message.hide()
         layout.addWidget(self.message)
 
+    def _highlight(self, selected: bool) -> None:
+        self.setProperty("selected", selected)
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
+
+    def mouseReleaseEvent(self, event) -> None:
+        if (event.button() == Qt.MouseButton.LeftButton
+                and self.rect().contains(event.position().toPoint())):
+            self.select.click()
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
     def show_message(self, message: str) -> None:
         self.message.setText(message)
         self.message.setVisible(bool(message))
@@ -143,9 +167,13 @@ class SpeechSelector(QWidget):
     def __init__(
         self, actions: SetupActions, parent: QWidget | None = None, *,
         require_cloud_test: bool = False,
+        app_download: Callable[[], SpeechDownload | None] | None = None,
+        resume_speech: Callable[[SpeechDownload], bool] | None = None,
     ) -> None:
         super().__init__(parent)
         self._actions = actions
+        self._app_download = app_download
+        self._resume_speech = resume_speech
         self._require_cloud_test = require_cloud_test
         self._saved: Speech | None = None
         self._inferred: tuple[str, ...] = ()
@@ -154,8 +182,10 @@ class SpeechSelector(QWidget):
         self._memory: float | None = None
         self._disk: float | None = None
         self._select_recommendation = True
+        self._picked = False  # until the user picks a model, the choice follows the languages
         self._transfer: _SpeechRow | None = None
         self._download: SpeechDownload | None = None
+        self._owns_download = False  # False while following the app's own download
         self._key_present = False
         self._editing_key = False
         self._test_sequence = 0
@@ -175,7 +205,7 @@ class SpeechSelector(QWidget):
     def _build(self) -> None:
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
-        scroll = QScrollArea()
+        scroll = self._scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -196,11 +226,10 @@ class SpeechSelector(QWidget):
         layout.addWidget(self._cloud_page)
 
         layout.addWidget(_label("Spoken languages"))
-        self._chips = QGridLayout()
-        self._chips.setAlignment(Qt.AlignmentFlag.AlignLeft)
-        layout.addLayout(self._chips)
-        language_controls = QHBoxLayout()
-        self._language_picker = QComboBox()
+        chips = QWidget()
+        self._chips = FlowLayout(chips)
+        layout.addWidget(chips)
+        self._language_picker = StyledComboBox()
         self._language_picker.setAccessibleName("Add language")
         self._language_picker.setEditable(True)
         self._language_picker.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -208,12 +237,7 @@ class SpeechSelector(QWidget):
         self._language_picker.lineEdit().setPlaceholderText("Add a language…")
         self._language_picker.lineEdit().returnPressed.connect(self._add_language)
         self._language_picker.activated.connect(self._add_language)
-        language_controls.addWidget(self._language_picker, 1)
-        self._reset = QPushButton("Use Mac languages")
-        self._reset.setObjectName("speechButton")
-        self._reset.clicked.connect(lambda: self._set_languages(None))
-        language_controls.addWidget(self._reset)
-        layout.addLayout(language_controls)
+        layout.addWidget(self._language_picker)
 
         self._local_page = QWidget()
         local_layout = QVBoxLayout(self._local_page)
@@ -234,7 +258,7 @@ class SpeechSelector(QWidget):
         layout.addStretch()
 
         self._choices = QButtonGroup(self)
-        self._choices.idClicked.connect(lambda: self.changed.emit())
+        self._choices.idClicked.connect(self._pick)
         self._rows: dict[str, _SpeechRow] = {}
         for spec in LOCAL_SPEECH_MODELS:
             row = self._rows[spec.id] = _SpeechRow(spec)
@@ -274,7 +298,7 @@ class SpeechSelector(QWidget):
 
         model_row = QHBoxLayout()
         model_label = _label("Gemini Speech model")
-        self._gemini_models = QComboBox()
+        self._gemini_models = StyledComboBox()
         self._gemini_models.setAccessibleName(model_label.text())
         model_label.setBuddy(self._gemini_models)
         for model in GEMINI_SPEECH_MODELS:
@@ -299,8 +323,7 @@ class SpeechSelector(QWidget):
         key_row = QHBoxLayout()
         self._key_status = _label(muted=True)
         self._key_status.setWordWrap(True)
-        self._replace_key = QPushButton("Replace key…")
-        self._replace_key.setObjectName("speechButton")
+        self._replace_key = _button("Replace key…")
         self._replace_key.clicked.connect(self._toggle_key_editor)
         key_row.addWidget(self._key_status, 1)
         key_row.addWidget(self._replace_key)
@@ -314,16 +337,14 @@ class SpeechSelector(QWidget):
         self._key_input.setPlaceholderText("Paste Gemini API key…")
         self._key_input.setEchoMode(QLineEdit.EchoMode.Password)
         self._key_input.returnPressed.connect(self._save_gemini_key)
-        save = QPushButton("Save key")
-        save.setObjectName("speechButton")
+        save = _button("Save key", "accentBtn")
         save.clicked.connect(self._save_gemini_key)
         edit_row.addWidget(self._key_input, 1)
         edit_row.addWidget(save)
         layout.addWidget(self._key_editor)
 
         test_row = QHBoxLayout()
-        self._test_button = QPushButton("Test")
-        self._test_button.setObjectName("speechButton")
+        self._test_button = _button("Test")
         self._test_button.setToolTip("Check access to the selected Gemini Speech model.")
         self._test_button.clicked.connect(self._test_connection)
         self._test_status = _label()
@@ -335,10 +356,12 @@ class SpeechSelector(QWidget):
 
     def load_speech(self, speech: Speech | None) -> None:
         """Load a saved choice, or preselect a recommendation for first-run setup."""
+        self._scroll.verticalScrollBar().setValue(0)
         self._saved = speech
         self._override = speech.languages if speech is not None else None
         cloud = speech is not None and speech.use == "cloud"
         self._select_recommendation = speech is None or cloud
+        self._picked = not self._select_recommendation
         selected = self._ranked_models()[0] if self._select_recommendation else self._rows[speech.model]
         selected.select.setChecked(True)
         model = speech.model if cloud else GEMINI_SPEECH_MODELS[0].id
@@ -361,6 +384,8 @@ class SpeechSelector(QWidget):
         self._render_languages()
 
     def mark_saved(self, speech: Speech) -> None:
+        if speech.use == "local" and not self._is_active(speech.model):
+            self._scroll.verticalScrollBar().setValue(0)
         self._saved = speech
         if self.isVisible() and self._local_button.isChecked():
             self.refresh_status()
@@ -533,20 +558,20 @@ class SpeechSelector(QWidget):
             chip.hide()
             chip.deleteLater()
         selected = self._languages()
-        for index, code in enumerate(selected):
+        for code in selected:
             name = Lang(code).name
-            chip = QPushButton()
+            chip = _button("", "languageChip")
             display = chip.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, 220)
             chip.setText(f"{display}  ×")
-            if display != name:
+            if len(selected) == 1:
+                chip.setToolTip("Removing the last language restores your Mac’s languages.")
+            elif display != name:
                 chip.setToolTip(name)
-            chip.setObjectName("speechButton")
             chip.setAccessibleName(f"Remove {name}")
             chip.clicked.connect(partial(self._remove_language, code))
-            self._chips.addWidget(chip, index // 2, index % 2, Qt.AlignmentFlag.AlignLeft)
+            self._chips.addWidget(chip)
             chip.show()
 
-        self._reset.setEnabled(self._override is not None)
         self._language_picker.clear()
         for code, name in sorted(_LANGUAGE_NAMES.items(), key=lambda entry: entry[1]):
             if code not in selected:
@@ -567,10 +592,16 @@ class SpeechSelector(QWidget):
     def _remove_language(self, code: str) -> None:
         self._set_languages(tuple(language for language in self._languages() if language != code))
 
-    def _set_languages(self, languages: tuple[str, ...] | None) -> None:
-        self._override = languages
+    def _set_languages(self, languages: tuple[str, ...]) -> None:
+        self._override = languages or None
         self._render_languages()
         self._render_catalog()
+        if not self._picked:
+            self._ranked_models()[0].select.setChecked(True)
+        self.changed.emit()
+
+    def _pick(self) -> None:
+        self._picked = True
         self.changed.emit()
 
     def showEvent(self, event) -> None:
@@ -600,6 +631,7 @@ class SpeechSelector(QWidget):
         self._cached = {
             model: self._measure(self._actions.speech_model_cached, model) for model in self._rows
         }
+        self._follow_app_download()
         self._render_catalog()
         if self._select_recommendation:
             self._ranked_models()[0].select.setChecked(True)
@@ -618,9 +650,13 @@ class SpeechSelector(QWidget):
         ranked = self._ranked_models()
         wanted = set(self._languages())
         best = len(wanted & ranked[0].spec.languages)
-        recommended = [row for row in ranked if len(wanted & row.spec.languages) == best]
-        others = [row for row in ranked if row not in recommended]
-        order = (self._recommended, *recommended)
+        current = [row for row in ranked if self._is_active(row.spec.id)]
+        remaining = [row for row in ranked if row not in current]
+        recommended = [row for row in remaining if len(wanted & row.spec.languages) == best]
+        others = [row for row in remaining if row not in recommended]
+        order = tuple(current)
+        if recommended:
+            order += (self._recommended, *recommended)
         if others:
             order += (self._other, *others)
         if order != self._order:
@@ -628,9 +664,14 @@ class SpeechSelector(QWidget):
                 self._catalog.removeWidget(widget)
             for widget in order:
                 self._catalog.addWidget(widget)
+            self._recommended.setVisible(bool(recommended))
             self._other.setVisible(bool(others))
             self._order = order
-        self._partial.setText("No Speech model covers every selected language. Closest matches are shown first.")
+        self._partial.setText(
+            "No Speech model covers every selected language. "
+            + ("Closest matches appear under Recommended." if recommended
+               else "Your current model is the closest match.")
+        )
         self._partial.setVisible(best < len(wanted))
 
         for row in ranked:
@@ -639,7 +680,7 @@ class SpeechSelector(QWidget):
     def _render_row(self, row: _SpeechRow) -> None:
         spec = row.spec
         cached = self._cached[spec.id]
-        active = self._saved is not None and self._saved.use == "local" and self._saved.model == spec.id
+        active = self._is_active(spec.id)
         memory, disk = speech_model_fit(spec, self._memory, self._disk, cached=bool(cached))
         row.fit.setText(f"{_RAM[memory]} · {'No download needed' if cached else _DISK[disk]}")
         row.fit.setToolTip(
@@ -650,7 +691,12 @@ class SpeechSelector(QWidget):
         status = {True: "Downloaded", False: "Not downloaded", None: "Download status unknown"}[cached]
         if row is self._transfer:
             status = "Cancelling…" if self._download.cancel.is_set() else "Downloading…"
-        row.state.setText(f"Active · {status}" if active else status)
+        row.state.setText(f"Current · {status}" if active else status)
+        name = "speechCurrent" if active else "speechDetail"
+        if row.state.objectName() != name:
+            row.state.setObjectName(name)
+            row.state.style().unpolish(row.state)
+            row.state.style().polish(row.state)
 
         if row is self._transfer:
             row.action.setText("Cancel")
@@ -668,6 +714,9 @@ class SpeechSelector(QWidget):
             else self._actions.download_speech_model is not None
         )
 
+    def _is_active(self, model: str) -> bool:
+        return self._saved is not None and self._saved.use == "local" and self._saved.model == model
+
     def _act_on(self, row: _SpeechRow) -> None:
         if self._transfer is row:
             self.cancel_download()
@@ -678,13 +727,15 @@ class SpeechSelector(QWidget):
                 self.start_download(row.spec.id)
 
     def _remove_cached(self, row: _SpeechRow) -> None:
-        if self._saved and self._saved.use == "local" and self._saved.model == row.spec.id:
+        if self._is_active(row.spec.id):
             return
         remove = self._actions.remove_speech_model
         if remove is None:
             return
         try:
             remove(row.spec.id)
+            if self.downloading() == row.spec.id:
+                self.take_download()  # finished, but there is no file to hand over anymore
             row.show_message("")
         except Exception:  # noqa: BLE001 - cache paths and library errors stay out of Settings
             row.show_message("Could not remove the cached Speech model. Try again.")
@@ -693,14 +744,38 @@ class SpeechSelector(QWidget):
     def start_download(self, model: str | None = None) -> bool:
         model = model or self.draft_speech().model
         download = self._actions.download_speech_model
+        self._follow_app_download(model)
         if model not in self._rows or self._transfer is not None or download is None or self._cached.get(model):
             return False
-        row = self._transfer = self._rows[model]
-        job = self._download = SpeechDownload(model)
+        job = SpeechDownload(model)
+        self._show_download(job, lambda progress: job.run(download, progress), owned=True)
+        if self._is_active(model) and self._resume_speech is not None and self._resume_speech(job):
+            self._owns_download = False  # still shown here, but the app turns voice on when it is done
+        return True
+
+    def _follow_app_download(self, model: str | None = None) -> None:
+        """Show what the app is already downloading instead of offering to fetch it a second time."""
+        job = self._app_download() if self._app_download is not None else None
+        if (job is None or job.finished or self._transfer is not None or self._cached.get(job.model)
+                or model not in (None, job.model)):
+            return
+
+        def follow(progress: Callable[[int, int], None]) -> str:
+            try:
+                job.wait(progress)
+            except VoiceError as error:
+                return str(error)
+            return ""
+
+        self._show_download(job, follow, owned=False)
+
+    def _show_download(self, job: SpeechDownload, work: Callable[..., str], *, owned: bool) -> None:
+        row = self._transfer = self._rows[job.model]
+        self._download, self._owns_download = job, owned
         signals = self._signals
 
         def run() -> None:
-            message = job.run(download, lambda done, total: signals.progress.emit(job, done, total))
+            message = work(lambda done, total: signals.progress.emit(job, done, total))
             signals.finished.emit(job, message)
 
         row.progress.setRange(0, 0)
@@ -708,25 +783,33 @@ class SpeechSelector(QWidget):
         row.show_message("Preparing download…")
         self._render_catalog()
         threading.Thread(target=run, name="speech-download", daemon=True).start()
-        return True
 
     def prepare_download(self) -> None:
         speech = self.draft_speech()
         if self._download is not None and (speech.use != "local" or self._download.model != speech.model):
-            self.cancel_download()
-            self.take_download()
+            self.discard_download()
         if speech.use == "local":
             self.start_download(speech.model)
 
+    def discard_download(self) -> None:
+        """Cancel this form's own transfer. One of the app is only no longer shown."""
+        if self._owns_download:
+            self.cancel_download()
+        self.take_download()
+
     def take_download(self) -> SpeechDownload | None:
-        """Hand off the transfer without cancelling it or handling further UI updates."""
+        """Hand off this form's own transfer, if any, without cancelling it or showing it further."""
         job, self._download = self._download, None
+        owned, self._owns_download = self._owns_download, False
         row, self._transfer = self._transfer, None
         if row is not None:
             row.progress.hide()
             row.show_message("")
             self._render_catalog()
-        return job
+        return job if owned else None
+
+    def downloading(self) -> str | None:
+        return self._download.model if self._download is not None else None
 
     def cancel_active(self) -> bool:
         if self._local_button.isChecked():
@@ -747,7 +830,7 @@ class SpeechSelector(QWidget):
     @Slot(object, object, object)
     def _progress(self, job: SpeechDownload, done: int, total: int) -> None:
         row = self._transfer
-        if row is None or job is not self._download or job.cancel.is_set():
+        if row is None or job is not self._download or job.cancel.is_set() or not (done or total):
             return
         row.progress.setRange(0, 100 if total else 0)
         if total:
@@ -768,21 +851,33 @@ class SpeechSelector(QWidget):
 
     def restyle(self) -> None:
         t = theme.current()
+        c = semantic_colors(t)
         self.setPalette(theme.palette(t))
         self.setStyleSheet(
             f"QWidget#speechPage {{ background: {theme.css(t.surface)}; }}"
             f"QLabel#speechPrivacy {{ background: {theme.css(t.raised)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; padding: 8px 10px; }}"
-            f"QFrame#speechRow {{ background: {theme.css(t.raised)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; }}"
+            f"QFrame#speechRow {{ background: {c['group_bg']};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 10px; }}"
+            f"QFrame#speechRow:hover {{ background: {theme.css(t.hover)}; }}"
+            f"QFrame#speechRow[selected=true] {{ background: {c['accent_soft']};"
+            f" border-color: {theme.css(t.accent)}; }}"
+            f"QLabel#speechCurrent {{ color: {theme.css(t.accent)}; font-weight: 600; }}"
             f"QLabel#speechDetail {{ color: {theme.css(t.muted)}; background: transparent; }}"
-            f"QRadioButton {{ background: transparent; }}"
-            f"QPushButton#speechButton {{ background: {theme.css(t.surface)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 6px; padding: 4px 8px; }}"
-            f"QPushButton#speechButton:hover {{ background: {theme.css(t.hover)}; }}"
-            f"QPushButton#speechButton:disabled {{ color: {theme.css(t.muted)}; }}"
+            f"QRadioButton {{ background: transparent; color: {theme.css(t.text)}; spacing: 7px; }}"
+            f"QRadioButton::indicator {{ width: 12px; height: 12px; border-radius: 8px;"
+            f" border: 2px solid {theme.css(t.muted)}; background: {theme.css(t.surface)}; }}"
+            f"QRadioButton::indicator:checked {{ border-color: {theme.css(t.accent)};"
+            f" background: {theme.css(t.accent)}; }}"
+            f"QPushButton#languageChip {{ background: {theme.css(t.raised)}; color: {theme.css(t.text)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 12px; padding: 4px 10px; }}"
+            f"QPushButton#languageChip:hover {{ color: {theme.css(t.accent)};"
+            f" background: {theme.css(t.hover)}; }}"
             f"QProgressBar {{ border: 0; border-radius: 3px; background: {theme.css(t.border)}; }}"
             f"QProgressBar::chunk {{ border-radius: 3px; background: {theme.css(t.accent)}; }}"
+            + form_controls_qss(t)
             + theme.use_switch_qss(t)
             + theme.scrollbar_qss(t)
         )
+        for combo in (self._language_picker, self._gemini_models):
+            combo.restyle(t)

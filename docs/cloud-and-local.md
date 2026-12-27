@@ -45,8 +45,21 @@ These need no matching.
 ## Speech models
 
 The Speech model turns spoken words into text independently of the model that plans Actions.
-By default, `[speech].use = "local"` keeps audio on the Mac and uses Parakeet Unified 0.6B.
-Choose a different local model by setting `[speech].model` to its catalog ID.
+Choose one in Onboarding or **Settings → Speech**. Without a choice, `[speech].use = "local"` keeps audio on the Mac
+and uses Parakeet Unified 0.6B.
+
+| Local Speech model | `[speech].model` | Languages | Download | Memory, about |
+|---|---|---|---|---|
+| Parakeet Unified 0.6B | `parakeet-unified-en-0.6b` | English only | 731 MB | 1 GB |
+| Parakeet Ultra | `parakeet-ultra` | 25 European | 740 MB | 1 GB |
+| Cohere Transcribe 2.0 Nano | `cohere-transcribe-2.0-nano` | 14 | 528 MB | 0.9 GB |
+| Cohere Transcribe 2.0 | `cohere-transcribe-2.0` | 14 | 1.7 GB | 2.5 GB |
+| Qwen3 0.6B | `qwen3-asr-0.6b` | 30 | 850 MB | 1.4 GB |
+| Qwen3 1.7B | `qwen3-asr-1.7b` | 30 | 1.5 GB | 2.3 GB |
+| Whisper Large v3 Turbo | `whisper-large-v3-turbo` | 100 | 886 MB | 1.5 GB |
+| Moonshine Small | `moonshine-streaming-small` | English only | 199 MB | 0.4 GB |
+
+[`voice/catalog.py`](../src/jumpseat/voice/catalog.py) has the exact languages.
 
 To send spoken audio to Google Gemini for transcription, set this in `config.toml`:
 
@@ -58,7 +71,7 @@ model = "gemini-3.5-flash-lite"
 ```
 
 Cloud Speech reuses the saved Gemini API key in macOS Keychain and works with any main model.
-Save a Gemini key under **Settings → Model**. Gemini 3.5 Flash-Lite and Gemini 3.6 Flash are
+Save a Gemini key under **Settings → Speech** or **Settings → Model**. Gemini 3.5 Flash-Lite and Gemini 3.6 Flash are
 the built-in Cloud Speech choices. You can also enter another Gemini model ID that supports
 recorded audio input and text output.
 
@@ -72,7 +85,7 @@ connection without sending a recording. `jumpseat listen <file.wav>` uses the sa
 
 ## The same with both
 
-- Typed Requests
+- Spoken and typed Requests; the Speech model is chosen separately
 - Click, type, press keys, scroll, open apps and websites, set sliders
 - Finding something on a screenshot when it isn't in the list
 - Requests with several steps, answers to questions, remembering the last request for 2 minutes

@@ -6,7 +6,6 @@ import signal
 import socket
 import sys
 import threading
-from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
 
@@ -164,6 +163,7 @@ def permission_problem() -> str:
 
 def real_parts(dry_run: bool = False) -> Parts:
     from .agent.memory import Memory
+    from .ui.setup_actions import download_speech_model
     from .voice.languages import infer_languages
 
     chosen, memory = ChosenModel(), Memory()  # here, because every request gets a new agent
@@ -173,15 +173,9 @@ def real_parts(dry_run: bool = False) -> Parts:
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
                           memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
 
-    def download_speech(speech: Speech, on_progress: Callable[[int, int], None]) -> None:
-        from .voice.catalog import local_speech_model
-        from .voice.native import fetch
-
-        fetch(local_speech_model(speech.model).files, on_progress=on_progress)
-
     return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
                  make_recorder, make_watcher, loading_text, permission_problem,
-                 read_speech=lambda: read_existing_settings().speech, download_speech=download_speech)
+                 read_speech=lambda: read_existing_settings().speech, download_speech=download_speech_model)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,
@@ -246,6 +240,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 first_run=False,
                 on_finished=on_rerun_finished,
                 on_speech_download=controller.adopt_speech_download,
+                app_speech_download=lambda: controller.speech_download,
             )
             native.show_interactive(onboarding_window)
         else:
@@ -265,6 +260,9 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 approve_unsaved=lambda: controller.approve_unsaved,
                 on_approve_changed=lambda mode: controller.set_approval(mode, persist=False),
                 on_run_setup=open_onboarding_rerun,
+                on_speech_download=controller.adopt_speech_download,
+                app_speech_download=lambda: controller.speech_download,
+                resume_speech=controller.resume_speech,
             )
             controller.approval_changed.connect(
                 lambda: settings_window is not None
@@ -317,6 +315,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
             onboarding_window.dismiss_silently()
         if settings_window is not None:
             settings_window.close()
+            settings_window.speech_form.discard_download()
         panel.hide()
         if icon is not None:
             icon.hide()

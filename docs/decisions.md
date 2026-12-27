@@ -37,7 +37,8 @@ which would be dangerous on this machine.
 
 ## 6. Speech: Parakeet Unified 0.6B through transcribe-cpp
 25–57 ms per short command and about 1 GB including the model file. Same package on Windows.
-Measured on synthetic voices; since used with a real one, without measuring. English only.
+Measured on synthetic voices; since used with a real one, without measuring. English only. Now the default of several
+(entry 54).
 
 ## 7. Safety is plain code outside the model
 The model reads whatever is on screen, so text on screen can try to steer it. A prompt asking it to
@@ -365,6 +366,7 @@ translation or archive service under that service's address, and a tab that is n
 - **No key, no call.**
 - **A mistake in the settings skips the model checks**, as it isn't known which model is meant. The other checks still run.
 - **Memory is checked for speech alone with the cloud**, about 1 GB, as a warning. The local model keeps the 5 GB.
+  Since entry 54 the numbers follow the chosen Speech model.
 - **The Keychain may ask to be unlocked.** `doctor` shows no window of its own, but it can't prevent that one.
 
 ## 25. Tabs of blocked sites are hidden
@@ -1257,3 +1259,33 @@ times, after a repair of the test itself. `smooth-100` missed once in 6 runs of 
   One try each before and after: that shows no rate.
 
 **Not tried:** real apps and pages, Holo, other services.
+
+## 54. The Speech model can be chosen
+2026-12-27. Parakeet Unified 0.6B only understands English. **Settings → Speech** and a new third step of Onboarding offer eight local
+Speech models or Gemini, apart from the model that plans Actions. The list is in [cloud-and-local.md](cloud-and-local.md#speech-models).
+
+- **A fixed list, one file per model.** The pinned transcribe-cpp has to be able to run each one. Speed and Accuracy come from published benchmarks,
+  not from this Mac, and are said to be approximate. Models that cover all of the user's languages come first, then those that fit
+  in memory and on disk, then the best value.
+- **Languages come from macOS**, preferred ones and keyboards. One language is given to the model as a hint; with more it detects.
+- **Cloud means Gemini, called directly.** Silence is still trimmed on the Mac, so an accidental press sends nothing.
+- **A download is one object that is handed around** (`voice/download.py`). Setup, Settings and the app show and cancel the same one, so a
+  file isn't fetched twice, and a new choice cancels the old download instead of waiting for it.
+- **It runs in a process of its own**, because the Hugging Face library can't stop a single transfer. Cancelling sends that process SIGINT.
+- **The old Speech model is closed before the new one is fetched.** Voice is off during the download; typing works.
+
+**Tried for real:** Gemini 3.5 Flash-Lite, one clip of a synthetic voice, right in 1.1 s. Quiet noise came back as `<noise>`, so tags are taken out
+of its answers. One try each shows no rate.
+
+**Not tried here:** the seven other local models, real voices, languages other than English, Gemini 3.6 Flash.
+
+## 55. Closing no longer asks because of a title
+2026-12-27. "Approve some" took a dot or star at either end of a title, "Edited" or "unsaved" as unsaved work and asked before closing. A chat
+in front called "• Fluxer" made it ask for each of three tabs, as the title of the window counted for all of them.
+
+- **Titles are not looked at any more.** The same dot often means unread messages. The user's choice. Replaces that part of entry 15's "Approve
+  some", and the question about the button in entry 44.
+- **The app's own question is what protects unsaved work.** After closing a tab, or anything with a shortcut, a dialog that comes up ends the
+  Request and is left to the user.
+  "Don't Save", "Discard" and "Delete" still ask first.
+- **What would change it:** an app that loses work on closing without asking anything itself.

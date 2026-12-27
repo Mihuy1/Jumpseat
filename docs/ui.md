@@ -38,8 +38,11 @@ With multiple languages selected, the Speech model detects the spoken language w
 Omit `languages` to use the Mac's preferred languages and enabled keyboards.
 
 When Jumpseat needs to download a local Speech model, the floating panel shows its progress.
-You can type Requests while the download runs. If the download fails, use **Retry Speech model**
-in the panel. **Apply** in Settings waits for any current recording and transcription to finish
+You can type Requests while the download runs. If the download fails or is cancelled, use **Retry Speech model**
+in the panel, or download the active Speech model again in **Settings → Speech**: voice turns on when it is done.
+That tab shows the app's download with **Cancel**, and **Apply** hands a download started there to the app, so a file
+is never fetched twice. Choosing another Speech model cancels the download of the previous one.
+**Apply** in Settings waits for any current recording and transcription to finish
 before releasing the previous Speech model from memory and preparing the new one.
 
 - The microphone runs in a process of its own (`voice/mic_helper.py`, started by `voice/mic_process.py`), because
@@ -56,11 +59,11 @@ before releasing the previous Speech model from memory and preparing the new one
 ### Measurements
 
 MacBook Pro M3 Pro, 2026-12-22, while other work was running, with synthetic audio (`say`). It has since been used with a
-real voice too, but accuracy with one hasn't been measured.
+real voice too, but accuracy with one hasn't been measured. All with Parakeet Unified 0.6B, the default Speech model.
 
 | | |
 |---|---|
-| Load the speech model, file already in the disk cache | 0.15 s |
+| Load the Speech model, file already in the disk cache | 0.15 s |
 | Trim silence from a clip of 0.7 to 6.5 s | 1 to 10 ms |
 | Turn a trimmed command of 0.7 to 4.8 s into text | 26 to 58 ms |
 | The very first command of 3.4 s | 230 ms |
@@ -190,9 +193,9 @@ is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; 
 Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
 interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a
 regular macOS app; closing the last one returns it to accessory background mode (`native.leave_interactive`). Both
-support `⌘W` to close and `Esc` to cancel an active browser sign-in wait, inline key edit, or local model download.
-All external side effects (Keychain, connection tests, browser OAuth, local downloads, system checks, and System
-Settings links) go through `ui/setup_actions.py`.
+support `⌘W` to close and `Esc` to cancel an active browser sign-in wait, inline key edit, or a download of a local model or Speech model.
+All external side effects (Keychain, connection tests, browser OAuth, local downloads, system checks, Speech model downloads, and
+System Settings links) go through `ui/setup_actions.py`.
 
 ### First-run Onboarding
 
@@ -212,8 +215,8 @@ Settings links) go through `ui/setup_actions.py`.
   **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
   Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
 - Step 3 (**Speech**) uses the same Speech model picker as **Settings → Speech**. Local is selected on first run.
-  Jumpseat uses your macOS preferred languages and enabled keyboards to preselect the top recommendation. You can
-  edit the languages or pick another model. **Next** starts any needed local download while you continue to
+  Jumpseat uses your macOS preferred languages and enabled keyboards to preselect the top recommendation, which
+  follows the languages when you edit them until you pick a model yourself. **Next** starts any needed local download while you continue to
   Permissions. The Speech step shows progress and **Cancel** if you stay there or go back. For **Cloud**, use a
   Gemini API key saved in macOS Keychain or save one here, then select **Test** to verify the connection before continuing.
   With Cloud Speech, Jumpseat sends spoken audio to Google Gemini to turn it into text.
@@ -236,7 +239,9 @@ Settings links) go through `ui/setup_actions.py`.
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
 - **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
-  **Local (On this Mac)** lists recommended models first and shows language coverage, download size, approximate
+  **Local (On this Mac)** keeps the current model first, followed by recommendations and other models.
+  Removing the last spoken language restores the languages inferred from macOS.
+  Each card shows download status, language coverage, download size, approximate
   Speed and Accuracy, and available memory and disk fit. You can download models and remove cached models that
   are inactive. **Cloud** uses Gemini with a saved or newly entered API key and offers a connection test.
   **Apply** saves `[speech]` and switches Speech models after any active recording and transcription finish.
@@ -259,7 +264,8 @@ Settings links) go through `ui/setup_actions.py`.
 | main | Qt, all state |
 | `load` / `reload-model` | starts the input watcher if needed, reads settings and credentials or starts the local model server |
 | setup workers | connection tests, browser sign-in, model listing, downloads and permission checks report to Qt through signals |
-| `voice` | loads speech, opens and closes the microphone, transcribes; one job at a time |
+| `voice` | downloads (in a process of its own, so that it can be cancelled), loads and closes the Speech model, opens and closes the microphone, transcribes; one job at a time |
+| `speech-download` | a download started in Onboarding or Settings, or following the app's |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
 | input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |
 | audio | hands over sound and its level |

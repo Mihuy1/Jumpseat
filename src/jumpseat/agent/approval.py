@@ -142,9 +142,7 @@ MESSAGE_FIELD = re.compile(
     r"\b(i?message|comment|reply|respond|tweet|post|chat|happening|write (?:a|to|something))\b",
     re.IGNORECASE,
 )
-UNSAVED = re.compile(r"[-–—] edited$|\bunsaved\b|^[*•●]|[*•●]$", re.IGNORECASE)
 CONTENT = {"row", "tab", "text", "textfield", "textarea", "radio", "checkbox"}
-CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 KEY_NAMES = {"command": "cmd", "control": "ctrl", "option": "alt", "opt": "alt", "enter": "return",
              "backspace": "delete", "esc": "escape", "meta": "cmd", "super": "cmd", "⌘": "cmd", "⇧": "shift", "⌥": "alt", "⌃": "ctrl"}
 SERIOUS_KEYS = {
@@ -194,9 +192,7 @@ def question(action: Action, obs: Observation, element: Element | None = None, l
         case Kind.KEY:
             keys = combo(action.text)
             why = SERIOUS_KEYS.get(keys, "")
-            if keys in CLOSING and UNSAVED.search(obs.window):
-                why = "There may be unsaved changes."
-            elif keys.rpartition("+")[2] in ("return", "space"):
+            if keys.rpartition("+")[2] in ("return", "space"):
                 focus = obs.focused
                 if keys.endswith("return") or not (focus and focus.editable):
                     why = _by_return(focus, obs)
@@ -251,8 +247,6 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
         around = " ".join([item.title if item else "", e.context if e else "", obs.dialog])
         if found := SERIOUS.search(around):
             return f"This may {_verb(found[0])}."
-    if label.casefold() == "close" and (UNSAVED.search(obs.window) or e and e.closes and UNSAVED.search(e.context)):
-        return "There may be unsaved changes."
     return ""
 
 

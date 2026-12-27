@@ -120,7 +120,7 @@ class _ComboItemDelegate(QStyledItemDelegate):
         super().paint(painter, option, index)
 
 
-class _StyledComboBox(QComboBox):
+class StyledComboBox(QComboBox):
     """QComboBox with a theme-matched non-native popup, no text truncation, and vector chevron."""
 
     popup_closed = Signal()
@@ -248,6 +248,37 @@ def semantic_colors(t: theme.Theme) -> dict[str, str]:
     }
 
 
+def form_controls_qss(t: theme.Theme) -> str:
+    """Shared inputs and actions for the Model and Speech forms."""
+    c = semantic_colors(t)
+    return (
+        f"QComboBox {{ combobox-popup: 0; background: {c['input_bg']};"
+        f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
+        f" border-radius: 7px; padding: 4px 28px 4px 10px; min-height: 22px; }}"
+        f"QComboBox:hover {{ border-color: {theme.css(t.muted)}; }}"
+        f"QComboBox:focus {{ border-color: {theme.css(t.accent)}; }}"
+        f"QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right;"
+        f" width: 24px; border: 0; background: transparent; }}"
+        f"QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}"
+        f"QLineEdit {{ background: {c['input_bg']}; color: {theme.css(t.text)};"
+        f" border: 1px solid {theme.css(t.border)}; border-radius: 7px;"
+        f" padding: 4px 9px; min-height: 22px; }}"
+        f"QLineEdit:hover {{ border-color: {theme.css(t.muted)}; }}"
+        f"QLineEdit:focus {{ border-color: {theme.css(t.accent)}; }}"
+        f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
+        f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
+        f" border-radius: 7px; padding: 4px 11px; min-height: 22px; }}"
+        f"QPushButton#secondaryBtn:hover {{ background: {theme.css(t.hover)}; }}"
+        f"QPushButton#secondaryBtn:disabled {{ color: {theme.css(t.muted)}; }}"
+        f"QPushButton#accentBtn {{ background: {theme.css(t.accent)};"
+        f" color: {theme.css(t.on_accent)}; border: 1px solid transparent;"
+        f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 600; }}"
+        f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
+        f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
+        "QComboBox QLineEdit { background: transparent; padding: 0; border: 0; min-height: 0; }"
+    )
+
+
 class _TestSignals(QObject):
     finished = Signal(int, object)
 
@@ -341,7 +372,7 @@ class CloudModelForm(QWidget):
             "Receives your Request, Current window text, and occasional screenshots.",
         )
         self.service_title, self.service_hint = svc_meta[1], svc_meta[2]
-        self.service_combo = _StyledComboBox()
+        self.service_combo = StyledComboBox()
         self.service_combo.setAccessibleName("Cloud service")
         self.service_combo.setMinimumWidth(224)
         for svc in CLOUD_SERVICES:
@@ -560,7 +591,7 @@ class CloudModelForm(QWidget):
             "Vision support lets Jumpseat click Items apps don’t describe.",
         )
         self.model_title, self.model_hint = model_meta[1], model_meta[2]
-        self.model_combo = _StyledComboBox()
+        self.model_combo = StyledComboBox()
         self.model_combo.setAccessibleName("Model")
         self.model_combo.setMinimumWidth(224)
         self.model_combo.setMaxVisibleItems(14)
@@ -621,7 +652,7 @@ class CloudModelForm(QWidget):
             "More thinking helps tricky Requests, with slightly longer waits.",
         )
         self.thinking_title, self.thinking_hint = think_meta[1], think_meta[2]
-        self.thinking_combo = _StyledComboBox()
+        self.thinking_combo = StyledComboBox()
         self.thinking_combo.setAccessibleName("Thinking level")
         self.thinking_combo.setMinimumWidth(152)
         for value in THINKING:
@@ -1098,29 +1129,6 @@ class CloudModelForm(QWidget):
             f"QLabel#cautionBanner {{ background: {c['accent_soft']};"
             f" border: 1px solid {c['accent_ring']}; border-radius: 6px;"
             f" padding: 6px 8px; color: {theme.css(t.text)}; }}"
-            f"QComboBox {{ combobox-popup: 0; background: {c['input_bg']};"
-            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
-            f" border-radius: 7px; padding: 4px 28px 4px 10px; min-height: 22px; }}"
-            f"QComboBox:hover {{ border-color: {theme.css(t.muted)}; }}"
-            f"QComboBox:focus {{ border-color: {theme.css(t.accent)}; }}"
-            f"QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right;"
-            f" width: 24px; border: 0; background: transparent; }}"
-            f"QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}"
-            f"QLineEdit {{ background: {c['input_bg']}; color: {theme.css(t.text)};"
-            f" border: 1px solid {theme.css(t.border)}; border-radius: 7px;"
-            f" padding: 4px 9px; min-height: 22px; }}"
-            f"QLineEdit:hover {{ border-color: {theme.css(t.muted)}; }}"
-            f"QLineEdit:focus {{ border-color: {theme.css(t.accent)}; }}"
-            f"QPushButton#secondaryBtn {{ background: {theme.css(t.raised)};"
-            f" color: {theme.css(t.text)}; border: 1px solid {theme.css(t.border)};"
-            f" border-radius: 7px; padding: 4px 11px; min-height: 22px; }}"
-            f"QPushButton#secondaryBtn:hover {{ background: {theme.css(t.hover)}; }}"
-            f"QPushButton#secondaryBtn:disabled {{ color: {theme.css(t.muted)}; }}"
-            f"QPushButton#accentBtn {{ background: {theme.css(t.accent)};"
-            f" color: {theme.css(t.on_accent)}; border: 1px solid transparent;"
-            f" border-radius: 7px; padding: 4px 12px; min-height: 22px; font-weight: 600; }}"
-            f"QPushButton#accentBtn:disabled {{ background: {theme.css(t.raised)};"
-            f" color: {theme.css(t.muted)}; border-color: {theme.css(t.border)}; }}"
             f"QPushButton#quietBtn {{ background: transparent; color: {theme.css(t.muted)};"
             f" border: 1px solid transparent; border-radius: 7px; padding: 4px 8px; }}"
             f"QPushButton#quietBtn:hover {{ background: {theme.css(t.hover)};"
@@ -1134,6 +1142,7 @@ class CloudModelForm(QWidget):
             f"QPushButton#segBtn:checked {{ background: {theme.css(t.surface)};"
             f" color: {theme.css(t.text)}; border-color: {theme.css(t.border)};"
             f" font-weight: 600; }}"
+            + form_controls_qss(t)
         )
         for combo in (self.service_combo, self.model_combo, self.thinking_combo):
             combo.restyle(t)

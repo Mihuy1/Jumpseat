@@ -4,13 +4,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt, Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QLayout,
     QLineEdit,
     QPushButton,
     QScrollArea,
@@ -23,6 +22,7 @@ from .. import settings
 from ..never import Never, plain_app, site_host, words
 from . import theme
 from .cloud_form import semantic_colors
+from .widgets import FlowLayout
 
 _ALWAYS_BLOCKED_TEXT = (
     "Always blocked (cannot be removed)\n"
@@ -56,69 +56,6 @@ _SECTIONS: tuple[tuple[str, str, str, str], ...] = (
         "Add word (e.g. Netbank)…",
     ),
 )
-
-
-class _FlowLayout(QLayout):
-    """Lightweight wrapping layout for removable rule pills."""
-
-    def __init__(self, parent: QWidget | None = None, spacing: int = 6) -> None:
-        super().__init__(parent)
-        self._items = []
-        self._spacing = spacing
-        self.setContentsMargins(0, 0, 0, 0)
-
-    def addItem(self, item) -> None:
-        self._items.append(item)
-
-    def count(self) -> int:
-        return len(self._items)
-
-    def itemAt(self, index: int):
-        return self._items[index] if 0 <= index < len(self._items) else None
-
-    def takeAt(self, index: int):
-        return self._items.pop(index) if 0 <= index < len(self._items) else None
-
-    def expandingDirections(self) -> Qt.Orientation:
-        return Qt.Orientation(0)
-
-    def hasHeightForWidth(self) -> bool:
-        return True
-
-    def heightForWidth(self, width: int) -> int:
-        return self._do_layout(QRect(0, 0, width, 0), dry_run=True)
-
-    def setGeometry(self, rect: QRect) -> None:
-        super().setGeometry(rect)
-        self._do_layout(rect, dry_run=False)
-
-    def sizeHint(self) -> QSize:
-        return self.minimumSize()
-
-    def minimumSize(self) -> QSize:
-        size = QSize()
-        for item in self._items:
-            size = size.expandedTo(item.minimumSize())
-        margins = self.contentsMargins()
-        return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
-
-    def _do_layout(self, rect: QRect, *, dry_run: bool) -> int:
-        x = rect.x()
-        y = rect.y()
-        line_height = 0
-        for item in self._items:
-            hint = item.sizeHint()
-            next_x = x + hint.width() + self._spacing
-            if next_x - self._spacing > rect.right() and line_height > 0:
-                x = rect.x()
-                y = y + line_height + self._spacing
-                next_x = x + hint.width() + self._spacing
-                line_height = 0
-            if not dry_run:
-                item.setGeometry(QRect(QPoint(x, y), hint))
-            x = next_x
-            line_height = max(line_height, hint.height())
-        return y + line_height - rect.y()
 
 
 def _rule_key(section: str, value: str) -> object:
@@ -161,7 +98,7 @@ class BlockedTab(QWidget):
         self._never = Never()
         self._theme = theme.current()
         self._pill_containers: dict[str, QWidget] = {}
-        self._pill_layouts: dict[str, _FlowLayout] = {}
+        self._pill_layouts: dict[str, FlowLayout] = {}
         self.inputs: dict[str, QLineEdit] = {}
         self.add_buttons: dict[str, QPushButton] = {}
         self.errors: dict[str, QLabel] = {}
@@ -264,7 +201,7 @@ class BlockedTab(QWidget):
 
         pill_container = QWidget()
         pill_container.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        pill_layout = _FlowLayout(pill_container, spacing=6)
+        pill_layout = FlowLayout(pill_container, spacing=6)
         self._pill_containers[key] = pill_container
         self._pill_layouts[key] = pill_layout
         col.addWidget(pill_container)
