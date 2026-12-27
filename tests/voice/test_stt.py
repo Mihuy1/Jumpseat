@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -89,6 +90,24 @@ def test_failed_warmup_releases_both_native_resources():
     with pytest.raises(VoiceError, match="warmup failed"):
         model.load()
     assert native.events[-2:] == [("close session",), ("close model",)]
+
+
+def test_only_runtime_errors_become_messages_for_the_user(monkeypatch):
+    class TranscribeError(Exception):
+        pass
+
+    def fail(pcm):
+        raise error
+
+    monkeypatch.setitem(sys.modules, "transcribe_cpp", SimpleNamespace(TranscribeError=TranscribeError))
+    speech = Speech(model="moonshine-streaming-small")  # no warm-up run
+    model = LocalSpeechModel(speech, loader=NativeModel(fail).load)
+    error = TranscribeError("decoder failed")
+    with pytest.raises(VoiceError, match="could not be transcribed.*decoder failed"):
+        model.transcribe(np.ones(RATE))
+    error = ZeroDivisionError("a bug")
+    with pytest.raises(ZeroDivisionError):
+        model.transcribe(np.ones(RATE))
 
 
 def test_listen_uses_the_configured_local_model(config, monkeypatch, capsys):

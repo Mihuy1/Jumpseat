@@ -436,6 +436,126 @@ def test_speech_next_downloads_top_recommendation_and_shows_inline_progress_on_b
     assert not config.exists()
 
 
+def speech_radio(window, text):
+    return next(radio for radio in window.findChildren(QRadioButton)
+                if radio.isVisible() and radio.text() == text)
+
+
+def test_a_superseded_speech_download_is_cancelled_and_escape_stops_the_current_one(
+    config, make_onboarding, until,
+):
+    fake = FakeOnboardingActions()
+    fake.keys[settings.GEMINI_HOST] = "test-gemini-speech-key"
+    jobs: list[tuple[str, threading.Event]] = []
+
+    def download(model, report, cancel):
+        jobs.append((model, cancel))
+        cancel.wait(3)
+
+    win = make_onboarding(replace(
+        fake.actions, speech_model_cached=lambda _: False, download_speech_model=download,
+        test_cloud_speech=lambda speech: Check("Speech model connection", True, "reachable"),
+    ))
+    win.mode_local_card.click()
+    for _ in range(3):
+        win.next_button.click()
+    until(lambda: len(jobs) == 1)
+    first_model, first = jobs[0]
+
+    win.back_button.click()
+    speech_radio(win, "Moonshine Small").click()
+    win.next_button.click()
+    until(lambda: len(jobs) == 2)
+    assert first.is_set() and first_model != "moonshine-streaming-small"
+    assert jobs[1][0] == "moonshine-streaming-small" and not jobs[1][1].is_set()
+
+    win.back_button.click()
+    assert speech_radio(win, "Moonshine Small").isChecked()  # not reset to the recommendation
+    speech_button(win, "Cloud").click()
+    speech_button(win, "Test").click()
+    until(win.next_button.isEnabled)
+    win.next_button.click()
+    assert jobs[1][1].is_set() and len(jobs) == 2
+
+    win.back_button.click()
+    speech_button(win, "Local (On this Mac)").click()
+    win.next_button.click()
+    until(lambda: len(jobs) == 3)
+    win.back_button.click()
+    QTest.keyClick(win, Qt.Key.Key_Escape)
+    assert jobs[2][1].is_set() and win.isVisible()
+
+
+def test_only_a_test_of_the_current_model_and_key_unlocks_cloud_speech(
+    app, config, make_onboarding, until,
+):
+    fake = FakeOnboardingActions()
+    fake.keys[settings.GEMINI_HOST] = "test-gemini-speech-key"
+    release = threading.Event()
+
+    def validate(speech):
+        assert release.wait(3)
+        return Check("Speech model connection", True, "Gemini is reachable")
+
+    win = make_onboarding(replace(fake.actions, test_cloud_speech=validate))
+    win.mode_local_card.click()
+    win.next_button.click()
+    win.next_button.click()
+    speech_button(win, "Cloud").click()
+    speech_button(win, "Test").click()
+    picker = next(combo for combo in win.findChildren(QComboBox)
+                  if combo.isVisible() and combo.accessibleName() == "Gemini Speech model")
+    picker.setCurrentIndex(1)  # while the first model is still being tested
+    release.set()
+    until(lambda: not any(t.name == "test-cloud-speech" for t in threading.enumerate()))
+    app.processEvents()
+    assert not win.next_button.isEnabled()
+
+    def test_again():
+        speech_button(win, "Test").click()
+        until(win.next_button.isEnabled)
+
+    test_again()
+    speech_button(win, "Replace key…").click()
+    assert not win.next_button.isEnabled()  # a half-entered key is not the tested one
+    next(field for field in win.findChildren(QLineEdit)
+         if field.isVisible() and field.accessibleName() == "Gemini API key"
+         ).setText("another-gemini-key")
+    speech_button(win, "Save key").click()
+    assert not win.next_button.isEnabled()
+    test_again()
+
+
+def test_gemini_key_is_shared_between_the_setup_and_speech_steps(
+    app, config, make_onboarding, until,
+):
+    fake = FakeOnboardingActions()
+    win = make_onboarding(replace(
+        fake.actions,
+        test_cloud_speech=lambda speech: Check("Speech model connection", True, "reachable"),
+    ))
+    # A local main model first, so that the key is first saved on the Speech step.
+    win.mode_local_card.click()
+    win.next_button.click()
+    win.next_button.click()
+    speech_button(win, "Cloud").click()
+    next(field for field in win.findChildren(QLineEdit)
+         if field.isVisible() and field.accessibleName() == "Gemini API key"
+         ).setText("first-gemini-key")
+    speech_button(win, "Save key").click()
+    speech_button(win, "Test").click()
+    until(win.next_button.isEnabled)
+
+    win.step_buttons[1].click()
+    win.mode_cloud_card.click()
+    win.next_button.click()
+    assert win.next_button.isEnabled()  # Setup sees the key saved on the Speech step
+
+    win.cloud_form.key_input.setText("second-gemini-key")
+    win.cloud_form.save_key_button.click()
+    assert not win.step_buttons[4].isEnabled()  # Speech has to test the new key
+
+
 def test_rerun_saves_edited_speech_languages_without_downloading_a_cached_model(
     config, make_onboarding,
 ):

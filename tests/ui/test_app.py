@@ -278,6 +278,89 @@ def test_first_run_uses_the_same_speech_download_after_onboarding(
     _assert_no_errors(errors, safety)
 
 
+def test_speech_changes_from_settings_and_setup_swap_the_running_model(
+        world, app, config, signals, monkeypatch, until):
+    class Lock:
+        def unlock(self):
+            pass
+
+    class SpeechModel:
+        def __init__(self, speech):
+            self.model = speech.model
+
+        def load(self):
+            events.append(("load", self.model))
+
+        def close(self):
+            events.append(("close", self.model))
+
+    settings.save(settings.Settings())
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+    before_widgets = set(app.topLevelWidgets())
+    first, second, third = settings.Speech().model, "moonshine-streaming-small", "parakeet-ultra"
+    events, setup_downloads, controller_downloads, cached = [], [], [], {first, second}
+
+    def download(model, report, cancel):
+        setup_downloads.append(model)
+        cached.add(model)
+
+    actions = replace(
+        _fake_actions(), infer_speech_languages=lambda: ("en",), available_disk_gb=lambda: 10,
+        speech_model_cached=cached.__contains__, download_speech_model=download,
+        remove_speech_model=cached.remove,
+    )
+    parts = replace(
+        world.controller.parts, read_speech=lambda: settings.read_existing().speech,
+        download_speech=lambda speech, _: controller_downloads.append(speech.model),
+        transcriber=SpeechModel,
+    )
+
+    def window(kind):
+        return next(w for w in set(app.topLevelWidgets()) - before_widgets
+                    if isinstance(w, kind) and w.isVisible())
+
+    def choose(parent, name):
+        next(radio for radio in parent.findChildren(QtWidgets.QRadioButton)
+             if radio.isVisible() and radio.text() == name).click()
+
+    def change_models():
+        from jumpseat.ui.menu import Menu
+
+        until(lambda: ("load", first) in events)
+        next(w for w in set(app.topLevelWidgets()) - before_widgets
+             if isinstance(w, Menu)).settings.trigger()
+        app.processEvents()
+        settings_win = window(SettingsWindow)
+        settings_win.select_tab("speech")
+        app.processEvents()
+        choose(settings_win, "Moonshine Small")
+        settings_win.apply_button.click()
+        until(lambda: ("load", second) in events)
+        assert ("close", first) in events
+
+        settings_win.select_tab("system")
+        settings_win.system_tab.run_setup_button.click()
+        app.processEvents()
+        rerun = window(OnboardingWindow)
+        rerun.mode_local_card.click()
+        rerun.next_button.click()
+        rerun.next_button.click()
+        choose(rerun, "Parakeet Ultra")
+        rerun.next_button.click()
+        until(lambda: third in cached)
+        rerun.next_button.click()
+        until(lambda: ("load", third) in events)
+        assert ("close", second) in events
+        assert setup_downloads == [third]
+        assert third not in controller_downloads  # the controller followed Setup's download
+
+    errors, safety = _run_with_callback(app, change_models)
+    assert jumpseat.run(parts, setup_actions=actions) == 0
+    _assert_no_errors(errors, safety)
+
+
 def test_existing_config_skips_onboarding_and_settings_can_reenter(
         world, app, config, signals, monkeypatch, until):
     class Lock:

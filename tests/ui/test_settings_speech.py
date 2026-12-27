@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import tomllib
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QPoint, Qt
@@ -80,8 +81,8 @@ class FakeSpeech:
 def open_speech(app, config):
     windows = []
 
-    def open_window(fake, on_applied=None):
-        window = SettingsWindow(fake.actions(), on_applied=on_applied)
+    def open_window(fake, on_applied=None, actions=None):
+        window = SettingsWindow(actions or fake.actions(), on_applied=on_applied)
         windows.append(window)
         window.show()
         QTest.mouseClick(window.tabs["speech"], Qt.MouseButton.LeftButton)
@@ -365,8 +366,15 @@ def test_inline_download_cancel_retry_and_remove(open_speech, until, config):
     assert OTHER_MODEL not in fake.cached
     assert not config.exists()
 
+    fake.cancelled.clear()
     click(window, f"Download {OTHER_NAME}")
     until(lambda: len(fake.downloads) == 2)
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    until(lambda: fake.cancelled.is_set() and "Download cancelled." in labels(window))
+    assert window.isVisible()
+
+    click(window, f"Download {OTHER_NAME}")
+    until(lambda: len(fake.downloads) == 3)
     fake.finish.set()
     until(lambda: any(widget.accessibleName() == f"Remove {OTHER_NAME}"
                       for widget in visible(window, QPushButton)))
@@ -375,3 +383,68 @@ def test_inline_download_cancel_retry_and_remove(open_speech, until, config):
     assert fake.cached == {DEFAULT_SPEECH_MODEL}
     assert button(window, f"Download {OTHER_NAME}")
     assert not config.exists()
+
+
+def test_failing_mac_services_show_plain_messages(open_speech, until, config):
+    def broken(*_):
+        raise OSError("/private/path secret-detail")
+
+    fake = FakeSpeech()
+    fake.cached.add(OTHER_MODEL)
+    actions = replace(
+        fake.actions(), available_memory_gb=broken, remove_speech_model=broken,
+        save_key=broken, test_cloud_speech=broken,
+    )
+    window = open_speech(fake, actions=actions)
+    assert any(label.startswith("RAM fit unknown") for label in labels(window))
+    click(window, f"Remove {OTHER_NAME}")
+    assert "Could not remove the cached Speech model. Try again." in labels(window)
+    assert button(window, f"Remove {OTHER_NAME}")
+
+    click(window, "Cloud")
+    control(window, QLineEdit, "Gemini API key").setText("secret-detail")
+    click(window, "Save key")
+    assert "Could not save the Gemini API key in macOS Keychain." in labels(window)
+    assert not button(window, "Test").isEnabled()
+    assert not any("secret-detail" in label for label in labels(window))
+
+    fake.keys[settings.GEMINI_HOST] = "saved-gemini-key"
+    window.reload_from_disk()
+    click(window, "Cloud")
+    click(window, "Test")
+    until(lambda: "Could not test the Gemini connection." in labels(window))
+    assert button(window, "Test").isEnabled()
+    assert not any("secret-detail" in label for label in labels(window))
+
+
+@pytest.mark.parametrize("on_disk", [
+    '[speech]\nmodel = "parakeet-ultra"\n',  # changed by hand while the window is open
+    '[speech\n',  # broken by hand
+])
+def test_apply_does_not_overwrite_a_config_changed_behind_its_back(open_speech, config, on_disk):
+    applied = []
+    window = open_speech(FakeSpeech(), on_applied=lambda: applied.append(True))
+    click(window, "Remove English")
+    config.parent.mkdir(exist_ok=True)
+    config.write_text(on_disk)
+    click(window, "Apply")
+    assert config.read_text() == on_disk and not applied
+    assert window.test_status.text() and window.test_status.text() != "Applied"
+
+
+def test_a_gemini_key_saved_on_the_speech_tab_counts_for_the_model_tab(open_speech, config, app):
+    settings.save(settings.Settings())  # the main model is Gemini too
+    fake = FakeSpeech()
+    window = open_speech(fake)
+    QTest.mouseClick(window.tabs["model"], Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert not window.apply_button.isEnabled()
+
+    QTest.mouseClick(window.tabs["speech"], Qt.MouseButton.LeftButton)
+    app.processEvents()
+    click(window, "Cloud")
+    control(window, QLineEdit, "Gemini API key").setText("new-gemini-key")
+    click(window, "Save key")
+    QTest.mouseClick(window.tabs["model"], Qt.MouseButton.LeftButton)
+    app.processEvents()
+    assert window.apply_button.isEnabled()  # so that the running model picks up the key

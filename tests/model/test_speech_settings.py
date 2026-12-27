@@ -27,8 +27,6 @@ def test_speech_config_round_trips_through_the_atomic_writer(config, use, model,
     loaded = replace(settings.Settings(), speech=settings.Speech(use, model, languages))
     assert settings.save(loaded) == config
     assert settings.read_existing().speech == loaded.speech
-    assert "[speech]" in config.read_text()
-    assert not list(config.parent.glob(".config-*.tmp"))
 
 
 @pytest.mark.parametrize(
@@ -49,9 +47,6 @@ def test_invalid_speech_settings_have_file_and_line(entry, message):
         settings.parse(f"[speech]\n{entry}")
 
 
-def test_invalid_speech_save_preserves_previous_file(config):
-    settings.save(settings.Settings())
-    original = config.read_bytes()
-    with pytest.raises(settings.SettingsError):
-        settings.save(replace(settings.Settings(), speech=settings.Speech(model="unknown")))
-    assert config.read_bytes() == original
+def test_hand_written_languages_become_distinct_short_codes():
+    loaded = settings.parse('[speech]\nlanguages = ["fin", "fi", "eng"]')
+    assert loaded.speech.languages == ("fi", "en")

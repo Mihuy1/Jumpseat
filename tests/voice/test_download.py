@@ -1,11 +1,14 @@
+import operator
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from jumpseat.voice import native
 from jumpseat.voice.audio import VoiceError
+from jumpseat.voice.download import SpeechDownload
 
 FILES = ("handy-computer/model-gguf", "model-Q8_0.gguf")
 
@@ -125,10 +128,103 @@ def test_cancel_stalled_download_and_retry_in_the_same_cache(tmp_path, monkeypat
             thread.join()
 
 
+def test_a_cached_file_is_used_without_contacting_the_hub(monkeypatch, tmp_path):
+    def unexpected(*args, **kwargs):
+        pytest.fail("A cached Speech model was downloaded again")
+
+    monkeypatch.setattr(native, "cached", lambda _: tmp_path / FILES[1])
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", unexpected)
+    monkeypatch.setattr(native.multiprocessing, "get_context", unexpected)
+    assert native.fetch(FILES) == tmp_path / FILES[1]
+    native.download(FILES, unexpected, threading.Event())
+
+
+def test_a_download_cancelled_before_it_starts_starts_no_process(miss_cache, monkeypatch):
+    monkeypatch.setattr(native.multiprocessing, "get_context",
+                        lambda _: pytest.fail("A download process was started"))
+    cancel = threading.Event()
+    cancel.set()
+    with pytest.raises(VoiceError, match="Download cancelled"):
+        native.download(FILES, lambda done, total: None, cancel)
+
+
+def test_a_download_process_that_dies_is_reported(miss_cache, monkeypatch):
+    # A picklable stand-in that exits without sending a result.
+    monkeypatch.setattr(native, "_download_worker", operator.is_)
+    with pytest.raises(VoiceError, match="ended unexpectedly"):
+        native.download(FILES, lambda done, total: None, threading.Event())
+
+
+def test_a_failure_in_the_download_process_reaches_the_caller(tmp_path, monkeypatch):
+    class Hub(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_HEAD(self):
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_HEAD
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Hub) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            monkeypatch.setenv("HF_ENDPOINT", f"http://127.0.0.1:{server.server_port}")
+            monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path))
+            monkeypatch.delenv("HF_TOKEN", raising=False)
+            monkeypatch.setattr(native, "cached", lambda _: None)
+            with pytest.raises(VoiceError, match="HTTP 404"):
+                native.download(FILES, lambda done, total: None, threading.Event())
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@pytest.mark.parametrize("outcome, cancelled, message", [
+    (None, False, None),
+    (None, True, None),
+    (VoiceError("No space left."), False, "No space left."),
+    (OSError("/private/cache/path"), False, "Could not download the Speech model"),
+])
+def test_following_a_download_tells_success_cancel_and_failure_apart(outcome, cancelled, message):
+    def transfer(model, report, cancel):
+        report(5, 10)
+        if cancelled:
+            cancel.set()
+        if outcome is not None:
+            raise outcome
+
+    job = SpeechDownload("parakeet-ultra")
+    seen = []
+    result = job.run(transfer, lambda done, total: seen.append((done, total)))
+    assert seen == [(5, 10)]
+    if message is None:
+        assert result == ""
+        assert job.wait(lambda *_: None) is not cancelled
+    else:
+        assert message in result and "/private" not in result
+        with pytest.raises(VoiceError, match=message):
+            job.wait(lambda *_: None)
+
+
+def test_removing_reports_a_file_that_is_still_cached_afterwards(monkeypatch, tmp_path):
+    monkeypatch.setattr(native, "cached", lambda _: tmp_path / FILES[1])
+    monkeypatch.setattr(
+        "huggingface_hub.scan_cache_dir",
+        lambda: SimpleNamespace(repos=[], delete_files=lambda *_: SimpleNamespace(execute=lambda: None)),
+    )
+    with pytest.raises(VoiceError, match="Could not remove"):
+        native.remove_cached(FILES)
+
+
 def test_removing_cached_speech_model_preserves_other_files_and_shared_blobs(tmp_path, monkeypatch):
     from huggingface_hub import constants
 
     monkeypatch.setattr(constants, "HF_HUB_CACHE", str(tmp_path))
+    # The scanner keeps its own copy of the path from when it was first imported.
+    monkeypatch.setattr("huggingface_hub.utils._cache_manager.HF_HUB_CACHE", str(tmp_path))
     repo = tmp_path / "models--handy-computer--model-gguf"
     (repo / "refs").mkdir(parents=True)
     (repo / "refs" / "main").write_text("a" * 40)
