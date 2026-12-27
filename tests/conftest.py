@@ -1,12 +1,16 @@
-"""No test sees the user's own settings or Keychain."""
+"""No test sees the user's own settings, Keychain, Hugging Face cache, or outbound network."""
 import json
+import os
 import sys
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from jumpseat import settings
 from jumpseat.model import key
+
+LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 # Stands in for macOS's `security`. Notes how it was called, and keeps the keys in a file.
 SECURITY = """#!{python}
@@ -45,7 +49,41 @@ def not_the_users_own(tmp_path_factory):
         patch.setattr(key, "SECURITY", str(folder / "no-security-in-tests"))
         patch.setenv("JUMPSEAT_CONFIG", str(folder / "config.toml"))
         patch.setenv("JUMPSEAT_RUNS", str(folder / "runs"))
+        if not os.environ.get("JUMPSEAT_REAL_SPEECH"):
+            hf_home = folder / "hf"
+            hf_cache = hf_home / "hub"
+            patch.setenv("HF_HOME", str(hf_home))
+            patch.setenv("HF_HUB_CACHE", str(hf_cache))
+            if "huggingface_hub.constants" in sys.modules:
+                patch.setattr(sys.modules["huggingface_hub.constants"], "HF_HUB_CACHE", str(hf_cache))
         yield
+
+
+@pytest.fixture(autouse=True)
+def block_outbound_http(request, monkeypatch):
+    """Fail loudly if a non-live test tries to reach the real internet over httpx."""
+    if (
+        request.node.get_closest_marker("live")
+        or request.node.get_closest_marker("model")
+        or os.environ.get("JUMPSEAT_REAL_SPEECH")
+    ):
+        return
+
+    real_sync = httpx.HTTPTransport.handle_request
+    real_async = httpx.AsyncHTTPTransport.handle_async_request
+
+    def _guard_sync(self, req):
+        if req.url.host not in LOCAL_HOSTS:
+            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
+        return real_sync(self, req)
+
+    async def _guard_async(self, req):
+        if req.url.host not in LOCAL_HOSTS:
+            raise RuntimeError(f"Blocked real outbound HTTP request in test: {req.method} {req.url}")
+        return await real_async(self, req)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _guard_sync)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", _guard_async)
 
 
 @pytest.fixture(autouse=True)
