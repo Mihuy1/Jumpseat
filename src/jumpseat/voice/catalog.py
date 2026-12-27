@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from dataclasses import dataclass
+from enum import IntEnum
 
 DEFAULT_SPEECH_MODEL = "parakeet-unified-en-0.6b"
 
@@ -104,6 +105,30 @@ def local_speech_model(model_id: str) -> LocalSpeechModelSpec:
     return _BY_ID[model_id]
 
 
+class HardwareFit(IntEnum):
+    UNKNOWN = -1
+    FITS = 0
+    TIGHT = 1
+    INSUFFICIENT = 2
+
+
+def speech_model_fit(
+    model: LocalSpeechModelSpec, memory_gb: float | None, disk_gb: float | None, *,
+    cached: bool,
+) -> tuple[HardwareFit, HardwareFit]:
+    """Assess RAM and download space using the same headroom as the recommendations."""
+    def fit(available: float | None, needed: float) -> HardwareFit:
+        if needed == 0:
+            return HardwareFit.FITS
+        if available is None:
+            return HardwareFit.UNKNOWN
+        if available >= needed * 1.2:
+            return HardwareFit.FITS
+        return HardwareFit.TIGHT if available >= needed else HardwareFit.INSUFFICIENT
+
+    return fit(memory_gb, model.ram_gb), fit(disk_gb, 0 if cached else model.download_bytes / 1e9)
+
+
 def rank_local_speech_models(
     languages: Collection[str], *,
     available_memory_gb: float | None = None,
@@ -113,16 +138,12 @@ def rank_local_speech_models(
     """Highest language overlap first, then hardware fit and accuracy, speed, and size."""
     wanted = set(languages)
 
-    def fit(available: float | None, needed: float) -> int:
-        if available is None or needed == 0 or available >= needed * 1.2:
-            return 0
-        return 1 if available >= needed else 2
-
     def rank(model: LocalSpeechModelSpec) -> tuple[int, int, float]:
-        size_gb = model.download_bytes / 1e9
-        disk_gb = 0 if model.id in cached_ids else size_gb
-        fit_penalty = max(fit(available_memory_gb, model.ram_gb), fit(available_disk_gb, disk_gb))
-        value = 2 * model.accuracy + model.speed - size_gb
+        memory, disk = speech_model_fit(
+            model, available_memory_gb, available_disk_gb, cached=model.id in cached_ids,
+        )
+        fit_penalty = max(HardwareFit.FITS, memory, disk)
+        value = 2 * model.accuracy + model.speed - model.download_bytes / 1e9
         return -len(wanted & model.languages), fit_penalty, -value
 
     return tuple(sorted(LOCAL_SPEECH_MODELS, key=rank))

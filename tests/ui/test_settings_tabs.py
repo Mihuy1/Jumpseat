@@ -90,12 +90,13 @@ def make_window(app, config):
         win.close()
 
 
-def test_toolbar_exposes_all_four_centered_tabs_and_switches_cleanly(app, make_window, until):
+def test_toolbar_exposes_all_five_centered_tabs_and_switches_cleanly(app, make_window, until):
     fake = FakeSystemActions()
     win = make_window(fake.actions)
 
-    assert list(win.tabs.keys()) == ["model", "blocked", "permissions", "system"]
+    assert list(win.tabs.keys()) == ["model", "speech", "blocked", "permissions", "system"]
     assert win.tabs["model"].text() == "Model"
+    assert win.tabs["speech"].text() == "Speech"
     assert win.tabs["blocked"].text() == "Blocked"
     assert win.tabs["permissions"].text() == "Permissions"
     assert win.tabs["system"].text() == "System"

@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import multiprocessing
 import os
+import signal
 import sys
 import threading
 import time
+from collections.abc import Callable
+from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
 
@@ -54,16 +58,49 @@ def cached(model: tuple[str, str]) -> Path | None:
     return Path(path) if isinstance(path, str) and Path(path).is_file() else None
 
 
-def fetch(model: tuple[str, str]) -> Path:
+def fetch(
+    model: tuple[str, str], *,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> Path:
     """The file on disk, downloaded the first time."""
     if path := cached(model):
         return path
     from huggingface_hub import hf_hub_download
 
+    class Progress:
+        """Track reconstructed file bytes, including for Xet transfers."""
+
+        def __init__(self, *, total=None, initial=0, **kwargs):
+            self.total = total or 0
+            self.n = initial or 0
+            self.update(0)
+
+        def update(self, n=1) -> None:
+            self.n += n
+            on_progress(self.n, self.total)
+
+        def update_transfer(self, n) -> None:
+            pass
+
+        def set_postfix_str(self, *args, **kwargs) -> None:
+            pass
+
+        set_transfer_postfix_str = set_postfix_str
+
+        def close(self) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args) -> None:
+            self.close()
+
     token = os.environ.get("HF_TOKEN", "").strip() or False
+    progress_options = {"tqdm_class": Progress} if on_progress is not None else {}
     for attempt in range(3):
         try:
-            return Path(hf_hub_download(*model, token=token))
+            return Path(hf_hub_download(*model, token=token, **progress_options))
         except Exception as error:
             status, transient = _download_failure(error)
             if transient and attempt < 2:
@@ -79,6 +116,78 @@ def fetch(model: tuple[str, str]) -> Path:
                 f"The Speech model could not be downloaded ({reason}). "
                 "Check the internet connection and try again."
             ) from error
+
+
+def download(
+    model: tuple[str, str], on_progress: Callable[[int, int], None], cancel: threading.Event,
+) -> None:
+    """Run a cancellable download without interrupting other Hugging Face transfers."""
+    if cancel.is_set():
+        raise VoiceError("Download cancelled.")
+    if cached(model):
+        return
+    # Xet ignores exceptions from progress callbacks and can only interrupt its process-wide
+    # session. Isolate each cancellable transfer so the Hub can clean up on SIGINT.
+    context = multiprocessing.get_context("spawn")
+    receive, send = context.Pipe(duplex=False)
+    process = context.Process(target=_download_worker, args=(model, send), daemon=True)
+    with receive, send:
+        process.start()
+        send.close()
+        try:
+            while not cancel.is_set():
+                if not receive.poll(0.05):
+                    continue
+                result = receive.recv()
+                if isinstance(result, tuple):
+                    on_progress(*result)
+                elif result is None:
+                    return
+                else:
+                    raise VoiceError(result)
+            if sys.platform != "win32":
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(process.pid, signal.SIGINT)
+            raise VoiceError("Download cancelled.")
+        except EOFError:
+            raise VoiceError("The Speech model download ended unexpectedly. Try again.") from None
+        finally:
+            process.join(1)
+            if process.is_alive():
+                process.kill()
+                process.join()
+            process.close()
+
+
+def _download_worker(model: tuple[str, str], send: Connection) -> None:
+    with send:
+        try:
+            fetch(model, on_progress=lambda done, total: send.send((done, total)))
+        except KeyboardInterrupt:
+            return
+        except VoiceError as error:
+            send.send(str(error))
+        else:
+            send.send(None)
+
+
+def remove_cached(model: tuple[str, str]) -> None:
+    """Evict the exact catalog file, keeping other files and any referenced blobs."""
+    from huggingface_hub import scan_cache_dir
+
+    if cached(model) is None:
+        return
+    repo_id, filename = model
+    cache = scan_cache_dir()
+    files = [
+        file
+        for repo in cache.repos if repo.repo_type == "model" and repo.repo_id == repo_id
+        for revision in repo.revisions
+        for file in revision.files if file.file_path == revision.snapshot_path / filename
+    ]
+    cache.delete_files(*files).execute()
+    if cached(model) is not None:
+        raise VoiceError("Could not remove the cached Speech model.")
 
 
 def _download_failure(error: Exception) -> tuple[int | None, bool]:

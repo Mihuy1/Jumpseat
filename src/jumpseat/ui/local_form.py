@@ -24,6 +24,7 @@ from . import theme
 from .cloud_form import semantic_colors
 from .doctor import Check, local_needed_gb
 from .setup_actions import SetupActions
+from .widgets import format_bytes
 
 MODEL_SPECS = {
     "4b": ("Holo 3.1 4B", "Recommended · ~4 GB download"),
@@ -34,16 +35,6 @@ MODEL_SPECS = {
 class _DownloadSignals(QObject):
     progress = Signal(int, object)  # (seq, DownloadProgress)
     finished = Signal(int, bool, bool, str)  # (seq, ok, cancelled, message)
-
-
-def _format_bytes(count: int) -> str:
-    if count >= 1_000_000_000:
-        return f"{count / 1_000_000_000:.1f} GB"
-    if count >= 1_000_000:
-        return f"{count / 1_000_000:.1f} MB"
-    if count >= 1_000:
-        return f"{count / 1_000:.0f} KB"
-    return f"{count} B"
 
 
 class _ModelCard(QPushButton):
@@ -502,13 +493,13 @@ class LocalModelForm(QWidget):
         frac = info.fraction
         if frac is None:
             self.progress_bar.setRange(0, 0)
-            self.progress_bytes.setText(_format_bytes(info.done_bytes) if info.done_bytes else "")
+            self.progress_bytes.setText(format_bytes(info.done_bytes) if info.done_bytes else "")
         else:
             self.progress_bar.setRange(0, 100)
             pct = round(frac * 100)
             self.progress_bar.setValue(pct)
             self.progress_bytes.setText(
-                f"{pct}% · {_format_bytes(info.done_bytes)} / {_format_bytes(info.total_bytes)}"
+                f"{pct}% · {format_bytes(info.done_bytes)} / {format_bytes(info.total_bytes)}"
             )
 
     @Slot(int, bool, bool, str)
