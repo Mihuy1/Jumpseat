@@ -733,7 +733,7 @@ class Agent:
                         or (_fields(now), now.window) != (fields, window)):
                     raise Halt("unverified", f"{CHANGED}.")
             self._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
-            self._event("highlight", rect=tuple(element.rect))
+            self._event("highlight", rect=tuple(element.rect), action="click")
             self.desktop.stop.check()  # up to here a pause means that nothing was sent
             self._trace.write("action", action=words.ask)
             self._sent = time.monotonic()
@@ -1180,10 +1180,11 @@ class Agent:
              point: tuple[float, float] | None, goal: AppRef | str,
              browser: AppRef | None, words: Phrase, question: str) -> Outcome | None:
         self._event("action", words.doing)
+        meta = _highlight_meta(action, obs)
         if point:
-            self._event("highlight", point=point)
-        elif element is not None:
-            self._event("highlight", rect=tuple(element.rect))
+            self._event("highlight", point=point, **meta)
+        elif (target := _highlight_rect(action, obs, element)) is not None:
+            self._event("highlight", rect=tuple(target), **meta)
         self.desktop.stop.check()  # up to here a pause means that nothing was sent
         found = self._still(action, obs, element, point, goal, question)
         if found is None:
@@ -2012,6 +2013,33 @@ def _nearly(a: Observation, b: Observation) -> bool:
 
 def _fields(obs: Observation) -> list[tuple[str, str | None]]:
     return [(e.name, e.value) for e in obs.elements if e.editable and not e.secure]
+
+
+def _highlight_rect(action: Action, obs: Observation, element: Element | None) -> Rect | None:
+    """Target rectangle to highlight, including main-page scroll anchors when no element id was given."""
+    if element is not None:
+        return element.rect
+    if action.kind == Kind.SCROLL:
+        anchor = scrolling.anchor(obs) or main_text(obs)
+        return anchor.rect if anchor is not None else obs.window_rect
+    return None
+
+
+def _highlight_meta(action: Action, obs: Observation) -> dict[str, str]:
+    """Animation kind (and scroll direction) carried on a highlight event."""
+    if action.kind == Kind.TYPE:
+        return {"action": "type"}
+    if action.kind == Kind.SCROLL:
+        direction = action.direction
+        if action.percent is not None:
+            if obs.position is not None:
+                direction = "up" if action.percent / 100.0 < obs.position.share else "down"
+            elif action.percent <= 0:
+                direction = "up"
+        return {"action": "scroll", "direction": direction}
+    if action.kind == Kind.SLIDE:
+        return {"action": "slide"}
+    return {"action": "click"}
 
 
 def _recheck_fields(obs: Observation) -> list[tuple]:

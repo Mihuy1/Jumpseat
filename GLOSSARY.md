@@ -35,6 +35,10 @@ _Avoid_: Accessibility tree, element list
 One thing done to the computer, such as a click, typed text or an opened address.
 _Avoid_: Step, command
 
+**Assistant pointer**:
+The visible pointer Jumpseat moves across the screen to show where each Action lands.
+_Avoid_: Virtual mouse, ring, cursor
+
 **Pause**:
 A break in a request because the user touched the mouse or keyboard. The request goes on when they stop.
 _Avoid_: Takeover, interrupt

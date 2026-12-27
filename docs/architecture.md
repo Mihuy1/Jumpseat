@@ -34,7 +34,7 @@ model decides each step; a local one can be chosen instead, with [fewer features
 | `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text; the microphone itself is in a helper process | audio |
-| `ui/` | Onboarding, Settings, floating panel, menu bar icon, highlight ring, drawings, hotkeys | events from the agent |
+| `ui/` | Onboarding, Settings, floating panel, menu bar icon, Assistant pointer, drawings, hotkeys | events from the agent |
 | `evals/` | Pointing and full-task tests in a sandboxed browser | everything |
 
 `agent/` never imports an operating system API, so moving to Windows means writing

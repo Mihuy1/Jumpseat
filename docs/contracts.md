@@ -228,9 +228,10 @@ the rule and omit `details`.
 
 ## Events the UI depends on
 
-- Before every click or press the agent emits `Event("highlight", data={"rect": (x, y, w, h)})` or
-  `{"point": (x, y)}`. The UI blocks that callback for 0.25 s and moves the panel if it covers the
-  target, so a click can't land on the panel. After it, the agent re-checks the target as usual.
+- Before every highlighted action the agent emits `Event("highlight", data={"rect": (x, y, w, h), "action": ...})` or
+  `{"point": (x, y), "action": ...}` (with optional `"direction"` for scrolls). The UI blocks that callback for 0.25 s,
+  glides the Assistant pointer to the target, and moves the panel if it covers the target, so a click can't land on the
+  panel. After it, the agent re-checks the target as usual.
 - `status` and `action` carry plain-language `text`, shown as written. `paused` has none; the next event ends it.
 - `Agent.run` never replaces `desktop.stop`. The app does that just before calling it.
 

@@ -25,8 +25,8 @@ log = logging.getLogger(__name__)
 
 TAP = 0.25  # seconds; a shorter press of the talk key is a tap, not speech
 DOUBLE_TAP = 0.45
-HIGHLIGHT_PAUSE = 0.25  # time for the user to see the ring, and for the panel to move away
-POINT_SIZE = 36  # ring around a bare point
+HIGHLIGHT_PAUSE = 0.25  # time for the user to see the Assistant pointer, and for the panel to move away
+POINT_SIZE = 36  # target box around a bare point
 
 
 @dataclass(frozen=True)
@@ -54,6 +54,10 @@ class Controller(QObject):
     level_changed = Signal(float)
     highlight = Signal(QRectF)
     highlight_cleared = Signal()
+    pointer_moved = Signal(QRectF, str, str)  # target, action, direction
+    pointer_dimmed = Signal(bool)
+    pointer_finished = Signal()
+    pointer_cleared = Signal()
     draw = Signal(object)  # a Drawing
     drawing_cleared = Signal(str)  # why
     focus_answers = Signal()
@@ -499,7 +503,10 @@ class Controller(QObject):
     def _on_event(self, event: Event) -> None:
         if event.kind == "highlight":
             if (target := target_of(event)) and self.state.running and not self.state.stopping:
+                action = str(event.data.get("action") or "click")
+                direction = str(event.data.get("direction") or "down")
                 self.highlight.emit(target)
+                self.pointer_moved.emit(target, action, direction)
         else:
             self._show(states.reduce(self.state, event))
 
@@ -522,6 +529,8 @@ class Controller(QObject):
         if confirmation:
             self._hold.stop()
             self._cancel_recording()
+            if not allowed:
+                self.pointer_cleared.emit()
             # The panel lets go of the keyboard before the agent is allowed to type.
             self._show(states.show(self.state, Mode.THINKING))
             confirmation.answer(allowed)
@@ -616,6 +625,7 @@ class Controller(QObject):
             if confirmation:
                 confirmation.answer(False)
             self.highlight_cleared.emit()
+            self.pointer_cleared.emit()
             self._show(states.stopping(self.state))
 
     def stop_clicked(self) -> None:
@@ -633,6 +643,10 @@ class Controller(QObject):
         self._failed = outcome.status == "failed"
         self.gate.finish()
         self.highlight_cleared.emit()
+        if self._quitting or outcome.status == "stopped":
+            self.pointer_cleared.emit()
+        else:
+            self.pointer_finished.emit()
         if self._quitting:
             return
         if self._reload_pending:
@@ -682,8 +696,12 @@ class Controller(QObject):
         state = replace(state, queued=self._next is not None, news=not self._greeted)
         if self._quitting or state == self.state:
             return
+        was_dim = self.state.mode in {Mode.PAUSED, Mode.CONFIRM}
+        now_dim = state.mode in {Mode.PAUSED, Mode.CONFIRM}
         self.state = state
         self.state_changed.emit(state)
+        if was_dim != now_dim:
+            self.pointer_dimmed.emit(now_dim)
         if state.lingers and not state.typing:
             self._linger.start(int(state.lingers * 1000))
         else:

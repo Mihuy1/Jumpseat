@@ -90,9 +90,12 @@ panel. So it is a non-activating macOS panel that refuses the keyboard. The exce
 and a question the user moved to with the keyboard. When either closes, the keyboard goes back before the
 agent continues. `ui/native.py` has the window flags.
 
-Before each action the ring appears around the target and the agent waits 0.25 s. If the panel covers the
-target it jumps to another place first, the bottom last, because a click there would otherwise hit the panel. It returns
-when the task ends.
+Before each action the Assistant pointer (`ui/pointer.py`) spawns at the first target (or glides smoothly from its last
+spot inside the existing 0.25 s pause) and plays an animation for the action (`click`, `double_click`, `type`, `scroll`,
+or `slide`). It stays parked between actions, dims during a Pause or confirmation question, lingers briefly (~1.8 s)
+after a finished request before fading out, and fades out immediately on Stop. If the panel covers the target it jumps
+to another place first, the bottom last, because a click there would otherwise hit the panel. It returns when the task
+ends.
 
 Two things about macOS windows that `native.float_above` has to set right, both measured on 2026-12-23:
 
