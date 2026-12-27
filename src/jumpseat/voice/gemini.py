@@ -28,15 +28,20 @@ INSTRUCTION = (
 )
 
 
+def gemini_speech_model_id(model: str) -> str:
+    """Return a model ID safe to use as one path segment in the Gemini API."""
+    model = model.removeprefix("models/")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", model):
+        raise VoiceError("Enter a Gemini Speech model ID, such as gemini-3.5-flash-lite.")
+    return model
+
+
 class GeminiSpeechModel:
     def __init__(
         self, speech: Speech, *, inferred_languages: tuple[str, ...] | None = None,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        model = speech.model.removeprefix("models/")
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", model):
-            raise VoiceError("Enter a Gemini Speech model ID, such as gemini-3.5-flash-lite.")
-        self._url = f"{GEMINI_BASE}/{model}"
+        self._url = f"{GEMINI_BASE}/{gemini_speech_model_id(speech.model)}"
         languages = speech.languages
         if languages is None:
             languages = infer_languages() if inferred_languages is None else inferred_languages

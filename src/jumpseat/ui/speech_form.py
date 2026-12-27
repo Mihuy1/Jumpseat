@@ -1,4 +1,4 @@
-"""Reusable local Speech model selector for Settings and Onboarding."""
+"""Reusable Speech model selector for Settings and Onboarding."""
 from __future__ import annotations
 
 import threading
@@ -7,7 +7,7 @@ from functools import partial
 from html import escape
 
 from iso639 import Lang
-from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QObject, QSignalBlocker, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QProgressBar,
     QPushButton,
     QRadioButton,
@@ -24,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..settings import Speech
+from ..settings import GEMINI_HOST, Speech
 from ..voice.audio import VoiceError
 from ..voice.catalog import (
     LOCAL_SPEECH_MODELS,
@@ -33,8 +34,10 @@ from ..voice.catalog import (
     rank_local_speech_models,
     speech_model_fit,
 )
+from ..voice.gemini import GEMINI_SPEECH_MODELS, gemini_speech_model_id
 from ..voice.languages import normalize_languages
 from . import theme
+from .doctor import Check
 from .setup_actions import SetupActions
 from .widgets import format_bytes
 
@@ -55,9 +58,10 @@ _LANGUAGE_NAMES = {
 }
 
 
-class _TransferSignals(QObject):
+class _SpeechSignals(QObject):
     progress = Signal(object, object)  # Byte counts can exceed Qt's 32-bit int.
     finished = Signal(str)
+    tested = Signal(int, object)
 
 
 def _label(text: str = "", *, muted: bool = False) -> QLabel:
@@ -129,9 +133,10 @@ class _SpeechRow(QFrame):
 
 
 class SpeechSelector(QWidget):
-    """Edit a local Speech draft and manage the cached files independently of Apply."""
+    """Edit a Speech draft and manage downloads and Gemini credentials."""
 
     changed = Signal()
+    key_changed = Signal(str)
 
     def __init__(self, actions: SetupActions, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -145,9 +150,14 @@ class SpeechSelector(QWidget):
         self._select_recommendation = True
         self._transfer: _SpeechRow | None = None
         self._cancel: threading.Event | None = None
-        self._signals = _TransferSignals()
+        self._key_present = False
+        self._editing_key = False
+        self._test_sequence = 0
+        self._testing = False
+        self._signals = _SpeechSignals()
         self._signals.progress.connect(self._progress)
         self._signals.finished.connect(self._finished)
+        self._signals.tested.connect(self._test_finished)
         self._refresh = QTimer(self, interval=2000)
         self._refresh.timeout.connect(self.refresh_status)
 
@@ -173,6 +183,11 @@ class SpeechSelector(QWidget):
         title = _label("Speech model")
         title.setFont(theme.font(17, QFont.Weight.DemiBold))
         layout.addWidget(title)
+        layout.addWidget(self._build_use_switch())
+        self._cloud_page = self._build_cloud()
+        self._cloud_page.hide()
+        layout.addWidget(self._cloud_page)
+
         layout.addWidget(_label("Spoken languages"))
         self._chips = QGridLayout()
         self._chips.setAlignment(Qt.AlignmentFlag.AlignLeft)
@@ -193,17 +208,22 @@ class SpeechSelector(QWidget):
         language_controls.addWidget(self._reset)
         layout.addLayout(language_controls)
 
-        layout.addWidget(_label("Speed and Accuracy ratings are approximate.", muted=True))
+        self._local_page = QWidget()
+        local_layout = QVBoxLayout(self._local_page)
+        local_layout.setContentsMargins(0, 0, 0, 0)
+        local_layout.setSpacing(9)
+        layout.addWidget(self._local_page)
+        local_layout.addWidget(_label("Speed and Accuracy ratings are approximate.", muted=True))
         self._partial = _label(muted=True)
         self._partial.setWordWrap(True)
-        layout.addWidget(self._partial)
+        local_layout.addWidget(self._partial)
         self._recommended = _label("Recommended")
         self._other = _label("Other Speech models")
         for heading in (self._recommended, self._other):
             heading.setFont(theme.font(13, QFont.Weight.DemiBold))
         self._catalog = QVBoxLayout()
         self._catalog.setSpacing(6)
-        layout.addLayout(self._catalog)
+        local_layout.addLayout(self._catalog)
         layout.addStretch()
 
         self._choices = QButtonGroup(self)
@@ -216,32 +236,258 @@ class SpeechSelector(QWidget):
             self._catalog.addWidget(row)
         self._order: tuple[QWidget, ...] = tuple(self._rows.values())
 
+    def _build_use_switch(self) -> QFrame:
+        switch = QFrame()
+        switch.setObjectName("useSwitch")
+        layout = QHBoxLayout(switch)
+        layout.setContentsMargins(3, 3, 3, 3)
+        layout.setSpacing(2)
+        self._local_button = QPushButton("Local (On this Mac)")
+        self._cloud_button = QPushButton("Cloud")
+        self._use_group = QButtonGroup(switch)
+        for button in (self._local_button, self._cloud_button):
+            button.setCheckable(True)
+            button.setObjectName("useSegBtn")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self._use_group.addButton(button)
+            layout.addWidget(button, 1)
+        self._local_button.setChecked(True)
+        self._use_group.buttonToggled.connect(self._use_changed)
+        return switch
+
+    def _build_cloud(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(9)
+        privacy = _label("Spoken audio is sent to Google Gemini to turn it into text.")
+        privacy.setObjectName("speechPrivacy")
+        privacy.setWordWrap(True)
+        layout.addWidget(privacy)
+
+        model_row = QHBoxLayout()
+        model_label = _label("Gemini Speech model")
+        self._gemini_models = QComboBox()
+        self._gemini_models.setAccessibleName(model_label.text())
+        model_label.setBuddy(self._gemini_models)
+        for model in GEMINI_SPEECH_MODELS:
+            self._gemini_models.addItem(model.label, model.id)
+        self._gemini_models.addItem("Other model…")
+        self._gemini_models.currentIndexChanged.connect(self._cloud_model_changed)
+        model_row.addWidget(model_label)
+        model_row.addWidget(self._gemini_models, 1)
+        layout.addLayout(model_row)
+
+        self._gemini_custom = QLineEdit()
+        self._gemini_custom.setAccessibleName("Gemini Speech model ID")
+        self._gemini_custom.setPlaceholderText("Gemini Speech model ID")
+        self._gemini_custom.textChanged.connect(self._cloud_model_changed)
+        self._gemini_custom.hide()
+        layout.addWidget(self._gemini_custom)
+        self._model_error = _label()
+        self._model_error.setWordWrap(True)
+        self._model_error.hide()
+        layout.addWidget(self._model_error)
+
+        key_row = QHBoxLayout()
+        self._key_status = _label(muted=True)
+        self._key_status.setWordWrap(True)
+        self._replace_key = QPushButton("Replace key…")
+        self._replace_key.setObjectName("speechButton")
+        self._replace_key.clicked.connect(self._toggle_key_editor)
+        key_row.addWidget(self._key_status, 1)
+        key_row.addWidget(self._replace_key)
+        layout.addLayout(key_row)
+
+        self._key_editor = QWidget()
+        edit_row = QHBoxLayout(self._key_editor)
+        edit_row.setContentsMargins(0, 0, 0, 0)
+        self._key_input = QLineEdit()
+        self._key_input.setAccessibleName("Gemini API key")
+        self._key_input.setPlaceholderText("Paste Gemini API key…")
+        self._key_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self._key_input.returnPressed.connect(self._save_gemini_key)
+        save = QPushButton("Save key")
+        save.setObjectName("speechButton")
+        save.clicked.connect(self._save_gemini_key)
+        edit_row.addWidget(self._key_input, 1)
+        edit_row.addWidget(save)
+        layout.addWidget(self._key_editor)
+
+        test_row = QHBoxLayout()
+        self._test_button = QPushButton("Test")
+        self._test_button.setObjectName("speechButton")
+        self._test_button.setToolTip("Check access to the selected Gemini Speech model.")
+        self._test_button.clicked.connect(self._test_connection)
+        self._test_status = _label()
+        self._test_status.setWordWrap(True)
+        test_row.addWidget(self._test_button)
+        test_row.addWidget(self._test_status, 1)
+        layout.addLayout(test_row)
+        return page
+
     def load_speech(self, speech: Speech | None) -> None:
         """Load a saved choice, or preselect a recommendation for first-run setup."""
         self._saved = speech
         self._override = speech.languages if speech is not None else None
-        self._select_recommendation = speech is None or speech.use != "local"
+        cloud = speech is not None and speech.use == "cloud"
+        self._select_recommendation = speech is None or cloud
         selected = self._ranked_models()[0] if self._select_recommendation else self._rows[speech.model]
         selected.select.setChecked(True)
+        model = speech.model if cloud else GEMINI_SPEECH_MODELS[0].id
+        index = self._gemini_models.findData(model)
+        with QSignalBlocker(self._gemini_models), QSignalBlocker(self._gemini_custom):
+            self._gemini_models.setCurrentIndex(
+                index if index >= 0 else self._gemini_models.count() - 1
+            )
+            self._gemini_custom.setText(model if index < 0 else "")
+        with QSignalBlocker(self._use_group):
+            (self._cloud_button if cloud else self._local_button).setChecked(True)
+        self._clear_key_editor()
         if self.isVisible():
             self._load_languages()
+        self._sync_mode()
+        self._cloud_model_changed()
 
     def _load_languages(self) -> None:
         self._inferred = normalize_languages(self._measure(self._actions.infer_speech_languages) or ())
         self._render_languages()
-        self.refresh_status()
 
     def mark_saved(self, speech: Speech) -> None:
         self._saved = speech
-        if self.isVisible():
+        if self.isVisible() and self._local_button.isChecked():
             self.refresh_status()
 
     def draft_speech(self) -> Speech:
+        if self._cloud_button.isChecked():
+            return Speech("cloud", self._gemini_model(), self._override)
         model = next(row.spec.id for row in self._rows.values() if row.select.isChecked())
         return Speech(model=model, languages=self._override)
 
     def is_dirty(self) -> bool:
         return self.draft_speech() != self._saved
+
+    def validation_error(self) -> str:
+        if self._cloud_button.isChecked():
+            try:
+                gemini_speech_model_id(self._gemini_model())
+            except VoiceError as error:
+                return str(error)
+        return ""
+
+    def _gemini_model(self) -> str:
+        return self._gemini_models.currentData() or self._gemini_custom.text().strip()
+
+    def _cloud_model_changed(self) -> None:
+        self._gemini_custom.setVisible(self._gemini_models.currentData() is None)
+        error = self.validation_error()
+        self._model_error.setText(error)
+        self._model_error.setVisible(bool(error))
+        self._reset_cloud_test()
+        self.changed.emit()
+
+    def _use_changed(self, _button: QPushButton, checked: bool) -> None:
+        if checked:
+            self._clear_key_editor()
+            self._sync_mode()
+            self._cloud_model_changed()
+
+    def _sync_mode(self) -> None:
+        cloud = self._cloud_button.isChecked()
+        self._cloud_page.setVisible(cloud)
+        self._local_page.setVisible(not cloud)
+        self._refresh.stop()
+        if self.isVisible():
+            if cloud:
+                self._refresh_gemini_key()
+            else:
+                self.refresh_status()
+                self._refresh.start()
+
+    def _refresh_gemini_key(self) -> None:
+        present = self._measure(self._actions.has_key, GEMINI_HOST)
+        self._key_present = bool(present)
+        if present is None:
+            status = "Could not check the Gemini API key in macOS Keychain."
+        elif present:
+            status = "Saved in macOS Keychain · Gemini API key"
+        else:
+            status = "Save a Gemini API key in macOS Keychain to test the connection."
+        self._key_status.setText(status)
+        self._show_key_editor()
+
+    def _show_key_editor(self) -> None:
+        self._key_editor.setVisible(not self._key_present or self._editing_key)
+        self._replace_key.setVisible(self._key_present)
+        self._replace_key.setText("Cancel" if self._editing_key else "Replace key…")
+        self._sync_test_button()
+
+    def _clear_key_editor(self) -> None:
+        self._editing_key = False
+        self._key_input.clear()
+
+    def _toggle_key_editor(self) -> None:
+        self._editing_key = not self._editing_key
+        self._key_input.clear()
+        self._show_key_editor()
+        if self._editing_key:
+            self._key_input.setFocus()
+
+    def _save_gemini_key(self) -> None:
+        value = self._key_input.text().strip()
+        if not value:
+            self._key_status.setText("Enter a Gemini API key.")
+            return
+        try:
+            self._actions.save_key(GEMINI_HOST, value)
+        except Exception:  # noqa: BLE001 - errors must never echo the key
+            self._key_status.setText("Could not save the Gemini API key in macOS Keychain.")
+            return
+        self._clear_key_editor()
+        self._reset_cloud_test()
+        self._refresh_gemini_key()
+        self.key_changed.emit(GEMINI_HOST)
+
+    def _sync_test_button(self) -> None:
+        self._test_button.setEnabled(
+            self._actions.test_cloud_speech is not None
+            and self._key_present and not self._editing_key and not self._testing
+            and not self.validation_error()
+        )
+
+    def _reset_cloud_test(self) -> None:
+        self._test_sequence += 1
+        self._testing = False
+        self._test_status.clear()
+        self._sync_test_button()
+
+    def _test_connection(self) -> None:
+        test = self._actions.test_cloud_speech
+        if test is None or not self._test_button.isEnabled():
+            return
+        self._test_sequence += 1
+        sequence = self._test_sequence
+        draft = self.draft_speech()
+        signals = self._signals
+        self._testing = True
+        self._test_status.setText("Checking…")
+        self._sync_test_button()
+
+        def run() -> None:
+            try:
+                check = test(draft)
+            except Exception:  # noqa: BLE001 - display a safe failure even if the probe raises
+                check = Check("Speech model connection", False, "Could not test the Gemini connection.")
+            signals.tested.emit(sequence, check)
+
+        threading.Thread(target=run, name="test-cloud-speech", daemon=True).start()
+
+    @Slot(int, object)
+    def _test_finished(self, sequence: int, check: Check) -> None:
+        if sequence == self._test_sequence:
+            self._testing = False
+            self._test_status.setText(check.detail if check.ok or not check.fix else check.fix)
+            self._sync_test_button()
 
     def _languages(self) -> tuple[str, ...]:
         return self._inferred if self._override is None else self._override
@@ -294,12 +540,14 @@ class SpeechSelector(QWidget):
 
     def showEvent(self, event) -> None:
         self._load_languages()
-        self._refresh.start()
+        self._sync_mode()
         self.changed.emit()
         super().showEvent(event)
 
     def hideEvent(self, event) -> None:
         self._refresh.stop()
+        self._clear_key_editor()
+        self._reset_cloud_test()
         super().hideEvent(event)
 
     @staticmethod
@@ -409,7 +657,7 @@ class SpeechSelector(QWidget):
     def start_download(self, model: str | None = None) -> bool:
         model = model or self.draft_speech().model
         download = self._actions.download_speech_model
-        if self._transfer is not None or download is None or self._cached.get(model):
+        if model not in self._rows or self._transfer is not None or download is None or self._cached.get(model):
             return False
         row = self._transfer = self._rows[model]
         cancel = self._cancel = threading.Event()
@@ -431,6 +679,14 @@ class SpeechSelector(QWidget):
         self._render_catalog()
         threading.Thread(target=run, name="speech-download", daemon=True).start()
         return True
+
+    def cancel_active(self) -> bool:
+        if self._local_button.isChecked():
+            return self.cancel_download()
+        if self._editing_key:
+            self._toggle_key_editor()
+            return True
+        return False
 
     def cancel_download(self) -> bool:
         if self._cancel is None:
@@ -468,6 +724,8 @@ class SpeechSelector(QWidget):
         self.setPalette(theme.palette(t))
         self.setStyleSheet(
             f"QWidget#speechPage {{ background: {theme.css(t.surface)}; }}"
+            f"QLabel#speechPrivacy {{ background: {theme.css(t.raised)};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; padding: 8px 10px; }}"
             f"QFrame#speechRow {{ background: {theme.css(t.raised)};"
             f" border: 1px solid {theme.css(t.border)}; border-radius: 8px; }}"
             f"QLabel#speechDetail {{ color: {theme.css(t.muted)}; background: transparent; }}"
@@ -478,5 +736,6 @@ class SpeechSelector(QWidget):
             f"QPushButton#speechButton:disabled {{ color: {theme.css(t.muted)}; }}"
             f"QProgressBar {{ border: 0; border-radius: 3px; background: {theme.css(t.border)}; }}"
             f"QProgressBar::chunk {{ border-radius: 3px; background: {theme.css(t.accent)}; }}"
+            + theme.use_switch_qss(t)
             + theme.scrollbar_qss(t)
         )
