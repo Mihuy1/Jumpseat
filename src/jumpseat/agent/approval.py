@@ -102,10 +102,10 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
         return off_limits(host(target)) or _listed(target, never)
     if why := blocked_place(obs, never):
         return why
-    keyboard = action.kind in (Kind.KEY, Kind.TYPE)
-    if any(e is not None and e.secure for e in (element, obs.focused if keyboard else None)):
+    sensitive = action.kind in (Kind.KEY, Kind.TYPE, Kind.SCREENSHOT)
+    if any(e is not None and e.secure for e in (element, obs.focused if sensitive else None)):
         return "That is a password field. Please fill it in yourself."
-    if keyboard and obs.secure_input:
+    if sensitive and obs.secure_input:
         return "A password is being entered, so I’m keeping my hands off."
     address, focus = "", obs.focused
     if action.kind == Kind.TYPE and element is not None and _is_address_field(element):
