@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import io
+from dataclasses import replace
 
 import pytest
 from fake import FakeDesktop, Watched, call, click, el, run, screen
@@ -214,12 +215,47 @@ def test_pauses_while_deciding_on_a_screenshot_allow_another_each_time():
     assert "you may be going in circles" not in model.prompts[-1]
 
 
+def test_pause_drops_repeated_screenshot_warning_and_allows_another_capture():
+    page_b = screen(el(1, "button", "Back"), el(2, "text", "Other"), window="Other")
+    desktop = FakeDesktop(PAGE, {("click", "Next"): page_b, ("click", "Back"): PAGE})
+    original_capture = desktop.capture
+
+    def capture(alone=False):
+        captured = original_capture(alone=alone)
+        if desktop.captures == 2:
+            desktop.stop.pause(0.03)
+        return captured
+
+    desktop.capture = capture
+    model = Watched(
+        call("screenshot"),
+        click(1),
+        click(1),
+        call("screenshot"),
+        call("screenshot"),
+        know("Got it."),
+    )
+
+    result = run(desktop, request="check it again", model=model, host="api.example.com")
+
+    assert result.outcome.status == "done"
+    assert result.outcome.answer == "Got it."
+    assert desktop.captures == 3
+    assert "you did not get to see it" in model.prompts[4]
+    assert "you may be going in circles" not in model.prompts[4]
+    assert len(image_urls(model.all_messages[5])) == 1
+
+
 @pytest.mark.parametrize(
     "changed_screen",
     [
         pytest.param(
-            screen(el(1, "text", "Note"), app="Notes", app_id="com.apple.Notes", window="Draft"),
-            id="different-app",
+            replace(PAGE_WITH_URL, app_id="com.apple.Notes"),
+            id="different-app-id",
+        ),
+        pytest.param(
+            replace(PAGE_WITH_URL, address=Address.UNREADABLE),
+            id="different-address",
         ),
         pytest.param(
             screen(
