@@ -28,7 +28,7 @@ class SetupActions:
     test_cloud: Callable[[Cloud], Check]
 
     # Extension points for OAuth (#4), local model (#6), system/permissions (#7), onboarding (#8).
-    has_chatgpt_session: Callable[[], bool] = lambda: False
+    cached_chatgpt_models: Callable[[], list[tuple[str, str]] | None] = lambda: None
     login_chatgpt: Callable[..., Any] | None = None
     logout_chatgpt: Callable[[], bool] | None = None
     list_chatgpt_models: Callable[[], list[tuple[str, str]]] | None = None
@@ -61,7 +61,9 @@ def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
         token = oauth.ChatGPTAuth(session).access_token()
     except ModelError:
         return []
-    return oauth.list_chatgpt_models(token)
+    models = oauth.list_chatgpt_models(token)
+    oauth.cache_chatgpt_models(session, models)
+    return models
 
 
 def _list_saved_service_models(service_id: str) -> list[tuple[str, str]]:
@@ -115,7 +117,7 @@ def real_setup_actions() -> SetupActions:
         save_key=key.store,
         delete_key=key.delete,
         test_cloud=doctor.check_cloud,
-        has_chatgpt_session=oauth.has_chatgpt_session,
+        cached_chatgpt_models=oauth.cached_chatgpt_models,
         login_chatgpt=oauth.login_chatgpt,
         logout_chatgpt=oauth.logout_chatgpt,
         list_chatgpt_models=_list_saved_chatgpt_models,

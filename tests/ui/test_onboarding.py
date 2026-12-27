@@ -56,7 +56,7 @@ class FakeOnboardingActions:
             save_key=self._save_key,
             delete_key=lambda host: self.keys.pop(host, None) is not None,
             test_cloud=self._test_cloud,
-            has_chatgpt_session=lambda: self.chatgpt_signed_in,
+            cached_chatgpt_models=lambda: list(self.chatgpt_models) if self.chatgpt_signed_in else None,
             login_chatgpt=self._login_chatgpt,
             logout_chatgpt=self._logout_chatgpt,
             list_chatgpt_models=lambda: list(self.chatgpt_models),

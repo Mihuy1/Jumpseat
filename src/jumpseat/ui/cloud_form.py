@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from ..model.client import MODEL_LIST_SERVICES
 from ..settings import (
+    CHATGPT_TESTED_MODELS,
     CLOUD_SERVICES,
     THINKING,
     Cloud,
@@ -1178,22 +1179,27 @@ class CloudModelForm(QWidget):
 
     # Internal slots
 
+    def _uses_chatgpt(self, service: CloudService) -> bool:
+        return service.id == "openai" and self._auth_modes["openai"] == "chatgpt"
+
     def _model_choices(self, service: CloudService) -> tuple[tuple[str, str], ...]:
-        if (
-            service.id == "openai"
-            and self._auth_modes["openai"] == "chatgpt"
-            and self._chatgpt_models
-        ):
-            return tuple(self._chatgpt_models)
+        if self._uses_chatgpt(service):
+            if self._chatgpt_models:
+                available = dict(self._chatgpt_models)
+                return tuple(
+                    (m.id, available[m.id]) for m in CHATGPT_TESTED_MODELS if m.id in available
+                )
+            return tuple((m.id, m.label) for m in CHATGPT_TESTED_MODELS)
         return tuple((m.id, m.label) for m in service.tested_models)
 
     def _is_untested_selected(self, service: CloudService | None) -> bool:
-        if service is None or service.id not in MODEL_LIST_SERVICES:
+        if service is None:
             return False
         current = self.model_combo.currentData()
         if not isinstance(current, str) or not current or current == OTHER_MODEL:
             return False
-        return current not in {m.id for m in service.tested_models}
+        tested = CHATGPT_TESTED_MODELS if self._uses_chatgpt(service) else service.tested_models
+        return current not in {m.id for m in tested}
 
     def _populate_models(
         self,
@@ -1208,16 +1214,17 @@ class CloudModelForm(QWidget):
             self.model_combo.clear()
             choices = self._model_choices(service)
             tested_ids = {slug for slug, _ in choices}
-            extra_choices = [
-                (slug, label)
-                for slug, label in self._service_models.get(service.id, ())
-                if service.id in MODEL_LIST_SERVICES and slug not in tested_ids
-            ]
+            if self._uses_chatgpt(service):
+                available = self._chatgpt_models or [(m.id, m.label) for m in service.tested_models]
+            else:
+                available = self._service_models.get(service.id, [])
+            extra_choices = [(slug, label) for slug, label in available if slug not in tested_ids]
             known_ids = tested_ids | {slug for slug, _ in extra_choices}
             for slug, label in choices:
                 self.model_combo.addItem(label, slug)
             if extra_choices:
-                self.model_combo.insertSeparator(self.model_combo.count())
+                if choices:
+                    self.model_combo.insertSeparator(self.model_combo.count())
                 self.model_combo.add_section_header("Untested models")
                 for slug, label in extra_choices:
                     self.model_combo.addItem(label, slug)
@@ -1251,6 +1258,10 @@ class CloudModelForm(QWidget):
                 self.model_hint.setText(
                     "Couldn’t load the model list. You can still use a tested model or Other model…."
                 )
+        elif self._uses_chatgpt(service):
+            self.model_hint.setText(
+                "Luna, Terra, and Sol 6.1 are tested. Choose “Other model…” for another vision model."
+            )
         elif has_extra:
             self.model_hint.setText(
                 "Tested models first, then other models available to your key."
@@ -1360,11 +1371,11 @@ class CloudModelForm(QWidget):
 
     def _refresh_chatgpt_state(self) -> None:
         try:
-            self._chatgpt_signed_in = bool(self.actions.has_chatgpt_session())
+            cached = self.actions.cached_chatgpt_models()
         except Exception:  # noqa: BLE001 - treat unreadable Keychain as signed out
-            self._chatgpt_signed_in = False
-        if not self._chatgpt_signed_in:
-            self._chatgpt_models = []
+            cached = None
+        self._chatgpt_signed_in = cached is not None
+        self._chatgpt_models = cached or []
 
     def _set_oauth_error(self, message: str) -> None:
         self.oauth_error.setText(message)
@@ -1391,15 +1402,9 @@ class CloudModelForm(QWidget):
             self._draft_models[self._active_model_key] = (current, self._other_user_chosen)
 
     def _default_model_for(self, service: CloudService) -> str:
-        if (
-            service.id == "openai"
-            and self._auth_modes["openai"] == "chatgpt"
-            and self._chatgpt_models
-        ):
-            known_ids = {slug for slug, _ in self._chatgpt_models}
-            if service.default_model in known_ids:
-                return service.default_model
-            return self._chatgpt_models[0][0]
+        if self._uses_chatgpt(service) and self._chatgpt_models:
+            tested = self._model_choices(service)
+            return tested[0][0] if tested else self._chatgpt_models[0][0]
         return service.default_model
 
     def _resolve_model_for(
@@ -1444,11 +1449,7 @@ class CloudModelForm(QWidget):
                 not self._model_is_fallback and (preserve_custom or was_other) and current):
             target = current
         else:
-            target = (
-                service.default_model
-                if service.default_model in known_ids
-                else self._chatgpt_models[0][0]
-            )
+            target = self._default_model_for(service)
             self._model_is_fallback = True
             if self._active_model_key:
                 self._draft_models.pop(self._active_model_key, None)
@@ -1626,7 +1627,7 @@ class CloudModelForm(QWidget):
         if seq != self._models_seq or self._closed or not isinstance(payload, list):
             return
         models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
-        if models:
+        if models and models != self._chatgpt_models:
             self._chatgpt_models = models
             if self.model_combo.is_popup_open():
                 self._pending_models_refresh = True

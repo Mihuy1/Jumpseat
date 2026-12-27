@@ -238,6 +238,12 @@ System Settings links) go through `ui/setup_actions.py`.
   mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Try again** on the panel.
+- With **Sign in with ChatGPT**, Settings and Onboarding show the account’s last successful model list
+  while checking for changes in the background. The picker updates only when IDs, names, or order change.
+  GPT-6 Luna (default), GPT-6.1 Terra, and GPT-6.1 Sol appear first when available. As with Gemini, selecting a model
+  under **Untested models** shows a caution about vision and structured output.
+  If the check fails, the saved list stays available. Before the first successful check, Jumpseat shows
+  its tested models. The cache next to `config.toml` contains only model IDs and names. Credentials stay in Keychain.
 - **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
   **Local (On this Mac)** keeps the current model first, followed by recommendations and other models.
   Removing the last spoken language restores the languages inferred from macOS.

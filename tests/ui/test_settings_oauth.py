@@ -24,6 +24,7 @@ class FakeOAuthActions:
     def __init__(self, *, use_keychain: bool = False):
         self.keys: dict[str, str] = {}
         self.chatgpt_signed_in = False
+        self.cached_models: list[tuple[str, str]] = []
         self.chatgpt_models: list[tuple[str, str]] = [
             ("gpt-6-luna", "GPT-6 Luna"),
             ("gpt-5.4-codex", "GPT-5.4 Codex"),
@@ -47,7 +48,7 @@ class FakeOAuthActions:
             save_key=key.store if use_keychain else self._save_key,
             delete_key=key.delete if use_keychain else (lambda host: self.keys.pop(host, None) is not None),
             test_cloud=lambda cloud: Check("Model", True, f"{cloud.model} answers"),
-            has_chatgpt_session=lambda: self.chatgpt_signed_in,
+            cached_chatgpt_models=lambda: self.cached_models if self.chatgpt_signed_in else None,
             login_chatgpt=self._login_chatgpt,
             logout_chatgpt=self._logout_chatgpt,
             list_chatgpt_models=self._list_chatgpt_models,
@@ -91,6 +92,7 @@ class FakeOAuthActions:
             scope=oauth.OPENAI_SCOPES,
             subject="user-1",
         )
+        self.cached_models = list(self.chatgpt_models)
         return session, list(self.chatgpt_models)
 
     def _logout_chatgpt(self) -> bool:
@@ -102,6 +104,8 @@ class FakeOAuthActions:
 
     def _list_chatgpt_models(self) -> list[tuple[str, str]]:
         self.list_models_calls += 1
+        if self.chatgpt_signed_in and self.chatgpt_models:
+            self.cached_models = list(self.chatgpt_models)
         return list(self.chatgpt_models) if self.chatgpt_signed_in else []
 
     def _login_openrouter(self, *, on_url=None, cancel_event=None) -> str:
@@ -353,6 +357,67 @@ def test_openrouter_oauth_sign_in_cancel_manual_key_and_sign_out(
     assert key.has("openrouter.ai") is False
 
 
+def test_chatgpt_cached_choices_precede_network_and_only_changes_rebuild(
+    make_window, until, monkeypatch
+):
+    from dataclasses import replace
+
+    cloud = settings.Cloud(settings.OPENAI_ADDRESS, "saved-model", "low", "", "chatgpt")
+    settings.save(settings.Settings(cloud=cloud))
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.cached_models = [("saved-model", "Saved model")]
+    gate = threading.Event()
+
+    def delayed_list():
+        gate.wait(3)
+        return list(fake.cached_models)
+
+    form = make_window(replace(fake.actions, list_chatgpt_models=delayed_list)).model_form
+    assert form.model_combo.currentText() == "Saved model"
+    assert form.other_box.isHidden()
+    resets = []
+    form.model_combo.model().rowsRemoved.connect(lambda *args: resets.append(True))
+    replies = []
+    form._oauth_signals.models_loaded.connect(lambda *args: replies.append(args))
+    gate.set()
+    until(lambda: len(replies) == 1)
+    assert not resets
+
+    fake.cached_models = [("new", "New"), ("saved-model", "Renamed")]
+    form.refresh_models()
+    until(lambda: form.model_combo.currentText() == "Renamed")
+    assert _combo_data(form.model_combo) == ["new", "saved-model", OTHER_MODEL]
+    assert form.model_combo.currentData() == "saved-model"
+
+
+def test_chatgpt_groups_available_tested_models_first(make_window, until):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("other", "Other"),
+        ("gpt-6.1-sol", "GPT-6.1-Sol"),
+        ("gpt-6.1-terra", "GPT-6.1 Terra"),
+        ("gpt-6-luna", "GPT-6 Luna"),
+    ]
+    form = make_window(fake.actions).model_form
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    combo = form.model_combo
+    until(lambda: combo.findData("other") >= 0)
+    assert _combo_data(combo) == ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "other", OTHER_MODEL]
+    assert combo.findData("gpt-6.1-sol") < combo.findText("Untested models") < combo.findData("other")
+    assert combo.currentData() == "gpt-6-luna"
+    assert form.untested_caution.isHidden()
+    combo.setCurrentIndex(combo.findData("other"))
+    assert not form.untested_caution.isHidden()
+    for model in ("gpt-6.1-terra", "gpt-6.1-sol"):
+        combo.setCurrentIndex(combo.findData(model))
+        assert form.untested_caution.isHidden()
+    form.auth_key_button.click()
+    assert combo.findData("gpt-6.1-terra") == -1
+    assert combo.findText("Untested models") == -1
+
+
 def test_switching_to_saved_chatgpt_session_fetches_live_list(make_window, until):
     fake = FakeOAuthActions()
     fake.chatgpt_signed_in = True
@@ -469,7 +534,7 @@ def test_applying_local_does_not_clobber_pending_chatgpt_fallback_or_clear_other
         save_key=fake.actions.save_key,
         delete_key=fake.actions.delete_key,
         test_cloud=fake.actions.test_cloud,
-        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
         login_chatgpt=fake.actions.login_chatgpt,
         logout_chatgpt=fake.actions.logout_chatgpt,
         list_chatgpt_models=gated_list,
@@ -534,7 +599,7 @@ def test_chatgpt_live_models_keep_empty_other_model_selection(make_window, until
         save_key=fake.actions.save_key,
         delete_key=fake.actions.delete_key,
         test_cloud=fake.actions.test_cloud,
-        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
         login_chatgpt=fake.actions.login_chatgpt,
         logout_chatgpt=fake.actions.logout_chatgpt,
         list_chatgpt_models=gated_list,
@@ -614,7 +679,7 @@ def test_chatgpt_failed_logout_and_in_flight_auth_switch_preserve_models(make_wi
         save_key=fake.actions.save_key,
         delete_key=fake.actions.delete_key,
         test_cloud=fake.actions.test_cloud,
-        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
         login_chatgpt=fake.actions.login_chatgpt,
         logout_chatgpt=controlled_logout,
         list_chatgpt_models=fake.actions.list_chatgpt_models,
@@ -670,7 +735,7 @@ def test_chatgpt_live_models_defer_while_combo_popup_is_open(make_window, until)
         save_key=fake.actions.save_key,
         delete_key=fake.actions.delete_key,
         test_cloud=fake.actions.test_cloud,
-        has_chatgpt_session=fake.actions.has_chatgpt_session,
+        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
         login_chatgpt=fake.actions.login_chatgpt,
         logout_chatgpt=fake.actions.logout_chatgpt,
         list_chatgpt_models=gated_list,

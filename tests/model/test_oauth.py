@@ -361,6 +361,8 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
     # Model list filtered to visibility == "list" preserving order.
     assert models == [("gpt-6-luna", "GPT-6 Luna"), ("gpt-5.4", "GPT-5.4")]
 
+    assert oauth.cached_chatgpt_models() == models
+
     # Returning login reuses saved client_id + ext_agent_host_id and omits agent_name_hint.
     session2, _ = oauth.login_chatgpt(
         open_browser=simulate_browser,
@@ -381,8 +383,31 @@ def test_chatgpt_dynamic_registration_returning_login_and_logout(keychain, fake_
         "token": session.refresh_token,
     }]
     assert oauth.logout_chatgpt() is False
+    assert oauth.cached_chatgpt_models() is None
     with pytest.raises(ModelError, match="jumpseat login"):
         oauth.read_chatgpt_session()
+
+
+def test_chatgpt_model_cache_is_account_specific_and_survives_failed_refresh(config, monkeypatch):
+    session = oauth.ChatGPTSession("secret", "renew", "client", "host", 123, subject="alice")
+    record = session.to_record()
+    monkeypatch.setattr(key, "read_blob", lambda account: record)
+    models = [("first", "First"), ("second", "Second")]
+    oauth.cache_chatgpt_models(session, models)
+    path, = (config.parent / "cache").iterdir()
+    assert json.loads(path.read_text()) == [list(row) for row in models]
+    original = path.stat()
+    oauth.cache_chatgpt_models(session, [])
+    oauth.cache_chatgpt_models(session, models)
+    assert path.stat().st_ino == original.st_ino
+    assert oauth.cached_chatgpt_models() == models
+    record["subject"] = "bob"
+    assert oauth.cached_chatgpt_models() == []
+    record["subject"] = "alice"
+    path.write_text('[[42, "bad"]]')
+    assert oauth.cached_chatgpt_models() == []
+    oauth.cache_chatgpt_models(session, models[::-1])
+    assert oauth.cached_chatgpt_models() == models[::-1]
 
 
 def test_chatgpt_login_rejects_missing_direct_scope(keychain, fake_openai_oauth):

@@ -45,7 +45,8 @@ so you do not need to restart Jumpseat:
 
 - **Model**: switch between **Cloud** and **Local (On this Mac)**, manage per-host API keys in
   macOS Keychain, sign in with ChatGPT or OpenRouter in your browser, pick a tested model (or **"Other model…"** with a
-  caution note), run **Test connection**, and apply changes with **Apply**. If a request is running when you apply, the
+  caution note), run **Test connection**, and apply changes with **Apply**. With ChatGPT, GPT-6 Luna, GPT-6.1 Terra, and GPT-6.1 Sol
+  appear above **Untested models** when available. If a Request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses.
 - **Speech**: pick a Speech model, separately from the model above. **Local (On this Mac)** recommends one of eight for the

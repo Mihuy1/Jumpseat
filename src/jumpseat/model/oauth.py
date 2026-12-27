@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import fcntl
 import hashlib
+import json
 import secrets
 import threading
 import time
@@ -18,6 +19,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -371,6 +373,51 @@ def _read_session(account: str) -> ChatGPTSession:
     return session
 
 
+def _model_cache_path(subject: str) -> Path:
+    digest = hashlib.sha256(subject.encode()).hexdigest()
+    return settings.path().parent / "cache" / f"chatgpt-models-{digest}.json"
+
+
+def cached_chatgpt_models() -> list[tuple[str, str]] | None:
+    """Read sign-in status and cached choices with one Keychain lookup. None means signed out."""
+    record = key.read_blob(CHATGPT_ACCOUNT)
+    if not record or not (record.get("access_token") or record.get("refresh_token")):
+        return None
+    subject = record.get("subject")
+    if not isinstance(subject, str) or not subject:
+        return []
+    try:
+        data = json.loads(_model_cache_path(subject).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, list) or not all(
+        isinstance(row, list) and len(row) == 2 and all(isinstance(v, str) and v for v in row)
+        for row in data
+    ):
+        return []
+    return [(slug, label) for slug, label in data]
+
+
+def cache_chatgpt_models(session: ChatGPTSession, models: list[tuple[str, str]]) -> None:
+    """Keep the last successful list. Cache failures must never block sign-in."""
+    if not session.subject or not models:
+        return
+    path = _model_cache_path(session.subject)
+    temp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
+    try:
+        content = json.dumps(models)
+        if path.exists() and path.read_bytes() == content.encode():
+            return
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:
+            temp.write_text(content, encoding="utf-8")
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def list_chatgpt_models(access_token: str, *, models_url: str = OPENAI_MODELS_URL
                         ) -> list[tuple[str, str]]:
     """Returns [(slug, display_name)] for models with visibility == 'list' in server order."""
@@ -552,6 +599,7 @@ def login_chatgpt(
         if key.read_blob(account) != existing:
             raise ModelError("ChatGPT sign-in changed during login. Please try again.")
         _save_chatgpt_session(session, account=account)
+    cache_chatgpt_models(session, models)
     return session, models
 
 
