@@ -83,18 +83,27 @@ To send spoken audio to Google Gemini for transcription, set this in `config.tom
 ```toml
 [speech]
 use = "cloud"
-model = "gemini-3.5-flash-lite"
+model = "gemini-transcribe-1"
 # languages = ["en"]
 ```
 
 Cloud Speech reuses the saved Gemini API key in macOS Keychain and works with any main model.
-Save a Gemini key under **Settings → Speech** or **Settings → Model**. Gemini 3.5 Flash-Lite and Gemini 3.6 Flash are
-the built-in Cloud Speech choices. You can also enter another Gemini model ID that supports
-recorded audio input and text output.
+Save a Gemini key under **Settings → Speech** or **Settings → Model**. The built-in choices are:
+
+| Speech model | `model` | |
+|---|---|---|
+| Gemini Transcribe 1 | `gemini-transcribe-1` | Recommended. Made for speech, up to 93 languages |
+| Gemini 3.5 Flash-Lite | `gemini-3.5-flash-lite` | Costs less |
+
+**Other model…** takes another Gemini model ID that supports recorded audio input and text output, such as `gemini-3.6-flash`.
+
+A model with `transcribe` in its ID gets only the audio, using Google's `VERBATIM` mode so spoken editing Requests such as
+"Delete everything" are transcribed instead of swallowed by voice editing. Other Gemini models get the audio with a written
+instruction to leave out filler words such as "um" and keep only corrected wording.
 
 Jumpseat uses Silero on the Mac to trim silence before sending a clip to Google. Empty and silent
-recordings are dropped locally. One configured language gives the Speech model a hint. Multiple
-languages let it detect the spoken language. Omit `languages` to use your Mac’s language settings.
+recordings are dropped locally. Transcribe models get all your languages as hints. For other Gemini models,
+one language is a hint, and with several the model detects which one is spoken. Omit `languages` to use your Mac’s language settings.
 
 **Settings → System** checks the silence detector cache and estimated memory. Cloud Speech only
 needs the small local silence detector. `jumpseat doctor` also checks the Gemini key and model

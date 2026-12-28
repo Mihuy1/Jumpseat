@@ -1343,7 +1343,27 @@ addresses against minimal, right first pick:
 - **`open_link` takes the title too** and corrects the number as `click` does. Without it a slip to the photo's number
   opens the outside article, and arriving there counts as proof. Not for links without a name: an arrow that votes opens nothing.
 
-## 57. Instant Actions run without the planning model
+## 57. Gemini Transcribe 1 is the default for Cloud Speech
+2026-12-27. Cloud Speech offered two general models, which wrote down every "um" and correction. Gemini Transcribe 1 is made for
+speech. Replaces the Cloud choices in entry 54. Issue #41.
+
+- **Faster, not cheapest.** One English clip of 5.7 s, three runs each: Transcribe 1 0.64 s on average and about 0.034 cents, Flash-Lite 1.06 s and
+  0.011 cents, 3.6 Flash 2.10 s and 0.18 cents (at the prices of January 2027), as it thinks first. So Flash-Lite stays and 3.6 Flash is no
+  longer in the list. A saved 3.6 Flash keeps working under **Other model…**.
+- **Transcribe models use `mode: "VERBATIM"`, not `SMART`.** Tested live on 2026-12-27: `SMART` turns on Google's voice editing,
+  so spoken editing Requests such as "Delete everything" and "Delete the second sentence" came back empty (`""`). `VERBATIM`
+  transcribed both verbatim and still dropped obvious fillers ("um", "uh", "like") in testing. General Gemini models still get a
+  written instruction to clean up fillers and self-corrections.
+- **All languages go along as hints** to Transcribe models (tested live with `["en", "fi", "ru"]`, `["en", "haw"]`, and `["zz"]`,
+  all HTTP 200). The others still get a hint only when there is one language.
+- **The model ID decides how it is asked:** anything with `transcribe` in it gets only audio. An unknown model needs no list.
+- **Parts are joined with a space** for Transcribe models. Google's documentation says a change of language starts a new part without one.
+- **Local and Cloud look the same** in Settings and Onboarding: languages, then cards. The line about audio going to Google is gone from the
+  form, the user's choice; the README still says it.
+
+**Not tried:** real voices and several languages mixed in one clip.
+
+## 58. Instant Actions run without the planning model
 
 Built on 2026-12-27 for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40). See [instant-actions.md](instant-actions.md)
 and [ADR 0001](adr/0001-instant-actions.md).
@@ -1358,7 +1378,7 @@ and [ADR 0001](adr/0001-instant-actions.md).
 
 **Not measured:** how often real typed or spoken Requests are recognized, and the time it takes in real apps.
 
-## 58. Websites, new tab and close tab without the planning model
+## 59. Websites, new tab and close tab without the planning model
 
 Built on 2026-12-28. See [instant-actions.md](instant-actions.md).
 
@@ -1377,7 +1397,7 @@ Built on 2026-12-28. See [instant-actions.md](instant-actions.md).
 
 **Not tried:** real browsers, real typed or spoken Requests.
 
-## 59. A tool for scrolling to a named place
+## 60. A tool for scrolling to a named place
 
 Built on 2026-12-28, for cloud models. See [agent.md](agent.md#scrolling-to-a-named-place) and the
 [benchmark](research/planner-scrolling.md).
@@ -1391,7 +1411,7 @@ in 23 of 54 trials, and 31 were reported done with it out of view.
 - **The same matching and moving as marks.** Nothing new about where things are or how a page is moved.
 - **Done only when it is seen in view.** The model's word that the Request is complete doesn't count before that.
 - **Being shown stayed marks** at first: in the benchmark's prototype two of twelve "show me" Requests used the tool, which
-  then drew nothing. Changed the same day, see 60.
+  then drew nothing. Changed the same day, see 61.
 - **The failure says what to try.** The same words in two places are not matched; the model is told to give a text that is
   there once.
 - **Local models don't get it:** instructions of this kind made Holo worse (decision 48).
@@ -1400,7 +1420,7 @@ in 23 of 54 trials, and 31 were reported done with it out of view.
 drawn, all 12 amounts still by amount. **Not tried:** real sites, spoken Requests, Mac apps, and a real model on a Request
 with a second step.
 
-## 60. `scroll_to_text` can highlight what it brings into view
+## 61. `scroll_to_text` can highlight what it brings into view
 
 Built on 2026-12-28, at the user's request, so that a planning model that picks the tool for "show me" still marks the place.
 See [agent.md](agent.md#scrolling-to-a-named-place) and the [benchmark](research/planner-scrolling.md#highlight).
@@ -1425,7 +1445,7 @@ is missing, Jumpseat checks for that name before accepting a substitute. It rech
 resumes after a Pause and verifies the original start of tall text even if only part fits. See the
 [follow-up checks](research/planner-scrolling.md#review-checks).
 
-## 61. Fields that ignore focus, and controls partly out of view
+## 62. Fields that ignore focus, and controls partly out of view
 
 Built on 2026-12-28, after both failed in Apple Podcasts. See [macos.md](macos.md) and [agent.md](agent.md#actions).
 

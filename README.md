@@ -17,7 +17,7 @@ Jumpseat waits or explains why it couldn't start. `jumpseat do` starts the plann
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-  <img src="docs/images/settings-light.png" width="620" alt="The Model tab of Jumpseat's Settings window">
+  <img src="docs/images/settings-light.png" width="620" alt="The Speech tab in Jumpseat Settings with Cloud selected and Gemini Transcribe 1 as the current Speech model">
 </picture>
 
 **Status: prototype.** It controls the real mouse and keyboard and it makes mistakes. Use it on things you
@@ -60,9 +60,10 @@ so you do not need to restart Jumpseat:
   appear above **Untested models** when available. If a Request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses.
-- **Speech**: pick a Speech model, separately from the model above. **Local (On this Mac)** recommends one of eight for the
+- **Speech**: pick a Speech model, separately from the model above. **Local** recommends one of eight for the
   languages you speak, and shows download size, approximate Speed and Accuracy, and whether it fits your Mac. **Cloud** sends
-  what you say to Google Gemini and uses your Gemini API key. **Apply** switches without a restart, and **Remove** deletes a
+  what you say to Google Gemini and uses your Gemini API key, with Gemini Transcribe 1 unless you pick another model;
+  **Test connection** checks the key. **Apply** switches without a restart, and **Remove** deletes a
   downloaded model you don't use.
 - **Blocked**: view always-blocked protections and edit your own blocked apps, websites, and extra tab
   words. Changes validate inline and save immediately.

@@ -90,6 +90,9 @@ class SettingsWindow(QMainWindow):
         self._test_ok = True
         self._test_message = ""
         self._saved_message = ""
+        self._speech_test_running = False
+        self._speech_test_ok = True
+        self._speech_test_message = ""
         self._speech_message = ""
 
         self.setWindowTitle("Jumpseat Settings")
@@ -213,7 +216,7 @@ class SettingsWindow(QMainWindow):
         self.test_button = QPushButton("Test connection")
         self.test_button.setObjectName("secondaryBtn")
         self.test_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.test_button.clicked.connect(lambda: self.model_form.test_connection())
+        self.test_button.clicked.connect(self._on_test_clicked)
         self.test_status = QLabel("")
         self.test_status.setWordWrap(True)
         self.test_status.setTextFormat(Qt.TextFormat.PlainText)
@@ -240,10 +243,14 @@ class SettingsWindow(QMainWindow):
         )
         self.system_tab.run_setup_requested.connect(self.run_setup_requested.emit)
         self.speech_form = SpeechSelector(
-            self.actions, app_download=self._app_speech_download, resume_speech=self._resume_speech,
+            self.actions,
+            app_download=self._app_speech_download,
+            resume_speech=self._resume_speech,
         )
         self.speech_form.changed.connect(self._speech_changed)
         self.speech_form.key_changed.connect(self._speech_key_changed)
+        self.speech_form.cloud_test_changed.connect(self._sync_footer)
+        self.speech_form.test_state_changed.connect(self._on_speech_test_state)
         self.add_tab("model", "Model", model_scroll, icon_name="sparkle")
         self.add_tab("speech", "Speech", self.speech_form, icon_name="mic")
         self.add_tab("blocked", "Blocked", self.blocked_tab, icon_name="shield")
@@ -353,6 +360,9 @@ class SettingsWindow(QMainWindow):
             self.system_tab.ensure_checked()
         self._saved_message = ""
         self._speech_message = ""
+        self._speech_test_running = False
+        self._speech_test_ok = True
+        self._speech_test_message = ""
         self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
@@ -467,6 +477,7 @@ class SettingsWindow(QMainWindow):
                 raise settings.SettingsError("Speech settings changed. Reopen Settings and try again.")
             settings.save(replace(current, speech=speech))
         except settings.SettingsError as error:
+            self._speech_test_message = ""
             self._speech_message = str(error)
             self._sync_footer()
             return False
@@ -479,6 +490,8 @@ class SettingsWindow(QMainWindow):
             self._on_applied()
         self.speech_form.mark_saved(speech)  # and goes on showing the download, which is the app's now
         self.system_tab.set_mode(current.use, current.local.model, speech)
+        self._speech_test_message = ""
+        self._speech_test_ok = True
         self._speech_message = "Applied"
         self._sync_footer()
         return True
@@ -592,6 +605,20 @@ class SettingsWindow(QMainWindow):
         self.model_scroll.verticalScrollBar().setValue(0)
         self._sync_footer()
 
+    def _on_test_clicked(self) -> None:
+        if self.current_tab() == "speech":
+            self.speech_form.test_connection()
+        else:
+            self.model_form.test_connection()
+
+    def _on_speech_test_state(self, running: bool, message: str, ok: bool) -> None:
+        self._speech_test_running = running
+        self._speech_test_ok = ok
+        self._speech_test_message = message
+        if message:
+            self._speech_message = ""
+        self._sync_footer()
+
     def _speech_changed(self) -> None:
         self._speech_message = ""
         self._sync_footer()
@@ -605,10 +632,22 @@ class SettingsWindow(QMainWindow):
     def _sync_footer(self) -> None:
         if self.current_tab() == "speech":
             dirty = self.speech_form.is_dirty()
-            self.test_button.hide()
-            self.apply_button.setEnabled(dirty and not self.speech_form.validation_error())
-            self.test_status.setText(self._speech_message)
-            color = theme.css(self._theme.accent) if dirty else semantic_colors(self._theme)["ok"]
+            error = self.speech_form.validation_error()
+            cloud = self.speech_form.is_cloud_mode()
+            self.apply_button.setEnabled(dirty and not error)
+            self.test_button.setVisible(cloud)
+            if cloud:
+                self.test_button.setEnabled(self.speech_form.can_test_cloud())
+            c = semantic_colors(self._theme)
+            if cloud and self._speech_test_message:
+                self.test_status.setText(self._speech_test_message)
+                if self._speech_test_running:
+                    color = theme.css(self._theme.muted)
+                else:
+                    color = c["ok"] if self._speech_test_ok else theme.css(self._theme.accent)
+            else:
+                self.test_status.setText(self._speech_message)
+                color = theme.css(self._theme.accent) if dirty else c["ok"]
             self.test_status.setStyleSheet(f"color: {color}")
             return
         is_local = self.selected_use() == "local"
