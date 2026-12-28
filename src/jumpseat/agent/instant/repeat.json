@@ -18,7 +18,7 @@
     "mixed": ["vielä a little", "a little lisää"]
   },
   "scroll_more": {
-    "en": ["scroll a little more", "scroll a bit more", "scroll a little further"],
+    "en": ["scroll a little more", "scroll a little bit more", "scroll a bit more", "scroll a little further"],
     "fi": ["skrollaa vähän lisää", "skrollaa vielä vähän", "vieritä vähän lisää", "vieritä vielä vähän"],
     "sv": ["scrolla lite till", "scrolla lite mer", "skrolla lite till", "rulla lite till"]
   }

@@ -42,6 +42,10 @@ scrolls the main part of the Current window.
 A place inside the page (“scroll to the comments”), a particular list, a corrected or negated Request and more than one
 instruction defer. So does a window where nothing is listed.
 
+“Scroll down a little more” and “scroll up a little bit more” move a quarter screen even without a previous
+Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions also work with the spellings
+`skrolla` and `scrolla`, as in “öö, skrolla alas vähän”.
+
 ## Again and a little more
 
 `repeat.py` knows phrases such as “again”, “a little more”, “vähän lisää” and “lite mer”. They use the last Request only:
@@ -50,7 +54,7 @@ instruction defer. So does a window where nothing is listed.
   one Instant Action, or one planned scroll of the main part.
 - The window, app, page and dialog are the same. The full URL includes its fragment. Without a URL,
   the full window title, including digits, identifies the page. Where the address can't be read, nothing is repeated.
-- “A little more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
+- “A little more” or “scroll a little bit more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
   Instant Actions the old Request is recognized again in the window as it is now.
 - The service and `[never]` are unchanged. A failed, unverified, stopped or refused Request is never replayed.
 

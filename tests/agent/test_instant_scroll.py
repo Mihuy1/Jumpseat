@@ -46,6 +46,7 @@ def test_the_seed_requests_scroll_without_the_planning_model(action, request_tex
 
 @pytest.mark.parametrize("request_text", [r for a, r in EXAMPLES if a is None] + [
     "Scroll down. Open Chrome.", "Open Chrome. Scroll down.", "No, scroll down", "Scroll down 200 screens",
+    "Scroll a little bit more", "Scroll down a little more until I see the comment",
     'Type "scroll down"', "Klikkaa tota kuvaa", "Well, scroll down, or maybe not", "Scroll to 1.5"])
 def test_what_is_in_doubt_reaches_the_planning_model_untouched(request_text):
     desktop = page()
@@ -59,11 +60,20 @@ def test_what_is_in_doubt_reaches_the_planning_model_untouched(request_text):
     ("Öö, tota, skrollaa alas.", 0.7), ("  Um,   scroll  DOWN, please… ", 0.7), ("Alltså, rulla ner lite!", 0.25),
     ("Scroll, uh, down.", 0.7), ("Tota noin, voisitko vierittää vähän alas, kiitos?", 0.25),
     ("Scroll down 1,5 screens.", 1.5), ("Skrollaa kaksi ruutua alas", 2), ("Scrolla ner två sidor, tack", 2),
+    ("Scroll down a little more", 0.25), ("Scroll down a little bit more", 0.25),
+    ("Scroll down more", 0.7), ("Scroll Alas", 0.7), ("Scrolla alas", 0.7), ("öö, skrolla alas vähän", 0.25),
     ("Move down half a screen", 0.5), ("Scroll down a page", 1.0)])
 def test_fillers_punctuation_and_amounts(request_text, screens):
     desktop = page()
     r = instantly(request_text, desktop)
     assert r.model.prompts == [] and abs(desktop.top - lands({"direction": "down", "screens": screens})) <= 60
+
+
+@pytest.mark.parametrize("wording", ["Scroll up a little bit more", "Scrolllaa vähän ylös"])
+def test_small_upward_scroll(wording):
+    desktop = page()
+    r = instantly(wording, desktop)
+    assert r.model.prompts == [] and abs(desktop.top - lands({"direction": "up", "screens": 0.25})) <= 60
 
 
 def test_without_a_planning_model():

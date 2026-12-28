@@ -19,6 +19,7 @@
     "numbers": {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10},
     "patterns": [
       "{scroll} {down|up} {little?}",
+      "{scroll} {down|up} {little?} more",
       "{scroll} {little} {down|up}",
       "{move} {down|up} {half|full}",
       "{move} {half|full} {down|up}",
@@ -32,7 +33,7 @@
     "before": ["voitko", "voisitko", "voit sä", "voitko sä", "voisitko sä", "voisitsä"],
     "after": ["kiitos", "kiitti"],
     "words": {
-      "scroll": ["vieritä", "vierittää", "skrollaa", "skrollata", "scrollaa", "scrollata", "rullaa", "rullata"],
+      "scroll": ["vieritä", "vierittää", "skrollaa", "skrolla", "skrollata", "scrollaa", "scrolla", "scrolllaa", "scrollata", "rullaa", "rullata"],
       "go": ["mene", "mee", "mennä", "siirry", "siirtyä", "hyppää", "hypätä"],
       "down": ["alas", "alaspäin"],
       "up": ["ylös", "ylöspäin"],
@@ -86,6 +87,8 @@
     ]
   },
   "mixed": {
+    "scroll alas": {"direction": "down", "screens": 0.7},
+    "scroll ylös": {"direction": "up", "screens": 0.7},
     "skrollaa down": {"direction": "down", "screens": 0.7},
     "skrollaa up": {"direction": "up", "screens": 0.7},
     "scrollaa down": {"direction": "down", "screens": 0.7},

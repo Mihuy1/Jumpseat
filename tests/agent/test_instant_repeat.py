@@ -45,6 +45,7 @@ def near(moved, screens):
 
 @pytest.mark.parametrize("first, more, again", [
     ("scroll down", "a little more", "again"), ("Vieritä alas", "vähän lisää", "uudestaan"),
+    ("Scroll down", "Scroll a little bit more.", "again"),
     ("Skrolla ner", "lite till", "en gång till")])
 def test_a_little_more_and_again(talk, first, more, again):
     assert near(talk(first).moved, 0.7)
