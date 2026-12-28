@@ -98,6 +98,15 @@ def test_empty_cloud_answer_is_retried():
     assert r.outcome.only_answered and r.outcome.answer == "0" and not r.sent
 
 
+def test_cloud_answer_with_marks_does_not_hide_failed_action():
+    mark = {"shape": "circle", "on": {"id": 2, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
+    r = run(FakeDesktop(LIST), click(2), last(call("answer", content="Here it is.", marks=[mark])),
+            host="model.test", draws=True, request="Click Like and show it")
+    assert r.outcome.status == "unverified"
+    assert r.outcome.answer == "Here it is."
+    assert r.outcome.drawing is not None
+
+
 def test_legacy_cloud_completion_text_cannot_become_a_factual_answer():
     claim = last(call("answer", asked_to_know=False, content="Clicked Like."))
     r = run(FakeDesktop(LIST), claim, last(finish()), host="model.test", request="Click Like")

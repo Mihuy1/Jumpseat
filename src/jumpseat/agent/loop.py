@@ -417,9 +417,11 @@ class Agent:
         made = drawing.draw(ready, now, self.desktop) if ready and now is not None else None
         self._trace.write("drawing", marks=len(ready) if made else 0, lost=lost, changed=changed,
                           out_of_view=len(found) - len(ready))
+        cloud = bool(getattr(self.model, "host", ""))
+        sure = self._sure and (not cloud or self._did[-1].clear) if self._did else True
         if made is None:
             if not show or answer and self._pictured:  # what only the screenshot shows has no place to mark
-                return self._ended("done" if self._sure or not self._did else "unverified", answer=answer)
+                return self._ended("done" if sure else "unverified", answer=answer)
             why = ("The screen changed" if changed or ready else "It is folded away on the page" if any(f.folded for f in found)
                    else "I could not scroll to it" if found else "I could not find the place")
             why = f"{why}, so I drew nothing."
@@ -430,7 +432,6 @@ class Agent:
         self._marked = _remembered_marks(ready)
         # What could not be scrolled to by its text is marked after all.
         self._missed, self._highlights = None, []
-        sure = self._sure or not self._did
         outcome = self._ended("done" if sure and not missing and not moved_off else "unverified", told, answer)
         if not self._did:
             outcome.message = told
@@ -954,7 +955,7 @@ class Agent:
         if obs.app:
             with suppress(DesktopError):
                 current = self.desktop.resolve_app(obs.app)
-                if current.browser:
+                if current.browser and (not obs.app_id or current.app_id == obs.app_id):
                     return current, False
         default = self.desktop.resolve_app("default browser")
         if not default.browser:
@@ -1108,6 +1109,11 @@ class Agent:
                 self._sure = False
                 self._note(f"I was interrupted while opening {browser.name}")
                 raise
+            except Uncertain as error:
+                return self._finish_search_failure(
+                    action, f"Tried to open {browser.name}, but opening it was uncertain",
+                    f"Opening {browser.name} was uncertain: {error}",
+                )
             activated = True
             try:
                 ready = self._wait_search(
@@ -1126,14 +1132,17 @@ class Agent:
                     after=ready,
                 )
             if why := self._blocked_place(ready):
+                self._trace.write("blocked", action=words.ask, why=why)
                 self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
                 self._sure = False
                 return self._told("refused", why)
             if ready.secure_input or (ready.focused and ready.focused.secure):
                 self._trace.conceal()
+                why = "A password is being entered, so I’m keeping my hands off."
+                self._trace.write("blocked", action=words.ask, why=why)
                 self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
                 self._sure = False
-                return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+                return self._told("refused", why)
             if ready.dialog:
                 return self._finish_search_failure(
                     action, f"Opened {browser.name}, but a dialog came up", _asks(ready.dialog), after=ready,
@@ -1143,6 +1152,7 @@ class Agent:
 
         self.desktop.stop.check()
         if why := approval.blocked(action, cur, target=browser, never=self.never):
+            self._trace.write("blocked", action=words.ask, why=why)
             if activated:
                 self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
                 self._sure = False
@@ -1158,6 +1168,16 @@ class Agent:
             self._sure = False
             self._note(f"{did}. Nothing was typed")
             raise
+        except Uncertain as error:
+            self._trace.write("search_web", engine=action.engine, route="address_bar", verified=False,
+                              reason="address_bar_not_focused")
+            did = (f"Opened {browser.name}, but focusing the address bar was uncertain" if activated
+                   else f"Tried to search the web for {quote(query)}, but focusing the address bar was uncertain")
+            return self._finish_search_failure(
+                action, did,
+                f"Focusing the browser address bar was uncertain ({error}), so I did not type the search",
+                after=cur,
+            )
         except DesktopError as error:
             if activated:
                 return self._finish_search_failure(
@@ -1181,14 +1201,17 @@ class Agent:
         if (focused is None or focused.window_key != cur.window_key or focused.app_id != cur.app_id
                 or not search.is_address_bar(focused.focused)):
             if focused is not None and (why := self._blocked_place(focused)):
+                self._trace.write("blocked", action=words.ask, why=why)
                 self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
                 self._sure = False
                 return self._told("refused", why)
             if focused is not None and (focused.secure_input or (focused.focused and focused.focused.secure)):
                 self._trace.conceal()
+                why = "A password is being entered, so I’m keeping my hands off."
+                self._trace.write("blocked", action=words.ask, why=why)
                 self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
                 self._sure = False
-                return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+                return self._told("refused", why)
             if focused is not None and focused.dialog and focused.dialog != cur.dialog:
                 return self._finish_search_failure(
                     action, f"Tried to search the web for {quote(query)}, but a dialog came up",
@@ -1211,12 +1234,14 @@ class Agent:
             self._sure = False
             self._note(f"I was interrupted while typing the search for {quote(query)}. Please check the address bar")
             raise
-        except Uncertain as error:
+        except (DesktopError, Uncertain) as error:
             self._trace.write("search_web", engine=action.engine, route="address_bar", verified=False,
-                              reason="typing_uncertain")
+                              reason="typing_uncertain" if isinstance(error, Uncertain) else "typing_failed")
             return self._finish_search_failure(
-                action, f"Tried to search the web for {quote(query)}, but typing was uncertain",
-                f"Typing the search was uncertain ({error}), so I did not press Return",
+                action,
+                f"Tried to search the web for {quote(query)}, but typing {'was uncertain' if isinstance(error, Uncertain) else 'failed'}",
+                f"Typing the search {'was uncertain' if isinstance(error, Uncertain) else 'failed'} ({error}), so I did not press Return",
+                after=focused,
             )
 
         try:
@@ -1232,14 +1257,17 @@ class Agent:
             self._note("The user interrupted while checking the browser address bar. Return was not pressed")
             raise
         if typed is not None and (why := self._blocked_place(typed)):
+            self._trace.write("blocked", action=words.ask, why=why)
             self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
             self._sure = False
             return self._told("refused", why)
         if typed is not None and (typed.secure_input or (typed.focused and typed.focused.secure)):
             self._trace.conceal()
+            why = "A password is being entered, so I’m keeping my hands off."
+            self._trace.write("blocked", action=words.ask, why=why)
             self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
             self._sure = False
-            return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+            return self._told("refused", why)
         if (typed is None or typed.window_key != cur.window_key or typed.app_id != cur.app_id
                 or typed.dialog != cur.dialog
                 or not search.is_address_bar(typed.focused)
@@ -1321,6 +1349,13 @@ class Agent:
             self._sure = False
             self._note(f"{words.did}, but the user interrupted while waiting for search results")
             raise
+        except (DesktopError, Uncertain) as error:
+            self._trace.write("search_web", engine=engine, route=route, verified=False, reason="verification_failed")
+            return self._finish_search_failure(
+                action,
+                f"Tried to {words.ask[:1].lower()}{words.ask[1:]}, but could not confirm the search results",
+                f"Could not read the browser while verifying the search ({error})",
+            )
         if why := self._blocked_place(after):
             self._did.append(Did(action.kind, f"{words.did}, then a blocked window came up", False))
             self._sure = False
@@ -1745,9 +1780,12 @@ class Agent:
         except Stopped as stopped:
             if len(self._did) > step and current not in done and current not in unclear:
                 unclear.append(current)
-            self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False)]
-            self._sure = False
-            return self._ended("stopped", str(stopped))
+            if done or already or unclear:
+                self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False)]
+                self._sure = False
+                return self._ended("stopped", str(stopped))
+            self._did[step:] = []
+            return self._told("stopped", str(stopped))
         except Halt as stopped:
             if stopped.status == "refused":
                 self._trace.write("blocked", action=words.ask, why=stopped.why)
@@ -1758,9 +1796,9 @@ class Agent:
             if len(self._did) > step and current not in done and current not in unclear:
                 unclear.append(current)
             halt = Halt("unverified", f"Then I had to stop: {error}.")
-        if halt and halt.status == "refused" and not (done or already or unclear):
+        if halt and halt.status in ("refused", "stopped") and not (done or already or unclear):
             self._did[step:] = []
-            return self._told("refused", halt.why)
+            return self._told(halt.status, halt.why)
         self._did[step:] = [Did(Kind.SET_CHECKED_MANY, summary(), not (halt or unclear))]
         self._last = None
         if done or (already and not halt and not unclear):

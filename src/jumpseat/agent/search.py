@@ -88,10 +88,11 @@ def is_address_field_name(name: str) -> bool:
 
 
 def is_address_bar(element: Element | None) -> bool:
-    """Whether `element` is a focused, editable, non-secure browser address bar."""
+    """Whether `element` is a focused, enabled, editable, non-secure browser address bar."""
     return (
         element is not None
         and element.focused
+        and element.enabled
         and element.editable
         and not element.secure
         and not element.page

@@ -492,3 +492,83 @@ def test_open_resolution_remains_intact():
     assert r.sent == [("open", "https://google.com")]
     assert r.outcome.status == "done"
     assert loop.DONE[Kind.SEARCH_WEB] == "searched the web"
+
+
+def test_address_bar_failures_record_unverified_without_crashing():
+    from jumpseat.types import DesktopError
+
+    # 1. Uncertain browser activation stays unverified instead of failing the Request.
+    notes = screen(el(1, "text", "Note", page=False), app="Notes", app_id="com.apple.Notes")
+    desktop = FakeDesktop(notes, apps=APPS)
+    desktop.open = lambda target, browser=None: (_ for _ in ()).throw(Uncertain("Safari timed out"))
+    r = run(desktop, web_search("cats", complete=True), finish(),
+            request="search cats", host="api.example")
+    assert r.outcome.status == "unverified"
+    assert "Opening Safari was uncertain" in r.model.prompts[1]
+
+    # 2. Uncertain Cmd+L does not crash or type.
+    start = screen(BAR_IDLE, address=Address.OTHER, url="")
+    desktop = FakeDesktop(start, {
+        ("key", "cmd+l"): lambda: (_ for _ in ()).throw(Uncertain("key press uncertain")),
+    }, apps=APPS)
+    r = run(desktop, web_search("cats", complete=True), finish(),
+            request="search cats", host="api.example")
+    assert r.sent == [("key", "cmd+l")]
+    assert r.outcome.status == "unverified"
+    assert "did not type" in r.model.prompts[1]
+
+    # 3. DesktopError during type_text does not claim "nothing was done" and never presses Return.
+    desktop = FakeDesktop(start, {
+        ("key", "cmd+l"): screen(BAR_FOCUSED, address=Address.OTHER, url=""),
+        ("type_text", "cats"): lambda: (_ for _ in ()).throw(DesktopError("focus moved")),
+    }, apps=APPS)
+    r = run(desktop, web_search("cats", complete=True), finish(),
+            request="search cats", host="api.example")
+    assert r.sent == [("key", "cmd+l"), ("type_text", "cats")]
+    assert r.outcome.status == "unverified"
+    assert "did not press Return" in r.model.prompts[1]
+    assert "nothing was done" not in r.model.prompts[1]
+
+    # 4. DesktopError during post-Return verification stays unverified without claiming "nothing was done".
+    class FailOnceAfterReturn(FakeDesktop):
+        fail_next = False
+
+        def key(self, combo):
+            super().key(combo)
+            if combo == "return":
+                self.fail_next = True
+
+        def observe(self):
+            if self.fail_next:
+                self.fail_next = False
+                raise DesktopError("window unreadable")
+            return super().observe()
+
+    desktop = FailOnceAfterReturn(start, {
+        ("key", "cmd+l"): screen(BAR_FOCUSED, address=Address.OTHER, url=""),
+        ("type_text", "cats"): bar_typed("cats"),
+    }, apps=APPS)
+    r = run(desktop, web_search("cats", complete=True), finish(),
+            request="search cats", host="api.example")
+    assert r.sent == [("key", "cmd+l"), ("type_text", "cats"), ("key", "return")]
+    assert r.outcome.status == "unverified"
+    assert "Could not read the browser while verifying" in r.model.prompts[1]
+    assert "nothing was done" not in r.model.prompts[1]
+
+
+def test_disabled_address_bar_and_mismatched_app_id_are_not_trusted():
+    disabled_bar = replace(BAR_FOCUSED, enabled=False)
+    assert not search.is_address_bar(disabled_bar)
+
+    # Front app shares Safari's name but has a different bundle ID: must activate the real browser.
+    imposter = screen(el(1, "text", "Fake", page=False), app="Safari", app_id="com.example.NotSafari")
+    safari = screen(BAR_IDLE, address=Address.OTHER, url="")
+    desktop = FakeDesktop(imposter, {
+        ("open", "Safari"): safari,
+        ("key", "cmd+l"): screen(BAR_FOCUSED, address=Address.OTHER, url=""),
+        ("type_text", "cats"): bar_typed("cats"),
+        ("key", "return"): results_screen("https://duckduckgo.com/?q=cats"),
+    }, apps=APPS)
+    r = run(desktop, web_search("cats", complete=True), request="search cats", host="api.example")
+    assert r.outcome.status == "done"
+    assert r.sent[0] == ("open", "Safari")

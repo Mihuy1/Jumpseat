@@ -340,6 +340,35 @@ def test_stop_mid_batch_reports_progress():
     assert "Not set: “Push notifications” and “SMS alerts”" in r.outcome.message
 
 
+def test_stop_or_decline_before_first_checkbox_records_no_step(clock, monkeypatch):
+    monkeypatch.setattr(loop, "time", clock)
+    # Declining approval on the very first checkbox leaves steps == 0.
+    obs = boxes(("Delete history", False), ("Delete drafts", False), dialog="Cleanup")
+    r = run(FakeDesktop(obs), batch([(1, "Delete history"), (2, "Delete drafts")], True),
+            allow=False, host=HOST)
+    assert r.outcome.status == "stopped"
+    assert r.outcome.steps == 0
+    assert not r.sent
+    assert "Nothing was changed" not in r.outcome.message
+
+    # Stop before any checkbox is touched or skipped leaves steps == 0.
+    class StopBeforeFirst(FakeDesktop):
+        reads = 0
+
+        def observe(self):
+            self.reads += 1
+            if self.reads == 2:
+                self.stop.stop("Stopped.")
+            return super().observe()
+
+    d = StopBeforeFirst(boxes(("Email alerts", False), ("Push notifications", False)))
+    r2 = run(d, batch([(1, "Email alerts"), (2, "Push notifications")], True), host=HOST)
+    assert r2.outcome.status == "stopped"
+    assert r2.outcome.steps == 0
+    assert not r2.sent
+    assert "Nothing was changed" not in r2.outcome.message
+
+
 def test_dry_run_skips_already_correct_and_sends_no_input(clock, monkeypatch):
     monkeypatch.setattr(loop, "time", clock)
     mixed = boxes(("Email alerts", True), ("Push notifications", False))
