@@ -32,7 +32,7 @@
 {"text": "Näytä Zoom again.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-zoom-switch", "category": "switch", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Open up se Visual Studio Code, kiitos.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-vscode-launch", "category": "polite", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Laitatko VS Coden running?", "language": "fi-en", "label": "open_app", "family": "fi-app-open-vscode-launch", "category": "polite", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
-{"text": "Switch ikkunasta VS Codeen.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-vscode-switch", "category": "switch", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Switch takas VS Codeen.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-vscode-switch", "category": "switch", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Put VS Code eteen.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-vscode-switch", "category": "switch", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Can you avata laskimen?", "language": "fi-en", "label": "open_app", "family": "fi-app-open-calculator-launch", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Saisinko Calculatorin up, please?", "language": "fi-en", "label": "open_app", "family": "fi-app-open-calculator-launch", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
@@ -45,7 +45,7 @@
 {"text": "Open tuo Mail-sovellus.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-mail-launch", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Would you käynnistää Mailin?", "language": "fi-en", "label": "open_app", "family": "fi-app-open-mail-launch", "category": "polite", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Switch to Mail-sovellus, kiitos.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-mail-switch", "category": "switch", "source": "synthetic", "screens": null, "target": "Mail"}
-{"text": "Well, mee Mailiin.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-mail-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Well, switch takas Mailiin.", "language": "fi-en", "label": "open_app", "family": "fi-app-open-mail-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Please sulje Chrome.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-chrome-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Voisitko quit Chromen?", "language": "fi-en", "label": "close_app", "family": "fi-app-close-chrome-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Shut down se Chrome.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-chrome-shutdown", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Chrome"}
@@ -71,7 +71,7 @@
 {"text": "Exit koko Terminal-ohjelma.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-terminal-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Terminal"}
 {"text": "Close se Terminaali-appi.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-terminal-misheard", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Terminal"}
 {"text": "Please lopeta Notes.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
-{"text": "Notes pois, thank you.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Notes kiinni, thank you.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Quit tuo Notes-sovellus.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-notes-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "So, pistä Notes kiinni.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-notes-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Zoomi kiinni, please.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-zoom-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
@@ -85,7 +85,7 @@
 {"text": "Please sulje laskin.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-calculator-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Laittaisitko Calculatorin closed?", "language": "fi-en", "label": "close_app", "family": "fi-app-close-calculator-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Quit se laskinsovellus.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
-{"text": "Um, se laskin pois.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Um, laita se laskin kiinni.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Could you lopettaa Firefoxin?", "language": "fi-en", "label": "close_app", "family": "fi-app-close-firefox-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Firefox"}
 {"text": "Firefox kiinni, now.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-firefox-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Firefox"}
 {"text": "Shut down koko Firefox-selain.", "language": "fi-en", "label": "close_app", "family": "fi-app-close-firefox-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
@@ -146,5 +146,5 @@
 {"text": "Close tää.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-missing-close", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
 {"text": "Open joku browser.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-ambiguous-browser", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
 {"text": "Quit se chat app.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
-{"text": "Launch Figma, kiitos.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-unknown-app", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Open Ylen homepage, kiitos.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-website", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Close kaikki apps.", "language": "fi-en", "label": "defer", "family": "fi-app-defer-many-apps", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}

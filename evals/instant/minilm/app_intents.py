@@ -42,6 +42,12 @@ NAMES = (
     "Mail",
 )
 APP_LABELS = ("open_app", "close_app")
+# Inflected, translated and misheard app names in the dataset, only for comparing wordings.
+NAME_FORMS = re.compile(
+    r"\b(?:(?:google )?chrome|kroo?me?|saff?arr?i|sl[aä][ck]?k|spotif|spottifaj|spot if i"
+    r"|dis[ck]+(?: c)?ord|t[eö]rm+ina+l|notes|ant[eä]ckning|zoom|visual studio code|v(?:s|i es) code"
+    r"|[ck]al[ck][uy]l|miniräkna|laski|fire ?fox|faijerfoks|fajerfåx|mail|male|mejl)\w*"
+)
 
 
 def resolve(name):
@@ -89,6 +95,11 @@ def app_data(previous):
     return rows
 
 
+def wording(request):
+    """The cleaned Request with its app names masked, to find sentences differing only by app."""
+    return NAME_FORMS.sub("APP", key(selective(request)))
+
+
 def breakdown(y, predictions, mask):
     result = metrics(y, predictions, mask)
     for label in APP_LABELS:
@@ -109,10 +120,12 @@ def main():
     app = np.arange(len(rows)) >= len(old)
     phrases = [r["text"] for r in rows]
     inputs = [selective(s) for s in phrases]
-    train_keys = {key(s) for s, use in zip(inputs, train) if use}
-    overlap = [s for s, use in zip(inputs, train) if not use and key(s) in train_keys]
+    first = {}
+    overlap = [s for s, p in zip(inputs, part) if first.setdefault(key(s), p) != p]
     if overlap:
-        raise ValueError(f"Cleaned training overlap: {overlap}")
+        raise ValueError(f"Cleaned text in more than one split: {overlap}")
+    wordings = np.array([wording(s) for s in phrases])
+    new_wording = test & app & ~np.isin(wordings, wordings[train])
     x, _ = embeddings(phrases[: len(old)])
     encode = encoder()
     for i, phrase in enumerate(inputs[: len(old)]):
@@ -151,6 +164,8 @@ def main():
             "scroll_extra": breakdown(y, gated, test & ~app & miss),
             "apps_raw": breakdown(y, pred, test & app),
             "apps_extra": breakdown(y, gated, test & app & miss),
+            "apps_raw_new_wording": breakdown(y, pred, new_wording),
+            "apps_extra_new_wording": breakdown(y, gated, new_wording & miss),
         }
         if name == "ten":
             for label in APP_LABELS:

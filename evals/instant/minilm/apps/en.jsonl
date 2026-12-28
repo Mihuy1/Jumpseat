@@ -50,7 +50,7 @@
 {"text": "Lemme see the Mail app.", "language": "en", "label": "open_app", "family": "en-app-open-get-going", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Hop over to Slack.", "language": "en", "label": "open_app", "family": "en-app-open-get-going", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "Pop the Terminal app open for me.", "language": "en", "label": "open_app", "family": "en-app-open-get-going", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Terminal"}
-{"text": "Um, open Spotify.", "language": "en", "label": "open_app", "family": "en-app-open-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Um, can we get Spotify open?", "language": "en", "label": "open_app", "family": "en-app-open-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Uh, can you, uh, open Notes?", "language": "en", "label": "open_app", "family": "en-app-open-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Hmm, open, um, Visual Studio Code.", "language": "en", "label": "open_app", "family": "en-app-open-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Er, open up, like, Google Chrome.", "language": "en", "label": "open_app", "family": "en-app-open-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Chrome"}
@@ -89,13 +89,13 @@
 {"text": "Shut Terminal down.", "language": "en", "label": "close_app", "family": "en-app-close-shut-down", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Terminal"}
 {"text": "Shut down the Google Chrome app.", "language": "en", "label": "close_app", "family": "en-app-close-shut-down", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Shut down VS Code for me.", "language": "en", "label": "close_app", "family": "en-app-close-shut-down", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
-{"text": "Stop Discord from running.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Discord"}
-{"text": "I don't want Notes running anymore.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Stop running Discord.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "I don't need Notes running anymore, so quit it.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Make Slack stop running.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "End the Firefox app.", "language": "en", "label": "close_app", "family": "en-app-close-stop-running", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Firefox"}
-{"text": "Get me fully out of Safari by quitting it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "I want to get out of Safari, so quit it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Safari"}
 {"text": "Get out of Zoom and close it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Zoom"}
-{"text": "Put the Calculator app away by quitting it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Put Calculator away, just quit it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Mail can be closed now, so close it.", "language": "en", "label": "close_app", "family": "en-app-close-out-of", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "I've finished my sums, so quit Calculator.", "language": "en", "label": "close_app", "family": "en-app-close-finished-so", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "I'm done with my commands, so close Terminal.", "language": "en", "label": "close_app", "family": "en-app-close-finished-so", "category": "paraphrase", "source": "synthetic", "screens": null, "target": "Terminal"}
@@ -122,10 +122,10 @@
 {"text": "Shut off Spotify, would ya?", "language": "en", "label": "close_app", "family": "en-app-close-shut-it", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Shut that Discord app for me.", "language": "en", "label": "close_app", "family": "en-app-close-shut-it", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Discord"}
 {"text": "Get that calculator closed.", "language": "en", "label": "close_app", "family": "en-app-close-get-rid", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
-{"text": "Gimme a quit on Mail.", "language": "en", "label": "close_app", "family": "en-app-close-get-rid", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Go on, quit Mail for me.", "language": "en", "label": "close_app", "family": "en-app-close-get-rid", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Let's wrap up and quit Mail.", "language": "en", "label": "close_app", "family": "en-app-close-get-rid", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Let's call it, close down Visual Studio Code.", "language": "en", "label": "close_app", "family": "en-app-close-get-rid", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
-{"text": "Um, close Spotify.", "language": "en", "label": "close_app", "family": "en-app-close-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Um, can we close Spotify?", "language": "en", "label": "close_app", "family": "en-app-close-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Uh, could you, uh, quit Terminal?", "language": "en", "label": "close_app", "family": "en-app-close-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Terminal"}
 {"text": "Hmm, close, um, Chrome.", "language": "en", "label": "close_app", "family": "en-app-close-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Er, quit, like, the Notes app.", "language": "en", "label": "close_app", "family": "en-app-close-um", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
@@ -233,8 +233,8 @@
 {"text": "Hide Slack.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-app-control", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Uninstall Discord.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-app-control", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Update Zoom to the latest version.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-app-control", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
-{"text": "Open Photoshop.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
-{"text": "Quit Microsoft Word.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Open the Wikipedia website.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Quit Slack whenever my battery gets low.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Quit every app that's running.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Open Mail at nine tomorrow morning.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Close Safari in twenty minutes.", "language": "en", "label": "defer", "family": "en-app-defer-unsupported-scope", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}

@@ -139,5 +139,21 @@ the existing Open rules with a simulated catalog of twelve apps. Report the clas
 and also check whether exactly one literal app name occurs in the Request. This deliberately simple
 lookup can miss inflected names and cannot verify that an app is running or safe to close.
 
+The [app dataset](../../evals/instant/minilm/apps) has 1,020 synthetic Requests in 220 families, with 321
+to open, 321 to close and 378 to defer. The split has 716 training, 156 validation and 148 test examples.
+Finnish and Finnish-English share families, as do Swedish and Swedish-English. English families stand
+alone, so a translation of a test Request can still be in training. Other Requests that defer include
+websites, files, negations, corrections, several Actions at once and scheduled or conditional Requests.
+
+Most Finnish and Swedish families are built around one app, so “Avsluta Spotify” can be in the test set
+while “Avsluta Discord” is in training. With app names masked, 19 of the 94 positive test Requests repeat
+the wording of a training example. The fields ending in `new_wording` leave those out and are the
+better sign of whether the classifier handles unfamiliar phrasing. No cleaned text may occur in more
+than one split, and the runner stops if it does.
+
+Every named app in the dataset is one of the twelve in the catalog. Apps outside it are untested.
+The earlier 189-Request benchmark labels opening an app as defer, so it cannot score this classifier
+without new labels.
+
 The model and per-example results are saved separately under `runs/minilm`. There is no live desktop
 access or app closing implementation in this experiment.

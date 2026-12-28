@@ -38,7 +38,7 @@
 {"text": "Skulle du kunna starta Notes-appen?", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Öppna Antäckningar", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Växla till Anteckningar", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
-{"text": "Slå upp Notes, du", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Plocka fram Notes, du", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Öh, Anteckningar fram igen", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Starta Zoom", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Kan du öppna Zoom åt mig, tack?", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Zoom"}
@@ -77,7 +77,7 @@
 {"text": "Skulle du kunna stänga Chrome, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Stäng Krom", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Avsluta Chrome", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Chrome"}
-{"text": "Lägg ner Chrome nu", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Släng igen Chrome nu", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Öh, du kan avsluta Chrome", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Chrome"}
 {"text": "Stäng ner Safari", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Safari"}
 {"text": "Bort med Safari, stäng den appen", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Safari"}
@@ -113,13 +113,13 @@
 {"text": "Skulle du kunna stänga Notes-appen?", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Stäng Antäckningar", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Avsluta Anteckningar", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
-{"text": "Lägg ner Notes, du", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Stäng ner Notes, du", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Öh, avsluta Notes nu", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Stäng Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Kan du stänga ner Zoom åt mig, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Stäng Zoomm", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Avsluta Zoom-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
-{"text": "Nu lägger vi ner Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Nu stänger vi Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Asså, avsluta Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Stäng Visual Studio Code", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Stäng ner VS Code, tack du", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
@@ -143,10 +143,10 @@
 {"text": "Kan du stänga Mail-appen, är du snäll?", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Stäng Mejl-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Avsluta Mail", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
-{"text": "Lägg ner Mail-appen för nu", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Slå igen Mail-appen för nu", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Öhm, avsluta appen Mail", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Mail"}
 {"text": "Jag är klar med Calculator, stäng den är du snäll", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
-{"text": "Ner med Calculator-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Nu stänger vi ner Calculator-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Jaha, då avslutar vi Calculator", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Öppna inte Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-open", "category": "negation", "source": "synthetic", "screens": null, "target": null}
 {"text": "Starta inte Chrome nu", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-open", "category": "negation", "source": "synthetic", "screens": null, "target": null}

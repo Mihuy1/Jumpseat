@@ -87,7 +87,7 @@
 {"text": "Tota, sammuta Safarri.", "language": "fi", "label": "close_app", "family": "fi-app-close-safari-shutdown", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Safari"}
 {"text": "Sulje Slack.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "Saisitko Slackin kiinni, kiitos?", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Slack"}
-{"text": "Slack veks.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Slack kiinni ja veks.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "Poistu Slackista kokonaan.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "Nyt se Släkki kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-shutdown", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Slack"}
 {"text": "No niin, lopetetaan Slack.", "language": "fi", "label": "close_app", "family": "fi-app-close-slack-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Slack"}
@@ -95,9 +95,9 @@
 {"text": "Voitko lopettaa Spotifyn, kiitos?", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Spotify kiinni vaan.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Sammuta Spotify-sovellus.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Spotify"}
-{"text": "Koko Spotify-ohjelma alas, kiitos.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-shutdown", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Aja koko Spotify-ohjelma alas, kiitos.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-shutdown", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Sulje Spotifai.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-misheard", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Spotify"}
-{"text": "Öö, pistä Spotifai poikki.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-misheard", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Öö, laita se Spotifai kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-spotify-misheard", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Spotify"}
 {"text": "Sulje Discord.", "language": "fi", "label": "close_app", "family": "fi-app-close-discord-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Discord"}
 {"text": "Olisitko kiltti ja sulkisit Discordin?", "language": "fi", "label": "close_app", "family": "fi-app-close-discord-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Discord"}
 {"text": "Discord kiinni ja sassiin.", "language": "fi", "label": "close_app", "family": "fi-app-close-discord-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Discord"}
@@ -114,7 +114,7 @@
 {"text": "Öö, Terminaali-appi kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-terminal-misheard", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Terminal"}
 {"text": "Sulje Notes.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Saisiko Notesin suljettua?", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
-{"text": "Notes pois, kiitti.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Notes kiinni ja pois, kiitti.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Lopeta Notes-sovellus.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Tota, pistä Notes kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
 {"text": "Sammutapa Notes.", "language": "fi", "label": "close_app", "family": "fi-app-close-notes-shutdown", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
@@ -123,7 +123,7 @@
 {"text": "Zoomi kii.", "language": "fi", "label": "close_app", "family": "fi-app-close-zoom-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Sammuta Zoom-sovellus kokonaan.", "language": "fi", "label": "close_app", "family": "fi-app-close-zoom-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Ole hyvä ja lopeta Zoom.", "language": "fi", "label": "close_app", "family": "fi-app-close-zoom-shutdown", "category": "polite", "source": "synthetic", "screens": null, "target": "Zoom"}
-{"text": "Öö, joo, Zoom poikki.", "language": "fi", "label": "close_app", "family": "fi-app-close-zoom-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Öö, joo, se Zoom kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-zoom-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Zoom"}
 {"text": "Sulje Visual Studio Code.", "language": "fi", "label": "close_app", "family": "fi-app-close-vscode-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "Voisitko sulkea VS Coden?", "language": "fi", "label": "close_app", "family": "fi-app-close-vscode-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
 {"text": "VS Code kiinni.", "language": "fi", "label": "close_app", "family": "fi-app-close-vscode-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
@@ -135,7 +135,7 @@
 {"text": "Laskin kiinni, kiitti.", "language": "fi", "label": "close_app", "family": "fi-app-close-calculator-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Lopeta Calculator.", "language": "fi", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Sammuta laskinsovellus.", "language": "fi", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
-{"text": "Öö, se laskin veks.", "language": "fi", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Öö, se laskin kiinni ja veks.", "language": "fi", "label": "close_app", "family": "fi-app-close-calculator-shutdown", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
 {"text": "Sulje Firefox.", "language": "fi", "label": "close_app", "family": "fi-app-close-firefox-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
 {"text": "Voisitko lopettaa Firefoxin?", "language": "fi", "label": "close_app", "family": "fi-app-close-firefox-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Firefox"}
 {"text": "Firefox kii ny.", "language": "fi", "label": "close_app", "family": "fi-app-close-firefox-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Firefox"}
@@ -232,9 +232,9 @@
 {"text": "Avaa se chattisovellus.", "language": "fi", "label": "defer", "family": "fi-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
 {"text": "Sulje viestiappi.", "language": "fi", "label": "defer", "family": "fi-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
 {"text": "Vaihda Slackiin tai Discordiin, kumpaan vaan.", "language": "fi", "label": "defer", "family": "fi-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
-{"text": "Avaa Photoshop.", "language": "fi", "label": "defer", "family": "fi-app-defer-unknown-app", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
-{"text": "Sulje WhatsApp.", "language": "fi", "label": "defer", "family": "fi-app-defer-unknown-app", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
-{"text": "Käynnistä Blender.", "language": "fi", "label": "defer", "family": "fi-app-defer-unknown-app", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avaa Ylen etusivu.", "language": "fi", "label": "defer", "family": "fi-app-defer-website", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene Wikipedian sivuille.", "language": "fi", "label": "defer", "family": "fi-app-defer-website", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avaa kirjaston verkkosivut.", "language": "fi", "label": "defer", "family": "fi-app-defer-website", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Sulje kaikki sovellukset.", "language": "fi", "label": "defer", "family": "fi-app-defer-many-apps", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Lopeta kaikki muut ohjelmat paitsi Spotify.", "language": "fi", "label": "defer", "family": "fi-app-defer-many-apps", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Avaa kaikki työjutut kerralla.", "language": "fi", "label": "defer", "family": "fi-app-defer-many-apps", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
