@@ -218,28 +218,28 @@ specialized Actions enabled). Saved report:
   Phase 4 JSON was captured, so that saved file keeps `"phase": 3` unchanged; future runs accept
   `--phase` (default `4`).
 
-### Recommendations and follow-ups
+### Follow-up after the 12-case comparison
 
-1. **Keep the Phase 2–3 splits, renames, and consolidated cloud prompt**: On Gemini 3.8 Flash
-   (`medium`), they preserved `12/12` accuracy with `10/10` new-path adoption while cutting prompt
-   tokens by `11.7%`, completion tokens by `16.5%`, and reasoning tokens by `72.5%` (`-76.5%` on mixed
-   checkboxes).
-2. **Add extended benchmark cases for `search_web(engine="default")` and `scroll_to_percent`**: Keep
-   the 12-case baseline set intact for comparability, and add separate checks for default-engine web
-   search and percentage-vs-named scroll selection.
-3. **Clarify `set_checked_many` guidance for `disable_subset_mixed`**: `disable_subset_mixed` still
-   used `264` reasoning tokens (`48.6%` of the run total). Stating in `CLOUD_RULES` that the planner
-   can pass every requested checkbox without filtering out boxes already in the target state may trim
-   that overhead.
-4. **Constrain `type_in_field`'s schema `id` enum to eligible field IDs**: Restricting `type_in_field`'s
-   `id` to `targets[Kind.TYPE]` (when `<= 32`, matching `open_link`/`set_checked`/`select_option`)
-   prevents non-field IDs structurally and trims schema size on crowded screens.
-5. **Migrate fake-desktop tests for renamed cloud Actions off legacy names**: Update tests such as
-   `tests/agent/test_screenshot.py` and `tests/agent/test_scroll_to.py` (which still emit `screenshot`
-   and `scroll_to` via `CLOUD_NAMES`) to cover the current cloud tool names directly.
-6. **Run multi-attempt, cross-model, and real-app follow-ups**: Repeat `3`–`5` attempts on Gemini 3.8
-   Flash and other supported cloud models (e.g., GPT-6 Luna, Gemini 3.6 Flash) to measure variance and
-   latency reliably, and verify `search_web` and `set_checked_many` in real macOS apps.
+We kept the three Action splits and the shorter cloud prompt. In `b17dbf9`, we limited
+`type_in_field` to eligible field IDs and clarified that `set_checked_many` accepts every
+requested checkbox. Jumpseat skips those already in the requested state. The fake desktop
+tests now exercise all five renamed Actions directly and still cover the older names.
+
+Gemini 3.8 Flash at medium made four more decisions on synthetic Screen lists, one attempt
+each. These checks are separate from both saved reports.
+
+| Request or case | Observed choice | How checked |
+|---|---|---|
+| `disable_subset_mixed` | All three requested checkboxes, including the one already off | Benchmark scorer |
+| `field_typing` | Field 5 | Benchmark scorer |
+| Search without naming a provider | `search_web` with the default engine, Request still open | Inspected response |
+| Scroll to the middle | `scroll_to_percent` at 50, Request complete | Inspected response |
+
+The mixed-checkbox case used 19 reasoning tokens, down from 264 in Phase 4. Total tokens
+fell from 3,732 to 3,568 for that case and rose from 3,496 to 3,504 for field typing.
+With one attempt each, these differences could reflect variation between calls. The four
+checks assessed Action selection only. Real browser focus, search results and checkbox
+changes in macOS apps remain untested here.
 
 ## How to rerun
 
