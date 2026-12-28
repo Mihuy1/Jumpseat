@@ -123,3 +123,21 @@ both cutoffs. The two selective approaches each recovered 7 of the 11 filler exa
 eligible misses on the separate benchmark. The one extra recovery after recalibration came from
 outside the filler subset. This exploratory result on a reused test set is too small to establish
 an advantage from retraining.
+
+## Extending the classifier to opening and closing apps
+
+Run `PYTHONPATH=src runs/minilm/venv/bin/python evals/instant/minilm/app_intents.py` after selective
+retraining. The [experiment](../../evals/instant/minilm/app_intents.py) fits a fresh ten-class linear
+classifier with the same settings. Only the encoder and its cached vectors are reused. The two
+additional labels are opening or switching to a named app and closing a named app. Closing a tab,
+closing a window, force quitting and ambiguous Requests should defer.
+
+Split the app families separately to preserve the original scrolling split. The eight-class baseline
+uses its original validation misses. The ten-class classifier gets a single cutoff from validation
+misses across both datasets. Score the same scrolling test cases before and after the change. Evaluate
+the existing Open rules with a simulated catalog of twelve apps. Report the classifier's intent alone
+and also check whether exactly one literal app name occurs in the Request. This deliberately simple
+lookup can miss inflected names and cannot verify that an app is running or safe to close.
+
+The model and per-example results are saved separately under `runs/minilm`. There is no live desktop
+access or app closing implementation in this experiment.
