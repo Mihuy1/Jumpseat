@@ -141,7 +141,8 @@ class InputWatcher:
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
   when its full list cannot be accounted for.
-- `Action.checked` is the requested boolean for `set_checked`. `Action.text` holds the desired option label for
+- `Action.checked` is the requested boolean for `set_checked` and `set_checked_many`. `set_checked_many` also stores
+  its `(id, title)` targets in `Action.picks`. `Action.text` holds the desired option label for
   `select_option`.
 
 ## Places and scrolling

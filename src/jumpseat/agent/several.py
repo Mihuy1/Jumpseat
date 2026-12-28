@@ -166,3 +166,20 @@ def told(done: list[str], unclear: list[str], left: list[str], tabs: bool) -> st
     if not done and not unclear:
         out.insert(0, f"Nothing was {verb.lower()}")
     return ". ".join(out)
+
+
+def told_checked(done: list[str], already: list[str], unclear: list[str], left: list[str], checked: bool) -> str:
+    """What happened to a checkbox group, by what code saw, in the names it gave them."""
+    state = "on" if checked else "off"
+    out = [f"Set {_listed(done)} to {state}"] if done else []
+    if already:
+        verb = "was" if len(already) == 1 else "were"
+        out.append(f"{_listed(already)} {verb} already {state}")
+    if unclear:
+        out.append(f"Clicked {_listed(unclear)}, but could not verify that "
+                   f"{'it was' if len(unclear) == 1 else 'they were'} {state}")
+    if left:
+        out.append(f"Not set: {_listed(left)}")
+    if not done and not already and not unclear:
+        out.insert(0, "Nothing was changed")
+    return ". ".join(out)

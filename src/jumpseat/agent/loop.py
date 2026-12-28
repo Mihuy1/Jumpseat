@@ -838,6 +838,8 @@ class Agent:
             return self._search_web(action, obs)
         if action.kind in special.KINDS:
             return self._special(action, obs)
+        if action.kind == Kind.SET_CHECKED_MANY:
+            return self._set_checked_many(action, obs)
         if action.kind in (Kind.CLICK_ALL, Kind.CLOSE_TABS):
             return self._click_all(action, obs)
         if action.kind == Kind.SCREENSHOT:
@@ -1584,17 +1586,19 @@ class Agent:
             raise Unseen("I could not verify where the link opened.")
         return after, words.did
 
-    def _set_checked(self, action: Action, obs: Observation, target: Element, words: Phrase,
-                     step: int) -> tuple[Observation, str]:
+    def _set_checked_one(self, action: Action, obs: Observation, target: Element,
+                         step: int) -> tuple[Observation, bool]:
+        """Set one verified checkbox to `action.checked`. Returns `(after, clicked)`."""
         def ready(element: Element) -> bool:
             if element.checked is None:
                 raise DesktopError("the checkbox state is unknown")
             return element.checked is action.checked
 
         before, target, clicked = self._special_click(action, obs, target, step,
-                                                      refresh=lambda: self._special_fresh(action, obs, target), skip=ready)
+                                                      refresh=lambda: self._special_fresh(action, obs, target),
+                                                      skip=ready)
         if not clicked:
-            return before, f"{name_of(target, before)} was already {'on' if action.checked else 'off'}"
+            return before, False
 
         def checked(now: Observation) -> bool:
             found = special.same_control(self.desktop, target, before, now)
@@ -1603,7 +1607,173 @@ class Agent:
         after = self._special_wait(action, before, 1.2, checked)
         if after is None:
             raise Unseen(f"I could not verify that it was {'on' if action.checked else 'off'}.")
+        return after, True
+
+    def _set_checked(self, action: Action, obs: Observation, target: Element, words: Phrase,
+                     step: int) -> tuple[Observation, str]:
+        after, clicked = self._set_checked_one(action, obs, target, step)
+        if not clicked:
+            return after, f"{name_of(target, after)} was already {'on' if action.checked else 'off'}"
         return after, words.did
+
+    def _set_checked_many(self, action: Action, obs: Observation) -> Outcome | None:
+        """Set multiple eligible checkboxes to the same state, reusing single `set_checked` safety and checks."""
+        eligible = self._special_ids.get(Kind.SET_CHECKED_MANY, frozenset())
+        if not eligible:
+            raise DesktopError("set_checked_many is unavailable here. Use set_checked or click")
+        if type(action.checked) is not bool:
+            raise DesktopError("invalid checked state")
+        desired = action.checked
+        picks = []
+        wrong = ""
+        for i, name in action.picks:
+            if i not in self._shown or (element := obs.by_id(i)) is None:
+                wrong = f"there is no {i} on the list"
+                break
+            if i not in eligible:
+                wrong = f"number {i} is not an eligible checkbox or switch with a known state"
+                break
+            if not name:
+                wrong = f"number {i} needs a title"
+                break
+            picks.append((element, name))
+        wrong = wrong or several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks])
+        targets = list({e.id: e for e, _ in picks}.values())
+        if not wrong and len(targets) < 2:
+            wrong = "set_checked_many needs at least two different checkboxes"
+        if wrong:
+            self._sure = False
+            self._note(f"Nothing was changed: {wrong}")
+            self._screen = obs
+            return None
+        words = phrase(action, obs)
+        try:
+            for e in targets:
+                self._special_safe(Action(Kind.SET_CHECKED, id=e.id, checked=desired), obs, e)
+        except Halt as halt:
+            if halt.status == "refused":
+                self._trace.write("blocked", action=words.ask, why=halt.why)
+            return self._told(halt.status, halt.why)
+        if self.dry_run:
+            first_need = next((e for e in targets if e.checked is not desired), None)
+            if first_need is None:
+                return Outcome("unverified",
+                               f"Dry run, nothing was done. All were already {'on' if desired else 'off'}.")
+            first = phrase(Action(Kind.SET_CHECKED, id=first_need.id, checked=desired), obs, first_need).ask
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {first}.")
+        self._tried.append((_step(action, None), _things(obs)))
+        names = {e.id: several.said(e, obs) for e in targets}
+        done: list[Element] = []
+        already: list[Element] = []
+        unclear: list[Element] = []
+        halt: Halt | None = None
+        after: Observation | None = None
+        step = len(self._did)
+        current = targets[0]
+
+        def summary() -> str:
+            handled = (*done, *already, *unclear)
+            left = [names[e.id] for e in targets if e not in handled]
+            return several.told_checked(
+                [names[e.id] for e in done],
+                [names[e.id] for e in already],
+                [names[e.id] for e in unclear],
+                left,
+                desired,
+            )
+
+        try:
+            for current in targets:
+                if len(self._did) + len(done) + len(unclear) >= self.max_actions:
+                    raise Halt("unverified", f"I stopped after {self.max_actions} actions.")
+                if time.monotonic() > self._deadline:
+                    raise Halt("unverified", "I stopped here because it took too long.")
+                self.desktop.stop.check()
+                single = Action(Kind.SET_CHECKED, id=current.id, checked=desired)
+                now = self._observe(patient=False) if after is None else after
+                if now.dialog and now.dialog != obs.dialog:
+                    raise Halt("unverified", _asks(now.dialog))
+                if _place_of(now) != _place_of(obs) or now.window != obs.window:
+                    raise Halt("unverified", "Another window or page is in front now.")
+                if now.truncated:
+                    raise Halt("unverified", f"{CHANGED} on this step.")
+                found = special.same_control(self.desktop, current, obs, now)
+                if found is None or not _valid_rect(found.rect):
+                    raise Halt("unverified", f"I could not tell for sure where {names[current.id]} is now.")
+                self._special_safe(single, now, found)
+                if found.checked is None:
+                    raise Halt("unverified", f"The state of {names[current.id]} is unknown.")
+                if found.checked is desired:
+                    already.append(current)
+                    after = now
+                    continue
+                if found.cut:
+                    if (uncovered := self._uncover(now, found)) is None:
+                        raise Halt("unverified", f"{CHANGED}.")
+                    now, found = uncovered
+                    if now.dialog and now.dialog != obs.dialog:
+                        raise Halt("unverified", _asks(now.dialog))
+                    if _place_of(now) != _place_of(obs) or now.window != obs.window or now.truncated:
+                        raise Halt("unverified", f"{CHANGED}.")
+                    self._special_safe(single, now, found)
+                    if found.checked is None:
+                        raise Halt("unverified", f"The state of {names[current.id]} is unknown.")
+                    if found.checked is desired:
+                        already.append(current)
+                        after = now
+                        continue
+                single = Action(Kind.SET_CHECKED, id=found.id, checked=desired)
+                self._did[step:] = []
+                after, clicked = self._set_checked_one(single, now, found, step)
+                self._did[step:] = []
+                (done if clicked else already).append(current)
+        except Unseen:
+            if current not in done and current not in unclear:
+                unclear.append(current)
+            halt = Halt("unverified",
+                        f"I could not verify that {names[current.id]} was {'on' if desired else 'off'}.")
+        except Paused:
+            if len(self._did) > step and current not in done and current not in unclear:
+                unclear.append(current)
+            if done or already or unclear:
+                self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False)]
+                self._sure = False
+                self._note(f"{summary()}. The user interrupted it.")
+            else:
+                self._did[step:] = []
+            raise
+        except Stopped as stopped:
+            if len(self._did) > step and current not in done and current not in unclear:
+                unclear.append(current)
+            self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False)]
+            self._sure = False
+            return self._ended("stopped", str(stopped))
+        except Halt as stopped:
+            if stopped.status == "refused":
+                self._trace.write("blocked", action=words.ask, why=stopped.why)
+            if len(self._did) > step and current not in done and current not in unclear:
+                unclear.append(current)
+            halt = stopped
+        except DesktopError as error:
+            if len(self._did) > step and current not in done and current not in unclear:
+                unclear.append(current)
+            halt = Halt("unverified", f"Then I had to stop: {error}.")
+        if halt and halt.status == "refused" and not (done or already or unclear):
+            self._did[step:] = []
+            return self._told("refused", halt.why)
+        self._did[step:] = [Did(Kind.SET_CHECKED_MANY, summary(), not (halt or unclear))]
+        self._last = None
+        if done or (already and not halt and not unclear):
+            self._idle = -1
+        self._sure = not halt and not unclear
+        if after is not None:
+            self._screen = after
+        if halt:
+            return self._ended(halt.status, halt.why)
+        self._note(f"{summary()}.")
+        if action.last:
+            return self._ended("done")
+        return None
 
     def _select_option(self, action: Action, obs: Observation, target: Element, words: Phrase,
                        step: int) -> tuple[Observation, str]:
@@ -2760,9 +2930,11 @@ class Agent:
         said = ", ".join(f"{what} {'once' if n == 1 else 'twice' if n == 2 else f'{n} times'}"
                          for what, n in counts.items())
         told = f"Did {len(self._did)} actions: {said}. Last: {_joined(self._did[-last:], start=1)}"
-        for group in (d for d in self._did[:-last] if d.kind == Kind.CLICK_ALL):  # its names are never left out
+        for group in (d for d in self._did[:-last]
+                      if d.kind in (Kind.CLICK_ALL, Kind.SET_CHECKED_MANY)):  # its names are never left out
             told += f" {group.text}."
-        if unclear := [d for d in self._did[:-last] if not d.clear and d.kind != Kind.CLICK_ALL]:
+        if unclear := [d for d in self._did[:-last]
+                       if not d.clear and d.kind not in (Kind.CLICK_ALL, Kind.SET_CHECKED_MANY)]:
             more = f" and {len(unclear) - 2} more" if len(unclear) > 2 else ""
             told += f" Please check: {_joined(unclear[:2], start=1)[:-1]}{more}."
         return told
@@ -2782,7 +2954,8 @@ class Agent:
         if status == "done" and self._doubt:
             status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
         # A group says itself what it saw, one by one.
-        if (did and not self._sure and not extra and status == "unverified" and self._did[-1].kind != Kind.CLICK_ALL
+        if (did and not self._sure and not extra and status == "unverified"
+                and self._did[-1].kind not in (Kind.CLICK_ALL, Kind.SET_CHECKED_MANY)
                 and self._did[-1].clear):  # one that didn't go as it should says so itself
             extra = "I could not see that it changed anything."
         if not did and not answer:
@@ -2794,7 +2967,8 @@ ALL_TOLD = 6  # actions that are told one by one
 DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed",
         Kind.KEY: "pressed keys", Kind.OPEN: "opened something", Kind.SEARCH_WEB: "searched the web",
         Kind.SCROLL: "scrolled", Kind.SCROLL_TO_TEXT: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
-        Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox", Kind.SELECT_OPTION: "selected an option"}
+        Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox",
+        Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.

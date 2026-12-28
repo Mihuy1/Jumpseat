@@ -360,6 +360,7 @@ class Kind(StrEnum):
     DOUBLE_CLICK = "double_click"
     OPEN_LINK = "open_link"
     SET_CHECKED = "set_checked"
+    SET_CHECKED_MANY = "set_checked_many"
     SELECT_OPTION = "select_option"
     TYPE = "type"
     KEY = "key"
@@ -394,8 +395,8 @@ class Action:
     # the one place to bring into view, in the same form
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
     highlight: bool = False  # scroll_to_text: mark the place too
-    picks: tuple[tuple[int, str], ...] = ()  # click_all or close_tabs: each id, and what the model calls it
-    checked: bool | None = None  # set_checked: the requested state
+    picks: tuple[tuple[int, str], ...] = ()  # click_all, close_tabs or set_checked_many: each id and title
+    checked: bool | None = None  # set_checked or set_checked_many: the requested state
 
 
 @dataclass(frozen=True, slots=True)
