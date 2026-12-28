@@ -83,3 +83,22 @@ The two-thread CPU encoder on the M3 Pro took 1.90 ms median and 2.53 ms p95 per
 The model and tokenizer took 127.5 MB on disk. Keep the experiment offline pending separate tests of
 real Speech model errors, explicit amounts, negation, corrections and changing context. No wrong
 acceptances in a small synthetic sample is insufficient evidence to enable execution.
+
+## Deterministic filler removal
+
+After training, run `PYTHONPATH=src runs/minilm/venv/bin/python evals/instant/minilm/cleanup.py`.
+This replays the synthetic validation and test sets with the saved linear classifier. The optional
+`compare(extra)` sample stays in memory and is excluded from threshold selection. No private Requests
+are bundled.
+
+With the original threshold held fixed, the classifier recovered 73 of 311 eligible rule misses with
+raw input, 65 with case and punctuation normalization alone, 68 with normalization plus filler removal
+everywhere, and 75 with selective cleanup. None accepted a wrong intent on these 442 misses.
+Selective cleanup uses the last matching variant only when filler removal changes the normalized
+text. Otherwise the classifier sees the original Request. The rules always see the original Request.
+
+Only 11 test Requests contained recognized fillers or leading phrases. Selective cleanup raised confident
+correct predictions from 5 to 7 there. With an artificial “Öö, uhm,” prefix on every test Request,
+the raw fallback recovered 23 versus 68 after cleanup at the same cutoff. This stress test holds the
+original rule misses fixed. Selective cleanup was proposed after inspecting the first results, so
+validate it on new examples before using it in the app.
