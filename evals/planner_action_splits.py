@@ -37,7 +37,13 @@ from jumpseat.types import Address, Area, Column, Element, Observation, Passage,
 
 REQUIRED_MODEL = "gemini-3.8-flash"
 MAX_CONCURRENCY = 4
+DEFAULT_PHASE = 4
 DEFAULT_BASELINE_PATH = Path("evals/results/planner-action-splits-baseline-gemini-3.8-flash.json")
+DEFAULT_AFTER_PATH = Path("evals/results/planner-action-splits-after-gemini-3.8-flash.json")
+PROTECTED_REPORT_PATHS = (
+    (DEFAULT_BASELINE_PATH, "The Phase 1 baseline is kept as it is; write to another file."),
+    (DEFAULT_AFTER_PATH, "The Phase 4 after-measurement report is kept as it is; write to another file."),
+)
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -1462,10 +1468,13 @@ def build_report(
     wall_seconds: float,
     *,
     concurrency: int,
+    phase: int = DEFAULT_PHASE,
 ) -> dict[str, Any]:
+    if phase < 1:
+        raise ValueError(f"phase must be >= 1, got {phase}")
     return {
         "benchmark": "planner_action_splits",
-        "phase": 3,
+        "phase": phase,
         "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "settings": sanitized_settings(cloud, concurrency=concurrency),
         "summary": summarize_results(results, wall_seconds),
@@ -1552,10 +1561,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--only", default="", help="Comma-separated subset of case IDs.")
     parser.add_argument(
+        "--phase",
+        type=int,
+        default=DEFAULT_PHASE,
+        help=f"Phase number recorded in saved report metadata (default: {DEFAULT_PHASE}).",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=None,
-        help="Write sanitized JSON report to this path (not over the Phase 1 baseline).",
+        help="Write sanitized JSON report to this path (not over saved Phase 1 or Phase 4 reports).",
     )
     parser.add_argument("--summarize", type=Path, default=None, help="Print a summary table for a saved JSON report.")
     args = parser.parse_args(argv)
@@ -1565,8 +1580,14 @@ def main(argv: list[str] | None = None) -> int:
         print(format_table(report))
         return 0
 
-    if args.out is not None and args.out.resolve() == (ROOT / DEFAULT_BASELINE_PATH).resolve() and args.out.exists():
-        raise SystemExit("The Phase 1 baseline is kept as it is; write to another file.")
+    if args.out is not None and args.out.exists():
+        resolved_out = args.out.resolve()
+        for protected_path, message in PROTECTED_REPORT_PATHS:
+            if resolved_out == (ROOT / protected_path).resolve():
+                raise SystemExit(message)
+
+    if args.phase < 1:
+        raise SystemExit("--phase must be >= 1.")
 
     selected = _select_cases(args.only)
 
@@ -1597,7 +1618,7 @@ def main(argv: list[str] | None = None) -> int:
         return SingleAttemptCloudModel.cloud(cloud, api_key)
 
     results, wall_seconds = run_benchmark(selected, factory, concurrency=args.concurrency)
-    report = build_report(cloud, results, wall_seconds, concurrency=args.concurrency)
+    report = build_report(cloud, results, wall_seconds, concurrency=args.concurrency, phase=args.phase)
     print(format_table(report))
 
     if args.out is not None:

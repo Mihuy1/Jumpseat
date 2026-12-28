@@ -207,9 +207,55 @@ def test_saved_baseline_still_scores_the_same() -> None:
         assert score.passed and score.to_dict() == saved["score"], case.id
 
 
-def test_the_baseline_file_is_not_overwritten() -> None:
+def test_saved_after_report_still_scores_and_parses_the_same() -> None:
+    baseline = json.loads((bench.ROOT / bench.DEFAULT_BASELINE_PATH).read_text(encoding="utf-8"))
+    report = json.loads((bench.ROOT / bench.DEFAULT_AFTER_PATH).read_text(encoding="utf-8"))
+
+    # Comparability: same model, decoding, concurrency, and synthetic suite settings.
+    for key in (
+        "provider",
+        "host",
+        "address",
+        "model",
+        "thinking",
+        "tier",
+        "auth",
+        "cloud_prompt",
+        "draws",
+        "specialized_actions",
+        "max_tokens",
+        "temperature",
+        "attempts_per_case",
+        "concurrency",
+    ):
+        assert report["settings"][key] == baseline["settings"][key], key
+
+    assert [saved["id"] for saved in report["cases"]] == [case.id for case in bench.CASES]
+    new_paths = 0
+    for case, saved in zip(bench.CASES, report["cases"], strict=True):
+        assert saved["request"] == case.request
+        raw = _envelope(saved["tool_call"], complete=saved["request_complete"], thought=saved["thought"])
+        status, score, parsed_ok, _ = bench.score_raw_answer(case, raw)
+        assert status == "scored"
+        assert parsed_ok is True, case.id
+        assert score.passed and score.to_dict() == saved["score"], case.id
+        if score.path.startswith("new_"):
+            new_paths += 1
+    assert new_paths == 10
+
+
+def test_saved_reports_are_not_overwritten() -> None:
     with pytest.raises(SystemExit, match="baseline"):
         bench.main(["--out", str(bench.ROOT / bench.DEFAULT_BASELINE_PATH)])
+    with pytest.raises(SystemExit, match="Phase 4"):
+        bench.main(["--out", str(bench.ROOT / bench.DEFAULT_AFTER_PATH)])
+
+
+def test_phase_metadata_validation() -> None:
+    with pytest.raises(ValueError, match="phase"):
+        bench.build_report(settings.Cloud(model="gemini-3.8-flash", thinking="medium"), [], 0.0, concurrency=1, phase=0)
+    with pytest.raises(SystemExit, match="--phase"):
+        bench.main(["--dry-run", "--phase", "0"])
 
 
 @pytest.mark.parametrize(("case_id", "raw", "failing_field"), INVALID_CASES)
@@ -299,7 +345,10 @@ def test_run_benchmark_enforces_concurrency_cap_and_records_telemetry() -> None:
     assert len(results) == 6
     assert 1 <= peak <= 4
     assert wall >= 0.0
-    report = bench.build_report(settings.Cloud(model="gemini-3.8-flash", thinking="medium"), results, wall, concurrency=4)
+    report = bench.build_report(
+        settings.Cloud(model="gemini-3.8-flash", thinking="medium"), results, wall, concurrency=4, phase=5
+    )
+    assert report["phase"] == 5
     assert report["summary"]["passed"] == 6
     assert report["summary"]["tokens"]["prompt_tokens"]["sum"] == 6000
     assert report["summary"]["tokens"]["reasoning_tokens"]["sum"] == 720

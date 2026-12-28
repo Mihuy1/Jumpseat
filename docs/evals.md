@@ -27,8 +27,9 @@ specialized Actions (`open_link`, `set_checked`, `set_checked_many`, `select_opt
 six decision contrasts: open Google vs Google latest prices, completion after work vs factual answer vs
 mark a button, enable all mixed checkboxes vs disable a mixed subset, visual click vs inspect image color,
 field vs fieldless typing, and scroll to a named pricing section. Each case scores intent, arguments and
-completion while accepting valid old and new Action paths, and the saved Phase 1 answers still score 12/12. That file
-is kept as it is: the harness refuses to write over it.
+completion while accepting valid old and new Action paths, and both saved Gemini 3.8 Flash reports (Phase 1
+baseline and Phase 4 after-measurement) are re-scored by the offline tests. Those files are kept as they are:
+the harness refuses to write over them.
 
 Live runs require Jumpseat's existing configuration and Keychain key to be set to `gemini-3.8-flash` on
 Gemini (no model substitutes) and send one attempt per case with up to four concurrent requests.

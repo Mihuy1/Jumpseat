@@ -146,7 +146,7 @@ specialized Actions enabled). Saved report:
 | 1 | `open_google` | PASS (Y/Y/Y) | `open` (`old_open`) | 3.44 (-0.76) | 3,361 (-451) | 66 (-1) | 16 (-13) |
 | 2 | `google_latest_prices` | PASS (Y/Y/Y) | `search_web` (`new_search_web`) | 3.07 (+0.29) | 3,349 (-451) | 54 (-34) | 27 (0) |
 | 3 | `completion_after_work` | PASS (Y/Y/Y) | `finish` (`new_finish`) | 2.62 (-0.44) | 3,494 (-436) | 39 (-12) | 8 (-12) |
-| 4 | `factual_answer` | PASS (Y/Y/Y) | `answer` (`new_answer_factual`) | 6.39 (+0.35) | 3,368 (-451) | 69 (-19) | 14 (-65) |
+| 4 | `factual_answer` | PASS (Y/Y/Y) | `answer` (`new_answer_factual`) | 6.39 (+0.36) | 3,368 (-451) | 69 (-19) | 14 (-65) |
 | 5 | `mark_a_button` | PASS (Y/Y/Y) | `answer` (`new_answer_mark`) | 3.16 (+0.29) | 3,365 (-451) | 134 (-26) | 20 (-9) |
 | 6 | `enable_all_mixed_checkboxes` | PASS (Y/Y/Y) | `set_checked_many` (`new_set_checked_many`) | 2.99 (-1.90) | 3,383 (-451) | 78 (-50) | 37 (-272) |
 | 7 | `disable_subset_mixed` | PASS (Y/Y/Y) | `set_checked_many` (`new_set_checked_many`) | 4.06 (-4.33) | 3,389 (-451) | 79 (-42) | 264 (-706) |
@@ -166,95 +166,80 @@ specialized Actions enabled). Saved report:
   under `prompt.parse(..., cloud=True)` (`parsed_by_current_prompt: true` on `12/12`).
 - **Explicit Google engine routing**: `google_latest_prices` called
   `search_web(query="MacBook Air latest price", engine="google")` with `request_complete: false`,
-  matching the Request ("Google the latest MacBook Air prices and tell me what they start at.") without
-  hand-crafting a Google URL or ending prematurely.
-- **Large drop in prompt and reasoning tokens**: Prompt tokens fell by `451` tokens on `11/12` cases
-  (`-436` on `completion_after_work`, `-11.7%` overall) from consolidating the cloud prompt and omitting
-  ineligible tools from the schema. Total reasoning tokens dropped `72.5%` (`1,975` -> `543`, median
-  `50.5` -> `24.5`), and completion tokens dropped `16.5%` (`1,029` -> `859`).
-- **Mixed-checkbox reasoning**: Combined reasoning across the two mixed-checkbox cases fell `76.5%`
-  (`1,279` -> `301` tokens), and latency dropped from `4.89 s` to `2.99 s` on
-  `enable_all_mixed_checkboxes` (`309` -> `37` reasoning tokens, `-88.0%`) and from `8.39 s` to
-  `4.06 s` on `disable_subset_mixed` (`970` -> `264` reasoning tokens, `-72.8%`). On
-  `enable_all_mixed_checkboxes`, Gemini 3.8 Flash selected only the three unchecked IDs (`12, 14, 15`);
-  on `disable_subset_mixed`, it passed all three requested IDs (`11, 12, 14`) with `checked: false`,
-  relying on Jumpseat to skip already-off `14` at runtime. Notably, `disable_subset_mixed` still
-  accounted for `48.6%` (`264/543`) of all reasoning tokens in the run.
-- **Latency**: Median and mean per-call latency both improved by `11.2%` (`3.51 s` -> `3.12 s` median;
-  `4.24 s` -> `3.76 s` mean). Total wall time rose slightly (`14.72 s` -> `15.46 s`, `+5.0%`) due to
-  two single-call API tail-latency outliers (`fieldless_typing` at `7.96 s` despite only `35` reasoning
-  and `48` completion tokens; `factual_answer` at `6.39 s` with `14` reasoning and `69` completion
-  tokens).
+  matching the Request without hand-crafting a Google URL or ending prematurely.
+- **Prompt, completion, and reasoning tokens**: Reported `prompt_tokens` fell by exactly `451` tokens
+  on all `11` single-turn cases (`-11.7%` overall), reflecting the shorter consolidated system prompt
+  (`SYSTEM_DRAWS`) rather than per-screen schema tool omission (which shows up in the schema character
+  counts above, `5,510` -> `5,001` chars mean). `completion_after_work` fell by `436` tokens (`15` more
+  than the single-turn cases) because it is the only multi-turn case and appends the slightly longer
+  `CLOUD_REMINDER`. Reasoning tokens dropped `72.5%` (`1,975` -> `543`, median `50.5` -> `24.5`), and
+  completion tokens dropped `16.5%` (`1,029` -> `859`).
+- **Mixed-checkbox reasoning**: Combined reasoning across `#6` and `#7` fell `76.5%` (`1,279` -> `301`
+  tokens): `enable_all_mixed_checkboxes` dropped `309` -> `37` (`-88.0%`, selecting only the three
+  unchecked IDs `12, 14, 15`), and `disable_subset_mixed` dropped `970` -> `264` (`-72.8%`, passing all
+  three requested IDs `11, 12, 14` with `checked: false` so Jumpseat skips already-off `14`).
+  `disable_subset_mixed` still accounted for `48.6%` (`264/543`) of all reasoning tokens in the run.
+- **Latency (noisy at `n=1`)**: Single-run median and mean per-call latency were lower (`3.51 s` ->
+  `3.12 s` median, `-11.2%`; `4.24 s` -> `3.76 s` mean, `-11.2%`), while wall time was higher
+  (`14.72 s` -> `15.46 s`, `+5.0%`). Individual call times showed wide single-run spread unrelated to
+  token count (for example, `fieldless_typing` took `7.96 s` vs `2.80 s` in Phase 1 despite fewer
+  reasoning and completion tokens, and `factual_answer` took `6.03 s` and `6.39 s` across the two runs).
+  With `attempts_per_case=1` and no per-call start/end timestamps, the data cannot separate model-side
+  latency changes from cloud service variance or isolate which call lengthened wall time.
 - **Manual false-positive check**: Inspection of all `12` saved `tool_call` payloads, `request_complete`
-  flags, and `thought` lines confirmed `0` false positives. Every target ID, checkbox title, mark shape,
-  `existing`/`submit` flag, URL, search engine, and completion state matches the Request and Screen list.
+  flags, and `thought` lines confirmed `0` false positives.
 
 ### Offline test suite, lint, and Action execution checks
 
 - **Full offline test suite and lint**: `uv run python -m pytest` passed `2,431 passed, 44 skipped`
   (`0` failures; the `44` skipped are opt-in live macOS, local model server, and real Speech model
   tests), and `uv run ruff check .` passed cleanly.
-- **New Action execution on fake desktops**: Existing offline suites verify end-to-end execution,
-  verification, Approval mode, Blocked rules, dry run, Pause, and Stop with `FakeDesktop` for
-  `search_web` (`tests/agent/test_search_web.py`, `62` tests), `set_checked_many`
-  (`tests/agent/test_set_checked_many.py`, `31` tests), `finish` and streamlined cloud `answer`
-  (`tests/agent/test_answers.py`, `16` tests), tool eligibility and specialized Actions
-  (`tests/agent/test_special.py`, `82` tests), and prompt/schema contracts
-  (`tests/agent/test_prompt.py`, `31` tests).
-- **Renamed cloud Action execution check**: Isolated offline `FakeDesktop` / `Page` runs confirmed that
-  all five renamed cloud Actions (`type_in_field`, `type_without_field`, `click_by_sight`,
-  `inspect_screen`, and `scroll_to_percent`) parse, dispatch, and verify cleanly through `Agent.run`
-  without interacting with real user apps or external searches.
+- **Action execution on fake desktops**: Offline suites verify execution, verification, Approval mode,
+  Blocked rules, dry run, Pause, and Stop with `FakeDesktop` for `search_web` (`test_search_web.py`,
+  `62` tests), `set_checked_many` (`test_set_checked_many.py`, `31`), `finish` and cloud `answer`
+  (`test_answers.py`, `16`), tool eligibility (`test_special.py`, `82`), and prompt/schema contracts
+  (`test_prompt.py`, `31`). Isolated offline `FakeDesktop` / `Page` runs also confirmed that all five
+  renamed cloud Actions (`type_in_field`, `type_without_field`, `click_by_sight`, `inspect_screen`,
+  `scroll_to_percent`) parse, dispatch, and verify cleanly through `Agent.run`.
 
 ### Limitations
 
 - **Single attempt per case**: `attempts_per_case=1` cannot quantify run-to-run variance or separate
-  API tail-latency spikes (such as `fieldless_typing` at `7.96 s`) from model-side latency changes.
+  cloud latency jitter from model-side latency changes.
 - **Synthetic single-decision Screen lists**: No Speech model transcription noise, no multi-turn search
   follow-through (reading live search results and answering), and no real macOS browser or app UI
-  execution are measured by the 12-case benchmark.
+  execution are measured.
 - **Uncovered cloud Action paths**: The 12 cases do not exercise `search_web` with `engine: "default"`
   (a web search Request that does not mention Google) or `scroll_to_percent` (an explicit percentage
   or top/bottom scroll contrast against `scroll_to_text`).
 - **Single cloud model**: Only Gemini 3.8 Flash (`medium`) has a full 12-case before/after pair; GPT-6
   Luna was only spot-checked on two cases in Phase 3.
-- **Report phase tag**: `evals/planner_action_splits.py` hardcodes `"phase": 3` in `build_report()`, so
-  the Phase 4 JSON carries `"phase": 3` (matching the Phase 3 prompt/schema revision measured at
-  `d8dd6ae`).
+- **Saved Phase 4 report phase tag**: `evals/planner_action_splits.py` hardcoded `"phase": 3` when the
+  Phase 4 JSON was captured, so that saved file keeps `"phase": 3` unchanged; future runs accept
+  `--phase` (default `4`).
 
-### Recommendations and concrete follow-up opportunities
+### Recommendations and follow-ups
 
 1. **Keep the Phase 2–3 splits, renames, and consolidated cloud prompt**: On Gemini 3.8 Flash
-   (`medium`), they preserve `12/12` accuracy with `10/10` new-path adoption while cutting prompt
-   tokens by `11.7%`, completion tokens by `16.5%`, reasoning tokens by `72.5%` (`-76.5%` on mixed
-   checkboxes), and median call latency by `11.2%`.
-2. **Add benchmark cases for `search_web(engine="default")` and `scroll_to_percent`**: Keep the
-   12-case baseline set intact for comparability, and add an extended check covering default-engine
-   web search (without saying "Google") and percentage-vs-named scroll selection.
-3. **Investigate residual reasoning on `disable_subset_mixed`**: `disable_subset_mixed` still used
-   `264` reasoning tokens (`48.6%` of the run total) while `enable_all_mixed_checkboxes` used `37`.
-   Clarifying in `CLOUD_RULES` that the planner can simply pass every requested checkbox to
-   `set_checked_many` without filtering out boxes already in the target state may trim that remaining
-   overhead.
-4. **Constrain `type_in_field`'s schema `id` enum to eligible field IDs**: `prompt.schema()` omits
-   `type_in_field` when `special.targets()` finds no eligible fields, but when it is offered its `id`
-   still accepts every shown ID on screen. Constraining `type_in_field`'s `id` to
-   `targets[Kind.TYPE]` (when `<= 32`, matching `open_link`/`set_checked`/`select_option`) would
-   prevent non-field IDs structurally and trim schema size on crowded screens.
-5. **Migrate fake-desktop tests for renamed cloud Actions off legacy names**: Existing tests such as
-   `tests/agent/test_screenshot.py` and `tests/agent/test_scroll_to.py` still emit `screenshot` and
-   `scroll_to` in fake cloud responses (relying on `CLOUD_NAMES` compatibility). Adding or updating
-   fake-desktop tests to emit `inspect_screen`, `click_by_sight`, `type_in_field`,
-   `type_without_field`, and `scroll_to_percent` directly will guard those code paths independently of
-   legacy aliases.
-6. **Add harness `--phase` tagging and an offline re-score test for the Phase 4 JSON**: Parameterize
-   the `phase` field in `evals/planner_action_splits.py` and add a regression test mirroring
-   `test_saved_baseline_still_scores_the_same` for
-   `evals/results/planner-action-splits-after-gemini-3.8-flash.json`.
-7. **Run multi-attempt and cross-model follow-ups plus real-app checks**: Repeat `3`–`5` attempts on
-   Gemini 3.8 Flash and other supported cloud models (e.g., GPT-6 Luna, Gemini 3.6 Flash) to measure
-   variance, and verify `search_web` (`default` and `google`) and `set_checked_many` in real macOS
-   browsers/apps in a controlled end-to-end eval.
+   (`medium`), they preserved `12/12` accuracy with `10/10` new-path adoption while cutting prompt
+   tokens by `11.7%`, completion tokens by `16.5%`, and reasoning tokens by `72.5%` (`-76.5%` on mixed
+   checkboxes).
+2. **Add extended benchmark cases for `search_web(engine="default")` and `scroll_to_percent`**: Keep
+   the 12-case baseline set intact for comparability, and add separate checks for default-engine web
+   search and percentage-vs-named scroll selection.
+3. **Clarify `set_checked_many` guidance for `disable_subset_mixed`**: `disable_subset_mixed` still
+   used `264` reasoning tokens (`48.6%` of the run total). Stating in `CLOUD_RULES` that the planner
+   can pass every requested checkbox without filtering out boxes already in the target state may trim
+   that overhead.
+4. **Constrain `type_in_field`'s schema `id` enum to eligible field IDs**: Restricting `type_in_field`'s
+   `id` to `targets[Kind.TYPE]` (when `<= 32`, matching `open_link`/`set_checked`/`select_option`)
+   prevents non-field IDs structurally and trims schema size on crowded screens.
+5. **Migrate fake-desktop tests for renamed cloud Actions off legacy names**: Update tests such as
+   `tests/agent/test_screenshot.py` and `tests/agent/test_scroll_to.py` (which still emit `screenshot`
+   and `scroll_to` via `CLOUD_NAMES`) to cover the current cloud tool names directly.
+6. **Run multi-attempt, cross-model, and real-app follow-ups**: Repeat `3`–`5` attempts on Gemini 3.8
+   Flash and other supported cloud models (e.g., GPT-6 Luna, Gemini 3.6 Flash) to measure variance and
+   latency reliably, and verify `search_web` and `set_checked_many` in real macOS apps.
 
 ## How to rerun
 
