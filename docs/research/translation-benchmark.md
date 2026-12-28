@@ -102,3 +102,25 @@ done
 
 Each JSON report includes per-language counts, timings, every original Request, and every raw translation and outcome.
 [Benchmark runner](../../evals/instant/translation_benchmark.py)
+
+## Dedicated language packs
+
+With the same greedy settings and fixture languages, separate Finnish and Swedish models recovered **11 of the
+53** fresh actionable misses. The multilingual model recovered 9. Neither setup triggered a wrong Action in
+this sample. Each pack ran separately, so these timings exclude language detection and switching. English
+bypasses translation as before. No seeded examples gained an Action.
+
+| Pack | Fresh recoveries (monolingual + mixed) | INT8 with tokenizer | Warm route p50 / p95 |
+| --- | ---: | ---: | ---: |
+| Finnish to English | 2 + 2 | 80.9 MB | 26.8 / 46.7 ms |
+| Swedish to English | 3 + 4 | 79.0 MB | 26.2 / 35.9 ms |
+
+The Finnish pack translated “Tee sama vielä kerran” as “Do it again.” and recovered the repeat.
+The Swedish pack preserved the negation in “Scrolla absolut inte neråt” as “Scroll Absolutely Not Down”.
+The sets of successes differ. A net gain of two does not establish that the packs generalize better.
+
+To reproduce, use the conversion steps above with separate model and output directories for each pack.
+Replace the repository and revision with [opus-mt-fi-en](https://huggingface.co/Helsinki-NLP/opus-mt-fi-en)
+at `c4d8fff0f8f00b637f0578666f35cdacef354778` or [opus-mt-sv-en](https://huggingface.co/Helsinki-NLP/opus-mt-sv-en)
+at `202cf6240046bd8b6d08c207ee751ffd630d7ba8`. Run with `--beam-size 1` and either `--language fi` or
+`--language sv`. Each includes the corresponding English mixes.

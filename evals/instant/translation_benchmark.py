@@ -224,8 +224,12 @@ def summary(rows: list[dict], route: str) -> dict:
     return dict(counts)
 
 
-def benchmark(translate: Translation, rounds: int) -> tuple[list[dict], dict]:
-    prepared = [(case, *context(case.context)) for case in cases()]
+def benchmark(translate: Translation, rounds: int, language: str | None = None) -> tuple[list[dict], dict]:
+    prepared = [
+        (case, *context(case.context))
+        for case in cases()
+        if language is None or case.language.partition("-")[0] == language
+    ]
     native_ms, translated_ms, fallback_ms = [], [], []
     first = []
     for _ in range(rounds):
@@ -266,6 +270,7 @@ def main():
     parser.add_argument("int8", type=Path, help="directory of the CTranslate2 INT8 model")
     parser.add_argument("--beam-size", type=int, default=1)
     parser.add_argument("--rounds", type=int, default=3)
+    parser.add_argument("--language", choices=["fi", "sv"], help="restrict to one source and its English mixes")
     args = parser.parse_args()
     if args.rounds < 1 or args.beam_size < 1:
         parser.error("--rounds and --beam-size must be positive")
@@ -276,7 +281,7 @@ def main():
     translate("Huomenta kaikille!")
     first_ms = 1000 * (perf_counter() - loaded)
     translate("Vilken fin dag.")
-    rows, warm_ms = benchmark(translate, args.rounds)
+    rows, warm_ms = benchmark(translate, args.rounds, args.language)
     groups = {"all": rows}
     for split in ("seeded", "fresh"):
         groups[split] = [row for row in rows if row["split"] == split]
