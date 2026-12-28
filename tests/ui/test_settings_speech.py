@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
 )
 
 from jumpseat import settings
+from jumpseat.ui import theme
+from jumpseat.ui.cloud_form import semantic_colors
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
@@ -28,7 +30,11 @@ from jumpseat.voice.download import SpeechDownload
 OTHER_MODEL = "moonshine-streaming-small"
 DEFAULT_NAME = "Parakeet Unified 0.6B"
 OTHER_NAME = "Moonshine Small"
-GEMINI_MODEL = "gemini-3.6-flash"
+GEMINI_DEFAULT_MODEL = "gemini-transcribe-1"
+GEMINI_DEFAULT_NAME = "Gemini Transcribe 1"
+GEMINI_LITE_MODEL = "gemini-3.5-flash-lite"
+GEMINI_LITE_NAME = "Gemini 3.5 Flash-Lite"
+GEMINI_LEGACY_MODEL = "gemini-3.6-flash"
 
 
 class FakeSpeech:
@@ -145,56 +151,108 @@ def test_cloud_speech_reuses_gemini_key_and_preserves_agent_settings(open_speech
     original = tomllib.loads(config.read_text())
     applied = []
     window = open_speech(fake, on_applied=lambda: applied.append(settings.read_existing().speech))
+    colors = semantic_colors(theme.current())
 
-    assert button(window, "Local (On this Mac)").isChecked()
+    assert button(window, "Local").isChecked()
+    assert not window.test_button.isVisible()
+    local_languages_y = height_in(
+        next(label for label in visible(window, QLabel) if label.text() == "Spoken languages"),
+        window,
+    )
+    local_picker_y = height_in(control(window, QComboBox, "Add language"), window)
     assert model_buttons(window)
+
     click(window, "Cloud")
     assert button(window, "Cloud").isChecked()
-    assert not model_buttons(window)
-    assert any("spoken audio" in label.lower() and "sent to Google Gemini" in label
-               for label in labels(window))
+    assert window.test_button.isVisible()
+    assert window.test_button.text() == "Test connection"
+    cloud_languages_y = height_in(
+        next(label for label in visible(window, QLabel) if label.text() == "Spoken languages"),
+        window,
+    )
+    cloud_picker_y = height_in(control(window, QComboBox, "Add language"), window)
+    assert cloud_languages_y == local_languages_y
+    assert cloud_picker_y == local_picker_y
+    assert not any("spoken audio" in label.lower() and "sent to Google Gemini" in label
+                   for label in labels(window))
     assert any("Saved in macOS Keychain" in label for label in labels(window))
     assert not any(
         field.accessibleName() == "Gemini API key" for field in visible(window, QLineEdit)
     )
     assert fake.cloud_tests == []
 
-    models = control(window, QComboBox, "Gemini Speech model")
-    assert [models.itemText(i) for i in range(models.count())] == [
-        "Gemini 3.5 Flash-Lite", "Gemini 3.6 Flash", "Other model…",
+    # Cloud model cards mirror Local: Recommended + Other Speech models (incl. Other model…).
+    assert not any(
+        combo.accessibleName() == "Gemini Speech model" for combo in visible(window, QComboBox)
+    )
+    radios = model_buttons(window)
+    assert [radio.text() for radio in radios] == [
+        GEMINI_DEFAULT_NAME, GEMINI_LITE_NAME, "Other model…",
     ]
-    models.setCurrentIndex(models.findData(GEMINI_MODEL))
+    assert radios[0].isChecked()
+    recommended_heading = next(label for label in visible(window, QLabel)
+                               if label.text() == "Recommended")
+    other_heading = next(label for label in visible(window, QLabel)
+                         if label.text() == "Other Speech models")
+    assert height_in(recommended_heading, window) < height_in(radios[0], window)
+    assert height_in(radios[0], window) < height_in(other_heading, window)
+    assert height_in(other_heading, window) < height_in(radios[1], window)
+    assert height_in(radios[1], window) < height_in(radios[2], window)
+    ratings = {bar.accessibleName(): (bar.value(), bar.maximum())
+               for bar in visible(window, QProgressBar)}
+    assert ratings[f"{GEMINI_DEFAULT_NAME} Speed"] == (5, 5)
+    assert ratings[f"{GEMINI_DEFAULT_NAME} Accuracy"] == (5, 5)
+    assert ratings[f"{GEMINI_LITE_NAME} Speed"] == (4, 5)
+    assert ratings[f"{GEMINI_LITE_NAME} Accuracy"] == (4, 5)
+
+    # Clicking anywhere on a Cloud card selects it.
+    lite_card = radios[1].parentWidget()
+    lite_summary = next(label for label in lite_card.findChildren(QLabel)
+                        if "Lower cost" in label.text())
+    QTest.mouseClick(lite_summary, Qt.MouseButton.LeftButton)
+    assert radios[1].isChecked()
+
     click(window, "Remove English")
     fake.cloud_release.clear()
-    click(window, "Test")
+    QTest.mouseClick(window.test_button, Qt.MouseButton.LeftButton)
     try:
-        assert not button(window, "Test").isEnabled()
-        assert "Checking…" in labels(window)
+        assert not window.test_button.isEnabled()
+        assert window.test_status.text() == "Checking…"
+        assert theme.css(theme.current().muted) in window.test_status.styleSheet()
         until(lambda: bool(fake.cloud_tests))
     finally:
         fake.cloud_release.set()
-    until(lambda: "Gemini is reachable" in labels(window))
-    draft = settings.Speech("cloud", GEMINI_MODEL, ("fi",))
+    until(lambda: window.test_status.text() == "Gemini is reachable")
+    assert colors["ok"] in window.test_status.styleSheet()
+    draft = settings.Speech("cloud", GEMINI_LITE_MODEL, ("fi",))
     assert fake.cloud_tests == [draft]
     assert not fake.key_writes
 
     click(window, "Apply")
     written = tomllib.loads(config.read_text())
     assert written == {
-        **original, "speech": {"use": "cloud", "model": GEMINI_MODEL, "languages": ["fi"]},
+        **original, "speech": {"use": "cloud", "model": GEMINI_LITE_MODEL, "languages": ["fi"]},
     }
     assert applied == [draft]
+    assert "Current" in [label.text() for label in lite_card.findChildren(QLabel)]
 
     reopened = open_speech(fake)
     assert button(reopened, "Cloud").isChecked()
-    assert control(reopened, QComboBox, "Gemini Speech model").currentData() == GEMINI_MODEL
+    reopened_radios = model_buttons(reopened)
+    assert [radio.text() for radio in reopened_radios if radio.isChecked()] == [GEMINI_LITE_NAME]
+    reopened_lite_card = reopened_radios[1].parentWidget()
+    current_label = next(label for label in reopened_lite_card.findChildren(QLabel)
+                         if label.text() == "Current")
+    assert current_label.objectName() == "speechCurrent"
     assert not button(reopened, "Apply").isEnabled()
-    click(reopened, "Local (On this Mac)")
+    click(reopened, "Local")
+    assert not reopened.test_button.isVisible()
     assert model_buttons(reopened)
     assert button(reopened, "Remove Finnish")
     click(reopened, "Cloud")
+    assert reopened.test_button.isVisible()
     assert not button(reopened, "Apply").isEnabled()
-    click(reopened, "Local (On this Mac)")
+    click(reopened, "Local")
     click(reopened, "Apply")
     assert settings.read_existing().speech.use == "local"
 
@@ -207,7 +265,8 @@ def test_save_and_test_gemini_key_inline_with_custom_speech_model(open_speech, u
     )
     window = open_speech(fake)
     click(window, "Cloud")
-    assert not button(window, "Test").isEnabled()
+    assert window.test_button.isVisible()
+    assert not window.test_button.isEnabled()
     key_input = control(window, QLineEdit, "Gemini API key")
     assert key_input.echoMode() == QLineEdit.EchoMode.Password
     secret = "new-gemini-key"
@@ -215,26 +274,29 @@ def test_save_and_test_gemini_key_inline_with_custom_speech_model(open_speech, u
     click(window, "Save key")
     assert fake.key_writes == [(settings.GEMINI_HOST, secret)]
     assert key_input.text() == ""
-    assert button(window, "Test").isEnabled()
+    assert window.test_button.isEnabled()
 
-    models = control(window, QComboBox, "Gemini Speech model")
-    models.setCurrentIndex(models.findText("Other model…"))
+    other_radio = next(radio for radio in model_buttons(window) if radio.text() == "Other model…")
+    other_radio.click()
     custom = control(window, QLineEdit, "Gemini Speech model ID")
+    until(lambda: not custom.visibleRegion().isEmpty())  # scrolled to, though the card is last
     for invalid in ("", "bad model name", "models/../bad", "https://example.com/model"):
         custom.setText(invalid)
-        assert not button(window, "Test").isEnabled()
+        assert not window.test_button.isEnabled()
         assert not button(window, "Apply").isEnabled()
     assert any("Enter a Gemini Speech model ID" in label for label in labels(window))
     assert fake.cloud_tests == [] and not config.exists()
 
     custom.setText("  models/gemini-example  ")
     assert button(window, "Apply").isEnabled()
-    click(window, "Test")
-    until(lambda: "Gemini rejected the key." in labels(window))
+    QTest.mouseClick(window.test_button, Qt.MouseButton.LeftButton)
+    until(lambda: window.test_status.text() == "Gemini rejected the key.")
+    assert theme.css(theme.current().accent) in window.test_status.styleSheet()
     assert fake.cloud_tests == [settings.Speech("cloud", "models/gemini-example")]
     fake.cloud_result = Check("Speech model connection", True, "Gemini is reachable")
-    click(window, "Test")
-    until(lambda: "Gemini is reachable" in labels(window))
+    QTest.mouseClick(window.test_button, Qt.MouseButton.LeftButton)
+    until(lambda: window.test_status.text() == "Gemini is reachable")
+    assert semantic_colors(theme.current())["ok"] in window.test_status.styleSheet()
     click(window, "Apply")
     assert secret not in config.read_text()
     assert tomllib.loads(config.read_text())["speech"] == {
@@ -243,9 +305,38 @@ def test_save_and_test_gemini_key_inline_with_custom_speech_model(open_speech, u
 
     reopened = open_speech(fake)
     assert button(reopened, "Cloud").isChecked()
-    assert control(reopened, QComboBox, "Gemini Speech model").currentText() == "Other model…"
+    reopened_other = next(radio for radio in model_buttons(reopened) if radio.text() == "Other model…")
+    assert reopened_other.isChecked()
     assert control(reopened, QLineEdit, "Gemini Speech model ID").text() == "models/gemini-example"
     assert not button(reopened, "Apply").isEnabled()
+
+
+def test_applying_during_a_connection_test_says_so_and_then_shows_the_result(open_speech, until, config):
+    fake = FakeSpeech()
+    fake.keys[settings.GEMINI_HOST] = "saved-gemini-key"
+    fake.cloud_release.clear()
+    window = open_speech(fake)
+    click(window, "Cloud")
+    click(window, "Test connection")
+    try:
+        click(window, "Apply")
+        assert settings.read_existing().speech.model == GEMINI_DEFAULT_MODEL
+        assert window.test_status.text() == "Applied"
+    finally:
+        fake.cloud_release.set()
+    until(lambda: window.test_status.text() == "Gemini is reachable")
+
+
+def test_loading_legacy_cloud_speech_model_selects_other_model_card(open_speech):
+    fake = FakeSpeech()
+    fake.keys[settings.GEMINI_HOST] = "saved-gemini-key"
+    settings.save(settings.Settings(speech=settings.Speech("cloud", GEMINI_LEGACY_MODEL)))
+    window = open_speech(fake)
+    assert button(window, "Cloud").isChecked()
+    other_radio = next(radio for radio in model_buttons(window) if radio.text() == "Other model…")
+    assert other_radio.isChecked()
+    assert control(window, QLineEdit, "Gemini Speech model ID").text() == GEMINI_LEGACY_MODEL
+    assert "Current" in [label.text() for label in other_radio.parentWidget().findChildren(QLabel)]
 
 
 def test_inferred_languages_and_editing_reorder_one_catalog(open_speech, app):
@@ -451,15 +542,15 @@ def test_failing_mac_services_show_plain_messages(open_speech, until, config):
     control(window, QLineEdit, "Gemini API key").setText("secret-detail")
     click(window, "Save key")
     assert "Could not save the Gemini API key in macOS Keychain." in labels(window)
-    assert not button(window, "Test").isEnabled()
+    assert not window.test_button.isEnabled()
     assert not any("secret-detail" in label for label in labels(window))
 
     fake.keys[settings.GEMINI_HOST] = "saved-gemini-key"
     window.reload_from_disk()
     click(window, "Cloud")
-    click(window, "Test")
-    until(lambda: "Could not test the Gemini connection." in labels(window))
-    assert button(window, "Test").isEnabled()
+    QTest.mouseClick(window.test_button, Qt.MouseButton.LeftButton)
+    until(lambda: window.test_status.text() == "Could not test the Gemini connection.")
+    assert window.test_button.isEnabled()
     assert not any("secret-detail" in label for label in labels(window))
 
 
