@@ -105,9 +105,10 @@ Names that were only guessed at in Phase 1, such as `set_checked_all`, no longer
 | Cloud prompt without drawing | 9,393 | 8,289 |
 | Schema, mean of the 12 cases | 5,510 | 5,001 |
 
-**Two decisions with GPT-6 Luna** (medium), once each. `disable_subset_mixed` passed with `set_checked_many`.
-`google_latest_prices` used `search_web` with the right query but `engine: "default"`. The rule then said "explicitly asks
-for Google" and now also covers "to google something". That change was not asked again.
+**Decisions with GPT-6 Luna** (medium), once each. `disable_subset_mixed` passed with `set_checked_many`.
+`google_latest_prices` first used `search_web` with the right query but `engine: "default"` when the rule said
+"explicitly asks for Google"; after updating the rule to also cover "to google something", a retest passed with
+`search_web` and `engine: "google"` (`request_complete: false`).
 
 **Not measured yet:** Gemini 3.8 Flash with these names and rules. That is Phase 4.
 

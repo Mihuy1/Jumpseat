@@ -29,9 +29,9 @@ def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
 def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int]]:
     """What the general cloud tools could be used on. Unlike `offered` it only decides whether a tool is worth
     offering, so it leans towards yes, also in a window that was not read completely."""
-    elements = [e for e in obs.elements if e.id in shown]
+    elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure]
     closers = [e.closes for e in elements if e.closes]
-    group = frozenset(e.id for e in elements if e.enabled and not e.secure and not e.closes and not several.is_tab(e)
+    group = frozenset(e.id for e in elements if not e.closes and not several.is_tab(e)
                       and (e.name.strip() or e.role in CONTENT))
     return {
         Kind.CLOSE_TABS: frozenset(e.id for e in elements if several.is_tab(e) and closers.count(e.id) == 1),

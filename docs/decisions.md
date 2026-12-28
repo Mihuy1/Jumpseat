@@ -1480,5 +1480,6 @@ Built on 2026-12-29. See [agent.md](agent.md#actions) and the [benchmark](resear
 **Trade-offs.** Two sets of rules have to be kept up: a change for Holo no longer reaches cloud models. Leaving tools out
 makes the schema differ more between screens, which a service that caches schemas may notice.
 
-**Checked** without a model, and with two decisions by GPT-6 Luna: one right, one with the wrong search engine, after which that
-rule was reworded. **Not tried:** that rule again, the whole benchmark with a cloud model, real apps and sites.
+**Checked** without a model, and with GPT-6 Luna (medium): `disable_subset_mixed` passed with `set_checked_many`, and
+`google_latest_prices` passed with `search_web` (`engine: "google"`) after rewording the rule to cover "to google something".
+**Not tried:** the whole benchmark with a cloud model, real apps and sites.

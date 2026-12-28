@@ -380,7 +380,7 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int,
             entry.line += f", {entry.note}" if entry.note else ""
             if entry.close and entry.ids:
                 entry.parts = f"  of {entry.ids[0]}: {_control(entry.close)}"
-                entry.part_ids = (entry.close.id,)
+                entry.part_ids = (entry.close.id,) if _usable(entry.close) else ()
 
     ids = frozenset(
         i for _, entries in sections for e in entries for i in (*e.ids, *e.part_ids)

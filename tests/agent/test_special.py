@@ -405,8 +405,11 @@ def test_select_option_works_in_a_dialog_that_a_native_menu_hides():
     ([el(1, "button", "A"), el(2, "button", "")], set()),
     ([el(1, "tab", "News"), el(2, "tab", "Shop")], set()),
     ([el(1, "tab", "News"), el(2, "button", "Close", context="News", closes=1)], {"close_tabs"}),
+    ([el(1, "tab", "News"), el(2, "button", "Close", context="News", closes=1, enabled=False)], set()),
     ([el(1, "tab", "Notes", page=True), el(2, "tab", "Files", page=True)], {"click_all"}),
     ([el(1, "textfield", "Search", editable=True)], {"type_in_field"}),
+    ([el(1, "textfield", "Search", editable=True, enabled=False)], set()),
+    ([el(1, "textfield", "Password", editable=True, secure=True)], set()),
     ([el(1, "textarea", "")], {"type_in_field"}),
     ([el(1, "combobox", "City")], {"type_in_field"}),  # it may take text, and the app doesn't say
     ([el(1, "row", "Cell A1", editable=True)], {"type_in_field"}),
@@ -415,3 +418,20 @@ def test_select_option_works_in_a_dialog_that_a_native_menu_hides():
 def test_general_tools_are_offered_only_where_they_have_a_target(elements, offered, truncated):
     r = run(FakeDesktop(screen(*elements, truncated=truncated)), finish(), host=HOST)
     assert tools(r).keys() & {"click_all", "close_tabs", "type_in_field"} == offered
+
+
+def test_special_targets_ignores_disabled_and_secure_elements_even_if_in_shown():
+    from jumpseat.agent import special
+    from jumpseat.types import Kind
+
+    obs = screen(
+        el(1, "tab", "News"),
+        el(2, "button", "Close", context="News", closes=1, enabled=False),
+        el(3, "textfield", "Disabled", editable=True, enabled=False),
+        el(4, "textfield", "Password", editable=True, secure=True),
+    )
+    assert special.targets(obs, frozenset({1, 2, 3, 4})) == {
+        Kind.CLOSE_TABS: frozenset(),
+        Kind.CLICK_ALL: frozenset(),
+        Kind.TYPE: frozenset(),
+    }
