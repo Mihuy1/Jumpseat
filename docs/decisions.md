@@ -1462,3 +1462,23 @@ Built on 2026-12-28, after both failed in Apple Podcasts. See [macos.md](macos.m
 **Checked** in Podcasts with a scripted planner, GPT-6 Luna and Gemini 3.6 Flash: the search field took text by a press, and a show card below the
 window's edge was scrolled to and opened. The refused click on a field was only tested with a pretended app: the hit test
 answered correctly that day. **Not tried:** other apps, group clicks, checkboxes and dropdowns that are partly out of view.
+
+## 63. Cloud tools named for what they do, and one set of cloud rules
+
+Built on 2026-12-29. See [agent.md](agent.md#actions) and the [benchmark](research/planner-action-splits.md#phase-3-new-names-and-one-set-of-cloud-rules).
+
+- **New names for cloud models:** `click_by_sight` (was `look`), `inspect_screen` (`screenshot`), `type_in_field` (`type`),
+  `type_without_field` (`type_keys`) and `scroll_to_percent` (`scroll_to`). "Look" clicked and "screenshot" only looked.
+- **Holo keeps its names, prompt and schema** to the letter, as it was measured with them. A test holds the prompt to its hash.
+- **The old names are still understood** from a cloud model, because a service may ignore the schema.
+- **A tool with nothing to work on is left out:** `close_tabs`, `click_all` and `type_in_field`. In doubt it is offered: a
+  dropdown counts as a field, and a window that was only partly read goes by what is listed.
+- **The cloud prompt is its own text.** It was Holo's rules with replacements and additions, so some choices were told twice and
+  differently: ticking boxes was an example for `click_all`, a search was to be opened as a Google address, and Cmd+W closed tabs.
+  Now each choice is told once. The examples for scrolling and highlighting stay.
+
+**Trade-offs.** Two sets of rules have to be kept up: a change for Holo no longer reaches cloud models. Leaving tools out
+makes the schema differ more between screens, which a service that caches schemas may notice.
+
+**Checked** without a model, and with two decisions by GPT-6 Luna: one right, one with the wrong search engine, after which that
+rule was reworded. **Not tried:** that rule again, the whole benchmark with a cloud model, real apps and sites.

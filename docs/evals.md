@@ -23,18 +23,19 @@ Use this as seed data. Keep separate examples for measuring generalization. See 
 
 [Planner Action splits](research/planner-action-splits.md) is a compact 12-case single-decision benchmark
 over fixed synthetic Screen lists using Jumpseat's actual cloud prompt and JSON schema with drawing and
-specialized Actions (`open_link`, `set_checked`, `select_option`), with no desktop backend. It tests
+specialized Actions (`open_link`, `set_checked`, `set_checked_many`, `select_option`), with no desktop backend. It tests
 six decision contrasts: open Google vs Google latest prices, completion after work vs factual answer vs
 mark a button, enable all mixed checkboxes vs disable a mixed subset, visual click vs inspect image color,
 field vs fieldless typing, and scroll to a named pricing section. Each case scores intent, arguments and
-completion while accepting valid old and new Action paths.
+completion while accepting valid old and new Action paths, and the saved Phase 1 answers still score 12/12. That file
+is kept as it is: the harness refuses to write over it.
 
 Live runs require Jumpseat's existing configuration and Keychain key to be set to `gemini-3.8-flash` on
 Gemini (no model substitutes) and send one attempt per case with up to four concurrent requests.
 
     uv run python -m evals.planner_action_splits --dry-run
     uv run python -m pytest tests/evals/test_planner_action_splits.py
-    uv run python -m evals.planner_action_splits --concurrency 4 --out evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+    uv run python -m evals.planner_action_splits --concurrency 4 --out runs/planner-action-splits.json
     uv run python -m evals.planner_action_splits --summarize evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
 
 ## Scroll to a named place
@@ -187,7 +188,7 @@ a click in it. `all` leaves them out.
 `scrolling` checks where things end up: 24 cases on made-up pages with a list and a column beside it, with written answers instead of a model.
 The page itself says where the words are, and the box has to fit them. The other column must not move. `--no-reveal` tests the way with the wheel, but the wheel is
 pretended by the test browser.
-`--places` runs only the 22 cases of `scroll_to` on the same pages, a long page with a box of code in it, one that animates its scrolling, a short one,
+`--places` runs only the 22 cases of `scroll_to_percent` on the same pages, a long page with a box of code in it, one that animates its scrolling, a short one,
 and one with a link that nothing can scroll to and a menu that sticks to the top (`stray`),
 one with nothing but pictures between its title and its last line (`pictures`), and one that nothing moves (`stuck`), which must not be said to be at its top.
 Right is within 5 points of the goal, or exactly at the end, with done just then, the other column unmoved, and the line the model saw first agreeing

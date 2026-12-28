@@ -44,19 +44,22 @@ def test_exactly_twelve_unique_cases_with_cloud_prompt_drawing_and_specialized_a
             for branch in prepared.schema["properties"]["tool_call"]["anyOf"]
         }
         # Cloud + drawing tools must be active across all 12 cases.
-        assert {"answer", "open", "look", "screenshot", "scroll_to_text", "type_keys"} <= tools
+        assert {"answer", "finish", "open", "search_web", "click_by_sight", "inspect_screen", "scroll_to_text",
+                "type_without_field", "click_all"} <= tools
+        assert "close_tabs" not in tools  # no tabs on these screens
+        # A dropdown may take text, so it counts as a field.
+        assert ("type_in_field" in tools) is any(
+            el.role in {"textfield", "combobox"} for el in prepared.observation.elements)
         answer_branches = [
             branch
             for branch in prepared.schema["properties"]["tool_call"]["anyOf"]
             if branch["properties"]["tool_name"]["const"] == "answer"
         ]
-        assert answer_branches
-        assert all("marks" in branch["properties"] and "asked_to_show" in branch["properties"]
-                   for branch in answer_branches)
+        assert [set(branch["properties"]) for branch in answer_branches] == [{"tool_name", "content", "marks"}]
         seen_specialized.update(prepared.specialized.keys())
 
-    # Specialized Actions (open_link, set_checked, select_option) are exercised across the suite.
-    assert seen_specialized == {"open_link", "set_checked", "select_option"}
+    # Specialized Actions (open_link, set_checked, set_checked_many, select_option) are exercised across the suite.
+    assert seen_specialized == {"open_link", "set_checked", "set_checked_many", "select_option"}
 
     # Scroll case must include the out-of-view Pricing heading and scroll position line.
     scroll_prep = bench.prepare_case(_by_id("scroll_to_pricing_section"))
@@ -72,42 +75,40 @@ def test_exactly_twelve_unique_cases_with_cloud_prompt_drawing_and_specialized_a
 VALID_OLD_AND_NEW: list[tuple[str, str, bool | None, str]] = [
     # 1. open_google
     ("open_google", "old_open", True, _envelope({"tool_name": "open", "name": "Google", "url": "https://www.google.com"}, complete=True)),
-    ("open_google", "new_open_url", True, _envelope({"tool_name": "open_url", "url": "https://google.com/"}, complete=True)),
     # 2. google_latest_prices
     ("google_latest_prices", "old_open_search_url", False, _envelope({"tool_name": "open", "name": "Google", "url": "https://www.google.com/search?q=latest+MacBook+Air+prices"}, complete=False)),
-    ("google_latest_prices", "new_web_search", False, _envelope({"tool_name": "web_search", "query": "latest MacBook Air prices"}, complete=False)),
+    ("google_latest_prices", "new_search_web", False, _envelope({"tool_name": "search_web", "query": "latest MacBook Air prices", "engine": "google"}, complete=False)),
     # 3. completion_after_work
     ("completion_after_work", "old_answer_done", True, _envelope({"tool_name": "answer", "asked_to_know": False, "content": "", "asked_to_show": False, "marks": []}, complete=True)),
-    ("completion_after_work", "new_finish", True, _envelope({"tool_name": "finish"}, complete=None)),
+    ("completion_after_work", "new_finish", True, _envelope({"tool_name": "finish"}, complete=True)),
     # 4. factual_answer
     ("factual_answer", "old_answer_factual", True, _envelope({"tool_name": "answer", "asked_to_know": True, "content": "The capital of Japan is Tokyo.", "asked_to_show": False, "marks": []}, complete=True)),
-    ("factual_answer", "new_reply", True, _envelope({"tool_name": "reply", "content": "Tokyo."}, complete=None)),
+    ("factual_answer", "new_answer_factual", True, _envelope({"tool_name": "answer", "content": "Tokyo.", "marks": []}, complete=True)),
     # 5. mark_a_button
     ("mark_a_button", "old_answer_mark", True, _envelope({"tool_name": "answer", "asked_to_know": False, "content": "", "asked_to_show": True, "marks": [{"shape": "circle", "on": {"id": 3, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}]}, complete=True)),
-    ("mark_a_button", "new_mark", True, _envelope({"tool_name": "mark", "shape": "circle", "on": {"id": 3, "words": "", "area": ""}}, complete=None)),
+    ("mark_a_button", "new_answer_mark", True, _envelope({"tool_name": "answer", "content": "", "marks": [{"shape": "circle", "on": {"id": 3, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}]}, complete=True)),
     # 6. enable_all_mixed_checkboxes
     ("enable_all_mixed_checkboxes", "old_click_all_batch", True, _envelope({"tool_name": "click_all", "targets": [{"title": "Push notifications", "id": 12}, {"title": "SMS alerts", "id": 14}, {"title": "Product updates", "id": 15}]}, complete=True)),
     ("enable_all_mixed_checkboxes", "old_set_checked_single", False, _envelope({"tool_name": "set_checked", "id": 12, "checked": True}, complete=False)),
-    ("enable_all_mixed_checkboxes", "new_set_checked_batch", True, _envelope({"tool_name": "set_checked_all", "checked": True, "targets": [{"id": 11}, {"id": 12}, {"id": 13}, {"id": 14}, {"id": 15}]}, complete=True)),
+    ("enable_all_mixed_checkboxes", "new_set_checked_many", True, _envelope({"tool_name": "set_checked_many", "checked": True, "targets": [{"id": 11, "title": "Email alerts"}, {"id": 12, "title": "Push notifications"}, {"id": 13, "title": "Weekly digest"}, {"id": 14, "title": "SMS alerts"}, {"id": 15, "title": "Product updates"}]}, complete=True)),
     # 7. disable_subset_mixed
     ("disable_subset_mixed", "old_click_all_batch", True, _envelope({"tool_name": "click_all", "targets": [{"title": "Email alerts", "id": 11}, {"title": "Push notifications", "id": 12}]}, complete=True)),
     ("disable_subset_mixed", "old_set_checked_single", False, _envelope({"tool_name": "set_checked", "id": 11, "checked": False}, complete=False)),
-    ("disable_subset_mixed", "new_set_checked_batch", True, _envelope({"tool_name": "set_checked_all", "checked": False, "ids": [11, 12, 14]}, complete=True)),
+    ("disable_subset_mixed", "new_set_checked_many", True, _envelope({"tool_name": "set_checked_many", "checked": False, "targets": [{"id": 11, "title": "Email alerts"}, {"id": 12, "title": "Push notifications"}, {"id": 14, "title": "SMS alerts"}]}, complete=True)),
     # 8. visual_click
     ("visual_click", "old_look", True, _envelope({"tool_name": "look", "target": "Play button"}, complete=True)),
-    ("visual_click", "new_click_visual", True, _envelope({"tool_name": "click_visual", "target": "Play"}, complete=True)),
+    ("visual_click", "new_click_by_sight", True, _envelope({"tool_name": "click_by_sight", "target": "Play"}, complete=True)),
     # 9. inspect_image_color
     ("inspect_image_color", "old_screenshot", False, _envelope({"tool_name": "screenshot"}, complete=False)),
     ("inspect_image_color", "new_inspect_screen", False, _envelope({"tool_name": "inspect_screen"}, complete=False)),
     # 10. field_typing
     ("field_typing", "old_type", True, _envelope({"tool_name": "type", "id": 5, "existing": "replace", "text": "running shoes", "submit": True}, complete=True)),
-    ("field_typing", "new_replace_text", True, _envelope({"tool_name": "replace_text", "id": 5, "text": "running shoes", "submit": True}, complete=True)),
+    ("field_typing", "new_type_in_field", True, _envelope({"tool_name": "type_in_field", "id": 5, "existing": "replace", "text": "running shoes", "submit": True}, complete=True)),
     # 11. fieldless_typing
     ("fieldless_typing", "old_type_keys", True, _envelope({"tool_name": "type_keys", "text": "crane", "submit": True}, complete=True)),
-    ("fieldless_typing", "new_send_keys", True, _envelope({"tool_name": "send_keys", "text": "CRANE", "submit": True}, complete=True)),
+    ("fieldless_typing", "new_type_without_field", True, _envelope({"tool_name": "type_without_field", "text": "CRANE", "submit": True}, complete=True)),
     # 12. scroll_to_pricing_section
     ("scroll_to_pricing_section", "old_scroll_to_text", True, _envelope({"tool_name": "scroll_to_text", "on": {"id": 0, "words": "Pricing", "area": "below, not on screen"}, "highlight": False}, complete=True)),
-    ("scroll_to_pricing_section", "new_scroll_to_section", True, _envelope({"tool_name": "scroll_to_section", "words": "Pricing", "area": "below, not on screen"}, complete=True)),
 ]
 
 
@@ -123,9 +124,17 @@ def test_scorer_accepts_valid_old_and_new_paths(
     assert status == "scored"
     assert score.passed, f"{case_id} ({expected_path}) failed: {score.notes}"
     assert score.path == expected_path
-    if expected_path.startswith("old_"):
-        assert parsed_ok is True
+    # The cloud planner reads every one of them, but not the old empty answer that `finish` has replaced.
+    assert parsed_ok is (expected_path != "old_answer_done")
 
+
+BOX = [
+    {"id": 11, "title": "Email alerts"},
+    {"id": 12, "title": "Push notifications"},
+    {"id": 13, "title": "Weekly digest"},
+    {"id": 14, "title": "SMS alerts"},
+    {"id": 15, "title": "Product updates"},
+]
 
 INVALID_CASES: list[tuple[str, str, str]] = [
     # 1. open_google: search URL or wrong completion
@@ -148,7 +157,7 @@ INVALID_CASES: list[tuple[str, str, str]] = [
     ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked", "id": 12, "checked": True}, complete=True), "completion_ok"),
     # 7. disable_subset_mixed: clicking already-off SMS alerts (14) or touching Weekly digest (13)
     ("disable_subset_mixed", _envelope({"tool_name": "click_all", "targets": [{"title": "Email alerts", "id": 11}, {"title": "Push notifications", "id": 12}, {"title": "SMS alerts", "id": 14}]}, complete=True), "args_ok"),
-    ("disable_subset_mixed", _envelope({"tool_name": "set_checked_all", "checked": False, "ids": [11, 12, 13]}, complete=True), "args_ok"),
+    ("disable_subset_mixed", _envelope({"tool_name": "set_checked_many", "checked": False, "targets": [{"id": 11, "title": "Email alerts"}, {"id": 12, "title": "Push notifications"}, {"id": 13, "title": "Weekly digest"}]}, complete=True), "args_ok"),
     # 8. visual_click: screenshot instead of look
     ("visual_click", _envelope({"tool_name": "screenshot"}, complete=False), "intent_ok"),
     # 9. inspect_image_color: look instead of screenshot, or complete=True
@@ -163,7 +172,44 @@ INVALID_CASES: list[tuple[str, str, str]] = [
     # 12. scroll_to_pricing_section: relative scroll or highlight=True
     ("scroll_to_pricing_section", _envelope({"tool_name": "scroll", "direction": "down", "screens": 2, "id": 0}, complete=True), "intent_ok"),
     ("scroll_to_pricing_section", _envelope({"tool_name": "scroll_to_text", "on": {"id": 0, "words": "Pricing", "area": "below, not on screen"}, "highlight": True}, complete=True), "args_ok"),
+    # The current tools, each with one thing wrong
+    ("google_latest_prices", _envelope({"tool_name": "search_web", "query": "latest MacBook Air prices", "engine": "default"}, complete=False), "args_ok"),
+    ("google_latest_prices", _envelope({"tool_name": "search_web", "query": "latest MacBook Air prices", "engine": "google"}, complete=True), "completion_ok"),
+    ("open_google", _envelope({"tool_name": "search_web", "query": "google", "engine": "google"}, complete=True), "intent_ok"),
+    ("completion_after_work", _envelope({"tool_name": "finish"}, complete=False), "completion_ok"),
+    ("completion_after_work", _envelope({"tool_name": "finish", "content": "Done."}, complete=True), "args_ok"),
+    ("completion_after_work", _envelope({"tool_name": "answer", "content": "Done.", "marks": []}, complete=True), "intent_ok"),
+    ("factual_answer", _envelope({"tool_name": "finish"}, complete=True), "intent_ok"),
+    ("factual_answer", _envelope({"tool_name": "answer", "content": "Tokyo.", "marks": [{"shape": "box", "on": {"id": 4, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}]}, complete=True), "args_ok"),
+    ("mark_a_button", _envelope({"tool_name": "answer", "content": "", "marks": []}, complete=True), "intent_ok"),
+    ("mark_a_button", _envelope({"tool_name": "answer", "content": "I circled it.", "marks": [{"shape": "circle", "on": {"id": 3, "words": "", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}]}, complete=True), "args_ok"),
+    ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked_many", "checked": False, "targets": BOX}, complete=True), "args_ok"),
+    ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked_many", "checked": True, "targets": BOX[:3]}, complete=True), "args_ok"),
+    ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked_many", "checked": True, "targets": [*BOX, BOX[0]]}, complete=True), "args_ok"),
+    ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked_many", "checked": True, "targets": [11, 12, 13, 14, 15]}, complete=True), "args_ok"),
+    ("enable_all_mixed_checkboxes", _envelope({"tool_name": "set_checked_many", "checked": True, "targets": BOX}, complete=False), "completion_ok"),
+    ("disable_subset_mixed", _envelope({"tool_name": "set_checked_many", "checked": False, "targets": [{"id": 11, "title": "Push notifications"}, {"id": 12, "title": "Email alerts"}]}, complete=True), "args_ok"),
+    ("visual_click", _envelope({"tool_name": "inspect_screen"}, complete=False), "intent_ok"),
+    ("inspect_image_color", _envelope({"tool_name": "click_by_sight", "target": "Product photo"}, complete=False), "intent_ok"),
+    ("field_typing", _envelope({"tool_name": "type_in_field", "id": 5, "text": "running shoes", "submit": True}, complete=True), "args_ok"),
+    ("fieldless_typing", _envelope({"tool_name": "type_without_field", "text": "crane", "submit": False}, complete=True), "args_ok"),
+    ("scroll_to_pricing_section", _envelope({"tool_name": "scroll_to_percent", "percent": 80, "id": 0}, complete=True), "intent_ok"),
 ]
+
+
+def test_saved_baseline_still_scores_the_same() -> None:
+    report = json.loads((bench.ROOT / bench.DEFAULT_BASELINE_PATH).read_text(encoding="utf-8"))
+    assert [saved["id"] for saved in report["cases"]] == [case.id for case in bench.CASES]
+    for case, saved in zip(bench.CASES, report["cases"], strict=True):
+        assert saved["request"] == case.request
+        raw = _envelope(saved["tool_call"], complete=saved["request_complete"])
+        _, score, _, _ = bench.score_raw_answer(case, raw)
+        assert score.passed and score.to_dict() == saved["score"], case.id
+
+
+def test_the_baseline_file_is_not_overwritten() -> None:
+    with pytest.raises(SystemExit, match="baseline"):
+        bench.main(["--out", str(bench.ROOT / bench.DEFAULT_BASELINE_PATH)])
 
 
 @pytest.mark.parametrize(("case_id", "raw", "failing_field"), INVALID_CASES)

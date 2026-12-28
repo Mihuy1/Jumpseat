@@ -182,7 +182,7 @@ def amount_trial(mac: TestMac, name: str, case: str, variant: str, model: Model)
     used = [c["tool_name"] for c in seen["tools"]]
     return {"model": name, "variant": variant, "case": case, "request": request, "instant_would": instantly,
             "after": after, "right": right(after["scrollY"], after["height"], after["share"]),
-            "by_amount": bool(used) and used[0] in ("scroll", "scroll_to"), "status": outcome.status,
+            "by_amount": bool(used) and used[0] in ("scroll", "scroll_to", "scroll_to_percent"), "status": outcome.status,
             "message": outcome.message, **seen, **provider(model, outcome.status, seen)}
 
 

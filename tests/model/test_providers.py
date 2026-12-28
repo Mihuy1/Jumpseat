@@ -186,7 +186,7 @@ def test_cerebras_keeps_medium_integer_enums_and_relaxes_large_pages():
     assert tools["click"]["properties"]["id"] == {"type": "integer"}
     assert tools["scroll"]["properties"]["id"] == {"type": "integer"}
     assert tools["scroll"]["properties"]["direction"] == {"type": "string", "enum": ["up", "down"]}
-    assert tools["type"]["properties"]["existing"] == {"type": "string", "enum": ["replace", "add"]}
+    assert tools["type_in_field"]["properties"]["existing"] == {"type": "string", "enum": ["replace", "add"]}
 
     # OpenAI and OpenRouter keep integer enums at 200 IDs (~830 enums <= 1,000).
     for provider in ("openai", "openrouter"):

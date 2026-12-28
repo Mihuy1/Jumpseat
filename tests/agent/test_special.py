@@ -44,7 +44,7 @@ def test_only_cloud_sees_tools_for_eligible_listed_controls():
     assert tools(cloud)["open_link"]["id"] == {"enum": [3]}
     assert tools(cloud)["set_checked"]["id"] == {"enum": [2]}
     assert tools(cloud)["select_option"]["id"] == {"enum": [1]}
-    assert {"click", "click_all", "open", "look"} <= tools(cloud).keys()
+    assert {"click", "click_all", "open", "click_by_sight", "type_in_field"} <= tools(cloud).keys()
     for where, host in [(before, ""), (screen(el(1, "button", "Ok")), HOST),
                         (replace(before, app="Terminal"), HOST)]:
         other = run(FakeDesktop(where), finish(), host=host)
@@ -396,3 +396,22 @@ def test_select_option_works_in_a_dialog_that_a_native_menu_hides():
                                                       ("click", "Deutsch"): after})
     r = run(d, action("select_option", "Deutsch"), host=HOST)
     assert r.outcome.status == "done" and r.sent == [("click", "Language"), ("click", "Deutsch")]
+
+
+@pytest.mark.parametrize(("elements", "offered"), [
+    ([el(1, "button", "Play")], set()),
+    ([el(1, "button", "A"), el(2, "link", "B")], {"click_all"}),
+    ([el(1, "button", "A"), el(2, "button", "B", enabled=False)], set()),
+    ([el(1, "button", "A"), el(2, "button", "")], set()),
+    ([el(1, "tab", "News"), el(2, "tab", "Shop")], set()),
+    ([el(1, "tab", "News"), el(2, "button", "Close", context="News", closes=1)], {"close_tabs"}),
+    ([el(1, "tab", "Notes", page=True), el(2, "tab", "Files", page=True)], {"click_all"}),
+    ([el(1, "textfield", "Search", editable=True)], {"type_in_field"}),
+    ([el(1, "textarea", "")], {"type_in_field"}),
+    ([el(1, "combobox", "City")], {"type_in_field"}),  # it may take text, and the app doesn't say
+    ([el(1, "row", "Cell A1", editable=True)], {"type_in_field"}),
+])
+@pytest.mark.parametrize("truncated", [False, True])
+def test_general_tools_are_offered_only_where_they_have_a_target(elements, offered, truncated):
+    r = run(FakeDesktop(screen(*elements, truncated=truncated)), finish(), host=HOST)
+    assert tools(r).keys() & {"click_all", "close_tabs", "type_in_field"} == offered

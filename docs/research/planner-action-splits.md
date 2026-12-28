@@ -32,13 +32,14 @@ Each of the 12 cases is scored on three axes:
 
 - **Intent**: chose an Action matching the Request's intent rather than a conflicting mode.
 - **Arguments**: valid targets, values, URLs, marks, or checkbox subsets (for example, `click_all`
-  must not include checkboxes already in the target state, while a stateful batch Action such as a
-  future `set_checked_all` may pass either the subset needing change or the full requested group).
+  must not include checkboxes already in the target state, while `set_checked_many` may name either the
+  subset needing change or the full requested group, with matching titles and `checked`).
 - **Completion**: `request_complete` matches whether the Request is finished after this Action
   (`False` when the planner still has to inspect search results or a screenshot and answer).
 
-The scorer accepts both valid current ("old") paths and anticipated split ("new") paths so the same
-12 cases can compare Phase 1 against later Action splits without changing the judge.
+The scorer accepts the paths from before the splits ("old") and the current ones ("new"), so the same 12
+cases can compare Phase 1 against later prompts. `open` and `scroll_to_text` did not change and keep their
+"old" path names. See [Phase 3](#phase-3-new-names-and-one-set-of-cloud-rules) for what the new paths require.
 
 ## Phase 1 results (Gemini 3.8 Flash)
 
@@ -83,6 +84,33 @@ Gemini's OpenAI-compatible endpoint reports `prompt_tokens`, `completion_tokens`
 - Passing single-decision planning does not verify end-to-end execution or UI verification in real
   macOS apps.
 
+## Phase 3: new names and one set of cloud rules
+
+2026-12-29. After Phase 2 added `search_web`, `set_checked_many` and `finish`, five cloud tools were renamed, tools without
+a target are left out, and the cloud prompt was written as one text (decision 63). The 12 cases, their Screen lists and
+Requests are unchanged. The new paths require:
+
+- `search_web`: MacBook Air and price terms in `query`, and `engine: "google"`, as the Request says "Google".
+- `finish`: no arguments. An `answer` without the old flags is no completion.
+- `answer`: Tokyo in `content` with no marks, or one right mark with empty `content`.
+- `set_checked_many`: `checked`, two or more unique ids, their titles, and `request_complete: true`.
+- `click_by_sight`, `inspect_screen`, `type_in_field` (`existing: "replace"`, `submit: true`) and `type_without_field`.
+
+Names that were only guessed at in Phase 1, such as `set_checked_all`, no longer count. The saved Phase 1 answers score
+12/12 with the same details as before, which a test checks.
+
+| Characters | After Phase 2 (`d98fbc4`) | Phase 3 |
+|---|---:|---:|
+| Cloud prompt with drawing | 14,370 | 12,850 |
+| Cloud prompt without drawing | 9,393 | 8,289 |
+| Schema, mean of the 12 cases | 5,510 | 5,001 |
+
+**Two decisions with GPT-6 Luna** (medium), once each. `disable_subset_mixed` passed with `set_checked_many`.
+`google_latest_prices` used `search_web` with the right query but `engine: "default"`. The rule then said "explicitly asks
+for Google" and now also covers "to google something". That change was not asked again.
+
+**Not measured yet:** Gemini 3.8 Flash with these names and rules. That is Phase 4.
+
 ## How to rerun
 
 Offline validation (no network, no Keychain read, no desktop):
@@ -97,7 +125,7 @@ Keychain API key (1 attempt each, up to 4 concurrent):
 
 ```bash
 uv run python -m evals.planner_action_splits --concurrency 4 \
-  --out evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+  --out runs/planner-action-splits.json
 ```
 
 Print the summary table for any saved report offline:

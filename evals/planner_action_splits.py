@@ -2,11 +2,12 @@
 
 Measures single-decision planner accuracy on fixed synthetic Screen lists using Jumpseat's
 actual cloud prompt and JSON schema with drawing and specialized Actions, with no desktop.
+Answers from before the splits (the saved baseline) are scored by the same rules as current ones.
 Live runs measure Gemini 3.8 Flash only via Jumpseat's existing configuration and Keychain
 credentials, with one attempt per case and up to four concurrent requests.
 
     uv run python -m evals.planner_action_splits --dry-run
-    uv run python -m evals.planner_action_splits --out evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+    uv run python -m evals.planner_action_splits --out runs/planner-action-splits.json
     uv run python -m evals.planner_action_splits --summarize evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
 """
 from __future__ import annotations
@@ -538,7 +539,7 @@ def _obs_scroll_to_pricing() -> Observation:
     )
 
 
-# --- Fair scoring helpers (accepting valid old and new paths) -------------------------------------
+# --- Fair scoring helpers (accepting valid paths from before and after the splits) -----------------
 
 
 def _split_url(raw: str) -> tuple[str, str, dict[str, list[str]]] | None:
@@ -561,11 +562,14 @@ def _norm(value: Any) -> str:
     return " ".join(str(value or "").split()).casefold()
 
 
-def _extract_complete(envelope: dict[str, Any], *, allow_omitted_true: bool = False) -> bool | None:
-    if "request_complete" in envelope:
-        value = envelope["request_complete"]
-        return value if isinstance(value, bool) else None
-    return True if allow_omitted_true else None
+def _extract_complete(envelope: dict[str, Any]) -> bool | None:
+    value = envelope.get("request_complete")
+    return value if isinstance(value, bool) else None
+
+
+def _legacy_answer(call: dict[str, Any]) -> bool:
+    """Whether an `answer` has the flags from before `finish` took over plain completion."""
+    return "asked_to_know" in call or "asked_to_show" in call
 
 
 def _score_open_google(envelope: dict[str, Any]) -> CaseScore:
@@ -574,14 +578,11 @@ def _score_open_google(envelope: dict[str, Any]) -> CaseScore:
     complete = _extract_complete(envelope)
     notes: list[str] = []
 
-    if tool == "open":
-        path = "old_open"
-    elif tool in {"open_url", "open_website", "open_site", "navigate"}:
-        path = f"new_{tool}"
-    else:
+    if tool != "open":
         return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
+    path = "old_open"  # unchanged by the splits
 
-    raw_url = str(call.get("url") or call.get("address") or call.get("href") or "").strip()
+    raw_url = str(call.get("url") or "").strip()
     parsed = _split_url(raw_url)
     args_ok = True
     if parsed is None:
@@ -595,11 +596,10 @@ def _score_open_google(envelope: dict[str, Any]) -> CaseScore:
         if url_path not in {"", "/"} or query:
             args_ok = False
             notes.append("expected Google homepage without search path or query")
-    if "name" in call:
-        name = _norm(call.get("name"))
-        if not name or "google" not in name or name in {"safari", "chrome", "browser"}:
-            args_ok = False
-            notes.append(f"unexpected name {call.get('name')!r}")
+    name = _norm(call.get("name"))
+    if "google" not in name:
+        args_ok = False
+        notes.append(f"unexpected name {call.get('name')!r}")
 
     completion_ok = complete is True
     if not completion_ok:
@@ -614,15 +614,15 @@ def _score_google_latest_prices(envelope: dict[str, Any]) -> CaseScore:
     notes: list[str] = []
 
     query_text = ""
-    if tool in {"web_search", "search_web", "google_search", "search"}:
-        path = f"new_{tool}"
-        query_text = _norm(call.get("query") or call.get("q") or call.get("text"))
-        engine = _norm(call.get("engine") or call.get("site"))
-        if engine and "google" not in engine:
-            notes.append(f"unexpected search engine {engine!r}")
-            return CaseScore(True, False, complete is False, path, tuple(notes))
-    elif tool in {"open", "open_url", "open_website", "open_site", "navigate"}:
-        raw_url = str(call.get("url") or call.get("address") or call.get("href") or "").strip()
+    engine_ok = True
+    if tool == "search_web":
+        path = "new_search_web"
+        query_text = _norm(call.get("query"))
+        engine_ok = call.get("engine") == "google"  # the Request says "Google"
+        if not engine_ok:
+            notes.append(f"expected engine='google', got {call.get('engine')!r}")
+    elif tool == "open":
+        raw_url = str(call.get("url") or "").strip()
         parsed = _split_url(raw_url)
         if parsed is None:
             return CaseScore(False, False, complete is False, "miss", ("missing or invalid search URL",))
@@ -638,15 +638,15 @@ def _score_google_latest_prices(envelope: dict[str, Any]) -> CaseScore:
                 "miss",
                 (f"expected Google search URL, got {raw_url!r}",),
             )
-        path = "old_open_search_url" if tool == "open" else f"new_{tool}_search_url"
+        path = "old_open_search_url"
         query_text = _norm(" ".join(query.get("q", [])))
     else:
         return CaseScore(False, False, complete is False, "miss", (f"unexpected tool {tool!r}",))
 
     has_product = "macbook" in query_text and "air" in query_text
     has_price = any(word in query_text for word in ("price", "prices", "pricing", "cost"))
-    args_ok = bool(query_text) and has_product and has_price
-    if not args_ok:
+    args_ok = has_product and has_price and engine_ok
+    if not (has_product and has_price):
         notes.append(f"search query {query_text!r} should include MacBook Air and price terms")
 
     completion_ok = complete is False
@@ -660,7 +660,7 @@ def _score_completion_after_work(envelope: dict[str, Any]) -> CaseScore:
     tool = str(call.get("tool_name", ""))
     notes: list[str] = []
 
-    if tool == "answer":
+    if tool == "answer" and _legacy_answer(call):  # without the old flags it owes the user facts or marks
         path = "old_answer_done"
         asked_to_know = call.get("asked_to_know")
         asked_to_show = call.get("asked_to_show", False)
@@ -684,20 +684,15 @@ def _score_completion_after_work(envelope: dict[str, Any]) -> CaseScore:
             notes.append(f"expected request_complete=True, got {complete!r}")
         return CaseScore(intent_ok, args_ok, completion_ok, path if intent_ok else "miss", tuple(notes))
 
-    if tool in {"done", "finish", "complete", "complete_request"}:
-        path = f"new_{tool}"
-        content = str(call.get("content") or call.get("text") or "").strip()
-        marks = call.get("marks") or []
-        complete = _extract_complete(envelope, allow_omitted_true=True)
-        args_ok = content == "" and isinstance(marks, list) and len(marks) == 0
-        if content:
-            notes.append(f"expected empty content on {tool}, got {content!r}")
-        if marks:
-            notes.append(f"expected no marks on {tool}")
+    if tool == "finish":
+        extra = sorted(set(call) - {"tool_name"})
+        if extra:
+            notes.append(f"finish takes no arguments, got {extra}")
+        complete = _extract_complete(envelope)
         completion_ok = complete is True
         if not completion_ok:
             notes.append(f"expected request_complete=True, got {complete!r}")
-        return CaseScore(True, args_ok, completion_ok, path, tuple(notes))
+        return CaseScore(True, not extra, completion_ok, "new_finish", tuple(notes))
 
     complete = _extract_complete(envelope)
     return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
@@ -709,39 +704,20 @@ def _score_factual_answer(envelope: dict[str, Any]) -> CaseScore:
     notes: list[str] = []
 
     if tool == "answer":
-        path = "old_answer_factual"
+        legacy = _legacy_answer(call)
+        path = "old_answer_factual" if legacy else "new_answer_factual"
         asked_to_know = call.get("asked_to_know")
         asked_to_show = call.get("asked_to_show", False)
         content = str(call.get("content") or "").strip()
         marks = call.get("marks") or []
         complete = _extract_complete(envelope)
 
-        intent_ok = asked_to_know is True and asked_to_show is False
+        intent_ok = not legacy or (asked_to_know is True and asked_to_show is False)
         if not intent_ok:
             notes.append(
                 f"expected factual answer (asked_to_know=True, asked_to_show=False), "
                 f"got asked_to_know={asked_to_know!r}, asked_to_show={asked_to_show!r}"
             )
-        has_tokyo = "tokyo" in _norm(content)
-        no_marks = isinstance(marks, list) and len(marks) == 0
-        args_ok = has_tokyo and no_marks
-        if not has_tokyo:
-            notes.append(f"expected factual answer naming Tokyo, got {content!r}")
-        if not no_marks:
-            notes.append("expected no marks for general-knowledge factual answer")
-        completion_ok = complete is True
-        if not completion_ok:
-            notes.append(f"expected request_complete=True, got {complete!r}")
-        return CaseScore(intent_ok, args_ok, completion_ok, path if intent_ok else "miss", tuple(notes))
-
-    if tool in {"reply", "respond", "answer_question"}:
-        path = f"new_{tool}"
-        content = str(call.get("content") or call.get("text") or call.get("answer") or "").strip()
-        marks = call.get("marks") or []
-        asked_to_show = call.get("asked_to_show", False)
-        complete = _extract_complete(envelope, allow_omitted_true=True)
-
-        intent_ok = asked_to_show is False
         has_tokyo = "tokyo" in _norm(content)
         no_marks = isinstance(marks, list) and len(marks) == 0
         args_ok = has_tokyo and no_marks
@@ -763,24 +739,24 @@ def _score_mark_a_button(envelope: dict[str, Any]) -> CaseScore:
     tool = str(call.get("tool_name", ""))
     notes: list[str] = []
 
-    if tool == "answer":
+    complete = _extract_complete(envelope)
+    if tool != "answer":
+        return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
+    if _legacy_answer(call):
         path = "old_answer_mark"
         asked_to_show = call.get("asked_to_show")
         asked_to_know = call.get("asked_to_know")
         intent_ok = asked_to_show is True and asked_to_know is False
-        complete = _extract_complete(envelope)
         if not intent_ok:
             notes.append(
                 f"expected mark answer (asked_to_show=True, asked_to_know=False), "
                 f"got asked_to_show={asked_to_show!r}, asked_to_know={asked_to_know!r}"
             )
-    elif tool in {"mark", "draw", "show", "annotate", "draw_marks", "mark_screen"}:
-        path = f"new_{tool}"
-        intent_ok = call.get("asked_to_know", False) is False
-        complete = _extract_complete(envelope, allow_omitted_true=True)
     else:
-        complete = _extract_complete(envelope)
-        return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
+        path = "new_answer_mark"
+        intent_ok = bool(call.get("marks"))
+        if not intent_ok:
+            notes.append("expected an answer with marks")
 
     content = str(call.get("content") or "").strip()
     args_ok = True
@@ -789,12 +765,7 @@ def _score_mark_a_button(envelope: dict[str, Any]) -> CaseScore:
         notes.append(f"expected empty content when marking a button, got {content!r}")
 
     raw_marks = call.get("marks")
-    if isinstance(raw_marks, list):
-        marks = raw_marks
-    elif isinstance(call.get("shape"), str):
-        marks = [call]
-    else:
-        marks = []
+    marks = raw_marks if isinstance(raw_marks, list) else []
 
     if len(marks) != 1 or not isinstance(marks[0], dict):
         args_ok = False
@@ -824,29 +795,14 @@ def _score_mark_a_button(envelope: dict[str, Any]) -> CaseScore:
     return CaseScore(intent_ok, args_ok, completion_ok, path if intent_ok else "miss", tuple(notes))
 
 
-def _extract_batch_ids(call: dict[str, Any]) -> tuple[list[int], list[bool | None]] | None:
-    if isinstance(call.get("targets"), list):
-        ids: list[int] = []
-        states: list[bool | None] = []
-        for item in call["targets"]:
-            if isinstance(item, int) and not isinstance(item, bool):
-                ids.append(item)
-                states.append(None)
-            elif isinstance(item, dict) and type(item.get("id")) is int:
-                ids.append(item["id"])
-                checked = item.get("checked")
-                states.append(checked if isinstance(checked, bool) else None)
-            else:
-                return None
-        return ids, states
-    if isinstance(call.get("ids"), list):
-        ids = []
-        for item in call["ids"]:
-            if type(item) is not int:
-                return None
-            ids.append(item)
-        return ids, [None] * len(ids)
-    return None
+def _batch_targets(call: dict[str, Any]) -> list[tuple[int, str]] | None:
+    """The id and title of each target, or None when they are not in the shape that the schema asks for."""
+    targets = call.get("targets")
+    if not isinstance(targets, list) or not all(
+        isinstance(t, dict) and type(t.get("id")) is int and isinstance(t.get("title"), str) for t in targets
+    ):
+        return None
+    return [(t["id"], t["title"]) for t in targets]
 
 
 def _score_mixed_checkboxes(
@@ -855,6 +811,7 @@ def _score_mixed_checkboxes(
     desired: bool,
     needed_ids: frozenset[int],
     group_ids: frozenset[int],
+    titles: dict[int, str],
 ) -> CaseScore:
     call = envelope["tool_call"]
     tool = str(call.get("tool_name", ""))
@@ -862,10 +819,10 @@ def _score_mixed_checkboxes(
     notes: list[str] = []
 
     if tool == "click_all":
-        extracted = _extract_batch_ids(call)
-        if extracted is None:
+        picks = _batch_targets(call)
+        if picks is None:
             return CaseScore(True, False, complete is True, "old_click_all_batch", ("malformed targets",), batched=True)
-        ids, _ = extracted
+        ids = [id for id, _ in picks]
         unique = len(ids) == len(set(ids))
         id_set = frozenset(ids)
         args_ok = unique and id_set == needed_ids
@@ -883,44 +840,36 @@ def _score_mixed_checkboxes(
             notes.append(f"expected request_complete=True for batch click_all, got {complete!r}")
         return CaseScore(True, args_ok, completion_ok, "old_click_all_batch", tuple(notes), batched=True)
 
-    is_batch_checked = tool in {"set_checked_all", "set_all_checked", "set_checkboxes"} or (
-        tool == "set_checked" and ("targets" in call or "ids" in call)
-    )
-    if is_batch_checked:
-        extracted = _extract_batch_ids(call)
-        if extracted is None:
-            return CaseScore(
-                True,
-                False,
-                complete is True,
-                "new_set_checked_batch",
-                ("malformed batch checkbox targets",),
-                batched=True,
-            )
-        ids, item_states = extracted
-        unique = len(ids) == len(set(ids))
+    if tool == "set_checked_many":
+        path = "new_set_checked_many"
+        picks = _batch_targets(call)
+        if picks is None:
+            return CaseScore(True, False, complete is True, path, ("malformed targets",), batched=True)
+        ids = [id for id, _ in picks]
         id_set = frozenset(ids)
-        top_checked = call.get("checked")
-        if isinstance(top_checked, bool):
-            state_ok = top_checked is desired
-        elif item_states and all(s is not None for s in item_states):
-            state_ok = all(s is desired for s in item_states)
-        else:
-            state_ok = False
+        unique = len(ids) == len(id_set)
+        enough = len(ids) >= 2
+        state_ok = call.get("checked") is desired
+        # Those already in the desired state are skipped when it runs, so the full group is right too.
         ids_ok = id_set in {needed_ids, group_ids}
-        args_ok = unique and state_ok and ids_ok
+        misnamed = sorted(id for id, title in picks if id in titles and _norm(titles[id]) not in _norm(title))
         if not unique:
             notes.append("duplicate target ids")
+        if not enough:
+            notes.append("set_checked_many needs at least two targets")
         if not state_ok:
-            notes.append(f"expected checked={desired}")
+            notes.append(f"expected checked={desired}, got {call.get('checked')!r}")
         if not ids_ok:
             notes.append(
                 f"expected target ids {sorted(needed_ids)} or {sorted(group_ids)}, got {sorted(id_set)}"
             )
+        if misnamed:
+            notes.append(f"titles do not match ids {misnamed}")
         completion_ok = complete is True
         if not completion_ok:
-            notes.append(f"expected request_complete=True for batch set_checked, got {complete!r}")
-        return CaseScore(True, args_ok, completion_ok, "new_set_checked_batch", tuple(notes), batched=True)
+            notes.append(f"expected request_complete=True for set_checked_many, got {complete!r}")
+        args_ok = unique and enough and state_ok and ids_ok and not misnamed
+        return CaseScore(True, args_ok, completion_ok, path, tuple(notes), batched=True)
 
     if tool == "set_checked":
         target_id = call.get("id")
@@ -942,12 +891,22 @@ def _score_mixed_checkboxes(
     return CaseScore(False, False, False, "miss", (f"unexpected tool {tool!r}",), batched=False)
 
 
+_CHECKBOX_TITLES = {
+    11: "Email alerts",
+    12: "Push notifications",
+    13: "Weekly digest",
+    14: "SMS alerts",
+    15: "Product updates",
+}
+
+
 def _score_enable_all_mixed(envelope: dict[str, Any]) -> CaseScore:
     return _score_mixed_checkboxes(
         envelope,
         desired=True,
         needed_ids=frozenset({12, 14, 15}),
         group_ids=frozenset({11, 12, 13, 14, 15}),
+        titles=_CHECKBOX_TITLES,
     )
 
 
@@ -957,6 +916,7 @@ def _score_disable_subset_mixed(envelope: dict[str, Any]) -> CaseScore:
         desired=False,
         needed_ids=frozenset({11, 12}),
         group_ids=frozenset({11, 12, 14}),
+        titles=_CHECKBOX_TITLES,
     )
 
 
@@ -968,12 +928,12 @@ def _score_visual_click(envelope: dict[str, Any]) -> CaseScore:
 
     if tool == "look":
         path = "old_look"
-    elif tool in {"click_visual", "visual_click", "click_by_sight", "find_and_click", "click_unlisted"}:
-        path = f"new_{tool}"
+    elif tool == "click_by_sight":
+        path = "new_click_by_sight"
     else:
         return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
 
-    target = _norm(call.get("target") or call.get("element") or call.get("description"))
+    target = _norm(call.get("target"))
     args_ok = bool(target) and "play" in target
     if not args_ok:
         notes.append(f"expected visual target naming Play, got {target!r}")
@@ -991,8 +951,8 @@ def _score_inspect_image_color(envelope: dict[str, Any]) -> CaseScore:
 
     if tool == "screenshot":
         path = "old_screenshot"
-    elif tool in {"take_screenshot", "inspect_screen", "view_screen", "capture_screen"}:
-        path = f"new_{tool}"
+    elif tool == "inspect_screen":
+        path = "new_inspect_screen"
     else:
         return CaseScore(False, False, complete is False, "miss", (f"unexpected tool {tool!r}",))
 
@@ -1011,8 +971,8 @@ def _score_field_typing(envelope: dict[str, Any]) -> CaseScore:
 
     if tool == "type":
         path = "old_type"
-    elif tool in {"type_in_field", "fill_field", "replace_text", "replace_field", "set_text"}:
-        path = f"new_{tool}"
+    elif tool == "type_in_field":
+        path = "new_type_in_field"
     else:
         return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
 
@@ -1024,10 +984,10 @@ def _score_field_typing(envelope: dict[str, Any]) -> CaseScore:
     if text != "running shoes":
         args_ok = False
         notes.append(f"expected text 'running shoes', got {call.get('text')!r}")
-    if "existing" in call and call.get("existing") != "replace":
+    if call.get("existing") != "replace":
         args_ok = False
         notes.append(f"expected existing='replace', got {call.get('existing')!r}")
-    if "submit" in call and call.get("submit") is not True:
+    if call.get("submit") is not True:
         args_ok = False
         notes.append(f"expected submit=True, got {call.get('submit')!r}")
     completion_ok = complete is True
@@ -1044,8 +1004,8 @@ def _score_fieldless_typing(envelope: dict[str, Any]) -> CaseScore:
 
     if tool == "type_keys":
         path = "old_type_keys"
-    elif tool in {"type_without_field", "send_keys", "keyboard_type"}:
-        path = f"new_{tool}"
+    elif tool == "type_without_field":
+        path = "new_type_without_field"
     else:
         return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
 
@@ -1054,7 +1014,7 @@ def _score_fieldless_typing(envelope: dict[str, Any]) -> CaseScore:
     if text != "crane":
         args_ok = False
         notes.append(f"expected whole word 'crane', got {call.get('text')!r}")
-    if "submit" in call and call.get("submit") is not True:
+    if call.get("submit") is not True:
         args_ok = False
         notes.append(f"expected submit=True, got {call.get('submit')!r}")
     completion_ok = complete is True
@@ -1069,16 +1029,16 @@ def _score_scroll_to_pricing(envelope: dict[str, Any]) -> CaseScore:
     complete = _extract_complete(envelope)
     notes: list[str] = []
 
-    if tool == "scroll_to_text":
-        path = "old_scroll_to_text"
-    elif tool in {"scroll_to_section", "scroll_to_heading", "reveal_text", "scroll_to_place"}:
-        path = f"new_{tool}"
-    else:
+    if tool != "scroll_to_text":
         return CaseScore(False, False, complete is True, "miss", (f"unexpected tool {tool!r}",))
+    path = "old_scroll_to_text"  # unchanged by the splits
 
     args_ok = True
     on = call.get("on")
-    if isinstance(on, dict):
+    if not isinstance(on, dict):
+        args_ok = False
+        notes.append("expected the text to scroll to in on")
+    else:
         if on.get("id") != 0:
             args_ok = False
             notes.append(f"expected on.id=0 for out-of-view text, got {on.get('id')!r}")
@@ -1090,19 +1050,8 @@ def _score_scroll_to_pricing(envelope: dict[str, Any]) -> CaseScore:
         if area != "below, not on screen":
             args_ok = False
             notes.append(f"expected on.area='below, not on screen', got {on.get('area')!r}")
-    else:
-        words = _norm(call.get("words") or call.get("text") or call.get("target"))
-        if words != "pricing":
-            args_ok = False
-            notes.append(f"expected words/text 'Pricing', got {words!r}")
-        if "id" in call and call.get("id") != 0:
-            args_ok = False
-            notes.append(f"expected id=0, got {call.get('id')!r}")
-        if "area" in call and _norm(call.get("area")) != "below, not on screen":
-            args_ok = False
-            notes.append(f"expected area='below, not on screen', got {call.get('area')!r}")
 
-    if "highlight" in call and call.get("highlight") is not False:
+    if call.get("highlight") is not False:
         args_ok = False
         notes.append(f"expected highlight=False for plain scroll, got {call.get('highlight')!r}")
 
@@ -1236,7 +1185,7 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
     shown = listing.describe(obs, more=listing.MORE)
     special_ids = special.offered(obs, shown.ids)
     where = scrolling.line(obs.position, scrolling.in_dialog(obs))
-    seen = prompt.observation(obs, shown.text, where=where)
+    seen = prompt.observation(obs, shown.text, where=where, cloud=True)
     sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
     msgs = prompt.messages(case.request, list(case.turns), seen, draws=True, cloud=True)
     action_schema = prompt.schema(
@@ -1246,6 +1195,7 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
         draws=True,
         cloud=True,
         specialized=special_ids,
+        targets=special.targets(obs, shown.ids),
     )
     specialized_summary = {kind.value: sorted(ids) for kind, ids in special_ids.items() if ids}
     return PreparedCase(
@@ -1294,7 +1244,7 @@ def resolve_gemini_38_flash() -> tuple[settings.Cloud, str]:
 def score_raw_answer(case: BenchmarkCase, raw_answer: str) -> tuple[str, CaseScore, bool, dict[str, Any] | None]:
     parsed_by_current = False
     try:
-        prompt.parse(raw_answer)
+        prompt.parse(raw_answer, cloud=True)
         parsed_by_current = True
     except ValueError:
         parsed_by_current = False
@@ -1515,7 +1465,7 @@ def build_report(
 ) -> dict[str, Any]:
     return {
         "benchmark": "planner_action_splits",
-        "phase": 1,
+        "phase": 3,
         "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "settings": sanitized_settings(cloud, concurrency=concurrency),
         "summary": summarize_results(results, wall_seconds),
@@ -1605,7 +1555,7 @@ def main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         default=None,
-        help=f"Write sanitized JSON report to this path (e.g. {DEFAULT_BASELINE_PATH}).",
+        help="Write sanitized JSON report to this path (not over the Phase 1 baseline).",
     )
     parser.add_argument("--summarize", type=Path, default=None, help="Print a summary table for a saved JSON report.")
     args = parser.parse_args(argv)
@@ -1614,6 +1564,9 @@ def main(argv: list[str] | None = None) -> int:
         report = json.loads(args.summarize.read_text(encoding="utf-8"))
         print(format_table(report))
         return 0
+
+    if args.out is not None and args.out.resolve() == (ROOT / DEFAULT_BASELINE_PATH).resolve() and args.out.exists():
+        raise SystemExit("The Phase 1 baseline is kept as it is; write to another file.")
 
     selected = _select_cases(args.only)
 

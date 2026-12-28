@@ -212,7 +212,7 @@ class ScriptedPlace:
     def complete(self, messages, schema, stop=None, **how) -> str:
         self.seen.append(messages[-1]["content"])
         call = ({"tool_name": "scroll_to", "percent": self.goal, "id": 0} if len(self.seen) == 1
-                else {"tool_name": "answer", "asked_to_know": False, "content": ""})
+                else {"tool_name": "finish"})
         return json.dumps({"thought": "", "tool_call": call, "request_complete": True})
 
 
@@ -341,7 +341,7 @@ class ScriptedBy:
     def complete(self, messages, schema, stop=None, **how) -> str:
         self.seen.append(messages[-1]["content"])
         if len(self.seen) > 1:
-            call = {"tool_name": "answer", "asked_to_know": False, "content": ""}
+            call = {"tool_name": "finish"}
         else:
             call, on = dict(self.case.call), self.case.call.get("on")
             call.pop("on", None)

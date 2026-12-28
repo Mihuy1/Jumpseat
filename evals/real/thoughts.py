@@ -38,7 +38,7 @@ cases = [
     ("alerts", "Enable sounds in Preferences.", [prefs, alerts],
      '3 checkbox "Sounds", off\n4 checkbox "Badges", on', correct("click", id=3)),
     ("search", "Search the catalog for wool gloves.", [step("Open the catalog first.", "Catalog", "Catalog opened.")],
-     '2 textfield "Search catalog"\n3 button "Cart"', correct("type", id=2, text="wool gloves", submit=True)),
+     '2 textfield "Search catalog"\n3 button "Cart"', correct("type_in_field", id=2, text="wool gloves", submit=True)),
     ("read", "What time does the library close on Friday?", [step("Check hours.", "Hours", "Hours opened.")],
      'text "Friday 8 am to 6 pm. Saturday 9 am to 4 pm."', lambda d: correct("answer")(d)
      and bool(re.search(r"6\s*(?::00)?\s*p|18:00", d["tool_call"]["content"], re.IGNORECASE))),
@@ -49,11 +49,11 @@ cases = [
      'text "Lake: $64, shipping included."', lambda d: correct("answer")(d)
      and bool(re.search(r"\b17\b|seventeen", d["tool_call"]["content"], re.IGNORECASE))),
     ("reference", "Copy the booking reference from Receipt into Lookup without submitting.", [booking, form],
-     '2 textfield "Booking reference"\n3 button "Submit"', correct("type", id=2, text="ZK4829", submit=False)),
+     '2 textfield "Booking reference"\n3 button "Submit"', correct("type_in_field", id=2, text="ZK4829", submit=False)),
     ("first-click", "Turn on dark mode.", [], '2 checkbox "Dark mode", off\n3 checkbox "Large text", off',
      correct("click", id=2)),
     ("first-scroll", "Scroll to the bottom.", [], '1 link "Home"\ntext "Page one"',
-     correct("scroll_to", percent=100, id=0)),
+     correct("scroll_to_percent", percent=100, id=0)),
 ]
 
 
@@ -81,7 +81,7 @@ def trial(model, case, variant):
     answer = model.complete(messages, schema)
     ms = round(1000 * (time.monotonic() - start))
     data = json.loads(answer)
-    prompt.parse(answer)
+    prompt.parse(answer, cloud=True)
     usage = model.usage
     return {"case": name, "variant": variant, "ms": ms, "tokens_in": usage["prompt_tokens"],
                 "tokens_out": usage["total_tokens"] - usage["prompt_tokens"], "ok": judge(data),

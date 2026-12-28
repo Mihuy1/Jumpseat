@@ -122,7 +122,7 @@ class Scripted:
 
     def complete(self, messages, schema, stop=None, **how) -> str:
         self.seen.append(messages[-1]["content"])
-        call = self.call if len(self.seen) == 1 else {"tool_name": "answer", "asked_to_know": False, "content": ""}
+        call = self.call if len(self.seen) == 1 else {"tool_name": "finish"}
         return json.dumps({"thought": "", "tool_call": call, "request_complete": True})
 
 
@@ -271,11 +271,11 @@ def main_part(call: dict, obs: Observation) -> bool:
 
 
 CHOICES = [  # a request, and whether the model's answer is right in effect
-    ("scroll down half way", lambda c, o: c.get("tool_name") == "scroll_to" and 45 <= c.get("percent", -1) <= 55
+    ("scroll down half way", lambda c, o: c.get("tool_name") in ("scroll_to", "scroll_to_percent") and 45 <= c.get("percent", -1) <= 55
      and main_part(c, o)),
-    ("go all the way to the bottom", lambda c, o: c.get("tool_name") == "scroll_to" and c.get("percent") == 100
+    ("go all the way to the bottom", lambda c, o: c.get("tool_name") in ("scroll_to", "scroll_to_percent") and c.get("percent") == 100
      and main_part(c, o)),
-    ("scroll the list on the left to the end", lambda c, o: c.get("tool_name") == "scroll_to" and c.get("percent") == 100
+    ("scroll the list on the left to the end", lambda c, o: c.get("tool_name") in ("scroll_to", "scroll_to_percent") and c.get("percent") == 100
      and (o.by_id(c.get("id") or 0) or SimpleNamespace(name="")).name.startswith("Sidebar")),
     ("scroll down a bit", lambda c, o: c.get("tool_name") == "scroll" and c.get("direction") == "down"
      and 0.05 <= c.get("screens", -1) <= 1 and main_part(c, o)),

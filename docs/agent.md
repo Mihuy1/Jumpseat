@@ -124,31 +124,51 @@ the original request and current screen. Holo keeps its previous behavior of sho
 
 ## Actions
 
+Cloud models and Holo have different names for five tools. Holo's names, prompt and schema stay as they were measured. Code
+still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`), for a service that ignores the schema.
+
+| Cloud | Holo |
+|---|---|
+| `click_by_sight` | `look` |
+| `inspect_screen` | none (`screenshot` before the rename) |
+| `type_in_field` | `type` |
+| `type_without_field` | `type_keys` |
+| `scroll_to_percent` | `scroll_to`, only with drawing |
+
+A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
+
+- `close_tabs`: a listed tab with its Close button.
+- `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
+- `type_in_field`: a listed field. A dropdown counts too, as some take text and not every app says so.
+- `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
+
+In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
+
 | | |
 |---|---|
 | `click(id)` | |
 | `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
-| `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only |
+| `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only, offered when a tab can be closed |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
 | `set_checked_many(targets, checked)` | Set two or more listed checkboxes or switches to the same state, skipping already-correct ones. Cloud only |
-| `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
-| `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
+| `type_in_field(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
+| `type_without_field(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
 | `press_keys(keys)` | |
 | `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
-| `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
+| `scroll_to_percent(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `scroll_to_text(on, highlight)` | A named place of the page into view. `highlight` also marks it. Cloud only, see "Scrolling to a named place" |
 | `open(name, url)` | Code picks the place, see below |
 | `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
-| `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
-| `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
+| `click_by_sight(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
+| `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
 | `ask(question)` | Ends the Request with a question for the user |
 | `finish()` | Ends completed work and reports the verified result. Cloud only |
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
 | `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
-words under `text`, the name `type` uses, and they count the same. When the two disagree, code takes what is named: a text
+words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
 that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
 an address or the site's name before it, gives way to the title too.
@@ -156,7 +176,7 @@ an address or the site's name before it, gives way to the title too.
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
 the point found by sight. It checks the Current window, focus and target again just before dispatching both presses in
-one input call. The same picture and Blocked-tab checks used by `look` apply when the target is found by sight. A dry
+one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is found by sight. A dry
 run stops before taking a picture or sending input.
 
 A double-click requires a named target. Controls for serious actions and controls such as toggles, fields and tab
@@ -167,7 +187,7 @@ selects the result, the Action stays unverified. The agent skips another double-
 place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
 A later successful Action on a different item leaves the original double-click unverified.
 
-**Seeing the window** (`screenshot`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
+**Seeing the window** (`inspect_screen`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
 it never asks, and a Request that only needed it ends as an answer without actions.
 
 - The image comes with the next decision only, also with a second try after a bad answer. Later ones keep the note that it was taken, not the image.
@@ -181,7 +201,7 @@ it never asks, and a Request that only needed it ends as an answer without actio
 - With drawing, what only the image shows can't be marked by itself, as only the list says where words are. The whole picture can, if it has a
   number. An answer from a screenshot counts as done also when its mark finds no place.
 
-**Further on in the page** (cloud only). A picture shows what is in view. So when `look`, or a click, names a text of three
+**Further on in the page** (cloud only). A picture shows what is in view. So when `click_by_sight`, or a click, names a text of three
 words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
 code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
 
@@ -208,7 +228,7 @@ browser's name in it (apple.com/safari) was made up and is ignored. A website op
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
 
-If `look` finds something called nothing like what was looked for, while the page has these very words further up or down, it isn't clicked, and the
+If `click_by_sight` finds something called nothing like what was looked for, while the page has these very words further up or down, it isn't clicked, and the
 model is told to scroll. Only for cloud models, as only for them the text out of view is read.
 
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
@@ -242,7 +262,7 @@ Cloud models can use the following actions when eligible controls have numbers i
   validates all names and numbers before any click, skips controls already in the requested state (including racing
   changes), re-identifies each control after earlier changes, checks Approval mode and Blocked rules per control,
   stops on partial failure, Pause, Stop, or a new dialog, and reports what was set, already correct, unverified, or left
-  untouched. Generic `click_all` stays available for other batch clicks.
+  untouched. The model is told to use it instead of `click_all`, which would flip those that are already right.
 - `select_option(id, value)` handles supported dropdowns in one decision. It reads a newly isolated native menu or
   a popup explicitly associated with the control, looks for one complete label match (ignoring case and extra spaces),
   and rechecks the list before choosing. It verifies the choice from the dropdown's current value after the menu closes.
@@ -263,7 +283,7 @@ tab, and app transitions independently of a live browser or model.
 ### Several in one action
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
-(`Agent._click_all`, `agent/several.py`). It is for mails, tick boxes and similar controls.
+(`Agent._click_all`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
 `close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
@@ -412,7 +432,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 `scroll_to_text(on, highlight)`, cloud only (decisions 59 and 60). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
-heading they are under. The planning model is told to use `scroll` and `scroll_to` only for amounts.
+heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
 `highlight` is there only where there is drawing. The planning model is told to set it when the user asks to be shown one
 section, heading, result or passage, asks where it is, or wants it highlighted, and to leave it off for "scroll to" or "take
@@ -527,14 +547,19 @@ For "no, the other one", "go back", or a reply to a question of ours. Every requ
 ## What is out of view
 
 Only things in view have a number. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
-of its own ([screen-list.md](screen-list.md)). It is told (`IN_VIEW` in `prompt.py`): answer only from what the list
+of its own ([screen-list.md](screen-list.md)). It is told (`CLOUD_RULES` in `prompt.py`): answer only from what the list
 says about the thing asked, scroll or open "show more" if it is likely there, else say it can't be seen, and never claim that something
 doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
-without opening anything, and to search the web (via a Google search URL or the browser search bar) for current or live information,
+without opening anything, and to use `search_web` for current or live information,
 recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
 couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 ## What the model is told (`prompt.py`)
+
+Holo and cloud models have separate rules. `RULES` (with `SCROLLING`, `IN_VIEW` and `DRAWING` when it can draw) is Holo's and
+includes the schema; a test holds it to the exact text that was measured. `CLOUD_RULES` is for cloud models and says each choice
+once, by what the user wants: opening or searching, listed controls, typing, what the list does not show, answering, ending and
+scrolling. `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `DRAWING_CLOUD` follow it.
 
 Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
 `<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
@@ -569,15 +594,15 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 - **The user's own list** (`[never]` in the settings, `never.py`) is blocked the same way, on top of that. Apps match by whole name
   or id, sites by host and everything under it. The model isn't told which app or site it is, only that the window is blocked. The user is told
   which entry of the list it was.
-  - With `look` and `screenshot`, the window is checked before the picture and again before it is sent; with `look` once more before the name
-    of what was found is used. The picture has only this window and its menus in it, not what lies over or beside it. For `screenshot` that
+  - With `click_by_sight` and `inspect_screen`, the window is checked before the picture and again before it is sent; with `click_by_sight` once more before the name
+    of what was found is used. The picture has only this window and its menus in it, not what lies over or beside it. For `inspect_screen` that
     also goes without a list, and it is refused while a password is being entered or a password field has the keyboard.
   - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
     settings pages and files are not websites and go on working. `jumpseat see` prints what is known about the address.
   - Tabs whose name has the main part of a listed site's address in it, or one of `tab_words`, are left out (`tabs.py`), right after
     the screen is read, so that the list, the notes, `open` and the log never have them. Their pages are blocked by address once in front.
     What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.
-  - They are covered in the picture, for `look` and `screenshot`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
+  - They are covered in the picture, for `click_by_sight` and `inspect_screen`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
     picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, shutting down or restarting.
   It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in a message field.

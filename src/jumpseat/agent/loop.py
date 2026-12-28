@@ -381,10 +381,13 @@ class Agent:
         try:
             return self._perform(action, obs)
         except DesktopError as error:
+            why = str(error)
             if cloud:
                 self._sure = False
+                # A backend doesn't know which model asks, and names the tool as local models know it.
+                why = why.replace("For a word, use type", "For a word, use type_in_field or type_without_field")
             self._note(f"Tried to {phrase(action, obs, _target(action, obs)).ask}. "
-                       f"Not possible, nothing was done: {error}")
+                       f"Not possible, nothing was done: {why}")
             tried = action, _signature(obs)
             if self._refused == tried:  # once more may help, a third time doesn't
                 self._last = tried
@@ -504,8 +507,8 @@ class Agent:
         folded, hint = bool(found) and found[0].folded, ""
         if folded:
             but = "it is folded away on the page"
-            hint = ('. Scrolling doesn\'t help. Open it first: click "show more", or use look for "show more" if that is not '
-                    "in the list. Then use scroll_to_text again")
+            hint = ('. Scrolling doesn\'t help. Open it first: click "show more", or use click_by_sight for "show more" if '
+                    "that is not in the list. Then use scroll_to_text again")
         elif now is None:
             but = "the screen changed"
         elif found:
@@ -614,8 +617,9 @@ class Agent:
 
     def _open_first(self, found: list[drawing.Found]) -> None:
         self._unfold = True
+        sight = "click_by_sight" if getattr(self.model, "host", "") else "look"
         self._note(f"Nothing was marked: {quote(next(f.said for f in found if f.folded))} is folded away. Scrolling "
-                   'doesn\'t help. Open it first: click "show more", or use look for "show more" if that is not in the list. '
+                   f'doesn\'t help. Open it first: click "show more", or use {sight} for "show more" if that is not in the list. '
                    "Then answer with the marks again")
 
     def _bring_fold(self, obs: Observation, now: Observation, found: list[drawing.Found]) -> Observation | None:
@@ -768,10 +772,12 @@ class Agent:
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
         self._shown = shown.ids
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
+        targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
             obs.position = scrolling.where(self.desktop, obs)
-        seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)))
+        seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)),
+                           cloud)
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
         before = background(self._before) if self._before else ""
@@ -789,7 +795,8 @@ class Agent:
             try:
                 answer = self.model.complete(
                     messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
-                    schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids),
+                    schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
+                           targets=targets),
                     stop=self.desktop.stop, **how)
                 action = parse(answer, cloud=cloud)
                 break
@@ -2682,7 +2689,8 @@ class Agent:
             self._did[-1] = Did(sent.kind, f"{words.did}, but couldn’t confirm the result", False)
             changed += ". I couldn’t confirm the result of the double-click"
         if action.kind == Kind.CLICK and element is not None and element.editable:
-            changed += ". It is a field: to write in it, use type"
+            tool = "type_in_field" if getattr(self.model, "host", "") else "type"
+            changed += f". It is a field: to write in it, use {tool}"
         self._note(f"{words.did}. Result: {changed}")
         self._screen = self._after = after
         if final and not stays and finished:

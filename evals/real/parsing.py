@@ -305,7 +305,7 @@ def run(args: argparse.Namespace) -> None:
             before, answer, error, action = len(model.calls), "", "", None
             try:
                 answer = model.complete(messages(task["request"], [], seen, cloud=True), tools)
-                action = parse(answer)
+                action = parse(answer, cloud=True)
             except (Garbled, ValueError) as e:
                 error = f"unusable answer: {e}"
             except ModelError as e:
