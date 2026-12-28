@@ -15,9 +15,11 @@ def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
     elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure and not e.closes]
     if obs.truncated or obs.secure_input or (obs.focused and obs.focused.secure) or obs.address is Address.UNREADABLE:
         return {}
+    checked = frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None)
     return {
         Kind.OPEN_LINK: frozenset(e.id for e in elements if e.role == "link" and _can_verify(e, obs)),
-        Kind.SET_CHECKED: frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None),
+        Kind.SET_CHECKED: checked,
+        Kind.SET_CHECKED_MANY: checked if len(checked) > 1 else frozenset(),
         Kind.SELECT_OPTION: frozenset(e.id for e in elements if e.role == "combobox" and not e.editable),
     }
 

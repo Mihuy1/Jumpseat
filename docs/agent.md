@@ -129,6 +129,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
 | `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
+| `set_checked_many(targets, checked)` | Set two or more listed checkboxes or switches to the same state, skipping already-correct ones. Cloud only |
 | `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
 | `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
@@ -198,7 +199,7 @@ If the model names one thing exactly but gives the number of something called no
 **A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
 scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
 pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
-scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked` and `select_option`, but not for web
+scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked`, `set_checked_many` and `select_option`, but not for web
 pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
 ### Links, checkboxes and dropdowns
@@ -219,6 +220,12 @@ Cloud models can use the following actions when eligible controls have numbers i
   is to be done, Jumpseat also waits for the page's content before the next decision.
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
   control is already in the requested state. After a click the same control must report the requested state.
+- `set_checked_many(targets, checked)` sets two or more eligible checkboxes or switches with a known state to the same
+  boolean state (cloud only, offered only when at least two are eligible). Each target gives its `id` and `title`. It
+  validates all names and numbers before any click, skips controls already in the requested state (including racing
+  changes), re-identifies each control after earlier changes, checks Approval mode and Blocked rules per control,
+  stops on partial failure, Pause, Stop, or a new dialog, and reports what was set, already correct, unverified, or left
+  untouched. Generic `click_all` stays available for other batch clicks.
 - `select_option(id, value)` handles supported dropdowns in one decision. It reads a newly isolated native menu or
   a popup explicitly associated with the control, looks for one complete label match (ignoring case and extra spaces),
   and rechecks the list before choosing. It verifies the choice from the dropdown's current value after the menu closes.

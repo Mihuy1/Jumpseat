@@ -85,7 +85,9 @@ heading or text that follows it. If nothing in the list is it, scroll on and loo
 SPECIAL = (
     '\n- When offered, use open_link for opening a listed link that has a name. As for click, element is its '
     'title. For a control listed without a name use click, and say in element what it does. Use set_checked to turn a single listed checkbox or '
-    'switch on or off. Use select_option to choose a named value from a listed dropdown. Give the option label as '
+    'switch on or off. When setting two or more listed checkboxes or switches with a known state to the same state, '
+    'use set_checked_many with checked and every target’s id and title; items already in that state are skipped. '
+    'Use select_option to choose a named value from a listed dropdown. Give the option label as '
     'value. Each tool checks its own result. Use click for other listed actions and when the specialized tool is '
     'unavailable.'
 )
@@ -280,12 +282,17 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
         here.insert(2, _tool("close_tabs", targets={**picks, "minItems": 1}))
     if cloud and specialized:
         for kind, choices in specialized.items():
-            if choices:
-                # Large duplicate ID enums across tools can exceed provider schema limits.
-                target = {"enum": sorted(choices)} if len(choices) <= 32 else {"type": "integer"}
-                args = {Kind.OPEN_LINK: {"element": NAME}, Kind.SET_CHECKED: {"checked": submit},
-                        Kind.SELECT_OPTION: {"value": NAME}}
-                here.append(_tool(kind.value, id=target, **args.get(kind, {})))
+            if not choices:
+                continue
+            if kind == Kind.SET_CHECKED_MANY:
+                picks = {"type": "array", "minItems": 2, "items": _object(id={"type": "integer"}, title=SHORT)}
+                here.append(_tool(kind.value, targets=picks, checked=submit))
+                continue
+            # Large duplicate ID enums across tools can exceed provider schema limits.
+            target = {"enum": sorted(choices)} if len(choices) <= 32 else {"type": "integer"}
+            args = {Kind.OPEN_LINK: {"element": NAME}, Kind.SET_CHECKED: {"checked": submit},
+                    Kind.SELECT_OPTION: {"value": NAME}}
+            here.append(_tool(kind.value, id=target, **args.get(kind, {})))
     here.append(_tool("type_keys", text=NAME, submit=submit))
     if ids is None or sliders:
         here.append(_tool("set_slider", id=id if ids is None else {"enum": sorted(sliders)}, value=NAME))
@@ -512,6 +519,8 @@ def _action(call: dict[str, Any]) -> Action:
             return Action(Kind.DOUBLE_CLICK, id=id or None, text=name.strip())
         case "open_link" | "set_checked" | "select_option":
             return _special_action(call)
+        case "set_checked_many":
+            return _set_checked_many_action(call)
         case "click_all" | "close_tabs":
             picks = tuple((int(t["id"]), str(t.get("title") or t.get("element") or "").strip()) for t in call["targets"])
             if not picks:
@@ -576,3 +585,22 @@ def _special_action(call: dict[str, Any]) -> Action:
     if not isinstance(title, str) or not title.strip() or len(title) > NAME["maxLength"]:
         raise ValueError("invalid link title")
     return Action(kind, id=id, text=title.strip())
+
+
+def _set_checked_many_action(call: dict[str, Any]) -> Action:
+    checked = call["checked"]
+    if type(checked) is not bool:
+        raise ValueError("invalid checked state")
+    targets = call["targets"]
+    if not isinstance(targets, list) or len(targets) < 2:
+        raise ValueError("set_checked_many needs at least two targets")
+    picks = []
+    for target in targets:
+        id = target["id"]
+        if type(id) is not int or id <= 0:
+            raise ValueError("invalid target number")
+        title = target["title"]
+        if not isinstance(title, str):
+            raise TypeError("invalid target title")
+        picks.append((id, title.strip()))
+    return Action(Kind.SET_CHECKED_MANY, picks=tuple(picks), checked=checked)
