@@ -1,0 +1,180 @@
+{"text": "Open Hesari.", "language": "fi-en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "avaa se Reddit website", "language": "fi-en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Open Oikotie nyt.", "language": "fi-en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Go to Ylen sivut.", "language": "fi-en", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "mee github dot com, please", "language": "fi-en", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "Voisitko open Gmail, please?", "language": "fi-en", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Could you avata mulle Verkkokauppa.com?", "language": "fi-en", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Can you mennä Toriin?", "language": "fi-en", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "voitko open up YouTube mulle", "language": "fi-en", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "Okei, open LinkedIn.", "language": "fi-en", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Alright, mennään sit Twitchiin.", "language": "fi-en", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Um, avaa se, uh, Wikipedia page, etusivu.", "language": "fi-en", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "Öö, go to... Iltalehti.", "language": "fi-en", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "go to tori piste fi", "language": "fi-en", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Avaa stackoverflow dot com.", "language": "fi-en", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Open areena.yle.fi, kiitos.", "language": "fi-en", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "mene osoitteeseen google.com please", "language": "fi-en", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "go to saunaseura piste fi", "language": "fi-en", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Avaa se devblog.io", "language": "fi-en", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Take me Netflixiin.", "language": "fi-en", "label": "open_site", "family": "x-s-takeme", "category": "direct"}
+{"text": "voisitko take me to Kela, thanks", "language": "fi-en", "label": "open_site", "family": "x-s-takeme", "category": "polite"}
+{"text": "Pull up se Ilmatieteen laitos.", "language": "fi-en", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "throw Instagram auki", "language": "fi-en", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "Show me mulle Facebook.", "language": "fi-en", "label": "open_site", "family": "x-s-showme", "category": "colloquial"}
+{"text": "I'd like mennä eBayhin.", "language": "fi-en", "label": "open_site", "family": "x-s-want", "category": "polite"}
+{"text": "mä want to go Redditiin", "language": "fi-en", "label": "open_site", "family": "x-s-want", "category": "direct"}
+{"text": "avaa VR:n website", "language": "fi-en", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Go to Postin nettisivu.", "language": "fi-en", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Open Helsingin Sanomat front page, kiitos.", "language": "fi-en", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "mee Prisman homepagelle", "language": "fi-en", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "Let's mennä Pinterestiin.", "language": "fi-en", "label": "open_site", "family": "x-s-lets", "category": "colloquial"}
+{"text": "hop over Twitteriin", "language": "fi-en", "label": "open_site", "family": "x-s-headover", "category": "colloquial"}
+{"text": "open you tube, ole hyvä", "language": "fi-en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "Go to git hubiin.", "language": "fi-en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "open face book mulle", "language": "fi-en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "Mun pitää check my mail, avaa Gmail.", "language": "fi-en", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "I'm bored, laita TikTok auki.", "language": "fi-en", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "Foreca, right now.", "language": "fi-en", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Google Maps auki, quick.", "language": "fi-en", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Could we käydä Gigantin sivulla?", "language": "fi-en", "label": "open_site", "family": "x-s-visit", "category": "polite"}
+{"text": "open Google kääntäjä in the browser", "language": "fi-en", "label": "open_site", "family": "x-s-inbrowser", "category": "context"}
+{"text": "Get Duolingo auki for me.", "language": "fi-en", "label": "open_site", "family": "x-s-forme", "category": "direct"}
+{"text": "Duunitori, please.", "language": "fi-en", "label": "open_site", "family": "x-s-please", "category": "polite"}
+{"text": "Okei so now voisitko just open up sen Finnkinon sivun mulle.", "language": "fi-en", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "Kun ehdit niin could you navigate over to Ilta-Sanomat.", "language": "fi-en", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "New välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "Uus tab, please.", "language": "fi-en", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "Open uusi välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "avaa new tab", "language": "fi-en", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "Voisitko open yhden uuden tabin?", "language": "fi-en", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Could you avata uuden tabin mulle, thanks.", "language": "fi-en", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Open toinen välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-another", "category": "direct"}
+{"text": "one more tabi", "language": "fi-en", "label": "new_tab", "family": "x-n-another", "category": "colloquial"}
+{"text": "I need tyhjän välilehden.", "language": "fi-en", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "avaa blank tab", "language": "fi-en", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "Open empty välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-empty", "category": "direct"}
+{"text": "gimme uus tabi", "language": "fi-en", "label": "new_tab", "family": "x-n-giveme", "category": "colloquial"}
+{"text": "Let's aloittaa fresh välilehdeltä.", "language": "fi-en", "label": "new_tab", "family": "x-n-fresh", "category": "colloquial"}
+{"text": "Okei, new tab.", "language": "fi-en", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Alright, avaapa new välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Um, can you, tota, avata uuden tabin?", "language": "fi-en", "label": "new_tab", "family": "x-n-hesitate", "category": "filler"}
+{"text": "Can you tehdä new välilehden?", "language": "fi-en", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "saanko new tabin", "language": "fi-en", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "Create uusi välilehti.", "language": "fi-en", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "add yks tabi", "language": "fi-en", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "I'd like uuden välilehden.", "language": "fi-en", "label": "new_tab", "family": "x-n-want", "category": "polite"}
+{"text": "mä want uuden empty tabin", "language": "fi-en", "label": "new_tab", "family": "x-n-want", "category": "direct"}
+{"text": "open uusi tap", "language": "fi-en", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Avaa new täb.", "language": "fi-en", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Pop uus välilehti auki.", "language": "fi-en", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "heitä new tabi", "language": "fi-en", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "I want checkata yhden jutun, avaa uusi tab.", "language": "fi-en", "label": "new_tab", "family": "x-n-reason", "category": "context"}
+{"text": "New välilehti selaimeen, please.", "language": "fi-en", "label": "new_tab", "family": "x-n-browser", "category": "context"}
+{"text": "Let's avata uusi tabi.", "language": "fi-en", "label": "new_tab", "family": "x-n-lets", "category": "colloquial"}
+{"text": "Hei when you get a chance, voisitko avata mulle brand new välilehden.", "language": "fi-en", "label": "new_tab", "family": "x-n-long", "category": "context"}
+{"text": "Close välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "tab kiinni", "language": "fi-en", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "Close tää välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-this", "category": "direct"}
+{"text": "sulje this tab", "language": "fi-en", "label": "close_tab", "family": "x-c-this", "category": "colloquial"}
+{"text": "Sulje se tab.", "language": "fi-en", "label": "close_tab", "family": "x-c-the", "category": "direct"}
+{"text": "can you sulkea välilehden", "language": "fi-en", "label": "close_tab", "family": "x-c-the", "category": "polite"}
+{"text": "Close nykyinen välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "sulje the tab I'm on", "language": "fi-en", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "Could you sulkea tän välilehden?", "language": "fi-en", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Voitaisko close this tab, kiitos.", "language": "fi-en", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Shut tää välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-shut", "category": "colloquial"}
+{"text": "Get rid tästä tabista.", "language": "fi-en", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "dump tää välilehti", "language": "fi-en", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "I'm done tän tabin kanssa, sulje se.", "language": "fi-en", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Mä luin jo, you can close välilehden.", "language": "fi-en", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Okei, close toi tab.", "language": "fi-en", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "Alright, välilehti pois.", "language": "fi-en", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "Uh, sulje, um, this välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-hesitate", "category": "filler"}
+{"text": "Kill tää välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-kill", "category": "colloquial"}
+{"text": "close tää tap", "language": "fi-en", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "Clothes tää välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "I don't need tätä välilehteä anymore.", "language": "fi-en", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "Ei tarvita tätä tabia, close it.", "language": "fi-en", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "X out tästä välilehdestä.", "language": "fi-en", "label": "close_tab", "family": "x-c-xout", "category": "colloquial"}
+{"text": "Close just tää yks tab.", "language": "fi-en", "label": "close_tab", "family": "x-c-thisone", "category": "direct"}
+{"text": "This välilehti saa mennä.", "language": "fi-en", "label": "close_tab", "family": "x-c-go", "category": "colloquial"}
+{"text": "Just sulje se damn tabi.", "language": "fi-en", "label": "close_tab", "family": "x-c-impatient", "category": "colloquial"}
+{"text": "Toi ad on annoying, close välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-reason", "category": "context"}
+{"text": "Thanks, voit sulkea tän tabin.", "language": "fi-en", "label": "close_tab", "family": "x-c-thanks", "category": "polite"}
+{"text": "Alright mä oon nähny enough, so go ahead ja sulje tää välilehti.", "language": "fi-en", "label": "close_tab", "family": "x-c-long", "category": "context"}
+{"text": "Open YouTube ja etsi joulubiisejä.", "language": "fi-en", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "mee Toriin and search for a bike", "language": "fi-en", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "Go to Reddit ja avaa top post.", "language": "fi-en", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "avaa Gmail and write uusi viesti", "language": "fi-en", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "Search Wikipediasta susia.", "language": "fi-en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "google se Turun weather", "language": "fi-en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "katso Oikotie for vapaita kämppiä", "language": "fi-en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "Open mun YouTube subscriptions.", "language": "fi-en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Mene GitHubin issues-välilehdelle.", "language": "fi-en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "open Kelan messages", "language": "fi-en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Go to Hesarin sports section.", "language": "fi-en", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "avaa Areenan news channel", "language": "fi-en", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "Open Reddit uuteen välilehteen.", "language": "fi-en", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "new tab ja siihen Iltalehti", "language": "fi-en", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "Close muut välilehdet.", "language": "fi-en", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "sulje everything paitsi tää tab", "language": "fi-en", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "Close kaikki välilehdet.", "language": "fi-en", "label": "defer", "family": "x-d-all", "category": "other_tabs"}
+{"text": "Close se YouTube-välilehti.", "language": "fi-en", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "sulje the recipe tabi", "language": "fi-en", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "Close toinen tab vasemmalta.", "language": "fi-en", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "sulje the last välilehti", "language": "fi-en", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "Reopen se closed välilehti.", "language": "fi-en", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "I closed it vahingossa, palauta tab.", "language": "fi-en", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "Switch pankin välilehdelle.", "language": "fi-en", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "go to se Netflix tabi", "language": "fi-en", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "Mene next välilehdelle.", "language": "fi-en", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "flip vasemmalla olevaan tabiin", "language": "fi-en", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "Close koko ikkuna.", "language": "fi-en", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "sulje the browser window", "language": "fi-en", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "Close se popup.", "language": "fi-en", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "dismiss se cookie-ilmoitus", "language": "fi-en", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "Open uusi browser window.", "language": "fi-en", "label": "defer", "family": "x-d-newwindow", "category": "window_popup"}
+{"text": "Open private välilehti.", "language": "fi-en", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "new incognito tabi, kiitos", "language": "fi-en", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "Close sivupalkki.", "language": "fi-en", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "sulje the developer tools", "language": "fi-en", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "Don't avaa Facebookia.", "language": "fi-en", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "No need mennä Gmailiin nyt.", "language": "fi-en", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "Don't sulje tätä välilehteä.", "language": "fi-en", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "jätä tab open", "language": "fi-en", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "Open Twitter, eiku never mind.", "language": "fi-en", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "mee YouTubeen, wait, mä meinasin Netflix", "language": "fi-en", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "Close välilehti, ei ku don't.", "language": "fi-en", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "New tabi, scratch that.", "language": "fi-en", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "Is Reddit nurin right now?", "language": "fi-en", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "What's Kelan web address?", "language": "fi-en", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "How many välilehteä mulla on auki?", "language": "fi-en", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "Miksi that tab sulkeutui?", "language": "fi-en", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "How do mä avaan uuden välilehden?", "language": "fi-en", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "mikä on the shortcut tabin sulkemiseen", "language": "fi-en", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "Send Annalle se YouTube link.", "language": "fi-en", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "email tää sivu mun dadille", "language": "fi-en", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "Copy tän välilehden address.", "language": "fi-en", "label": "defer", "family": "x-d-copy", "category": "send_link"}
+{"text": "Open kaksi new välilehteä.", "language": "fi-en", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Avaa YouTube and Gmail.", "language": "fi-en", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Close Reddit, se riittää.", "language": "fi-en", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "get mut pois Facebookista", "language": "fi-en", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "Open new välilehti Chromessa.", "language": "fi-en", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "go to yle.fi Firefoxissa", "language": "fi-en", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "Mute tää välilehti.", "language": "fi-en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "pin se tabi please", "language": "fi-en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "duplicate tää välilehti", "language": "fi-en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "Close tää tab ja avaa uusi.", "language": "fi-en", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "new välilehti and mee Googleen", "language": "fi-en", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "Close tabi when video loppuu.", "language": "fi-en", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Open Netflix kahdeksan jälkeen.", "language": "fi-en", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Type youtube.com siihen kenttään.", "language": "fi-en", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "kirjoita chattiin close tab", "language": "fi-en", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "Open raportti.pdf.", "language": "fi-en", "label": "defer", "family": "x-d-file", "category": "file"}
+{"text": "Open se website uudestaan.", "language": "fi-en", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "go to siihen linkkiin viestissä", "language": "fi-en", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "I saw sen Instagramissa eilen.", "language": "fi-en", "label": "defer", "family": "x-d-statement", "category": "statement"}
+{"text": "Make uusi kansio.", "language": "fi-en", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "aloita new document Google Docsissa", "language": "fi-en", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "Log in mun Netflix account.", "language": "fi-en", "label": "defer", "family": "x-d-login", "category": "in_site_page"}

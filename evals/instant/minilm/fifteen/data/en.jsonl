@@ -1,0 +1,180 @@
+{"text": "Open Reddit.", "language": "en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "open github", "language": "en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Open the Guardian.", "language": "en", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Go to Wikipedia.", "language": "en", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "go to linkedin", "language": "en", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "Could you open Gmail for me, please?", "language": "en", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Would you mind opening eBay?", "language": "en", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Can you go to Amazon?", "language": "en", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "can you open up YouTube real quick", "language": "en", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "Okay, open Twitch.", "language": "en", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Alright, let's go to Netflix.", "language": "en", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Um, open, uh, Stack Overflow.", "language": "en", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "Hmm, go to... Pinterest.", "language": "en", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "go to bbc dot com", "language": "en", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Open news dot ycombinator dot com.", "language": "en", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Visit wikipedia.org.", "language": "en", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "take me to example.org", "language": "en", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "go to rustlang dot org", "language": "en", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Open arstechnica.com", "language": "en", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Take me to YouTube.", "language": "en", "label": "open_site", "family": "x-s-takeme", "category": "direct"}
+{"text": "take me over to Hacker News, would you", "language": "en", "label": "open_site", "family": "x-s-takeme", "category": "polite"}
+{"text": "Pull up IMDb.", "language": "en", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "bring up Google Calendar", "language": "en", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "Show me Instagram.", "language": "en", "label": "open_site", "family": "x-s-showme", "category": "colloquial"}
+{"text": "I'd like to go on Facebook now.", "language": "en", "label": "open_site", "family": "x-s-want", "category": "polite"}
+{"text": "I want to open TikTok", "language": "en", "label": "open_site", "family": "x-s-want", "category": "direct"}
+{"text": "open the Airbnb website", "language": "en", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Go to the IKEA site.", "language": "en", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Open the CNN home page.", "language": "en", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "go to the front page of Reddit", "language": "en", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "Let's head over to DuckDuckGo.", "language": "en", "label": "open_site", "family": "x-s-lets", "category": "colloquial"}
+{"text": "hop on Twitter", "language": "en", "label": "open_site", "family": "x-s-headover", "category": "colloquial"}
+{"text": "open you tube", "language": "en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "Go to git hub.", "language": "en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "open read it dot com", "language": "en", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "I need to check my email, open Gmail.", "language": "en", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "I'm bored, put TikTok on.", "language": "en", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "Wikipedia, now please.", "language": "en", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Google Drive, quick.", "language": "en", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Could we visit the PayPal website?", "language": "en", "label": "open_site", "family": "x-s-visit", "category": "polite"}
+{"text": "open Google Translate in the browser", "language": "en", "label": "open_site", "family": "x-s-inbrowser", "category": "context"}
+{"text": "Get Zalando open for me.", "language": "en", "label": "open_site", "family": "x-s-forme", "category": "direct"}
+{"text": "Booking.com please.", "language": "en", "label": "open_site", "family": "x-s-please", "category": "polite"}
+{"text": "Okay so now I'd like you to go ahead and open up Google Maps.", "language": "en", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "When you're ready could you just navigate over to Duolingo for me", "language": "en", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "New tab please.", "language": "en", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "A new tab.", "language": "en", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "Open me a new tab.", "language": "en", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "open new tab now", "language": "en", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "Could you open a new tab for me?", "language": "en", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Please give me a new tab, thanks.", "language": "en", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Open another tab.", "language": "en", "label": "new_tab", "family": "x-n-another", "category": "direct"}
+{"text": "one more tab please", "language": "en", "label": "new_tab", "family": "x-n-another", "category": "colloquial"}
+{"text": "I need a blank tab.", "language": "en", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "open a blank tab", "language": "en", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "Open an empty tab.", "language": "en", "label": "new_tab", "family": "x-n-empty", "category": "direct"}
+{"text": "gimme a fresh tab", "language": "en", "label": "new_tab", "family": "x-n-giveme", "category": "colloquial"}
+{"text": "Let's start with a fresh tab.", "language": "en", "label": "new_tab", "family": "x-n-fresh", "category": "colloquial"}
+{"text": "Okay, new tab.", "language": "en", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Alright, open up a new one, a new tab.", "language": "en", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Uh, so, could you, um, make me a new tab?", "language": "en", "label": "new_tab", "family": "x-n-hesitate", "category": "filler"}
+{"text": "Can you make a new tab?", "language": "en", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "Would you open a tab for me", "language": "en", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "Create a new tab.", "language": "en", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "add a tab", "language": "en", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "I'd like a new tab.", "language": "en", "label": "new_tab", "family": "x-n-want", "category": "polite"}
+{"text": "I want another empty tab.", "language": "en", "label": "new_tab", "family": "x-n-want", "category": "direct"}
+{"text": "open a new tap", "language": "en", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Knew tab.", "language": "en", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Pop open a new tab.", "language": "en", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "spin up a tab", "language": "en", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "I want to look something up, open a new tab.", "language": "en", "label": "new_tab", "family": "x-n-reason", "category": "context"}
+{"text": "New tab in the browser, please.", "language": "en", "label": "new_tab", "family": "x-n-browser", "category": "context"}
+{"text": "Let's open a new tab.", "language": "en", "label": "new_tab", "family": "x-n-lets", "category": "colloquial"}
+{"text": "Hey, when you get a chance, could you just open up a brand new tab.", "language": "en", "label": "new_tab", "family": "x-n-long", "category": "context"}
+{"text": "Close tab.", "language": "en", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "tab close please", "language": "en", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "Close out this tab.", "language": "en", "label": "close_tab", "family": "x-c-this", "category": "direct"}
+{"text": "close this tab now", "language": "en", "label": "close_tab", "family": "x-c-this", "category": "colloquial"}
+{"text": "Close the tab.", "language": "en", "label": "close_tab", "family": "x-c-the", "category": "direct"}
+{"text": "can you close the tab", "language": "en", "label": "close_tab", "family": "x-c-the", "category": "polite"}
+{"text": "Close the current tab.", "language": "en", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "close the tab I'm on", "language": "en", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "Could you close this tab for me?", "language": "en", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Would you mind closing this tab?", "language": "en", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Shut this tab.", "language": "en", "label": "close_tab", "family": "x-c-shut", "category": "colloquial"}
+{"text": "Get rid of this tab.", "language": "en", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "ditch this tab", "language": "en", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "I'm done with this tab, close it.", "language": "en", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Finished reading, you can close the tab.", "language": "en", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Okay, close that tab.", "language": "en", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "Alright, tab off.", "language": "en", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "So, uh, this tab, close it.", "language": "en", "label": "close_tab", "family": "x-c-hesitate", "category": "filler"}
+{"text": "Kill this tab.", "language": "en", "label": "close_tab", "family": "x-c-kill", "category": "colloquial"}
+{"text": "close this tap", "language": "en", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "Clothes the tab.", "language": "en", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "I don't need this tab anymore.", "language": "en", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "We don't need this tab, shut it.", "language": "en", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "X out of this tab.", "language": "en", "label": "close_tab", "family": "x-c-xout", "category": "colloquial"}
+{"text": "Close this one tab.", "language": "en", "label": "close_tab", "family": "x-c-thisone", "category": "direct"}
+{"text": "This tab can go.", "language": "en", "label": "close_tab", "family": "x-c-go", "category": "colloquial"}
+{"text": "Just close the damn tab.", "language": "en", "label": "close_tab", "family": "x-c-impatient", "category": "colloquial"}
+{"text": "This ad page is annoying, close the tab.", "language": "en", "label": "close_tab", "family": "x-c-reason", "category": "context"}
+{"text": "You can close this tab now, thank you.", "language": "en", "label": "close_tab", "family": "x-c-thanks", "category": "polite"}
+{"text": "Alright I've seen enough of that so go ahead and close this tab.", "language": "en", "label": "close_tab", "family": "x-c-long", "category": "context"}
+{"text": "Open YouTube and search for lofi beats.", "language": "en", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "go to Amazon and look up desk lamps", "language": "en", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "Go to Reddit and open the top post.", "language": "en", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "open Gmail then start a new message", "language": "en", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "Search Wikipedia for black holes.", "language": "en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "google the weather in Oulu", "language": "en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "look on eBay for a used camera", "language": "en", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "Open my YouTube subscriptions.", "language": "en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Go to the pull requests on GitHub.", "language": "en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "open my LinkedIn messages", "language": "en", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Go to the Veritasium channel on YouTube.", "language": "en", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "open the BBC sport page", "language": "en", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "Open Reddit in a new tab.", "language": "en", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "new tab with YouTube", "language": "en", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "Close the other tabs.", "language": "en", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "close every tab except this one", "language": "en", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "Close all the tabs.", "language": "en", "label": "defer", "family": "x-d-all", "category": "other_tabs"}
+{"text": "Close the YouTube tab.", "language": "en", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "shut the tab with the recipe", "language": "en", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "Close the second tab.", "language": "en", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "close the last tab on the right", "language": "en", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "Reopen that closed tab.", "language": "en", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "I closed that by accident, get the tab back.", "language": "en", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "Switch to the tab with my bank.", "language": "en", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "go to the Netflix tab", "language": "en", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "Go over to the next tab.", "language": "en", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "flip to the tab on the left", "language": "en", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "Shut this window down.", "language": "en", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "close the whole browser window", "language": "en", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "Close that popup.", "language": "en", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "dismiss the cookie banner", "language": "en", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "Open a new browser window.", "language": "en", "label": "defer", "family": "x-d-newwindow", "category": "window_popup"}
+{"text": "Open a private tab.", "language": "en", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "new incognito tab", "language": "en", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "Close the sidebar.", "language": "en", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "close the developer tools", "language": "en", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "Don't open Facebook.", "language": "en", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "No need to go to Gmail right now.", "language": "en", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "Don't close this tab.", "language": "en", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "leave the tab open, please", "language": "en", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "Open Twitter, no, actually never mind.", "language": "en", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "go to YouTube, wait, I meant Netflix", "language": "en", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "Close this tab, oh no, don't.", "language": "en", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "New tab, scratch that.", "language": "en", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "Is Reddit down right now?", "language": "en", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "What's the web address for Kela?", "language": "en", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "How many tabs do I have open?", "language": "en", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "Why did that tab close?", "language": "en", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "How do I open a new tab?", "language": "en", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "what's the shortcut to close a tab", "language": "en", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "Send Anna the YouTube link.", "language": "en", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "email this page to my dad", "language": "en", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "Copy the address of this tab.", "language": "en", "label": "defer", "family": "x-d-copy", "category": "send_link"}
+{"text": "Open two new tabs.", "language": "en", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Open YouTube and Gmail.", "language": "en", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Close Reddit.", "language": "en", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "get me off Facebook", "language": "en", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "Open a fresh tab in Chrome.", "language": "en", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "go to github.com in Firefox", "language": "en", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "Mute this tab.", "language": "en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "pin the tab please", "language": "en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "duplicate this tab", "language": "en", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "Close this tab and open a new one.", "language": "en", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "new tab and go to Google", "language": "en", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "Close the tab when the video ends.", "language": "en", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Open Netflix after eight.", "language": "en", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Type youtube.com into the box.", "language": "en", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "write close tab in the chat", "language": "en", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "Open report.pdf.", "language": "en", "label": "defer", "family": "x-d-file", "category": "file"}
+{"text": "Open that website again.", "language": "en", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "go to the link in the message", "language": "en", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "I saw it on Instagram yesterday.", "language": "en", "label": "defer", "family": "x-d-statement", "category": "statement"}
+{"text": "Make a new folder.", "language": "en", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "start a new document in Google Docs", "language": "en", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "Log into my Netflix account.", "language": "en", "label": "defer", "family": "x-d-login", "category": "in_site_page"}

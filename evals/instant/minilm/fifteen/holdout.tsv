@@ -1,0 +1,29 @@
+label	en	fi	sv	fi-en	sv-en
+open_site	Open YouTube for me	Avaa mulle YouTube	Öppna YouTube åt mig	Avaa YouTube please	Öppna YouTube please
+open_site	Take me to Reddit	Vie mut Redditiin	Ta mig till Reddit	Vie mut Reddit sivulle	Ta mig to Reddit
+open_site	Okay, could you go to GitHub?	Okei, voisitko mennä GitHubiin?	Okej, kan du gå till GitHub?	Okei, go to GitHub	Okej, kan du go to GitHub?
+open_site	Pull up Wikipedia	Laita Wikipedia auki	Dra upp Wikipedia	Pistä Wikipedia open	Dra up Wikipedia
+open_site	Go to bbc dot com	Mene osoitteeseen yle piste fi	Gå till svt punkt se	Mene bbc dot com	Gå till bbc dot com
+open_site	Let's go to Netflix	Mennään Netflixiin	Nu går vi till Netflix	Mennään to Netflix	Let's gå till Netflix
+open_site	Open the LinkedIn website	Avaa LinkedInin nettisivu	Öppna LinkedIns hemsida	Avaa LinkedIn website	Öppna LinkedIn sajten
+open_site	Uh, open up Gmail please	Öö, avaa Gmail kiitos	Eh, öppna Gmail tack	Öö, open Gmail kiitos	Eh, open Gmail tack
+new_tab	Open a new tab	Avaa uusi välilehti	Öppna en ny flik	Avaa uusi tab	Öppna en ny tab
+new_tab	New tab please	Uusi välilehti kiitos	Ny flik tack	New tab kiitos	New tab tack
+new_tab	Could you make me a fresh tab?	Voisitko tehdä uuden välilehden?	Kan du skapa en ny flik?	Voisitko tehdä uuden tabin?	Kan du skapa en fresh flik?
+new_tab	I need another empty tab	Tarvitsen toisen tyhjän välilehden	Jag behöver en tom flik till	Tarvin toisen empty tabin	Jag behöver en empty tab till
+close_tab	Close this tab	Sulje tämä välilehti	Stäng den här fliken	Sulje tää tabi	Stäng den här tabben
+close_tab	Okay, close the current tab	Okei, sulje nykyinen välilehti	Okej, stäng nuvarande flik	Okei, close tää välilehti	Okej, close den här fliken
+close_tab	Get rid of this tab	Hankkiudu eroon tästä välilehdestä	Bli av med den här fliken	Heitä tää tab pois	Ta bort den här tabben
+close_tab	I'm finished with this tab, close it	Tämä välilehti on valmis, sulje se	Jag är klar med fliken, stäng den	Oon done tän tabin kanssa, sulje se	Jag är done med fliken, stäng den
+defer	Open YouTube and play some jazz	Avaa YouTube ja soita jazzia	Öppna YouTube och spela jazz	Avaa YouTube ja play jazzia	Öppna YouTube och play jazz
+defer	Open the first Reddit post	Avaa ensimmäinen Reddit-postaus	Öppna första Reddit-inlägget	Avaa eka Reddit post	Öppna första Reddit posten
+defer	Search YouTube for cats	Etsi YouTubesta kissoja	Sök efter katter på YouTube	Searchaa YouTubesta kissoja	Sök cats på YouTube
+defer	Don't open Twitter	Älä avaa Twitteriä	Öppna inte Twitter	Älä open Twitteriä	Öppna inte Twitter please
+defer	Close all tabs except this one	Sulje kaikki muut välilehdet	Stäng alla flikar utom den här	Sulje kaikki tabit paitsi tää	Stäng alla tabs utom den här
+defer	Close the YouTube tab	Sulje YouTube-välilehti	Stäng YouTube-fliken	Sulje se YouTube tabi	Stäng YouTube tabben
+defer	Reopen the tab I just closed	Avaa äsken suljettu välilehti uudestaan	Öppna fliken jag nyss stängde igen	Reopen se tabi jonka just suljin	Öppna tabben jag nyss stängde igen
+defer	Open this link in a new tab	Avaa tämä linkki uuteen välilehteen	Öppna länken i en ny flik	Avaa tää linkki new tabiin	Öppna länken i en new tab
+defer	What is GitHub used for	Mihin GitHubia käytetään	Vad används GitHub till	Mihin GitHub on used	Vad är GitHub used för
+defer	Close this popup window	Sulje tämä ponnahdusikkuna nyt	Stäng det här popupfönstret	Sulje tää popup window	Stäng det här popup window
+defer	Move this tab to another window	Siirrä tämä välilehti toiseen ikkunaan	Flytta fliken till ett annat fönster	Siirrä tää tab toiseen windowiin	Flytta tabben till ett annat window
+defer	Send Anna the YouTube link	Lähetä Annalle se YouTube-linkki	Skicka YouTube-länken till Anna	Lähetä Annalle YouTube link	Skicka YouTube linken till Anna

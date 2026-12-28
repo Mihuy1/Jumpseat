@@ -45,6 +45,9 @@ These are candidates for an experiment. No model has been selected or trained.
 
 ## First MiniLM experiment
 
+Update, 28 December 2026: frozen MiniLM turned out to be the limit, and training it roughly doubled the Requests
+recovered. See [the comparison](minilm-limits.md). The original plan follows.
+
 Keep MiniLM frozen. For scrolling, start with one classifier over complete outcomes. This makes it easy to test
 “move down half a screen” separately from “go halfway down the page”. Separate classifiers for direction and amount
 are an option if the number of combinations grows.
