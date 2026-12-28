@@ -1,0 +1,240 @@
+{"text": "Go back.", "language": "en", "label": "back", "family": "en-nav-back-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back.", "language": "en", "label": "back", "family": "en-nav-back-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back now.", "language": "en", "label": "back", "family": "en-nav-back-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Just go back.", "language": "en", "label": "back", "family": "en-nav-back-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigate back.", "language": "en", "label": "back", "family": "en-nav-back-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back one page.", "language": "en", "label": "back", "family": "en-nav-back-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back a page.", "language": "en", "label": "back", "family": "en-nav-back-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back one page.", "language": "en", "label": "back", "family": "en-nav-back-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move back a single page.", "language": "en", "label": "back", "family": "en-nav-back-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go one page back.", "language": "en", "label": "back", "family": "en-nav-back-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Press the back button.", "language": "en", "label": "back", "family": "en-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Click the browser's back button.", "language": "en", "label": "back", "family": "en-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hit the back arrow in the browser.", "language": "en", "label": "back", "family": "en-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Use the back button once.", "language": "en", "label": "back", "family": "en-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tap the back button for me.", "language": "en", "label": "back", "family": "en-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Return to the previous page.", "language": "en", "label": "back", "family": "en-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go to the previous page in history.", "language": "en", "label": "back", "family": "en-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me to the page I was just on.", "language": "en", "label": "back", "family": "en-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bring back the page I had before this one.", "language": "en", "label": "back", "family": "en-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Show me the last page I was looking at.", "language": "en", "label": "back", "family": "en-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Step back once in the browser history.", "language": "en", "label": "back", "family": "en-nav-back-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move one entry back in history.", "language": "en", "label": "back", "family": "en-nav-back-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go one step backward in this tab's history.", "language": "en", "label": "back", "family": "en-nav-back-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rewind the browser by one page.", "language": "en", "label": "back", "family": "en-nav-back-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Can you go back, please?", "language": "en", "label": "back", "family": "en-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Could you go back a page for me?", "language": "en", "label": "back", "family": "en-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you please go back one page?", "language": "en", "label": "back", "family": "en-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you mind going back a page?", "language": "en", "label": "back", "family": "en-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please go back when you get a chance.", "language": "en", "label": "back", "family": "en-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Could you take me back a page, please?", "language": "en", "label": "back", "family": "en-nav-back-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please take me back one page.", "language": "en", "label": "back", "family": "en-nav-back-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you be so kind as to return to the previous page?", "language": "en", "label": "back", "family": "en-nav-back-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I'd like to go back to the previous page, please.", "language": "en", "label": "back", "family": "en-nav-back-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I want to go back a page.", "language": "en", "label": "back", "family": "en-nav-back-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I'd like to go back one, if that's okay.", "language": "en", "label": "back", "family": "en-nav-back-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I need to go back to the page before this.", "language": "en", "label": "back", "family": "en-nav-back-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Let's go back a page, thanks.", "language": "en", "label": "back", "family": "en-nav-back-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I wanna go back a page.", "language": "en", "label": "back", "family": "en-nav-back-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hop back a page.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jump back one.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pop back a page real quick.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skip back a page for me.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nip back one page.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Head back.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Let's head back a page.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back it up one page.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gimme the last page again.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lemme see that page from a second ago.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Oops, take me back.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Whoops, wrong link, go back.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nah, not this page, back up one.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ugh, didn't mean to click that, go back.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Wait, wrong one, back please.", "language": "en", "label": "back", "family": "en-nav-back-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Um, go back a step.", "language": "en", "label": "back", "family": "en-nav-back-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Uh, back one, please.", "language": "en", "label": "back", "family": "en-nav-back-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Er, can you, um, go back?", "language": "en", "label": "back", "family": "en-nav-back-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, okay, go back one page.", "language": "en", "label": "back", "family": "en-nav-back-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "So, uh, back a page please.", "language": "en", "label": "back", "family": "en-nav-back-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Okay so like, just go back.", "language": "en", "label": "back", "family": "en-nav-back-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Yeah, so, go ahead and go back a page.", "language": "en", "label": "back", "family": "en-nav-back-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Alright, you know, take me back one.", "language": "en", "label": "back", "family": "en-nav-back-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Right, well, I guess go back.", "language": "en", "label": "back", "family": "en-nav-back-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go bag.", "language": "en", "label": "back", "family": "en-nav-back-asr-bag", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go bag a page.", "language": "en", "label": "back", "family": "en-nav-back-asr-bag", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go beck one page.", "language": "en", "label": "back", "family": "en-nav-back-asr-bag", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go bak, please.", "language": "en", "label": "back", "family": "en-nav-back-asr-bag", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go pack a page.", "language": "en", "label": "back", "family": "en-nav-back-asr-bag", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Goback one page.", "language": "en", "label": "back", "family": "en-nav-back-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gold back a page.", "language": "en", "label": "back", "family": "en-nav-back-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back a paige.", "language": "en", "label": "back", "family": "en-nav-back-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back one pace.", "language": "en", "label": "back", "family": "en-nav-back-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go bat to the previous page.", "language": "en", "label": "back", "family": "en-nav-back-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go go back a page.", "language": "en", "label": "back", "family": "en-nav-back-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back back one page, I mean just one.", "language": "en", "label": "back", "family": "en-nav-back-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Can you go ba- go back?", "language": "en", "label": "back", "family": "en-nav-back-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward.", "language": "en", "label": "forward", "family": "en-nav-forward-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forward.", "language": "en", "label": "forward", "family": "en-nav-forward-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward now.", "language": "en", "label": "forward", "family": "en-nav-forward-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Just go forward.", "language": "en", "label": "forward", "family": "en-nav-forward-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigate forward.", "language": "en", "label": "forward", "family": "en-nav-forward-bare", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move forward a single page.", "language": "en", "label": "forward", "family": "en-nav-forward-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go one page forward.", "language": "en", "label": "forward", "family": "en-nav-forward-one-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Press the forward button.", "language": "en", "label": "forward", "family": "en-nav-forward-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Click the browser's forward button.", "language": "en", "label": "forward", "family": "en-nav-forward-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hit the forward arrow in the browser.", "language": "en", "label": "forward", "family": "en-nav-forward-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Use the forward button once.", "language": "en", "label": "forward", "family": "en-nav-forward-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tap the forward button for me.", "language": "en", "label": "forward", "family": "en-nav-forward-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Return to the page I just backed out of.", "language": "en", "label": "forward", "family": "en-nav-forward-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me to the page I just went back from.", "language": "en", "label": "forward", "family": "en-nav-forward-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Undo that back navigation in the browser.", "language": "en", "label": "forward", "family": "en-nav-forward-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bring back the page I was on before I hit back.", "language": "en", "label": "forward", "family": "en-nav-forward-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Show me the page I just left by going back.", "language": "en", "label": "forward", "family": "en-nav-forward-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Step forward once in the browser history.", "language": "en", "label": "forward", "family": "en-nav-forward-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move one entry forward in history.", "language": "en", "label": "forward", "family": "en-nav-forward-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go one step ahead in this tab's history.", "language": "en", "label": "forward", "family": "en-nav-forward-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Advance the browser by one history page.", "language": "en", "label": "forward", "family": "en-nav-forward-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Can you go forward, please?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Could you go forward a page for me?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you please go forward one page?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you mind going forward a page?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please go forward when you get a chance.", "language": "en", "label": "forward", "family": "en-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Could you take me forward a page, please?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please take me forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Would you be so kind as to go forward by a single page?", "language": "en", "label": "forward", "family": "en-nav-forward-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I'd like to go forward to where I just was, please.", "language": "en", "label": "forward", "family": "en-nav-forward-polite-take", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I want to go forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I'd like to go forward one, if that's okay.", "language": "en", "label": "forward", "family": "en-nav-forward-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I need to get forward to the page I came back from.", "language": "en", "label": "forward", "family": "en-nav-forward-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Let's go forward a page, thanks.", "language": "en", "label": "forward", "family": "en-nav-forward-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "I wanna go forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-want", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hop forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jump forward one.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pop forward a page real quick.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Zip ahead one page in the browser.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nip forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-hop", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Head forward again.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Let's head forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bump it forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gimme that page I just backed away from.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lemme go ahead one in history.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-head", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Oops, too far back, go forward one.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Whoops, I wanted that page, forward again.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Actually that last one was fine, go forward.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ah, shouldn't have left that, forward one.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Wait, I wasn't done there, forward please.", "language": "en", "label": "forward", "family": "en-nav-forward-colloquial-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Um, go forward a step.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Uh, forward one, please.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Er, can you, um, go forward?", "language": "en", "label": "forward", "family": "en-nav-forward-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, okay, go forward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "So, uh, forward a page please.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Okay so like, just go forward.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Yeah, so, go ahead and go forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Alright, you know, take me forward one.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Right, well, I guess go forward.", "language": "en", "label": "forward", "family": "en-nav-forward-filler-like", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go foreword.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-foreword", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go foreword a page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-foreword", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go for word one page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-foreword", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go four word, please.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-foreword", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go ford one page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-foreword", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Goforward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gold forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward a paige.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go froward one page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forwards one pace.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-words", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go go forward a page.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward forward one page, I mean just one.", "language": "en", "label": "forward", "family": "en-nav-forward-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Can you go for- go forward?", "language": "en", "label": "forward", "family": "en-nav-forward-asr-repeat", "category": "speech_model_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back to the previous tab.", "language": "en", "label": "defer", "family": "en-nav-tab-switch", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Switch back to the last tab.", "language": "en", "label": "defer", "family": "en-nav-tab-switch", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flip back one tab.", "language": "en", "label": "defer", "family": "en-nav-tab-switch", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me to the tab before this one.", "language": "en", "label": "defer", "family": "en-nav-tab-switch", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jump to the earlier tab.", "language": "en", "label": "defer", "family": "en-nav-tab-switch", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move forward to the next tab.", "language": "en", "label": "defer", "family": "en-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go one tab forward.", "language": "en", "label": "defer", "family": "en-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Cycle ahead to the following tab.", "language": "en", "label": "defer", "family": "en-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bring up the tab to the right.", "language": "en", "label": "defer", "family": "en-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Scroll back up a bit.", "language": "en", "label": "defer", "family": "en-nav-scroll-back-up", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back up the page a little.", "language": "en", "label": "defer", "family": "en-nav-scroll-back-up", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move back up so I can reread that.", "language": "en", "label": "defer", "family": "en-nav-scroll-back-up", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Slide the view back upward.", "language": "en", "label": "defer", "family": "en-nav-scroll-back-up", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me back to the top of the page.", "language": "en", "label": "defer", "family": "en-nav-scroll-back-up", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Scroll forward through this article.", "language": "en", "label": "defer", "family": "en-nav-scroll-ahead", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go further down the page.", "language": "en", "label": "defer", "family": "en-nav-scroll-ahead", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move ahead to the bottom of this page.", "language": "en", "label": "defer", "family": "en-nav-scroll-ahead", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Page down to see what comes next.", "language": "en", "label": "defer", "family": "en-nav-scroll-ahead", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forward this message to Alex.", "language": "en", "label": "defer", "family": "en-nav-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Can you forward that email to my boss?", "language": "en", "label": "defer", "family": "en-nav-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Send this mail forward to the team.", "language": "en", "label": "defer", "family": "en-nav-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forward the last text to Sam.", "language": "en", "label": "defer", "family": "en-nav-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please forward this on to accounting.", "language": "en", "label": "defer", "family": "en-nav-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Write back to Jamie.", "language": "en", "label": "defer", "family": "en-nav-reply-back", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Get back to them about the meeting.", "language": "en", "label": "defer", "family": "en-nav-reply-back", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Text her back and say yes.", "language": "en", "label": "defer", "family": "en-nav-reply-back", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Send a reply back to this email.", "language": "en", "label": "defer", "family": "en-nav-reply-back", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back two pages.", "language": "en", "label": "defer", "family": "en-nav-multi-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back three times.", "language": "en", "label": "defer", "family": "en-nav-multi-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back up a couple of pages.", "language": "en", "label": "defer", "family": "en-nav-multi-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hit the back button twice.", "language": "en", "label": "defer", "family": "en-nav-multi-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back several steps in history.", "language": "en", "label": "defer", "family": "en-nav-multi-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward two pages.", "language": "en", "label": "defer", "family": "en-nav-multi-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Press forward three times.", "language": "en", "label": "defer", "family": "en-nav-multi-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skip ahead a few pages in history.", "language": "en", "label": "defer", "family": "en-nav-multi-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go all the way forward in the history.", "language": "en", "label": "defer", "family": "en-nav-multi-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Don't go back.", "language": "en", "label": "defer", "family": "en-nav-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Do not go back a page.", "language": "en", "label": "defer", "family": "en-nav-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please don't hit the back button.", "language": "en", "label": "defer", "family": "en-nav-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "No going back yet.", "language": "en", "label": "defer", "family": "en-nav-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "I don't want to go back.", "language": "en", "label": "defer", "family": "en-nav-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Don't go forward.", "language": "en", "label": "defer", "family": "en-nav-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Do not move forward a page.", "language": "en", "label": "defer", "family": "en-nav-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Please never press the forward button here.", "language": "en", "label": "defer", "family": "en-nav-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hold off on going forward.", "language": "en", "label": "defer", "family": "en-nav-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "The button says \"go back\".", "language": "en", "label": "defer", "family": "en-nav-mention-label", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Type the words \"go forward\".", "language": "en", "label": "defer", "family": "en-nav-mention-label", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Search for the phrase \"back one page\".", "language": "en", "label": "defer", "family": "en-nav-mention-label", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "What happens when someone says \"go back\"?", "language": "en", "label": "defer", "family": "en-nav-mention-label", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "The sign read \"forward only\".", "language": "en", "label": "defer", "family": "en-nav-mention-label", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "She told me to go back a page yesterday.", "language": "en", "label": "defer", "family": "en-nav-mention-story", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "The instructions mention pressing the back button.", "language": "en", "label": "defer", "family": "en-nav-mention-story", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "I was explaining how the forward arrow works.", "language": "en", "label": "defer", "family": "en-nav-mention-story", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "My friend keeps saying we can't go back.", "language": "en", "label": "defer", "family": "en-nav-mention-story", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back, no wait, go forward.", "language": "en", "label": "defer", "family": "en-nav-correct-to-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forward a page, sorry, I meant back.", "language": "en", "label": "defer", "family": "en-nav-correct-to-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Press back, actually no, reload instead.", "language": "en", "label": "defer", "family": "en-nav-correct-to-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward, scratch that, open a new tab.", "language": "en", "label": "defer", "family": "en-nav-correct-to-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back one, um, no, scroll down.", "language": "en", "label": "defer", "family": "en-nav-correct-to-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back a page, actually never mind.", "language": "en", "label": "defer", "family": "en-nav-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward, oh wait, forget it.", "language": "en", "label": "defer", "family": "en-nav-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Back, no, stay right here.", "language": "en", "label": "defer", "family": "en-nav-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hit forward, hmm, cancel that.", "language": "en", "label": "defer", "family": "en-nav-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back and click the second link.", "language": "en", "label": "defer", "family": "en-nav-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back a page and then bookmark it.", "language": "en", "label": "defer", "family": "en-nav-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Return to the previous page and copy the title.", "language": "en", "label": "defer", "family": "en-nav-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hit back, then search for flights.", "language": "en", "label": "defer", "family": "en-nav-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Close this popup and go back.", "language": "en", "label": "defer", "family": "en-nav-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward and reload the page.", "language": "en", "label": "defer", "family": "en-nav-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move forward a page and read it to me.", "language": "en", "label": "defer", "family": "en-nav-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Press forward, then fill in the form.", "language": "en", "label": "defer", "family": "en-nav-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward and then zoom in.", "language": "en", "label": "defer", "family": "en-nav-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back to the search results.", "language": "en", "label": "defer", "family": "en-nav-destination-back", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Return to the Wikipedia article.", "language": "en", "label": "defer", "family": "en-nav-destination-back", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me back to the home page.", "language": "en", "label": "defer", "family": "en-nav-destination-back", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back to my inbox.", "language": "en", "label": "defer", "family": "en-nav-destination-back", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigate back to the checkout.", "language": "en", "label": "defer", "family": "en-nav-destination-back", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go forward to the payment step.", "language": "en", "label": "defer", "family": "en-nav-destination-forward", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move on to the sign up page.", "language": "en", "label": "defer", "family": "en-nav-destination-forward", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Take me ahead to chapter five.", "language": "en", "label": "defer", "family": "en-nav-destination-forward", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go straight to the contact page.", "language": "en", "label": "defer", "family": "en-nav-destination-forward", "category": "specific_destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skip back ten seconds in the video.", "language": "en", "label": "defer", "family": "en-nav-other-media", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Fast forward the song a bit.", "language": "en", "label": "defer", "family": "en-nav-other-media", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go back to the previous track.", "language": "en", "label": "defer", "family": "en-nav-other-media", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rewind that clip.", "language": "en", "label": "defer", "family": "en-nav-other-media", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jump forward thirty seconds.", "language": "en", "label": "defer", "family": "en-nav-other-media", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Undo that last change.", "language": "en", "label": "defer", "family": "en-nav-other-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Redo what I just typed.", "language": "en", "label": "defer", "family": "en-nav-other-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Move the cursor back one word.", "language": "en", "label": "defer", "family": "en-nav-other-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bring the window to the front.", "language": "en", "label": "defer", "family": "en-nav-other-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
