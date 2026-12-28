@@ -157,3 +157,24 @@ without new labels.
 
 The model and per-example results are saved separately under `runs/minilm`. There is no live desktop
 access or app closing implementation in this experiment.
+
+### Ten-class results
+
+On the 129 app cases with unfamiliar wording, raw accuracy was 67.4% (87/129, including correct
+deferrals). Rules covered five Open Requests. Among the remaining 70 actionable Requests, the
+classifier recovered 13 intents (2 Open and 11 Close). Four of the 54 cases that should defer
+also passed the confidence cutoff as Close. Requiring exactly one literal catalog name left 10
+correct matches (2 Open, 8 Close) and excluded all four false accepts.
+
+Across all 148 app cases, raw accuracy was 70.9%. Rules identified 11 of 45 Open Requests.
+The classifier recovered 20 of the 83 remaining actionable intents, of which 13 also matched the
+right literal name (2 Open, 11 Close). All four false accepts referred to an unspecified app or
+all apps. For example, “Stäng alla appar” scored 0.977 for Close. A unique literal name is a
+useful check but does not establish intent, especially in negations and compound Requests.
+
+On the same 447 scrolling cases, raw accuracy changed from 79.9% to 80.1%. Of 311 actionable
+rule misses, the original classifier recovered 76 and the new one recovered 69 with zero wrong
+accepted intents for both. The new shared validation cutoff was 0.91026. At the old cutoff
+of 0.90286 the new classifier recovered 74 with zero wrong scrolling predictions after filtering.
+The counts reproduced on a second local run. These are exploratory intent results only.
+Keep closing apps out of live execution.
