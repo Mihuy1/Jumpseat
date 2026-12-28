@@ -1,0 +1,712 @@
+{"text": "Scrollaa ylös.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-plain", "category": "direct"}
+{"text": "voitsä scrollata vähän ylöspäin", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-plain", "category": "polite"}
+{"text": "up vähän", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-short", "category": "fragment"}
+{"text": "Ylös pls.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-short", "category": "fragment"}
+{"text": "Page up vaan.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-short", "category": "colloquial"}
+{"text": "Mä missasin jotain tuolla ylhäällä, scroll up.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-missed", "category": "context"}
+{"text": "Toi heading meni jo ohi, rullaa a bit ylöspäin", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-missed", "category": "context"}
+{"text": "wait wait, meni liian pitkälle, ylös", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-overshot", "category": "context"}
+{"text": "Liian far, takas ylöspäin vähäsen.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-overshot", "category": "colloquial"}
+{"text": "Half screen ylöspäin.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-half", "category": "amount"}
+{"text": "scrollaa puol screenii ylös", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-half", "category": "amount"}
+{"text": "Yks kokonainen screen ylöspäin.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-full", "category": "amount"}
+{"text": "Heitä full page ylös.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-full", "category": "amount"}
+{"text": "vähän up, just a little", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-small", "category": "amount"}
+{"text": "Ihan pikkusen scroll up.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-small", "category": "amount"}
+{"text": "Niinku scrollaa sitä sivua ylöspäin.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-filler", "category": "filler"}
+{"text": "Öö, basically vaan ylös vähän.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-filler", "category": "filler"}
+{"text": "skrollaappa ylöspäin, mä haluun re-readaa ton", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-reread", "category": "context"}
+{"text": "Mä en ehtiny lukee, move the page ylös.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-reread", "category": "context"}
+{"text": "Can you vierittää ylöspäin?", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-polite", "category": "polite"}
+{"text": "Could you please scrollata sivua ylös?", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-polite", "category": "polite"}
+{"text": "Upwards, nyt.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-impatient", "category": "colloquial"}
+{"text": "no ylös ylös, come on", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-impatient", "category": "colloquial"}
+{"text": "Scroll upia vähän.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-noun", "category": "colloquial"}
+{"text": "Tee pieni scroll ylöspäin", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-noun", "category": "direct"}
+{"text": "scroll laa vähän ylöspäin", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-asr", "category": "speech_error"}
+{"text": "Skroll app ylöspäin.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-asr", "category": "speech_error"}
+{"text": "Näytä vähän previous content, rullaa ylös.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-earlier", "category": "context"}
+{"text": "Go ylemmäs.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-higher", "category": "direct"}
+{"text": "Vielä higher up sivulla", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-higher", "category": "colloquial"}
+{"text": "Jooh, scroll ylös sit.", "language": "fi-en", "label": "scroll_up", "family": "fi-en-x-up-sit", "category": "filler"}
+{"text": "Scrollaa alas.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-plain", "category": "direct"}
+{"text": "scrollaisitko vähän alaspäin", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-plain", "category": "polite"}
+{"text": "Öh, down, siis alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-please", "category": "filler"}
+{"text": "alas pls", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-short", "category": "fragment"}
+{"text": "Bit alemmas vaan.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-short", "category": "fragment"}
+{"text": "Page down sit.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-short", "category": "colloquial"}
+{"text": "Okei luin ton, scroll down.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-read", "category": "context"}
+{"text": "Mä oon done tän kanssa, rullaa alas.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-read", "category": "context"}
+{"text": "seuraava screenful alaspäin", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-full", "category": "amount"}
+{"text": "Koko screenin verran alas.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-full", "category": "amount"}
+{"text": "Puoli screeniä alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-half", "category": "amount"}
+{"text": "half page down, ei enempää", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-half", "category": "amount"}
+{"text": "Just a tiny bit alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-small", "category": "amount"}
+{"text": "scrollaa sen verran down et näkyy vähän lisää alhaalta", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-small", "category": "context"}
+{"text": "Näytä what's below.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-below", "category": "context"}
+{"text": "What's tuolla alempana? Scrollaa sinne päin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-below", "category": "context"}
+{"text": "Scroll downii, mä haluun nähä lisää.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-more-directed", "category": "context"}
+{"text": "vähän more alaspäin", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-more-directed", "category": "amount"}
+{"text": "Keep going down, yks screen.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-more-directed", "category": "amount"}
+{"text": "no niin, jatketaan sivua, scroll down", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-lets-go", "category": "filler"}
+{"text": "Let's go, alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-lets-go", "category": "colloquial"}
+{"text": "scrollatkaa tota pagee alas", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-page", "category": "colloquial"}
+{"text": "Liikuta viewta alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-page", "category": "direct"}
+{"text": "Can you mennä vähän alemmas?", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-polite", "category": "polite"}
+{"text": "Please rullaa sivua alaspäin.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-polite", "category": "polite"}
+{"text": "krollaa down", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-asr", "category": "speech_error"}
+{"text": "Scrollaa ala spain.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-asr", "category": "speech_error"}
+{"text": "Tää intro on boring, mee alaspäin", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-bored", "category": "context"}
+{"text": "Alas, faster, mul on meeting kohta.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-bored", "category": "context"}
+{"text": "Niinku down, you know.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-filler", "category": "filler"}
+{"text": "Sivua lower, en nää koko juttuu.", "language": "fi-en", "label": "scroll_down", "family": "fi-en-x-down-cantsee", "category": "context"}
+{"text": "Scrollaa topille.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-verb", "category": "direct"}
+{"text": "voitsä scrollata ihan top asti", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-verb", "category": "polite"}
+{"text": "Back to top vaan.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-backto", "category": "colloquial"}
+{"text": "Takas page topiin.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-backto", "category": "colloquial"}
+{"text": "Ihan alkuun, right now.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-start", "category": "colloquial"}
+{"text": "Sivun alkuun, quickly.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-start", "category": "colloquial"}
+{"text": "Hyppää sivun very beginningiin.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-start", "category": "direct"}
+{"text": "Top of the page, sinne mars.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-ofpage", "category": "colloquial"}
+{"text": "go ylimpään kohtaan", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-ofpage", "category": "direct"}
+{"text": "Mä haluun nähä sen headerin, ihan ylös asti.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-allway", "category": "context"}
+{"text": "All the way ylös.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-allway", "category": "colloquial"}
+{"text": "ylös ylös, all the way up", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-allway", "category": "colloquial"}
+{"text": "Alotetaan from the start, vie sivun alkuun.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-restart", "category": "context"}
+{"text": "Mä luen tän uudestaan, so vie mut alkuun.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-restart", "category": "context"}
+{"text": "topiin vaan", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-fragment", "category": "fragment"}
+{"text": "Alkuun pls.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-fragment", "category": "fragment"}
+{"text": "Page startiin.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-fragment", "category": "fragment"}
+{"text": "Niinku ihan topille saakka", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-filler", "category": "filler"}
+{"text": "Öö, basically back sinne alkuun.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-filler", "category": "filler"}
+{"text": "Jump to the sivun yläreuna.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-edge", "category": "direct"}
+{"text": "vie mut top edgeen", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-edge", "category": "colloquial"}
+{"text": "Skippaa suoraan sivun toppiin.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-skip", "category": "direct"}
+{"text": "go to top nyt heti", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-skip", "category": "colloquial"}
+{"text": "Scrollaa top ille asti.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-asr", "category": "speech_error"}
+{"text": "scroll to toppi asti", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-asr", "category": "speech_error"}
+{"text": "Could you please viedä sivun ihan alkuun?", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-polite", "category": "polite"}
+{"text": "Can you rullata ylös niin pitkälle kuin pääsee?", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-polite", "category": "polite"}
+{"text": "Scroll sinne mistä page alkaa.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-thestart", "category": "direct"}
+{"text": "first linelle takas", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-thestart", "category": "colloquial"}
+{"text": "Page puoliväliin.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-half", "category": "direct"}
+{"text": "Scrollaa sivun middleen.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-half", "category": "direct"}
+{"text": "mee halfway sivua", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-half", "category": "colloquial"}
+{"text": "Hyppää siihen middle spottiin.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-jump", "category": "colloquial"}
+{"text": "Jump suoraan sivun keskelle.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-jump", "category": "direct"}
+{"text": "Middle of the page, sinne.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-short", "category": "colloquial"}
+{"text": "keskelle plz", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-short", "category": "fragment"}
+{"text": "Puoliväli of the page.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-short", "category": "fragment"}
+{"text": "Fifty percent kohtaan sivua.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-percent", "category": "amount"}
+{"text": "vie scroll sinne 50 prosentin kohdalle", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-percent", "category": "amount"}
+{"text": "Se oli jossain keskivaiheilla, scroll to the middle.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-somewhere", "category": "context"}
+{"text": "Mä muistan et toi oli about puolivälissä, go sinne.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-somewhere", "category": "context"}
+{"text": "Niinku sinne keskelle, you know", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-filler", "category": "filler"}
+{"text": "Öö, scrollaa, niinku, puoleenväliin.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-filler", "category": "filler"}
+{"text": "Can you viedä mut sivun puoliväliin?", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-polite", "category": "polite"}
+{"text": "Could you scrollata keskikohtaan asti?", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-polite", "category": "polite"}
+{"text": "midpointiin sivulla", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-point", "category": "fragment"}
+{"text": "Laita view sivun center kohtaan.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-point", "category": "direct"}
+{"text": "koko pagen half kohtaan", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-center", "category": "amount"}
+{"text": "Scrollaa midi kohtaan.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-asr", "category": "speech_error"}
+{"text": "scroll to the mid dle, sinne keskelle", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-asr", "category": "speech_error"}
+{"text": "Puoleen väliin sivua, quick.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-quick", "category": "colloquial"}
+{"text": "nyt halfway point, heti", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-quick", "category": "colloquial"}
+{"text": "Skip half of the sivu, mee keskelle.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-skiphalf", "category": "direct"}
+{"text": "Alku on turhaa, jump puoliväliin.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-skiphalf", "category": "context"}
+{"text": "sivu keskikohdalle, go", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-thx", "category": "colloquial"}
+{"text": "Sinne page middle, keskelle siis.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-thx", "category": "direct"}
+{"text": "Go to the puoliväli.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-goto", "category": "direct"}
+{"text": "Take me keskelle sivua", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-goto", "category": "direct"}
+{"text": "Middleen vaan sit.", "language": "fi-en", "label": "scroll_middle", "family": "fi-en-x-mid-there", "category": "fragment"}
+{"text": "Scrollaa bottomiin.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-verb", "category": "direct"}
+{"text": "scrollaisit ihan bottom asti", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-verb", "category": "colloquial"}
+{"text": "Ihan loppuun asti, go.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-end", "category": "colloquial"}
+{"text": "Sivun endiin.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-end", "category": "fragment"}
+{"text": "to the very loppu", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-end", "category": "colloquial"}
+{"text": "All the way alas.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-allway", "category": "colloquial"}
+{"text": "alas asti, as far as it goes", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-allway", "category": "colloquial"}
+{"text": "Mä haluun nähä sen footerin, ihan alas.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-footer", "category": "context"}
+{"text": "Contact infot on varmaan pohjalla, go to the bottom.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-footer", "category": "context"}
+{"text": "just pohjalle vaan", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-short", "category": "fragment"}
+{"text": "Bottom sitten.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-short", "category": "fragment"}
+{"text": "Loppuun pls.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-short", "category": "fragment"}
+{"text": "Skip kaikki, mee viimeseen kohtaan sivulla.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-skipall", "category": "context"}
+{"text": "TLDR, hyppää loppuun.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-skipall", "category": "context"}
+{"text": "Niinku bottomiin vaan.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-filler", "category": "filler"}
+{"text": "Öö, sinne, basically sivun pohjaan", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-filler", "category": "filler"}
+{"text": "Can you viedä sivun ihan alareunaan?", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-polite", "category": "polite"}
+{"text": "Could you please rullata loppuun saakka?", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-polite", "category": "polite"}
+{"text": "Jump to the sivun loppu.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-jump", "category": "direct"}
+{"text": "end of page, sinne", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-jump", "category": "fragment"}
+{"text": "Viimenen rivi näkyviin, go bottom.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-lastline", "category": "direct"}
+{"text": "take me ihan alimpaan kohtaan", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-lastline", "category": "direct"}
+{"text": "Scrollaa bot tomiin asti.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-asr", "category": "speech_error"}
+{"text": "skrolla to the butter, eli alas asti", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-asr", "category": "speech_error"}
+{"text": "Alas asti ja fast.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-fast", "category": "colloquial"}
+{"text": "No mee jo loppuun, jeez.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-fast", "category": "colloquial"}
+{"text": "Koko sivu läpi, end up pohjalle.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-whole", "category": "direct"}
+{"text": "Mä luen aina lopun first, vie mut ihan pohjalle.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-whole", "category": "context"}
+{"text": "bottom of the page sit", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-ofpage", "category": "colloquial"}
+{"text": "Yläpäähän, go.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-go", "category": "colloquial"}
+{"text": "Mee takas sinne where the page starts.", "language": "fi-en", "label": "scroll_top", "family": "fi-en-x-top-go", "category": "direct"}
+{"text": "Sivun pohja, show me.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-showme", "category": "direct"}
+{"text": "Näytä the very end of this page.", "language": "fi-en", "label": "scroll_bottom", "family": "fi-en-x-bot-showme", "category": "direct"}
+{"text": "Vähän more.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-bit", "category": "fragment"}
+{"text": "a bit lisää", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-bit", "category": "fragment"}
+{"text": "Vielä pikkusen, yeah.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-bit", "category": "colloquial"}
+{"text": "more more, vielä", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-impatient", "category": "colloquial"}
+{"text": "Come on, lisää vaan.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-impatient", "category": "colloquial"}
+{"text": "Jatka vielä a little.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-continue", "category": "direct"}
+{"text": "Continue vähän matkaa.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-continue", "category": "direct"}
+{"text": "Keep going, vielä hetki.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-continue", "category": "colloquial"}
+{"text": "Ei ihan riittänyt, little more.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-notenough", "category": "context"}
+{"text": "Almost, vielä a tiny bit.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-notenough", "category": "context"}
+{"text": "Not quite, pikkuisen pidemmälle.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-notenough", "category": "context"}
+{"text": "Bit further, joo.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-further", "category": "colloquial"}
+{"text": "vähän further vielä", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-further", "category": "fragment"}
+{"text": "Scrollaa vielä lisää.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-scrollverb", "category": "direct"}
+{"text": "voitko scrollata a bit more", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-scrollverb", "category": "polite"}
+{"text": "scrollii vähän vielä", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-scrollverb", "category": "colloquial"}
+{"text": "Niinku vähän more, joo", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-filler", "category": "filler"}
+{"text": "Öö, ehkä vielä, like, pikkasen.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-filler", "category": "filler"}
+{"text": "Hiukan lisää of that.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-ofthat", "category": "colloquial"}
+{"text": "Sama suunta, a bit more.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-samedir", "category": "context"}
+{"text": "Samaan directioniin vielä vähäsen.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-samedir", "category": "context"}
+{"text": "Little extra vaan.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-extra", "category": "fragment"}
+{"text": "Extra pikkanen vielä.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-extra", "category": "fragment"}
+{"text": "Viel a more, vähän.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-asr", "category": "speech_error"}
+{"text": "A bit mor, siis vähän lisää.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-asr", "category": "speech_error"}
+{"text": "Can you jatkaa vielä hieman?", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-canyou", "category": "polite"}
+{"text": "Lisää, en näe sitä vielä fully.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-cantsee", "category": "context"}
+{"text": "Teksti jää vielä cut off, vähän lisää.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-cantsee", "category": "context"}
+{"text": "one more nudge, pieni", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-nudge", "category": "colloquial"}
+{"text": "Pieni nudge vielä.", "language": "fi-en", "label": "scroll_more", "family": "fi-en-x-more-nudge", "category": "fragment"}
+{"text": "Again, sama juttu.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-samething", "category": "direct"}
+{"text": "same juttu uudestaan", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-samething", "category": "colloquial"}
+{"text": "Sama again, jep.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-samething", "category": "colloquial"}
+{"text": "uudestaan pls", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-short", "category": "fragment"}
+{"text": "Once more, samalleen.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-short", "category": "colloquial"}
+{"text": "Toista that.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-short", "category": "fragment"}
+{"text": "Tee se again.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-doit", "category": "direct"}
+{"text": "Do toi uusiks.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-doit", "category": "colloquial"}
+{"text": "voitko tehdä sen one more time", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-doit", "category": "polite"}
+{"text": "Repeat toi viimeisin.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-repeatlast", "category": "direct"}
+{"text": "Repeat the edellinen action.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-repeatlast", "category": "direct"}
+{"text": "Viime command uudelleen.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-repeatlast", "category": "colloquial"}
+{"text": "Exactly sama kuin äsken.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-asbefore", "category": "context"}
+{"text": "Do what you just did, sama uudestaan.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-asbefore", "category": "context"}
+{"text": "Just niinku äsken, again.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-asbefore", "category": "filler"}
+{"text": "toi oli hyvä, do it taas", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-good", "category": "context"}
+{"text": "Nice, sama toistamiseen.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-good", "category": "context"}
+{"text": "Uusiks, one time.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-uusiks", "category": "fragment"}
+{"text": "ja taas, one more", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-uusiks", "category": "colloquial"}
+{"text": "Niinku same taas.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-filler", "category": "filler"}
+{"text": "Öö, tee, like, sama uusiks.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-filler", "category": "filler"}
+{"text": "Do over toi mitä teit just.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-justdid", "category": "context"}
+{"text": "Se mitä just tapahtu, again.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-justdid", "category": "colloquial"}
+{"text": "Ri peat, sama homma.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-asr", "category": "speech_error"}
+{"text": "a gain uudestaan", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-asr", "category": "speech_error"}
+{"text": "Same again sit.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-sit", "category": "colloquial"}
+{"text": "Ota se uudestaan, the last one.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-lastone", "category": "direct"}
+{"text": "Last thing uudelleen.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-lastone", "category": "fragment"}
+{"text": "Kerran vielä the same way.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-sameway", "category": "direct"}
+{"text": "Samalla tavalla, one more time.", "language": "fi-en", "label": "repeat", "family": "fi-en-x-rep-sameway", "category": "direct"}
+{"text": "Openaa Chrome.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-chrome", "category": "direct"}
+{"text": "Mä tarviin browserin, laita Chrome auki.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-chrome", "category": "context"}
+{"text": "Safari auki, right now.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-safari", "category": "colloquial"}
+{"text": "switchaa Safariin", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-safari", "category": "direct"}
+{"text": "Slack up, heti.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-slack", "category": "fragment"}
+{"text": "Pitää checkaa työviestit, avaa se Slack.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-slack", "category": "context"}
+{"text": "Spotify päälle, I need some biisejä.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-spotify", "category": "context"}
+{"text": "launchaa Spotify", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-spotify", "category": "direct"}
+{"text": "Could you please käynnistää Discord?", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-discord", "category": "polite"}
+{"text": "Frendit on jo callissa, Discord auki.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-discord", "category": "context"}
+{"text": "Open se Terminal.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-terminal", "category": "direct"}
+{"text": "mee Terminaliin, quick", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-terminal", "category": "colloquial"}
+{"text": "Notes esiin, mul on idea, quickly.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-notes", "category": "context"}
+{"text": "startaa Notes", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-notes", "category": "direct"}
+{"text": "Zoom auki, meeting alkaa kohta.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-zoom", "category": "context"}
+{"text": "Can you avata Zoomin?", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-zoom", "category": "polite"}
+{"text": "Fire up se Visual Studio Code.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-vscode", "category": "colloquial"}
+{"text": "Mä alan koodaa, open Visual Studio Code.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-vscode", "category": "context"}
+{"text": "Tarviin laskinta, open Calculator.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-calc", "category": "context"}
+{"text": "openaa toi Calculator äkkiä", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-calc", "category": "colloquial"}
+{"text": "Niinku avaa toi Firefox app", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-firefox", "category": "filler"}
+{"text": "bring up Firefox mulle", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-firefox", "category": "direct"}
+{"text": "Mail appi näkyviin.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-mail", "category": "direct"}
+{"text": "Odotan yhtä viestiä, show me Mail.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-mail", "category": "context"}
+{"text": "Obsidian up, kiitti.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-obsidian", "category": "fragment"}
+{"text": "Obsidiania nyt, open it up.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-obsidian", "category": "colloquial"}
+{"text": "openaisitko Teamsin", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-teams", "category": "polite"}
+{"text": "Öö, like, Outlook auki.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-outlook", "category": "filler"}
+{"text": "Excel pitää saada open.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-excel", "category": "colloquial"}
+{"text": "Hei, launch Steam, gaming time.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-steam", "category": "context"}
+{"text": "Show the Finder mulle.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-finder", "category": "colloquial"}
+{"text": "Photoshop käyntiin, let's edit.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-photoshop", "category": "colloquial"}
+{"text": "Oppen se Signal.", "language": "fi-en", "label": "open_app", "family": "fi-en-x-open-signal", "category": "speech_error"}
+{"text": "Sulje Chrome, done browsing.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-chrome", "category": "colloquial"}
+{"text": "Quit Safari nyt.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-safari", "category": "direct"}
+{"text": "mä en käytä Safaria enää, close it down", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-safari", "category": "context"}
+{"text": "Slack kiinni, I'm off the clock.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-slack", "category": "context"}
+{"text": "closaa Slack", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-slack", "category": "direct"}
+{"text": "Shut down Spotify, mä tarviin hiljaisuutta.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-spotify", "category": "context"}
+{"text": "Spotify off, hiljaa.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-spotify", "category": "fragment"}
+{"text": "Discord kiinni plz.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-discord", "category": "fragment"}
+{"text": "Could you please lopettaa Discordin?", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-discord", "category": "polite"}
+{"text": "Terminal pois, I'm done.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-terminal", "category": "context"}
+{"text": "quittaa Terminal", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-terminal", "category": "direct"}
+{"text": "Can you sulkea Notesin?", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-notes", "category": "polite"}
+{"text": "Mä kirjotin jo kaiken, Notes kiinni, we're good.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-notes", "category": "context"}
+{"text": "Zoom pois päältä, the meeting is over.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-zoom", "category": "context"}
+{"text": "Niinku quittaa toi Zoom.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-zoom", "category": "filler"}
+{"text": "Close Visual Studio Code jo.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-vscode", "category": "colloquial"}
+{"text": "laita Visual Studio Code kiinni, enough koodia tälle päivälle", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-vscode", "category": "context"}
+{"text": "Calculator pois.. eli close.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-calc", "category": "fragment"}
+{"text": "en tarvii laskinta enää, quit Calculator", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-calc", "category": "context"}
+{"text": "Exit Firefox heti.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-firefox", "category": "colloquial"}
+{"text": "Mail appi kiinni.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-mail", "category": "direct"}
+{"text": "Öö, sulje, like, Mail.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-mail", "category": "filler"}
+{"text": "Obsidian kiinni, done for today.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-obsidian", "category": "context"}
+{"text": "Teams pois, finally.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-teams", "category": "colloquial"}
+{"text": "close down Outlook sit", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-outlook", "category": "colloquial"}
+{"text": "Voitsä quittaa Excelin?", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-excel", "category": "polite"}
+{"text": "Steam kiinni, no more gaming tänään.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-steam", "category": "context"}
+{"text": "Sulje Photoshop, it's lagging.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-photoshop", "category": "context"}
+{"text": "VLC kiinni, movie loppu, bye.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-vlc", "category": "context"}
+{"text": "Clothes Signal nyt.", "language": "fi-en", "label": "close_app", "family": "fi-en-x-close-signal", "category": "speech_error"}
+{"text": "Mene back.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-plain", "category": "direct"}
+{"text": "go takas", "language": "fi-en", "label": "back", "family": "fi-en-x-back-plain", "category": "fragment"}
+{"text": "Back vaan.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-plain", "category": "colloquial"}
+{"text": "Edellinen page.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-previous", "category": "fragment"}
+{"text": "Previous sivu.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-previous", "category": "colloquial"}
+{"text": "Mee takaisin previous pageen.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-previous", "category": "direct"}
+{"text": "Backaa yks.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-verb", "category": "colloquial"}
+{"text": "voitko backata", "language": "fi-en", "label": "back", "family": "fi-en-x-back-verb", "category": "polite"}
+{"text": "Backkaa takas sinne mistä tultiin.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-verb", "category": "colloquial"}
+{"text": "Oops, väärä linkki, go back.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-wronglink", "category": "context"}
+{"text": "Mä klikkasin vahingossa, takas, oops.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-wronglink", "category": "context"}
+{"text": "ei tää ollu se, back vaan", "language": "fi-en", "label": "back", "family": "fi-en-x-back-wronglink", "category": "context"}
+{"text": "Paina back-nappia.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-button", "category": "direct"}
+{"text": "Hit sitä back buttonia.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-button", "category": "colloquial"}
+{"text": "Klikkaa sitä back arrowta.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-button", "category": "direct"}
+{"text": "One step taaksepäin.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-step", "category": "direct"}
+{"text": "Yks step takas historiassa.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-step", "category": "direct"}
+{"text": "Yksi pykälä back.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-step", "category": "colloquial"}
+{"text": "Niinku takas, you know", "language": "fi-en", "label": "back", "family": "fi-en-x-back-filler", "category": "filler"}
+{"text": "Öö, go, niinku, edelliseen.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-filler", "category": "filler"}
+{"text": "Can you mennä takaisin?", "language": "fi-en", "label": "back", "family": "fi-en-x-back-canyou", "category": "polite"}
+{"text": "Could you palata edelliselle sivulle?", "language": "fi-en", "label": "back", "family": "fi-en-x-back-canyou", "category": "polite"}
+{"text": "Return to edellinen.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-return", "category": "direct"}
+{"text": "palaa previous näkymään selaimessa", "language": "fi-en", "label": "back", "family": "fi-en-x-back-return", "category": "direct"}
+{"text": "Ei tää, takas, quick!", "language": "fi-en", "label": "back", "family": "fi-en-x-back-quick", "category": "colloquial"}
+{"text": "no back back, äkkiä", "language": "fi-en", "label": "back", "family": "fi-en-x-back-quick", "category": "colloquial"}
+{"text": "Mee bäk.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-asr", "category": "speech_error"}
+{"text": "Go tack as.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-asr", "category": "speech_error"}
+{"text": "Haluun sen mitä mä just katoin, go back yks.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-justseen", "category": "context"}
+{"text": "Takas where I was a second ago.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-justseen", "category": "context"}
+{"text": "Peruuta yks sivu, page back.", "language": "fi-en", "label": "back", "family": "fi-en-x-back-reverse", "category": "direct"}
+{"text": "Mene forward.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-plain", "category": "direct"}
+{"text": "go eteenpäin", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-plain", "category": "fragment"}
+{"text": "Forward vaan.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-plain", "category": "colloquial"}
+{"text": "Paina forward-nappia.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-button", "category": "direct"}
+{"text": "Hit that forward arrow, joo.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-button", "category": "colloquial"}
+{"text": "Klikkaa forward buttonia selaimessa.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-button", "category": "direct"}
+{"text": "Yks step eteenpäin.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-step", "category": "direct"}
+{"text": "One step forward historiassa.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-step", "category": "colloquial"}
+{"text": "yks pykälä forward", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-step", "category": "colloquial"}
+{"text": "Backkasin liikaa, go forward.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-overshot", "category": "context"}
+{"text": "Oops, mä en meinannu backata, eteenpäin taas.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-overshot", "category": "context"}
+{"text": "Toi back oli turha, forward.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-overshot", "category": "context"}
+{"text": "forwardiin vaan", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-short", "category": "fragment"}
+{"text": "Eteenpäin pls.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-short", "category": "fragment"}
+{"text": "Page forward sit.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-short", "category": "colloquial"}
+{"text": "Can you mennä eteenpäin selaimessa?", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-canyou", "category": "polite"}
+{"text": "Could you siirtyä browser historyssa yhden eteen?", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-canyou", "category": "polite"}
+{"text": "Return sinne mistä just backasin.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-return", "category": "context"}
+{"text": "Vie mut forward, sinne where I just was.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-return", "category": "context"}
+{"text": "Niinku forward, joo", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-filler", "category": "filler"}
+{"text": "Öö, like, eteenpäin yks.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-filler", "category": "filler"}
+{"text": "Go fooward, eteenpäin siis.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-asr", "category": "speech_error"}
+{"text": "Eteen päin, for word.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-asr", "category": "speech_error"}
+{"text": "Forwardaa selainta yhdellä.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-verb", "category": "colloquial"}
+{"text": "voitko forwardata browserissa", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-verb", "category": "polite"}
+{"text": "Page eteen, the other direction from back.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-opposite", "category": "context"}
+{"text": "Se edellinen back oli vahinko, mee forward.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-opposite", "category": "context"}
+{"text": "browser forward nyt", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-browser", "category": "fragment"}
+{"text": "Selaimen eteenpäin-button, paina sitä.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-browser", "category": "direct"}
+{"text": "Forwardii yks kerta.", "language": "fi-en", "label": "forward", "family": "fi-en-x-fwd-verb", "category": "colloquial"}
+{"text": "Mee back to the home page.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-home", "category": "named_destination"}
+{"text": "takas etusivulle, go", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-home", "category": "named_destination"}
+{"text": "Go back inboxiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inbox", "category": "named_destination"}
+{"text": "Takas search resultseihin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-results", "category": "named_destination"}
+{"text": "back to the hakutulokset", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-results", "category": "named_destination"}
+{"text": "Mee takas shopping cartiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cart", "category": "named_destination"}
+{"text": "Go back siihen artikkeliin jossa puhuttiin AI:sta.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-article", "category": "named_destination"}
+{"text": "backaa checkout-sivulle", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cart", "category": "named_destination"}
+{"text": "Next page vaan.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-nextpage", "category": "next_page"}
+{"text": "seuraava page listassa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-nextpage", "category": "next_page"}
+{"text": "Forward sivulle kolme.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pagenumber", "category": "page_number"}
+{"text": "Jump sivulle 12.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pagenumber", "category": "page_number"}
+{"text": "Hei, go eteenpäin chapter neljään.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-chapter", "category": "named_destination"}
+{"text": "Eteenpäin pricing-sivulle, please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-fwdnamed", "category": "named_destination"}
+{"text": "forwardaa mut takas login screeniin", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-fwdnamed", "category": "named_destination"}
+{"text": "Backaa kaks steppiä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multistep", "category": "several_steps"}
+{"text": "go back three times, eli kolme kertaa takas", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multistep", "category": "several_steps"}
+{"text": "Forward pari pagee kerralla.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multistep", "category": "several_steps"}
+{"text": "Back kaikki stepit kunnes ollaan alussa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-wholehistory", "category": "several_steps"}
+{"text": "Avaa browser history.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-historylist", "category": "history_list"}
+{"text": "Show me mitä sivuja mä kävin eilen.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-historylist", "category": "history_list"}
+{"text": "clearaa selaushistoria", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-clearhistory", "category": "history_list"}
+{"text": "Refreshaa sivu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-reload", "category": "reload"}
+{"text": "reload this, se jumittaa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-reload", "category": "reload"}
+{"text": "Lataa page again.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-reload", "category": "reload"}
+{"text": "Päivitä the whole sivu, hard refresh.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-reload", "category": "reload"}
+{"text": "Next tabiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabswitch", "category": "tab"}
+{"text": "edellinen tabi, go", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabswitch", "category": "tab"}
+{"text": "Go back edelliseen tabiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabback", "category": "tab"}
+{"text": "Sulje tää tab.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabclose", "category": "tab"}
+{"text": "close all muut välilehdet", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabclose", "category": "tab"}
+{"text": "Open uusi tab.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabopen", "category": "tab"}
+{"text": "Avaa new incognito window.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabopen", "category": "window"}
+{"text": "Reopen se suljettu tab.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabreopen", "category": "tab"}
+{"text": "Siirrä tää tab toiseen windowiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabmove", "category": "tab"}
+{"text": "switch ikkunaa, next one", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winswitch", "category": "window"}
+{"text": "Sulje this window.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winclose", "category": "window"}
+{"text": "Maximize the ikkuna.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winsize", "category": "window"}
+{"text": "Laita windowit side by side.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winsize", "category": "window"}
+{"text": "Chrome tabit ryhmään, group them.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabgroup", "category": "tab"}
+{"text": "Pinnaa toi Safari tab.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tabgroup", "category": "tab"}
+{"text": "Open uusi window Firefoxissa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winapp", "category": "window"}
+{"text": "Sulje Terminalin toinen window.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-winapp", "category": "window"}
+{"text": "Volume ylös.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volume", "category": "volume"}
+{"text": "vähän more volumea", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volume", "category": "volume"}
+{"text": "Turn it down a bit, liian kovaa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volume", "category": "volume"}
+{"text": "mute the mikki", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-mute", "category": "volume"}
+{"text": "Spotifyn äänet down.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volapp", "category": "volume"}
+{"text": "Discord hiljaisemmalle, please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volapp", "category": "volume"}
+{"text": "Brightness down, silmiin sattuu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-brightness", "category": "brightness"}
+{"text": "näyttö brighter pls", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-brightness", "category": "brightness"}
+{"text": "Zoomaa in vähän.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-zoom", "category": "zoom"}
+{"text": "zoom out, a bit more", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-zoom", "category": "zoom"}
+{"text": "Fontti bigger, en nää mitään.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-textsize", "category": "text_size"}
+{"text": "tekstikoko down yks pykälä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-textsize", "category": "text_size"}
+{"text": "Playback speed up, vaikka 1.5.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-speed", "category": "speed"}
+{"text": "videon nopeus takas normal", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-speed", "category": "speed"}
+{"text": "Lämpötila up kaks astetta, I'm freezing.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-temp", "category": "temperature"}
+{"text": "Laita price filteriin max 50 euroo.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pricefilter", "category": "price_filter"}
+{"text": "Lower the hintaraja vähän.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pricefilter", "category": "price_filter"}
+{"text": "Nosta quantity fieldin numeroa yhdellä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-numberfield", "category": "number_field"}
+{"text": "Type viisi siihen age-kenttään.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-numberfield", "category": "number_field"}
+{"text": "Skippaa kymmenen sekkaa forward.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekvideo", "category": "seek"}
+{"text": "kelaa videoo takas, rewind vähän", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekvideo", "category": "seek"}
+{"text": "Go back 30 seconds podcastissa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekpod", "category": "seek"}
+{"text": "Skip the intro, joohan.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekpod", "category": "seek"}
+{"text": "Next biisi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-track", "category": "media_skip"}
+{"text": "previous song, mä tykkäsin siit", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-track", "category": "media_skip"}
+{"text": "Seuraava slide, go.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-slides", "category": "slides"}
+{"text": "go back yks slide esityksessä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-slides", "category": "slides"}
+{"text": "Siirrä se meeting forward yhdellä tunnilla.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-meeting", "category": "move_item"}
+{"text": "Daily pitää bumpata back perjantaille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-meeting", "category": "move_item"}
+{"text": "Move toi layer up Photoshopissa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-layer", "category": "move_item"}
+{"text": "Siirrä tiedosto alas listassa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-movefile", "category": "move_item"}
+{"text": "drag toi item ylemmäs", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-movefile", "category": "move_item"}
+{"text": "Forwardaa tää meili Annalle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-mailfwd", "category": "message"}
+{"text": "Reply to that viesti, että joo.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-mailreply", "category": "message"}
+{"text": "vastaa Slackissa backend-tiimille, on it", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-mailreply", "category": "message"}
+{"text": "Undo, kiitos.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-undo", "category": "undo_redo"}
+{"text": "Peru se, undo please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-undo", "category": "undo_redo"}
+{"text": "redo toi muutos", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-undo", "category": "undo_redo"}
+{"text": "Scrollaa comments sectioniin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrollthing", "category": "scroll_to_target"}
+{"text": "scroll down siihen pricing tableen", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrollthing", "category": "scroll_to_target"}
+{"text": "Mee ylös kohtaan jossa puhutaan deadlinesta.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrolltopic", "category": "scroll_to_target"}
+{"text": "Find the reseptin ainesosat, scroll sinne.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrolltopic", "category": "scroll_to_target"}
+{"text": "Scrollaa kunnes näät sen graafin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrolluntil", "category": "scroll_until"}
+{"text": "keep scrolling down kunnes mä sanon stop", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrolluntil", "category": "scroll_until"}
+{"text": "Alas until the next otsikko.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrolluntil", "category": "scroll_until"}
+{"text": "Scroll oikealle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-sideways", "category": "sideways"}
+{"text": "vähän left, se taulukko ei mahdu", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-sideways", "category": "sideways"}
+{"text": "Laita auto-scroll päälle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-autoscroll", "category": "automatic"}
+{"text": "Rullaa alas automatically ja hitaasti.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-autoscroll", "category": "automatic"}
+{"text": "Scrollaa sidebaria alas.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pane", "category": "pane"}
+{"text": "Down in the chat-ikkuna, ei koko page.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pane", "category": "pane"}
+{"text": "scroll up pelkästään file tree", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pane", "category": "pane"}
+{"text": "Terminalin output ylös, vaan se paneeli.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-paneterm", "category": "pane"}
+{"text": "Scroll down kolme riviä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-units", "category": "units"}
+{"text": "200 pikseliä up, please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-units", "category": "units"}
+{"text": "move alas viis centtiä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-units", "category": "units"}
+{"text": "Close se.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeit", "category": "unnamed_target"}
+{"text": "sulje toi juttu, now", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeit", "category": "unnamed_target"}
+{"text": "Killaa se.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeit", "category": "unnamed_target"}
+{"text": "Open that juttu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-openit", "category": "unnamed_target"}
+{"text": "avaa se appi mitä mä käytin yesterday", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-openunnamed", "category": "unnamed_app"}
+{"text": "Launch joku music appi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-openunnamed", "category": "unnamed_app"}
+{"text": "Sulje se browser.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeunnamed", "category": "unnamed_app"}
+{"text": "Close kaikki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeall", "category": "everything"}
+{"text": "killaa every single appi", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeall", "category": "everything"}
+{"text": "Sulje Chrome ja Slack, both.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multiclose", "category": "several_apps"}
+{"text": "open Spotify ja Discord", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multiopen", "category": "several_apps"}
+{"text": "Launch Zoom, Notes ja Calculator kerralla.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-multiopen", "category": "several_apps"}
+{"text": "Kaikki paitsi Firefox kiinni, please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeexcept", "category": "everything"}
+{"text": "Force quit Spotify, nyt.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-forcequit", "category": "force_quit"}
+{"text": "pakota Chrome kiinni, force quit, se on frozen", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-forcequit", "category": "force_quit"}
+{"text": "Hide toi Discord.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-hide", "category": "hide"}
+{"text": "piilota toi Slack, boss tulee", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-hide", "category": "hide"}
+{"text": "Minimoi Zoom.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-minimise", "category": "minimise"}
+{"text": "Minimize the Terminal, älä sulje.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-minimise", "category": "minimise"}
+{"text": "Restarttaa Mail.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-restart", "category": "restart"}
+{"text": "Visual Studio Code pitää restart, can you?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-restart", "category": "restart"}
+{"text": "Asenna Firefox.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-install", "category": "install"}
+{"text": "install Zoom mulle pls", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-install", "category": "install"}
+{"text": "Uninstalli Discordille, pois koko appi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-uninstall", "category": "install"}
+{"text": "Update se Slack.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-update", "category": "update"}
+{"text": "päivitä Safari latest versioon", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-update", "category": "update"}
+{"text": "Onko Visual Studio Codeen updatea?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-update", "category": "update"}
+{"text": "Avaa YouTube, I'm bored.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-website", "category": "website"}
+{"text": "open Gmail selaimessa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-website", "category": "website"}
+{"text": "Mee GitHubiin, pull requestit auki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-website", "category": "website"}
+{"text": "Sulje Netflix, enough for tonight.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-websiteclose", "category": "website"}
+{"text": "Open the raportti PDF.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-file", "category": "file"}
+{"text": "avaa se budget spreadsheet", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-file", "category": "file"}
+{"text": "Sulje toi Excel-file, älä koko appia.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-docclose", "category": "document"}
+{"text": "close the current dokumentti", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-docclose", "category": "document"}
+{"text": "Open downloads-kansio.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-folder", "category": "folder"}
+{"text": "näytä screenshots folder", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-folder", "category": "folder"}
+{"text": "Chrome settings auki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-settings", "category": "settings"}
+{"text": "open Bluetooth-asetukset", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-settings", "category": "settings"}
+{"text": "Laita dark mode päälle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-darkmode", "category": "settings"}
+{"text": "Avaa Slackissa se general channel.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inapp", "category": "in_app"}
+{"text": "open uusi note Notesissa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inapp", "category": "in_app"}
+{"text": "Terminalissa run the testit.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappterm", "category": "in_app"}
+{"text": "Spotifyssa shuffle päälle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappmedia", "category": "in_app"}
+{"text": "Calculatorilla 45 times 12, paljonko?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappcalc", "category": "in_app"}
+{"text": "Join se Zoom call Matin kanssa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappzoom", "category": "in_app"}
+{"text": "Leave the meeting, mä oon done.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappzoom", "category": "in_app"}
+{"text": "close the sidebar Visual Studio Codessa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappclose", "category": "in_app"}
+{"text": "Sulje toi popup.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-popup", "category": "in_app"}
+{"text": "close se cookie banner", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-popup", "category": "in_app"}
+{"text": "Mail appissa näytä unread only.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappmail", "category": "in_app"}
+{"text": "Onko Mailissa uusia meilejä, check please.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inappmail", "category": "in_app"}
+{"text": "Shut down the kone.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-system", "category": "system"}
+{"text": "laita näyttö sleepille", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-system", "category": "system"}
+{"text": "Lock the screen, mä käyn kahvilla.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-system", "category": "system"}
+{"text": "Scrollaa alas ja open Slack.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-scrollopen", "category": "two_actions"}
+{"text": "close Spotify ja sit mee back", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-closeback", "category": "two_actions"}
+{"text": "Back ja sen jälkeen scroll to the bottom.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-backbottom", "category": "two_actions"}
+{"text": "openaa Chrome ja mee topiin", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-opentop", "category": "two_actions"}
+{"text": "Sulje Zoom, then avaa Notes.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-closeopen", "category": "two_actions"}
+{"text": "Up, ei ku down.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-corr-updown", "category": "correction"}
+{"text": "open Safari, eiku siis Firefox", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-corr-app", "category": "correction"}
+{"text": "Back, no wait, forward.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-corr-back", "category": "correction"}
+{"text": "Mee bottomiin, sorry, meinasin toppiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-corr-bottom", "category": "correction"}
+{"text": "Never mind, älä scrollaa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cancel", "category": "cancellation"}
+{"text": "cancel toi, unohda", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cancel", "category": "cancellation"}
+{"text": "Stop, forget it, ei mitään.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cancel", "category": "cancellation"}
+{"text": "Don't close Spotify, ethän!", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-close", "category": "negation"}
+{"text": "älä vaan openaa Teamsia", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-open", "category": "negation"}
+{"text": "Ei scrollata down yet.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-scroll", "category": "negation"}
+{"text": "Please do not mene back, mä kirjotan tässä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-back", "category": "negation"}
+{"text": "Älä again tee sitä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-repeat", "category": "negation"}
+{"text": "Jos Zoom on auki, close it.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cond-zoom", "category": "condition"}
+{"text": "open Calculator if tarvitaan", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cond-calc", "category": "condition"}
+{"text": "Kun download on valmis, sulje Chrome.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cond-download", "category": "condition"}
+{"text": "Close Discord after the game, ei vielä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-later-discord", "category": "later"}
+{"text": "avaa Slack tomorrow aamulla", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-later-slack", "category": "later"}
+{"text": "Viiden minsan päästä mee back.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-later-back", "category": "later"}
+{"text": "Remind me later, että suljen Mailin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-later-remind", "category": "later"}
+{"text": "Miten mä scrollaan sivun toppiin?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-top", "category": "question"}
+{"text": "What does back-nappi oikeesti tekee?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-back", "category": "question"}
+{"text": "onks Safarissa shortcut forwardille", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-forward", "category": "question"}
+{"text": "Why does Chrome sulkeutuu itsestään?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-chrome", "category": "question"}
+{"text": "Can I avata kaks Spotifyta samaan aikaan?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-spotify", "category": "question"}
+{"text": "Miks toi scroll on niin laggy?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-scroll", "category": "question"}
+{"text": "is Discord auki already?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-isopen", "category": "question"}
+{"text": "Kuinka paljon RAMia Visual Studio Code vie?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-ram", "category": "question"}
+{"text": "Se sanoi \"scroll down\" ja nauroi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-quote-down", "category": "quoted_command"}
+{"text": "Komento on \"close app\", muista toi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-quote-close", "category": "quoted_command"}
+{"text": "Jos mä sanon again, mitä happens?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-quote-again", "category": "quoted_command"}
+{"text": "pomo huusi vaan go back go back", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-quote-back", "category": "quoted_command"}
+{"text": "Kirjoita: open Slack before palaveri.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dict-slack", "category": "dictation"}
+{"text": "type this: moi, I'll be there kohta", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dict-there", "category": "dictation"}
+{"text": "Dictate: scroll to the bottom of the document.. ja piste.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dict-bottom", "category": "dictation"}
+{"text": "Lisää noteen että pitää päivittää Firefox.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dict-firefox", "category": "dictation"}
+{"text": "Viesti Jennalle: back to work huomenna.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dict-jenna", "category": "dictation"}
+{"text": "Mä scrollasin TikTokia koko yön.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-scroll", "category": "statement"}
+{"text": "Chrome crashed taas, ihan typical.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-crash", "category": "statement"}
+{"text": "Mä suljin Slackin jo, chill.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-closed", "category": "statement"}
+{"text": "Spotify Wrapped oli kyl cringe tänä vuonna.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-wrapped", "category": "statement"}
+{"text": "Toi back button on ihan liian pieni.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-button", "category": "statement"}
+{"text": "I hate Zoom-palaverit, oikeesti.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-zoom", "category": "statement"}
+{"text": "Mitä kuuluu, how's it going?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smalltalk-hi", "category": "small_talk"}
+{"text": "Thanks, olit iso apu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smalltalk-thanks", "category": "small_talk"}
+{"text": "okei bro, nähään", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smalltalk-bye", "category": "small_talk"}
+{"text": "Onks sulla hyvä weekend?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smalltalk-weekend", "category": "small_talk"}
+{"text": "Hahaha, toi oli literally paras.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smalltalk-laugh", "category": "small_talk"}
+{"text": "Soita se biisi again.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-song", "category": "other_again"}
+{"text": "play that video uudestaan", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-video", "category": "other_again"}
+{"text": "Sano se again, en kuullu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-say", "category": "other_again"}
+{"text": "Run the build uudestaan.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-build", "category": "other_again"}
+{"text": "Lähetä toi meili one more time.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-mail", "category": "other_again"}
+{"text": "Try logging in taas.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-login", "category": "other_again"}
+{"text": "Show more hakutuloksia.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-results", "category": "other_more"}
+{"text": "lisää more sokeria kauppalistaan", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-list", "category": "other_more"}
+{"text": "Tell me more siitä meetingistä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-tell", "category": "other_more"}
+{"text": "Load more kommentteja.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-comments", "category": "other_more"}
+{"text": "mä tarviin more time tähän deadlineen", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-time", "category": "other_more"}
+{"text": "Lisää yks more row taulukkoon.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-row", "category": "other_more"}
+{"text": "Näytä top ten listalta eka.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-topten", "category": "near_miss"}
+{"text": "Sort by top rated, kiitos.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-toprated", "category": "near_miss"}
+{"text": "Cursor rivin loppuun, end of line.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-cursor", "category": "near_miss"}
+{"text": "move tekstikursori alkuun", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-cursor", "category": "near_miss"}
+{"text": "Centeröi toi otsikko keskelle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-center", "category": "near_miss"}
+{"text": "Move the ikkuna keskelle näyttöä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-winmid", "category": "window"}
+{"text": "Lisää footer pagen bottomiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-footer", "category": "near_miss"}
+{"text": "What's the bottom line tässä mailissa?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-bottomline", "category": "near_miss"}
+{"text": "Laita Terminal dock bottomiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-dock", "category": "near_miss"}
+{"text": "Back up mun tiedostot.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-backup", "category": "near_miss"}
+{"text": "ota backup Obsidian vaultista", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-backup", "category": "near_miss"}
+{"text": "Get back to Mikko later tänään.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-getback", "category": "near_miss"}
+{"text": "Onko forward-laskutus päällä mun puhelimessa?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-fwdcall", "category": "near_miss"}
+{"text": "Looking forward to lomaa, fr.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-looking", "category": "statement"}
+{"text": "Openin ticketin siitä bugista.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-ticket", "category": "near_miss"}
+{"text": "close the ticket Jirassa", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-ticket", "category": "in_app"}
+{"text": "Etsi joku open source vaihtoehto Photoshopille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-opensource", "category": "near_miss"}
+{"text": "Mikä on Slackin closing price tänään?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miss-stock", "category": "unrelated"}
+{"text": "Set a timer viideksi minuutiksi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-timer", "category": "unrelated"}
+{"text": "herätä mut at seven", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-alarm", "category": "unrelated"}
+{"text": "Remind me huomenna soittaa äidille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-reminder", "category": "unrelated"}
+{"text": "Mikä sää tänään, like, tarviinko takin?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-weather", "category": "unrelated"}
+{"text": "weather Tampereella this weekend", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-weather", "category": "unrelated"}
+{"text": "Google se ravintolan aukioloajat.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-search", "category": "search"}
+{"text": "search for halvat lennot Tokioon", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-search", "category": "search"}
+{"text": "Etsi YouTubesta joku lofi playlist.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-search", "category": "search"}
+{"text": "Send viesti Laurille, että oon late.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-message", "category": "message"}
+{"text": "soita Emmalle FaceTimella", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-call", "category": "message"}
+{"text": "Kirjoita meili pomolle about the deadline.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-writemail", "category": "message"}
+{"text": "Check mun calendar, onko huomenna palavereita?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-calendar", "category": "calendar"}
+{"text": "book a slot Sannan kanssa torstaille", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-calendar", "category": "calendar"}
+{"text": "Summarize this sivu suomeksi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-summarize", "category": "task"}
+{"text": "käännä toi teksti to English", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-translate", "category": "task"}
+{"text": "Read the sähköposti ääneen.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-readaloud", "category": "task"}
+{"text": "Copy toi linkki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-clipboard", "category": "clipboard"}
+{"text": "paste se tähän kenttään", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-clipboard", "category": "clipboard"}
+{"text": "Select all ja delete, kaikki pois.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-edit", "category": "editing"}
+{"text": "poista viimeinen sana, delete it", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-edit", "category": "editing"}
+{"text": "Bold toi otsikko.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-format", "category": "editing"}
+{"text": "Save the file nimellä loppuraportti.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-savefile", "category": "file"}
+{"text": "Tallenna toi as PDF.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-savefile", "category": "file"}
+{"text": "Printtaa tää sivu, two copies.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-print", "category": "task"}
+{"text": "ota screenshot koko näytöstä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-screenshot", "category": "task"}
+{"text": "Screen recording päälle, start now.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-screenshot", "category": "task"}
+{"text": "Click the sininen nappi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-click", "category": "click"}
+{"text": "klikkaa \"accept all\", whatever", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-click", "category": "click"}
+{"text": "Valitse the second vaihtoehto.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-select", "category": "click"}
+{"text": "Fill in mun osoite tähän formiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-form", "category": "form"}
+{"text": "log in mun tunnuksilla", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-form", "category": "form"}
+{"text": "Lisää this to cart.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-shop", "category": "shopping"}
+{"text": "osta toi, checkout vaan", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-shop", "category": "shopping"}
+{"text": "Download se liite.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-download", "category": "file"}
+{"text": "Tyhjennä trash kokonaan.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-trash", "category": "file"}
+{"text": "Rename tää kuva kesäloma-kaksi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-rename", "category": "file"}
+{"text": "Connectaa kuulokkeet bluetoothilla.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-bluetooth", "category": "system"}
+{"text": "wifi off hetkeksi", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-wifi", "category": "system"}
+{"text": "Paljonko mun battery on jäljellä?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-battery", "category": "question"}
+{"text": "What time is it Helsingissä?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-time", "category": "question"}
+{"text": "Calculate alvi 250 eurosta.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-math", "category": "question"}
+{"text": "kerro joku random vitsi", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-joke", "category": "small_talk"}
+{"text": "Commit ja pushaa mun muutokset.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-git", "category": "task"}
+{"text": "mergee se PR mainiin", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-git", "category": "task"}
+{"text": "Deployaa uusin versio staging-serverille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-deploy", "category": "task"}
+{"text": "Organize mun desktop, se on kaaos.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-organize", "category": "task"}
+{"text": "Tee to-do lista viikonlopulle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-todo", "category": "task"}
+{"text": "Accept se kalenterikutsu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-invite", "category": "calendar"}
+{"text": "Set mun status Slackissa lunchille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-status", "category": "in_app"}
+{"text": "Discordissa share the screen.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-share", "category": "in_app"}
+{"text": "Chromessa bookmarkkaa tää sivu.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-bookmark", "category": "in_app"}
+{"text": "Safarissa private mode päälle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-private", "category": "in_app"}
+{"text": "clear cache Firefoxista", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cache", "category": "in_app"}
+{"text": "Onks Zoomissa mikki on mute?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-zoomq", "category": "question"}
+{"text": "Calculator näyttää weird lukuja.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-calcweird", "category": "statement"}
+{"text": "Notes on mun favorite appi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-notesfav", "category": "statement"}
+{"text": "Terminal heittää jotain erroria, help.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-termerror", "category": "task"}
+{"text": "Safari vai Chrome, which one is parempi?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-compare", "category": "question"}
+{"text": "Discord nitro maksaa way too much.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-nitro", "category": "statement"}
+{"text": "Lisää this biisi mun Spotify playlistiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-playlist", "category": "in_app"}
+{"text": "Pause the musiikki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-pause", "category": "media"}
+{"text": "jatka videon playbackia", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-resume", "category": "media"}
+{"text": "Fullscreen päälle vaan.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-fullscreen", "category": "media"}
+{"text": "Subtitles on, mä en kuule.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-subtitles", "category": "media"}
+{"text": "Volume max, this is my jam!", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-volmax", "category": "volume"}
+{"text": "Zoom level sataan prosenttiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-zoomlevel", "category": "zoom"}
+{"text": "Brightness ihan top, on maximum.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-brighttop", "category": "brightness"}
+{"text": "vähän more kontrastia kuvaan", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-contrast", "category": "level"}
+{"text": "Skip to the end of videon.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekend", "category": "seek"}
+{"text": "Videon puoliväliin, skip.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekmid", "category": "seek"}
+{"text": "start over se podcast from the alku", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-seekstart", "category": "seek"}
+{"text": "Siirry chat listan ylimpään keskusteluun.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-toplist", "category": "in_app"}
+{"text": "open the latest meili inboxista", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-latestmail", "category": "in_app"}
+{"text": "Back to the edellinen kappale kirjassa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-bookchapter", "category": "named_destination"}
+{"text": "Go to seuraava episode.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-episode", "category": "media_skip"}
+{"text": "Mene takas Wikipedia-sivulle mistä aloitettiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-wikipage", "category": "named_destination"}
+{"text": "return to dashboard nyt", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-dashboard", "category": "named_destination"}
+{"text": "Forward the laskun to kirjanpitäjä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-fwdinvoice", "category": "message"}
+{"text": "Previous tab takas näkyviin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-prevtabshow", "category": "tab"}
+{"text": "Flippaa screen ylösalaisin, lol.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-flip", "category": "system"}
+{"text": "Scrolling speediä hitaammaksi settingseistä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-scrollspeed", "category": "settings"}
+{"text": "Turn off the smooth scrollaus.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-smooth", "category": "settings"}
+{"text": "Taulukkoa oikeelle, scroll sideways.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-tablesideways", "category": "sideways"}
+{"text": "go down the kansio tree yks level", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-foldertree", "category": "folder"}
+{"text": "Nuoli alas pari kertaa dropdownissa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-arrowkey", "category": "click"}
+{"text": "Paina escape, quick.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-key", "category": "keyboard"}
+{"text": "hit enter ja send", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-key", "category": "keyboard"}
+{"text": "Open Spotify ja soita jotain chilliä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-openplay", "category": "two_actions"}
+{"text": "avaa Mail ja check the Liisan viesti", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-openread", "category": "two_actions"}
+{"text": "Sulje kaikki Finder-ikkunat, all of them.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-finderwins", "category": "window"}
+{"text": "quit the apps joita en käytä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-unusedapps", "category": "several_apps"}
+{"text": "Steam pitää päivittää ennen gamea.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-steamupdate", "category": "update"}
+{"text": "Excel is being hidas, restarttaa se.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-excelrestart", "category": "restart"}
+{"text": "Teamsissa raise hand, mul on kysymys.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-teamshand", "category": "in_app"}
+{"text": "Outlook autoreply päälle, I'm on vacation.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-autoreply", "category": "in_app"}
+{"text": "Obsidianissa linkkaa tää note projektiin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-obslink", "category": "in_app"}
+{"text": "Signal notifications off yöksi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-signalnotif", "category": "settings"}
+{"text": "Photoshopissa crop toi kuva.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-crop", "category": "in_app"}
+{"text": "VLC:ssä audio trackki vaihtoon.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-vlctrack", "category": "in_app"}
+{"text": "Lisää Mailiin uusi signature.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-signature", "category": "settings"}
+{"text": "Notesista find the wifi-salasana.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-notesfind", "category": "search"}
+{"text": "Slack on täys spämmiä tänään, ugh.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-slackspam", "category": "statement"}
+{"text": "Spotifyn premium pitää cancel, muistuta.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-premium", "category": "unrelated"}
+{"text": "Firefoxin kieli to suomi.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-fflang", "category": "settings"}
+{"text": "Make Chrome mun default browser.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-default", "category": "settings"}
+{"text": "Terminalin teema vaihtoon, something darker.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-termtheme", "category": "settings"}
+{"text": "Onko Visual Studio Codessa dark theme?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-vstheme", "category": "question"}
+{"text": "Zoom linkki lähetä koko tiimille.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-zoomlink", "category": "message"}
+{"text": "Calculatorin history näkyviin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-calchistory", "category": "in_app"}
+{"text": "Discordiin tuli joku ping, who was it?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-ping", "category": "question"}
+{"text": "Scroll alas vaan jos there's enemmän tekstiä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cond-scroll", "category": "condition"}
+{"text": "Again se sama error, wtf.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-error", "category": "statement"}
+{"text": "Schedule toi meeting again ensi viikolle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-again-meeting", "category": "other_again"}
+{"text": "Lisää vähän more detail tohon vastaukseen.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-more-detail", "category": "other_more"}
+{"text": "En haluu scroll up, vaan search.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-searchinstead", "category": "negation"}
+{"text": "älä close it, mä tarviin sitä vielä", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-neg-keep", "category": "negation"}
+{"text": "Miten saan Notesin auki keyboardilla?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-notes", "category": "question"}
+{"text": "Should I sulkea Terminal vai jättää auki?", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-how-should", "category": "question"}
+{"text": "Mun open tabit on ihan chaos.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-state-tabs", "category": "statement"}
+{"text": "Avaa the latest screenshot.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-screenshotopen", "category": "file"}
+{"text": "open Calculatorin conversion mode", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-calcmode", "category": "in_app"}
+{"text": "Close the Safari sivupalkki.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-safarisidebar", "category": "in_app"}
+{"text": "Sulje Spotifyn mini player, keep the music.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-miniplayer", "category": "in_app"}
+{"text": "Mee Discordissa back to the general.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-discordback", "category": "named_destination"}
+{"text": "Terminalissa yks directory back.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cdback", "category": "in_app"}
+{"text": "Firefox kiinni, then boot the kone.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-two-shutdown", "category": "two_actions"}
+{"text": "Visual Studio Codessa open the terminal panel.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-vsterminal", "category": "in_app"}
+{"text": "Go to the last row in Excelissä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-lastrow", "category": "in_app"}
+{"text": "Jump inboxin toppiin, uusimmat meilit.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-inboxtop", "category": "in_app"}
+{"text": "Mee ylös yks kansio, parent folder.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-parentfolder", "category": "folder"}
+{"text": "Laita meeting middle of the week.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-midweek", "category": "move_item"}
+{"text": "Close enough, ihan hyvä noin.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-closeenough", "category": "small_talk"}
+{"text": "Mail se PDF mulle.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-mailpdf", "category": "message"}
+{"text": "Peruuta se tilaus, cancel the order.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-cancelorder", "category": "shopping"}
+{"text": "Open the Zoom recording eiliseltä.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-recording", "category": "file"}
+{"text": "Switch language to englanti.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-language", "category": "settings"}
+{"text": "Show me mun top artists Spotifyssa.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-topartists", "category": "in_app"}
+{"text": "Mee back to work, haha.", "language": "fi-en", "label": "defer", "family": "fi-en-x-d-backtowork", "category": "small_talk"}
