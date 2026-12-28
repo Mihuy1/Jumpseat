@@ -37,7 +37,7 @@
 {"text": "Navigate tillbaka", "language": "sv-en", "label": "back", "family": "sv-nav-back-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
 {"text": "Browsa bakåt en sida", "language": "sv-en", "label": "back", "family": "sv-nav-back-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
 {"text": "Returnera till previous page, tack", "language": "sv-en", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
-{"text": "Go tillbaka till sidan nyss", "language": "sv-en", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go tillbaka till sidan från nyss", "language": "sv-en", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
 {"text": "Oops, fel länk, gå tillbaka", "language": "sv-en", "label": "back", "family": "sv-nav-back-wrong-page", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
 {"text": "Wrong sida, backa en gång", "language": "sv-en", "label": "back", "family": "sv-nav-back-wrong-page", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
 {"text": "Go till baka", "language": "sv-en", "label": "back", "family": "sv-nav-back-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
@@ -59,7 +59,7 @@
 {"text": "Kan du go forward?", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
 {"text": "Could you gå fram en sida?", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
 {"text": "Would you gå framåt, tack?", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
-{"text": "Kan jag få forward en gång, tack?", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan jag få gå forward en gång, tack?", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
 {"text": "Go forward är du snäll", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
 {"text": "Gå framåt one step, please", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
 {"text": "Help mig framåt en sida", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
@@ -84,8 +84,8 @@
 {"text": "Browsa framåt en sida", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
 {"text": "Undoa att du backade", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-redo-back", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
 {"text": "Gör back-steget ogjort", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-redo-back", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
-{"text": "Returnera forward i historiken, tack", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
-{"text": "Go fram till sidan framför i historiken", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta forward i historiken, tack", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Go fram till next sida i historiken", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
 {"text": "Oops, backade fel, gå framåt", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
 {"text": "One back för mycket, fram en", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
 {"text": "Go fram åt", "language": "sv-en", "label": "forward", "family": "sv-nav-fwd-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
@@ -100,8 +100,8 @@
 {"text": "Hoppa en tab framåt", "language": "sv-en", "label": "defer", "family": "sv-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
 {"text": "Reopena fliken jag stängde", "language": "sv-en", "label": "defer", "family": "sv-nav-tab-reopen", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
 {"text": "Ta tillbaka den closed tabben", "language": "sv-en", "label": "defer", "family": "sv-nav-tab-reopen", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
-{"text": "Scrolla back upp", "language": "sv-en", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
-{"text": "Scrolla forward lite grann", "language": "sv-en", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Scrolla back upp till ingressen", "language": "sv-en", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Scrolla forward till next rubrik", "language": "sv-en", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Rewinda tillbaka tio seconds", "language": "sv-en", "label": "defer", "family": "sv-nav-media-seek", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Skippa framåt i videon", "language": "sv-en", "label": "defer", "family": "sv-nav-media-seek", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
 {"text": "Gå back till förra songen", "language": "sv-en", "label": "defer", "family": "sv-nav-media-track", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
