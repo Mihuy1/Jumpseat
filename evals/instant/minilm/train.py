@@ -176,9 +176,9 @@ def predict(name, x, y, train, save=True):
         sims = x @ x[train].T
         return y[train][sims.argmax(axis=1)], sims.max(axis=1)
     model = (
-        LogisticRegression(C=10, max_iter=500)
+        LogisticRegression(alpha=0.1, max_iter=500)
         if name == "linear"
-        else MLPClassifier(hidden_layer_sizes=(128,), random_state=SEED, max_iter=400)
+        else MLPClassifier(hidden_layer_sizes=(128,), random_state=SEED, max_iter=1500)
     )
     model.fit(x[train], y[train])
     if save:

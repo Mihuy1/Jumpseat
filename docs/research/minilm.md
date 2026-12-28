@@ -54,3 +54,32 @@ For the earlier benchmark, other Action types count as defer for this scrolling-
 require the supplied same-page history. The comparison measures intent only, so it cannot be compared
 directly with the translation benchmark's full Action counts. No Speech model, target verification,
 Approval mode or desktop execution is measured here.
+
+## First local run
+
+The [dataset](../../evals/instant/minilm/data) has 3,000 synthetic Requests in 684 author-assigned
+families. Each positive class has 269 examples and 1,117 examples should defer. The split kept families
+intact with 2,103 training, 450 validation and 447 test examples. The earlier 189 examples were excluded
+by normalized text. This collection deliberately emphasizes new wordings. Only 5 of the 316 positive test
+examples matched the scrolling and repeat rules, so it cannot estimate everyday use.
+
+| Method | Raw eight-class accuracy | Wrong positive predictions on rule misses before cutoff | Cutoff (rounded) | Correct after cutoff out of 311 eligible misses | Wrong after cutoff across 442 misses |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nearest example | 63.5% | 120 | 0.94510 | 5 | 0 |
+| Linear | 79.9% | 44 | 0.90054 | 73 | 0 |
+| MLP | 77.4% | 60 | 0.99996 | 38 | 0 |
+
+Use the exact cutoffs in the generated report. The MLP reached its stopping criterion at iteration 414
+after the initial cap of 400 was raised. A rerun with cached embeddings reproduced the counts.
+Linear validation accuracy rose from 62.7% to 74.2% to 77.8% with 529, 1,057 and 2,103 training examples.
+
+The linear classifier accepted 21/84 eligible English misses, 7/54 Finnish, 8/49 Swedish,
+21/60 Finnish-English and 16/64 Swedish-English. Of those 73 successes, 38 were repeats or small
+continuations, 26 were absolute positions and only 9 were relative up or down. On the separate
+189-Request benchmark, the linear classifier recovered 11 of 31 eligible missed intents with no
+wrong positives among 125 misses. Exact amounts remain untested.
+
+The two-thread CPU encoder on the M3 Pro took 1.90 ms median and 2.53 ms p95 per warm Request.
+The model and tokenizer took 127.5 MB on disk. Keep the experiment offline pending separate tests of
+real Speech model errors, explicit amounts, negation, corrections and changing context. No wrong
+acceptances in a small synthetic sample is insufficient evidence to enable execution.
