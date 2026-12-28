@@ -14,16 +14,30 @@ a cancellable download. **Apply** waits for any running Request before changing 
 recent Requests work with either choice. The Local column assumes the built-in server. Setting
 `JUMPSEAT_SERVER_URL` sends data to the chosen server, which can run on a different computer.
 
+## Instant Actions with either choice
+
+Jumpseat checks for [Instant Actions](instant-actions.md) locally before asking either planning model.
+A whole Request such as “scroll down three screens” or “scroll to the middle” works with either choice,
+even while the planning model is unavailable. The same applies to app switching, browser navigation,
+tabs and eligible repeats. The tables below describe Requests that need planning.
+
+An Instant Action sends no screen or Request to the planning service. A later Request can include a summary
+of the Action and its outcome for the same service and Blocked rules. Set `remember_seconds` at the top
+of `config.toml` to change the default 120 seconds or use 0 to disable this memory. Cloud Speech still
+receives audio when selected. Typed Requests need no Speech model.
+
 ## Only with a cloud model
 
 | Feature | What the local model does instead | Where | Why not local yet |
 |---|---|---|---|
+| **Double-clicking a named Item** in the Screen list or by sight | Can send a single click | `double_click` in `prompt.py` and `loop.py` | Local tool choice untested |
 | **Drawing on the screen**: circle, box, underline, arrow | Can't. It can only answer in words | `draws` in `app.py`, `DRAWING` in `prompt.py` | Not tried |
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |
 | **Seeing the host and path of web links** (decision 56), up to 3000 extra characters | Knows only the name | `destination` in `listing.py` | Longer prompt, untested locally |
 | **Listing links and buttons without a name**, up to 32, with their item or the text around them | Isn't told of them | `_icons` in `macos_tree.py`, set by `include_unnamed` | Longer prompt, untested locally |
 | **Opening a link and checking arrival** by title and number | Uses `click` | `open_link` in `loop.py` and `special.py` | Local tool choice untested |
+| **Scrolling to a named place** such as “the comments”, and marking it when asked (`scroll_to_text`, decisions 59 and 60) | Scrolls up or down and looks again | `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `schema` in `prompt.py`, `_scroll_to_text` and `_highlighted` in `loop.py` | Needs the text out of view. Instructions of this kind made the local model worse before (decision 48) |
 | **Scrolling to a post or title that is only further down** | May pick something else that is in view | `means_further`, `_out_of_view` in `loop.py` | Needs the text out of view |
 | **"Please check" when sight missed a text that is out of view** | Only when the text is in view | `missed_words` in `loop.py` | Needs the text out of view |
 | **Saying whether to replace or add to text in a field** | Isn't asked; code decides | `existing` in `prompt.py` | Not tried |

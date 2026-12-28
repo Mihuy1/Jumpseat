@@ -1,0 +1,240 @@
+{"text": "Gå tillbaka", "language": "sv", "label": "back", "family": "sv-nav-back-plain", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka, tack", "language": "sv", "label": "back", "family": "sv-nav-back-plain", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eh, gå tillbaka nu", "language": "sv", "label": "back", "family": "sv-nav-back-plain", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-one-step", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå ett steg bakåt", "language": "sv", "label": "back", "family": "sv-nav-back-one-step", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta ett steg tillbaka i historiken", "language": "sv", "label": "back", "family": "sv-nav-back-one-step", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa", "language": "sv", "label": "back", "family": "sv-nav-back-verb", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-verb", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa lite, bara en sida", "language": "sv", "label": "back", "family": "sv-nav-back-verb", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa en sida", "language": "sv", "label": "back", "family": "sv-nav-back-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå en sida bakåt", "language": "sv", "label": "back", "family": "sv-nav-back-page", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta en sida tillbaka i historiken", "language": "sv", "label": "back", "family": "sv-nav-back-page", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till föregående sida i historiken", "language": "sv", "label": "back", "family": "sv-nav-back-previous", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Visa sidan innan den här", "language": "sv", "label": "back", "family": "sv-nav-back-previous", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta mig till sidan före den här", "language": "sv", "label": "back", "family": "sv-nav-back-previous", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till sidan jag var på nyss", "language": "sv", "label": "back", "family": "sv-nav-back-last-seen", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta mig dit jag var alldeles innan", "language": "sv", "label": "back", "family": "sv-nav-back-last-seen", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag vill se sidan jag kom ifrån", "language": "sv", "label": "back", "family": "sv-nav-back-last-seen", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du gå tillbaka?", "language": "sv", "label": "back", "family": "sv-nav-back-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du backa en gång?", "language": "sv", "label": "back", "family": "sv-nav-back-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skulle du kunna gå tillbaka åt mig?", "language": "sv", "label": "back", "family": "sv-nav-back-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skulle du vilja backa en sida, tack?", "language": "sv", "label": "back", "family": "sv-nav-back-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vore du snäll och gå tillbaka?", "language": "sv", "label": "back", "family": "sv-nav-back-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan jag få förra sidan, tack?", "language": "sv", "label": "back", "family": "sv-nav-back-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa är du snäll", "language": "sv", "label": "back", "family": "sv-nav-back-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tillbaka ett steg, om du orkar", "language": "sv", "label": "back", "family": "sv-nav-back-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå gärna bakåt en sida", "language": "sv", "label": "back", "family": "sv-nav-back-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hjälp mig tillbaka en sida", "language": "sv", "label": "back", "family": "sv-nav-back-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Får jag be dig att backa?", "language": "sv", "label": "back", "family": "sv-nav-back-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Snälla, ta mig tillbaka ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öh, kan vi backa en sida", "language": "sv", "label": "back", "family": "sv-nav-back-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Alltså, gå tillbaka nu då", "language": "sv", "label": "back", "family": "sv-nav-back-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, en sida bakåt tror jag", "language": "sv", "label": "back", "family": "sv-nav-back-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Okej, tillbaka", "language": "sv", "label": "back", "family": "sv-nav-back-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jaha, då backar vi en sida", "language": "sv", "label": "back", "family": "sv-nav-back-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mm, bakåt tack", "language": "sv", "label": "back", "family": "sv-nav-back-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Du, backa liksom", "language": "sv", "label": "back", "family": "sv-nav-back-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Äh, bara gå tillbaka", "language": "sv", "label": "back", "family": "sv-nav-back-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ja men typ, förra sidan igen", "language": "sv", "label": "back", "family": "sv-nav-back-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tillbaks med dig", "language": "sv", "label": "back", "family": "sv-nav-back-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa tillbaks en sida", "language": "sv", "label": "back", "family": "sv-nav-back-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaks bara", "language": "sv", "label": "back", "family": "sv-nav-back-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kör bakåt en sväng", "language": "sv", "label": "back", "family": "sv-nav-back-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lägg i backen en sida", "language": "sv", "label": "back", "family": "sv-nav-back-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Släng mig tillbaka ett snäpp", "language": "sv", "label": "back", "family": "sv-nav-back-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nä, den här var inget, backa ur den", "language": "sv", "label": "back", "family": "sv-nav-back-undo-visit", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ut härifrån, tillbaka till det förra", "language": "sv", "label": "back", "family": "sv-nav-back-undo-visit", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skit i den här sidan och backa", "language": "sv", "label": "back", "family": "sv-nav-back-undo-visit", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tryck på bakåtknappen", "language": "sv", "label": "back", "family": "sv-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klicka på bakåtpilen en gång", "language": "sv", "label": "back", "family": "sv-nav-back-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Använd webbläsarens tillbakaknapp", "language": "sv", "label": "back", "family": "sv-nav-back-button", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa i webbläsaren", "language": "sv", "label": "back", "family": "sv-nav-back-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka i Chrome-historiken ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå bakåt ett hack i surfhistoriken", "language": "sv", "label": "back", "family": "sv-nav-back-browser", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigera tillbaka", "language": "sv", "label": "back", "family": "sv-nav-back-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigera en sida bakåt", "language": "sv", "label": "back", "family": "sv-nav-back-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bläddra tillbaka till sidan innan", "language": "sv", "label": "back", "family": "sv-nav-back-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Återvänd till föregående sida i fliken", "language": "sv", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Återgå till sidan från nyss", "language": "sv", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vänd tillbaka ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Oj, fel länk, gå tillbaka", "language": "sv", "label": "back", "family": "sv-nav-back-wrong-page", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppsan, det var fel sida, backa", "language": "sv", "label": "back", "family": "sv-nav-back-wrong-page", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag klickade fel, ta mig tillbaka ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-wrong-page", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till baka", "language": "sv", "label": "back", "family": "sv-nav-back-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbacka en sida", "language": "sv", "label": "back", "family": "sv-nav-back-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa ett stäg", "language": "sv", "label": "back", "family": "sv-nav-back-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tilbaka", "language": "sv", "label": "back", "family": "sv-nav-back-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bakka en sida", "language": "sv", "label": "back", "family": "sv-nav-back-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå bak åt ett steg", "language": "sv", "label": "back", "family": "sv-nav-back-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Förra sidon, tack", "language": "sv", "label": "back", "family": "sv-nav-back-stt-forra", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till förra sida", "language": "sv", "label": "back", "family": "sv-nav-back-stt-forra", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Visa före gående sida i historiken", "language": "sv", "label": "back", "family": "sv-nav-back-stt-forra", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bakåt", "language": "sv", "label": "back", "family": "sv-nav-back-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tillbaka en gång", "language": "sv", "label": "back", "family": "sv-nav-back-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Förra sidan igen", "language": "sv", "label": "back", "family": "sv-nav-back-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-plain", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt, tack", "language": "sv", "label": "forward", "family": "sv-nav-fwd-plain", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eh, gå framåt nu", "language": "sv", "label": "forward", "family": "sv-nav-fwd-plain", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-one-step", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå ett steg fram i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-one-step", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta ett steg framåt i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-one-step", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå en sida framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Fram en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta en sida framåt i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-page", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till nästa sida i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-next-history", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Visa sidan efter den här i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-next-history", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta mig till sidan som kom efter i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-next-history", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta mig till sidan jag nyss backade från", "language": "sv", "label": "forward", "family": "sv-nav-fwd-was-before", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå dit jag var innan jag backade", "language": "sv", "label": "forward", "family": "sv-nav-fwd-was-before", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Visa sidan jag just lämnade med bakåtknappen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-was-before", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du gå framåt?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du hoppa fram en sida?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skulle du kunna gå framåt åt mig?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-can-you", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skulle du vilja gå en sida fram, tack?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vore du snäll och gå framåt?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan jag få nästa sida i historiken igen, tack?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-would", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framåt är du snäll", "language": "sv", "label": "forward", "family": "sv-nav-fwd-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ett steg fram, om du orkar", "language": "sv", "label": "forward", "family": "sv-nav-fwd-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå gärna framåt en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-please", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hjälp mig framåt en sida i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Får jag be dig att gå framåt?", "language": "sv", "label": "forward", "family": "sv-nav-fwd-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Snälla, ta mig framåt ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-help", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öh, kan vi gå framåt en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Alltså, gå fram nu då", "language": "sv", "label": "forward", "family": "sv-nav-fwd-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, en sida framåt tror jag", "language": "sv", "label": "forward", "family": "sv-nav-fwd-um", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Okej, framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jaha, då går vi fram en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mm, framåt tack", "language": "sv", "label": "forward", "family": "sv-nav-fwd-ok", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Du, framåt liksom", "language": "sv", "label": "forward", "family": "sv-nav-fwd-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Äh, bara gå framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ja men typ, en sida fram igen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-you-know", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framåt med dig", "language": "sv", "label": "forward", "family": "sv-nav-fwd-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa fram en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå fram bara", "language": "sv", "label": "forward", "family": "sv-nav-fwd-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kör framåt en sväng", "language": "sv", "label": "forward", "family": "sv-nav-fwd-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lägg i framväxeln en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skjutsa mig framåt ett snäpp", "language": "sv", "label": "forward", "family": "sv-nav-fwd-kick", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Äsch, den var bättre, fram igen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-regret", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nä, jag ville ju vara kvar, gå framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-regret", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag backade för snabbt, hoppa fram", "language": "sv", "label": "forward", "family": "sv-nav-fwd-regret", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tryck på framåtknappen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klicka på framåtpilen en gång", "language": "sv", "label": "forward", "family": "sv-nav-fwd-button", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Använd webbläsarens framåtknapp", "language": "sv", "label": "forward", "family": "sv-nav-fwd-button", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framåt i webbläsaren", "language": "sv", "label": "forward", "family": "sv-nav-fwd-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt i Chrome-historiken ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå fram ett hack i surfhistoriken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-browser", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigera framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigera en sida framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bläddra framåt en sida i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-navigate", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ångra att du backade", "language": "sv", "label": "forward", "family": "sv-nav-fwd-redo-back", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta tillbaka det där bakåtsteget", "language": "sv", "label": "forward", "family": "sv-nav-fwd-redo-back", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gör bakåthoppet ogjort", "language": "sv", "label": "forward", "family": "sv-nav-fwd-redo-back", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Återvänd framåt i flikens historik", "language": "sv", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Återgå till nästa sida i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vänd framåt ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-return", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Oj, backade fel, gå framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppsan, en bakåt för mycket, fram en", "language": "sv", "label": "forward", "family": "sv-nav-fwd-oops", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag råkade gå tillbaka, ta mig framåt ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-oops", "category": "paraphrase", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå fram åt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framot en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Fram åt ett stäg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-split", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåd", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framott en sida", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå fram ott ett steg", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-vowel", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nästa sidon i historiken, tack", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-next", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till näst a sida i historiken", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-next", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tryck på fram åt knappen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-stt-next", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framåt", "language": "sv", "label": "forward", "family": "sv-nav-fwd-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Fram en gång", "language": "sv", "label": "forward", "family": "sv-nav-fwd-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "En sida framåt igen", "language": "sv", "label": "forward", "family": "sv-nav-fwd-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka till förra fliken", "language": "sv", "label": "defer", "family": "sv-nav-tab-previous", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till fliken innan", "language": "sv", "label": "defer", "family": "sv-nav-tab-previous", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa till föregående flik", "language": "sv", "label": "defer", "family": "sv-nav-tab-previous", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt en flik", "language": "sv", "label": "defer", "family": "sv-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till nästa flik", "language": "sv", "label": "defer", "family": "sv-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa en flik åt höger", "language": "sv", "label": "defer", "family": "sv-nav-tab-next", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta tillbaka fliken jag stängde", "language": "sv", "label": "defer", "family": "sv-nav-tab-reopen", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna den stängda fliken igen", "language": "sv", "label": "defer", "family": "sv-nav-tab-reopen", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Få tillbaka fönstret som försvann", "language": "sv", "label": "defer", "family": "sv-nav-tab-reopen", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Scrolla tillbaka upp till ingressen", "language": "sv", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rulla tillbaka till där jag läste", "language": "sv", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skrolla framåt till källförteckningen", "language": "sv", "label": "defer", "family": "sv-nav-scroll-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Spola tillbaka tio sekunder", "language": "sv", "label": "defer", "family": "sv-nav-media-seek", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa framåt i videon", "language": "sv", "label": "defer", "family": "sv-nav-media-seek", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa filmen lite", "language": "sv", "label": "defer", "family": "sv-nav-media-seek", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka till förra låten", "language": "sv", "label": "defer", "family": "sv-nav-media-track", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Spela nästa avsnitt", "language": "sv", "label": "defer", "family": "sv-nav-media-track", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta om spåret från början", "language": "sv", "label": "defer", "family": "sv-nav-media-track", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vidarebefordra mejlet", "language": "sv", "label": "defer", "family": "sv-nav-forward-mail", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skicka vidare det här meddelandet till Anna", "language": "sv", "label": "defer", "family": "sv-nav-forward-mail", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du forwarda det till chefen?", "language": "sv", "label": "defer", "family": "sv-nav-forward-mail", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skriv tillbaka till Johan", "language": "sv", "label": "defer", "family": "sv-nav-reply-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ring tillbaka till mamma", "language": "sv", "label": "defer", "family": "sv-nav-reply-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Svara på det senaste mejlet", "language": "sv", "label": "defer", "family": "sv-nav-reply-back", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka två steg", "language": "sv", "label": "defer", "family": "sv-nav-back-times", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa tre sidor", "language": "sv", "label": "defer", "family": "sv-nav-back-times", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt två gånger", "language": "sv", "label": "defer", "family": "sv-nav-back-times", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka och klicka på första länken", "language": "sv", "label": "defer", "family": "sv-nav-back-then-click", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa och sök igen", "language": "sv", "label": "defer", "family": "sv-nav-back-then-click", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt och fyll i formuläret", "language": "sv", "label": "defer", "family": "sv-nav-back-then-click", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka och ladda om sidan", "language": "sv", "label": "defer", "family": "sv-nav-back-then-reload", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa och stäng fliken sen", "language": "sv", "label": "defer", "family": "sv-nav-back-then-reload", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt och spara ett bokmärke", "language": "sv", "label": "defer", "family": "sv-nav-back-then-reload", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka och sedan framåt igen", "language": "sv", "label": "defer", "family": "sv-nav-both-ways", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa, vänta lite och gå fram", "language": "sv", "label": "defer", "family": "sv-nav-both-ways", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hoppa fram och tillbaka mellan sidorna", "language": "sv", "label": "defer", "family": "sv-nav-both-ways", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka om en minut", "language": "sv", "label": "defer", "family": "sv-nav-delayed", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa när nedladdningen är klar", "language": "sv", "label": "defer", "family": "sv-nav-delayed", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt om sidan inte laddar", "language": "sv", "label": "defer", "family": "sv-nav-delayed", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå inte tillbaka", "language": "sv", "label": "defer", "family": "sv-nav-neg-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa inte än", "language": "sv", "label": "defer", "family": "sv-nav-neg-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vad du än gör, gå inte bakåt", "language": "sv", "label": "defer", "family": "sv-nav-neg-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå inte framåt", "language": "sv", "label": "defer", "family": "sv-nav-neg-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Du behöver inte gå fram en sida", "language": "sv", "label": "defer", "family": "sv-nav-neg-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sluta hoppa framåt hela tiden", "language": "sv", "label": "defer", "family": "sv-nav-neg-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stanna på den här sidan, backa inte", "language": "sv", "label": "defer", "family": "sv-nav-neg-stay", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Låt bli att trycka på bakåtknappen", "language": "sv", "label": "defer", "family": "sv-nav-neg-stay", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag vill inte till förra sidan", "language": "sv", "label": "defer", "family": "sv-nav-neg-stay", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skriv orden gå tillbaka", "language": "sv", "label": "defer", "family": "sv-nav-quoted-type", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sök på ”backa en sida”", "language": "sv", "label": "defer", "family": "sv-nav-quoted-type", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skriv framåt i rutan", "language": "sv", "label": "defer", "family": "sv-nav-quoted-type", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hon sa att jag skulle gå tillbaka", "language": "sv", "label": "defer", "family": "sv-nav-quoted-said", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Det står ”gå framåt” på skylten", "language": "sv", "label": "defer", "family": "sv-nav-quoted-said", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Han skrev backa i mejlet", "language": "sv", "label": "defer", "family": "sv-nav-quoted-said", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hur går man tillbaka på en Mac?", "language": "sv", "label": "defer", "family": "sv-nav-about-how", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vilket kortkommando är det för framåt?", "language": "sv", "label": "defer", "family": "sv-nav-about-how", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vad händer om jag trycker på bakåtknappen?", "language": "sv", "label": "defer", "family": "sv-nav-about-how", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gick den tillbaka nyss?", "language": "sv", "label": "defer", "family": "sv-nav-about-state", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Varför kan jag inte gå framåt?", "language": "sv", "label": "defer", "family": "sv-nav-about-state", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Varför är bakåtknappen grå?", "language": "sv", "label": "defer", "family": "sv-nav-about-state", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka, nej jag menar framåt", "language": "sv", "label": "defer", "family": "sv-nav-fix-to-forward", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa, eller nej, gå fram", "language": "sv", "label": "defer", "family": "sv-nav-fix-to-forward", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Bakåt, förlåt, jag menade framåt", "language": "sv", "label": "defer", "family": "sv-nav-fix-to-forward", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka, nej strunt i det", "language": "sv", "label": "defer", "family": "sv-nav-fix-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Framåt, äh, glöm det", "language": "sv", "label": "defer", "family": "sv-nav-fix-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa, nej förresten, stanna här", "language": "sv", "label": "defer", "family": "sv-nav-fix-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa, nej, stäng fliken istället", "language": "sv", "label": "defer", "family": "sv-nav-fix-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt, eller snarare ladda om", "language": "sv", "label": "defer", "family": "sv-nav-fix-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tillbaka, nej, öppna bokmärkena", "language": "sv", "label": "defer", "family": "sv-nav-fix-other", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka till startsidan", "language": "sv", "label": "defer", "family": "sv-nav-to-home", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ta mig tillbaka till Google", "language": "sv", "label": "defer", "family": "sv-nav-to-home", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka till sökresultaten", "language": "sv", "label": "defer", "family": "sv-nav-to-home", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa till artikeln om Island", "language": "sv", "label": "defer", "family": "sv-nav-to-specific", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå framåt till kassan", "language": "sv", "label": "defer", "family": "sv-nav-to-specific", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka till inkorgen", "language": "sv", "label": "defer", "family": "sv-nav-to-specific", "category": "semantic_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå tillbaka hela vägen till början", "language": "sv", "label": "defer", "family": "sv-nav-to-start", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Backa så långt det går", "language": "sv", "label": "defer", "family": "sv-nav-to-start", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå längst fram i historiken", "language": "sv", "label": "defer", "family": "sv-nav-to-start", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Visa historiken", "language": "sv", "label": "defer", "family": "sv-nav-history-list", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rensa surfhistoriken", "language": "sv", "label": "defer", "family": "sv-nav-history-list", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lista sidorna jag kan backa till", "language": "sv", "label": "defer", "family": "sv-nav-history-list", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ångra det jag just skrev", "language": "sv", "label": "defer", "family": "sv-nav-undo-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta markören ett steg bakåt", "language": "sv", "label": "defer", "family": "sv-nav-undo-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gör om den senaste ändringen", "language": "sv", "label": "defer", "family": "sv-nav-undo-edit", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Fortsätt där vi slutade igår", "language": "sv", "label": "defer", "family": "sv-nav-vague", "category": "ambiguous", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nästa", "language": "sv", "label": "defer", "family": "sv-nav-vague", "category": "ambiguous", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt sida", "language": "sv", "label": "defer", "family": "sv-nav-vague", "category": "ambiguous", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta fram mötet en timme", "language": "sv", "label": "defer", "family": "sv-nav-other-senses", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lägg tillbaka filen i mappen", "language": "sv", "label": "defer", "family": "sv-nav-other-senses", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du backa upp mina bilder?", "language": "sv", "label": "defer", "family": "sv-nav-other-senses", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}

@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, FakeModel, call, el, run, screen
+from fake import FakeDesktop, FakeModel, call, click, el, run, screen
 from test_drawing import mark, shows
 
 from jumpseat import listing
@@ -291,3 +291,30 @@ def test_a_claim_is_dropped_and_an_answer_kept_when_nothing_was_drawn():
     assert (o.message, o.answer) == ("I could not find the place, so I drew nothing.", "")
     fact = claim | {"asked_to_know": True, "content": "It pays 20 €."}
     assert run(Page(), fact, draws=True).outcome.answer == "It pays 20 €."
+
+
+def test_a_cut_control_is_scrolled_to_before_it_is_asked_about_pointed_at_and_pressed_once():
+    low = replace(el(1, "button", "Delete show", handle="show"), cut=True)
+    high = replace(low, id=2, rect=Rect(10, 300, 100, 80), cut=False)
+    desktop = FakeDesktop(screen(low), {("reveal", "Delete show"): screen(el(1, "text", "New here"), high)})
+    desktop.look_at = lambda e: (next(o.rect for o in desktop.now.elements if o.handle == "show"), "")
+    sent_when_asked = []
+    r = run(desktop, click(1), allow=lambda: sent_when_asked.extend(desktop.sent) or True)
+    assert r.sent == [("reveal", "Delete show"), ("click", "Delete show")]
+    assert sent_when_asked == [("reveal", "Delete show")]
+    assert [e.data["rect"] for e in r.events if e.kind == "highlight"] == [tuple(high.rect)]
+
+
+def test_uncover_handles_cut_tab_close_button_and_skips_ready_checkbox():
+    tab = el(1, "tab", "News", handle="tab")
+    close_low = replace(el(2, "button", "Close", context="News", closes=1, handle="close"), cut=True)
+    close_high = replace(close_low, rect=Rect(10, 200, 20, 20), cut=False)
+    areas = (Area("tabs", (1,)),)
+    desktop = FakeDesktop(screen(tab, close_low, areas=areas), {("reveal", "Close"): screen(tab, close_high, areas=areas)})
+    desktop.look_at = lambda e: (next(o.rect for o in desktop.now.elements if o.handle == "close"), "")
+    r = run(desktop, call("click", id=2, target="News"), allow=lambda: True, host="api.example")
+    assert r.sent == [("reveal", "Close"), ("click", "Close")]
+
+    box = replace(el(1, "checkbox", "Sync", checked=True, handle="box"), cut=True)
+    r = run(FakeDesktop(screen(box)), call("set_checked", id=1, checked=True, last=True), host="api.example")
+    assert r.sent == [] and r.outcome.status == "done"

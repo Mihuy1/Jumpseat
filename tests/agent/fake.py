@@ -96,10 +96,10 @@ class FakeDesktop:
         return None
 
     def click(self, element, count=1):
-        self._send("click", element.name)
+        self._send("click", element.name, *([count] if count != 1 else []))
 
-    def click_at(self, x, y, count=1, window_key=""):
-        self._send("click_at", x, y)
+    def click_at(self, x, y, count=1, window_key="", *, target=None):
+        self._send("click_at", x, y, *([count] if count != 1 else []))
 
     def set_text(self, element, text):
         self._send("set_text", element.name, text)

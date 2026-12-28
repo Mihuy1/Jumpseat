@@ -465,3 +465,14 @@ def test_tabs_of_a_web_page_get_none():
         web=True), web=True)
     elements, _, where = read_tree([window(page)])
     assert close_buttons(elements, where, browser=True) == []
+
+
+def test_only_a_native_control_with_its_middle_out_of_view_is_cut():
+    """On a page the frame can be the headline only, and the middle of a wrapped link says nothing."""
+    top = Rect(0, 500, 100, 20)
+    elements, _, _ = read_tree([window(
+        node("AXButton", 0, 500, 100, 80, title="Card", visible=top),
+        node("AXButton", 200, 500, 100, 30, title="Most of it", visible=Rect(200, 500, 100, 20)),
+        node("AXLink", 400, 500, 100, 80, title="Post", visible=Rect(400, 500, 100, 20), web=True),
+    )])
+    assert {e.name: e.cut for e in elements} == {"Card": True, "Most of it": False, "Post": False}

@@ -32,7 +32,7 @@ READY = screen(app=APP.name, app_id=APP.app_id, window="Loaf")
 
 def test_active_app_is_rechecked_without_launching_or_asking_again():
     desktop = Counted(READY, apps=[APP])
-    r = run(desktop, last(go_to("Bread")), request="open Bread")
+    r = run(desktop, last(go_to("Bread")), request="i want the Bread app")
     assert r.outcome.status == "done" and len(r.model.prompts) == 1
     assert desktop.sent == [] and desktop.reads == 2
 
@@ -43,7 +43,7 @@ def test_a_counter_is_not_a_successful_click_or_launch():
 
     for action, sent in [(go_to("Bread"), ("open", "Bread")), (click(1), ("click", "Save"))]:
         d = Counted(tick(1), {sent: tick(2)}, apps=[APP])
-        r = run(d, last(action), finish(), request="open Bread")
+        r = run(d, last(action), finish(), request="i want the Bread app")
         assert r.outcome.status == "unverified" and len(r.model.prompts) == 2
 
 
@@ -55,7 +55,7 @@ def test_waits_for_the_right_app_instead_of_accepting_an_early_change(clock):
             return super().observe()
 
     d = Launching(screen(), apps=[APP])
-    r = run(d, last(go_to("Bread")), request="open Bread")
+    r = run(d, last(go_to("Bread")), request="i want the Bread app")
     assert r.outcome.status == "done" and len(r.model.prompts) == 1
     assert 0.6 <= clock.now < 1
 

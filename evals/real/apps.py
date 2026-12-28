@@ -90,7 +90,7 @@ def main() -> None:
                 agent = Agent(desktop, model, on_event=lambda e: None, max_seconds=60,
                               confirm=lambda q, asked=asked: bool(asked.append(q)))
                 began = model.clock.monotonic()
-                outcome = agent.run(request)
+                outcome = agent.run(request, instant_actions=False)
                 seconds = model.clock.monotonic() - began
                 time.sleep(1)
                 after = desktop.observe()

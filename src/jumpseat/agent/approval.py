@@ -102,15 +102,31 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
         return off_limits(host(target)) or _listed(target, never)
     if why := blocked_place(obs, never):
         return why
-    sensitive = action.kind in (Kind.KEY, Kind.TYPE, Kind.SCREENSHOT)
-    if any(e is not None and e.secure for e in (element, obs.focused if sensitive else None)):
+    if (action.kind == Kind.KEY and combo(action.text) == "cmd+space"
+            and (entry := never.app("Spotlight", "com.apple.Spotlight"))):
+        return never.says(entry)
+    sensitive = action.kind in (Kind.KEY, Kind.TYPE, Kind.SCREENSHOT, Kind.DOUBLE_CLICK)
+    if (any(e is not None and e.secure for e in (element, obs.focused if sensitive else None))
+            or action.kind == Kind.DOUBLE_CLICK and any(e.secure and e.focused for e in obs.elements)):
         return "That is a password field. Please fill it in yourself."
     if sensitive and obs.secure_input:
         return "A password is being entered, so I’m keeping my hands off."
-    if action.kind == Kind.CLICK and element and element.nameless and element.href:
-        if PASSWORD_PAGES.match(element.href):
-            return "I don’t touch password managers."
-        return off_limits(host(element.href)) or _listed(element.href, never)
+    if obs.app_id == "com.apple.Spotlight":
+        if action.kind == Kind.TYPE and not (element and element.focused and element.search
+                                             and element.editable and not action.submit):
+            return "I can only type in the focused Spotlight search field without pressing Return."
+        if action.kind == Kind.KEY and combo(action.text) not in ("escape", "cmd+space"):
+            return "I can search Spotlight. Choose and open the result yourself."
+    if element and (action.kind == Kind.DOUBLE_CLICK or action.kind == Kind.CLICK and element.nameless):
+        if element.href:
+            if PASSWORD_PAGES.match(element.href):
+                return "I don’t touch password managers."
+            if why := off_limits(host(element.href)) or _listed(element.href, never):
+                return why
+            if action.kind == Kind.DOUBLE_CLICK and not re.match(r"https?://", element.href, re.IGNORECASE):
+                return "A double-click on a link requires an HTTP or HTTPS address."
+        if action.kind == Kind.DOUBLE_CLICK:
+            return _double_click(action, element, obs)
     address, focus = "", obs.focused
     if action.kind == Kind.TYPE and element is not None and _is_address_field(element):
         address = action.text
@@ -140,6 +156,7 @@ SERIOUS = re.compile(
 )
 # These only send something when there is something written to send.
 ANSWERS = re.compile(r"^(reply|comment|submit|answer)\b", re.IGNORECASE)
+SINGLE_PRESS = re.compile(r"^(close|quit|minimi[sz]e|maximi[sz]e)\b", re.IGNORECASE)
 # These say nothing themselves; what they agree to is in the text around them.
 AGREES = re.compile(r"^(yes|ok|okay|confirm|continue|proceed|agree|accept|done|)$", re.IGNORECASE)
 MESSAGE_FIELD = re.compile(
@@ -186,7 +203,7 @@ def question(action: Action, obs: Observation, element: Element | None = None, l
     that may do something serious."""
     why = ""
     match action.kind:
-        case Kind.CLICK | Kind.LOOK | Kind.SLIDE:
+        case Kind.CLICK | Kind.LOOK | Kind.DOUBLE_CLICK | Kind.SLIDE:
             why = _by_click(element, obs, action.text)
         case Kind.TYPE:
             why = _by_return(element or obs.focused, obs) if action.submit else ""
@@ -251,6 +268,19 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
         around = " ".join([item.title if item else "", e.context if e else "", obs.dialog])
         if found := SERIOUS.search(around):
             return f"This may {_verb(found[0])}."
+    return ""
+
+
+def _double_click(action: Action, e: Element, obs: Observation) -> str:
+    """Two presses are reserved for named items and controls that can take both safely."""
+    if (not e.name.strip() or not e.enabled or e.editable or e.checked is not None or e.expanded is not None
+            or e.closes or e.unshown or e.role not in {"row", "button", "link", "text"}
+            or obs.dialog and e.role in {"button", "link"}):
+        return "I can only double-click a named item or a control that can safely take two presses."
+    single_press = any(
+        SERIOUS.search(said) or ANSWERS.match(said) or SINGLE_PRESS.match(said) for said in (e.name, action.text))
+    if single_press or _by_click(e, obs, action.text):
+        return "That control calls for a single click, with approval when required."
     return ""
 
 

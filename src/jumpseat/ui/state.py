@@ -12,6 +12,7 @@ class Mode(StrEnum):
     READY = "ready"
     LISTENING = "listening"
     HEARING = "hearing"  # speech is being turned into text
+    STARTING = "starting"  # the request is in: not yet known whether a model has to think about it
     THINKING = "thinking"
     ACTING = "acting"
     PAUSED = "paused"  # the user is using the mouse or keyboard
@@ -23,15 +24,16 @@ class Mode(StrEnum):
     STOPPED = "stopped"
 
 
-RUNNING = {Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.CONFIRM}
+RUNNING = {Mode.STARTING, Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.CONFIRM}
 RESULTS = {Mode.DONE, Mode.CHECK, Mode.FAILED, Mode.STOPPED, Mode.ASKING}
-SMALL = {Mode.LISTENING, Mode.HEARING, Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.STOPPED}  # a sign without words
+SMALL = {Mode.LISTENING, Mode.HEARING, Mode.STARTING, Mode.THINKING, Mode.ACTING, Mode.PAUSED, Mode.STOPPED}  # a sign without words
 
 TITLES = {
     Mode.LOADING: "Getting ready",
     Mode.READY: "Ready",
     Mode.LISTENING: "Listening",
     Mode.HEARING: "One moment",
+    Mode.STARTING: "One moment",
     Mode.THINKING: "Thinking",
     Mode.ACTING: "Working",
     Mode.PAUSED: "Paused",
@@ -63,6 +65,7 @@ class PanelState:
     news: bool = False  # the app was just started, so getting ready and being ready are said; set by the controller
     speech_progress: int | None = None  # percent, or -1 while the total is unknown
     speech_error: str = ""
+    instant: bool = False  # it is an Instant Action
 
     @property
     def running(self) -> bool:
@@ -114,6 +117,7 @@ def show(state: PanelState, mode: Mode, detail: str = "", heard: str | None = No
         deadline=0.0,
         timeout=0.0,
         can_retry=False,
+        instant=False,
     )
 
 
@@ -128,7 +132,13 @@ def broken(state: PanelState, message: str) -> PanelState:
 
 
 def started(state: PanelState, goal: str) -> PanelState:
-    return replace(show(state, Mode.THINKING, heard=goal), typing=False, draft="")
+    return replace(show(state, Mode.STARTING, heard=goal), typing=False, draft="")
+
+
+def needs_planner(state: PanelState, goal: str, problem: str) -> PanelState:
+    """Not an Instant Action, and there is nobody else to ask."""
+    message = f"That needs the planning model, which isn’t available, so nothing was done. {problem}"
+    return replace(show(state, Mode.FAILED, message, heard=goal), can_retry=True)
 
 
 def confirm(state: PanelState, question: str, now: float, timeout: float) -> PanelState:
@@ -150,8 +160,10 @@ def reduce(state: PanelState, event: Event) -> PanelState:
     match event.kind:
         case "status":
             return show(state, Mode.THINKING, event.text)
+        case "instant":
+            return replace(show(state, Mode.ACTING), instant=True)
         case "action":
-            return show(state, Mode.ACTING, event.text)
+            return replace(show(state, Mode.ACTING, event.text), instant=state.instant)
         case "paused" if state.mode is not Mode.CONFIRM:
             return show(state, Mode.PAUSED, "Goes on when you stop using the mouse and keyboard")
     return state
@@ -164,11 +176,12 @@ def finished(state: PanelState, outcome: Outcome) -> PanelState:
         "stopped": Mode.STOPPED,
         "needs_user": Mode.ASKING,
     }.get(outcome.status, Mode.FAILED)
+    state = replace(show(state, mode), instant=outcome.instant)
     # Recent requests keeps the action history. A zero-step message can explain a blocked window.
     if mode is Mode.DONE and outcome.answer and (outcome.steps or outcome.drawing):
-        return replace(show(state, mode), answer=outcome.answer)
+        return replace(state, answer=outcome.answer)
     # "stopped" messages are internal reasons such as "esc"; the title already says it.
-    result = show(state, mode, "" if mode is Mode.STOPPED else outcome.message)
+    result = replace(show(state, mode, "" if mode is Mode.STOPPED else outcome.message), instant=outcome.instant)
     if outcome.status == "refused":
         result = replace(result, title="Not allowed")
     if outcome.only_answered:

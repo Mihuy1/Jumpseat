@@ -29,6 +29,7 @@ log = logging.getLogger(__name__)
 TAP = 0.25  # seconds; a shorter press of the talk key is a tap, not speech
 DOUBLE_TAP = 0.45
 HIGHLIGHT_PAUSE = 0.25  # time for the user to see the Assistant pointer, and for the panel to move away
+INSTANT_PAUSE = 0.05  # for an Instant Action only the panel is waited for
 POINT_SIZE = 36  # target box around a bare point
 
 
@@ -47,12 +48,15 @@ class Parts:
     read_speech: Callable[[], Speech] = Speech
     # (model ID, on_progress, cancel)
     download_speech: Callable[[str, Callable[[int, int], None], threading.Event], None] | None = None
+    # (desktop, on_event, confirm, mode): an agent without a planning model, which only does Instant Actions
+    instant: Callable[..., Any] | None = None
 
 
 @dataclass(frozen=True)
 class Request:
     goal: str
     stop: StopToken = field(default_factory=StopToken)  # the task takes it over when it starts
+    deferred: bool = False  # it is no Instant Action, so it waits for the planning model
 
 
 class Controller(QObject):
@@ -73,6 +77,7 @@ class Controller(QObject):
     _voice_loaded = Signal(str)  # an error message, or ""
     _voice_progress = Signal(int)
     _model_loaded = Signal(str)
+    _watching = Signal()  # Esc works, so a waiting Request may be tried as an Instant Action
     _opened = Signal(int)  # clip; the microphone works
     _heard = Signal(int, str, str)  # clip, text, error
     _talk = Signal(bool)
@@ -111,6 +116,8 @@ class Controller(QObject):
         self._task: threading.Thread | None = None
         self._confirmation: Confirmation | None = None
         self._next: Request | None = None  # waits for the previous one to end, or for the model
+        self._running: Request | None = None
+        self._planned = False  # the running task has a planning model
         self._agent: Any = None
         initial = read_approve() if read_approve is not None else approve
         self._approve_loaded = initial in ("some", "nothing")
@@ -143,6 +150,7 @@ class Controller(QObject):
             (self._voice_loaded, self._on_voice_loaded),
             (self._voice_progress, self._on_voice_progress),
             (self._model_loaded, self._on_model_loaded),
+            (self._watching, self._launch_next),
             (self._opened, self._on_opened),
             (self._heard, self._on_heard),
             (self._talk, self._on_talk),
@@ -162,7 +170,8 @@ class Controller(QObject):
         """Also tries again after a failure."""
         if self._loader:
             return
-        self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text()))
+        if not self._task:  # an Instant Action goes on meanwhile, and is what is shown
+            self._show(states.show(self.state, Mode.LOADING, self.parts.loading_text()))
         self._model_problem = ""
         if self._speech_settings is None:
             self._reload_speech()
@@ -294,6 +303,7 @@ class Controller(QObject):
                 watcher = self.parts.watcher(self._talk.emit, self._on_takeover)
                 watcher.start()
                 self._watcher = watcher
+                self._watching.emit()
             if self._server is None:
                 self._server = self.parts.server()
             self._model = self._server.start()
@@ -359,8 +369,14 @@ class Controller(QObject):
             return
         self._model_problem = problem
         if problem:
-            self._model, self._next = None, None
-            self._show(states.broken(self.state, problem))
+            self._model = None
+            if self._task or self._launch_next():  # an Instant Action: what comes of it is shown first
+                return
+            waiting, self._next = self._next, None
+            if waiting and waiting.deferred:
+                self._show(states.needs_planner(self.state, waiting.goal, problem))
+            else:
+                self._show(states.broken(self.state, problem))
             return
         if not self._approve_loaded and self._read_approve is not None:
             loaded = self._read_approve()
@@ -369,7 +385,7 @@ class Controller(QObject):
                 if loaded != self.approve:
                     self.approve = loaded
                     self.approval_changed.emit()
-        if self._launch_next() or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
+        if self._launch_next() or self._task or self.state.mode in {Mode.LISTENING, Mode.HEARING}:
             pass
         elif self.state.mode in RESULTS and not self.state.can_retry and (
             self.state.answer or self.state.mode in {Mode.CHECK, Mode.ASKING, Mode.FAILED}
@@ -572,22 +588,29 @@ class Controller(QObject):
             self._show(replace(waiting, typing=False))
             if not self._loader:
                 self.load()
+        elif not self._model and not self._loader:
+            self.load()  # as any Request after a failure, this one tries to start the model again
 
     def _launch_next(self) -> bool:
         """Starts the waiting request, unless there is none or it has to wait longer."""
         request = self._next
         if request and request.stop.stopped:  # the signal about that is still on its way
             request = self._next = None
-        if not request or self._task or self._loader or not self._model or self._recording:
+        if not request or self._task or self._recording:
+            return False
+        model = None if self._loader else self._model
+        if model is None and (request.deferred or not (self.parts.instant and self.desktop and self._watcher)
+                              or self._quitting):
             return False
         # In this order, so that `_on_takeover` always finds the token in one of the two places.
         self.desktop.stop = request.stop
         self.gate.start()
         self._next = None
-        self._greeted = True
+        self._greeted = self._greeted or model is not None  # if not, getting ready is still to be said
+        self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        self._task = threading.Thread(target=self._run, args=(request.goal,), name="agent",
+        self._task = threading.Thread(target=self._run, args=(request, model), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -597,12 +620,18 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, goal: str) -> None:
+    def _run(self, request: Request, model: Any) -> None:
         try:
-            self._agent = self.parts.agent(self.desktop, self._model, self._forward,
-                                           self._confirm, self.approve)
+            if model is None:
+                self._agent = self.parts.instant(self.desktop, self._forward, self._confirm, self.approve)
+            else:
+                self._agent = self.parts.agent(self.desktop, model, self._forward,
+                                               self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            outcome = self._agent.run(goal)
+            if request.deferred:
+                outcome = self._agent.run(request.goal, instant_actions=False)
+            else:
+                outcome = self._agent.run(request.goal)
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except Exception as error:
@@ -613,7 +642,7 @@ class Controller(QObject):
     def _forward(self, event: Event) -> None:
         self._event.emit(event)
         if event.kind == "highlight" and target_of(event):
-            until = time.monotonic() + HIGHLIGHT_PAUSE
+            until = time.monotonic() + (INSTANT_PAUSE if event.data.get("instant") else HIGHLIGHT_PAUSE)
             stop = self.desktop.stop
             while time.monotonic() < until and not (stop.stopped or stop.paused):
                 time.sleep(0.02)
@@ -767,10 +796,14 @@ class Controller(QObject):
         self._task = None
         self._agent = None  # release the screen, turns and previous request
         self._confirmation = None
-        self._failed = outcome.status == "failed"
+        self._failed = self._planned and outcome.status == "failed"
+        request, self._running = self._running, None
+        waits = outcome.status == "needs_planner" and not self._next and not request.stop.stopped
+        if waits:  # nothing newer was asked: this one goes on once the planning model is there
+            self._next = replace(request, stop=StopToken(), deferred=True)
         self.gate.finish()
         self.highlight_cleared.emit()
-        if self._quitting or outcome.status == "stopped":
+        if self._quitting or outcome.status in ("stopped", "needs_planner"):
             self.pointer_cleared.emit()
         else:
             self.pointer_finished.emit()
@@ -782,8 +815,26 @@ class Controller(QObject):
                 if outcome.drawing:
                     self.draw.emit(outcome.drawing)
             self.reload_model()
+            if waits:
+                self._idle()
             return
         if self._launch_next():
+            return
+        if outcome.status == "needs_planner":
+            if not self.state.running:  # the user is already saying something new
+                return
+            if self._loader:
+                self._idle()  # getting ready, with the Request
+            elif self._model_problem:
+                waiting, self._next = self._next, None
+                if waiting:
+                    self._show(states.needs_planner(self.state, waiting.goal, self._model_problem))
+                else:  # Stop was pressed meanwhile
+                    self._idle()
+            elif self._next:
+                self.load()
+            else:
+                self._idle()
             return
         if self.state.running:  # otherwise the user is already saying something new
             self._show(states.finished(self.state, outcome))

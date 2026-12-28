@@ -1,0 +1,33 @@
+{
+  "before": ["please", "can you", "could you", "would you", "will you", "can you please", "could you please",
+    "would you please", "just", "can you just", "could you just", "i want you to", "i want to",
+    "voitko", "voisitko", "voit sä", "voitko sä", "voisitsä", "saisitko",
+    "kan du", "kan du snälla", "snälla", "skulle du kunna", "vill du", "kan du vara snäll och"],
+  "after": ["please", "thanks", "thank you", "for me", "for me please", "kiitos", "kiitti", "mulle", "minulle",
+    "tack", "tack så mycket", "snälla", "åt mig", "för mig"],
+  "words": {
+    "open": ["open", "open up", "make", "create", "add", "give me", "start", "get me",
+      "avaa", "avata", "avaatko", "avaisitko", "avaa mulle", "avaa minulle", "luo", "luoda", "tee", "tehdä", "lisää",
+      "öppna", "öppna upp", "skapa", "gör", "starta", "lägg till"],
+    "a": ["a", "another", "one more", "yksi", "vielä yksi", "vielä", "en", "en till"],
+    "one": ["a", "another", "en"],
+    "new": ["new", "fresh", "blank", "uusi", "uus", "uuden", "ny"],
+    "tab": ["tab", "browser tab", "välilehti", "välilehden", "tabi", "tabin", "flik", "tabb", "webbläsarflik"],
+    "close": ["close", "close down", "shut", "sulje", "sulkea", "suljetko", "sulkisitko", "stäng", "stänga",
+      "stäng ner", "stäng ned"],
+    "this": ["this", "the", "the current", "this current", "current", "the active", "this browser", "the browser",
+      "tämä", "tää", "tämän", "tän", "nykyinen", "nykyisen",
+      "den här", "denna", "den aktuella", "den nuvarande", "nuvarande", "aktuell"],
+    "put": ["laita", "pistä", "laittaisitko", "laitatko", "pistätkö"],
+    "front": ["tab", "browser tab", "välilehti", "välilehden", "tabi", "tabin", "tabben", "flik", "fliken",
+      "webbläsarflik", "webbläsarfliken"]
+  },
+  "new": [
+    "{open?} {a?} {new} {tab}",
+    "{open} {one} {tab}"
+  ],
+  "close": [
+    "{close} {this?} {front}",
+    "{put} {this?} {front} kiinni"
+  ]
+}

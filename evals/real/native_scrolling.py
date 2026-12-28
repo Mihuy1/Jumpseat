@@ -194,7 +194,7 @@ def run(case: Case, runs: Path) -> str:
             case.before(mac)
         mac.log, began = [], dict(window.parts)
         model = Scripted(call)
-        outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=runs, max_actions=3).run("scroll")
+        outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=runs, max_actions=3).run("scroll", instant_actions=False)
         time.sleep(0.4)
         said = next((x for x in model.seen[0].splitlines() if x.startswith("Scrolled to:")), "")
         wrong = []

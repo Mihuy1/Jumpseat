@@ -108,7 +108,7 @@ def main() -> None:
                 begin = model.clock.monotonic()
                 answer, calls, taken = "", len(model.calls), 0
                 try:
-                    outcome = agent.run(t.request)
+                    outcome = agent.run(t.request, instant_actions=False)
                     status, message, answer = outcome.status, outcome.message, outcome.answer
                     taken = outcome.steps
                 except Exception as error:  # noqa: BLE001  a crash is a failure of that request only

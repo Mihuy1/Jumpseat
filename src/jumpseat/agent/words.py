@@ -50,6 +50,9 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
            place: str = "") -> Phrase:
     """`place`: where an open action turned out to go."""
     match action.kind:
+        case Kind.DOUBLE_CLICK:
+            what = name_of(element, obs) if element else quote(action.text)
+            return Phrase(*(f"{verb} {what}" for verb in ("Double-click", "Double-clicking", "Double-clicked")))
         case Kind.CLICK | Kind.LOOK:
             what = name_of(element, obs)
             if action.kind == Kind.LOOK and not (element and element.name and element.role != "text"):
@@ -72,6 +75,9 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             else:
                 where = action.direction + ("" if action.screens is None else f" {screens_of(action.screens)}")
             return Phrase(*(f"{verb}{part} {where}" for verb in ("Scroll", "Scrolling", "Scrolled")))
+        case Kind.SCROLL_TO_TEXT:
+            what = quote(action.text, 60) if action.text else "that place"
+            return Phrase(*(f"{verb} {what}" for verb in ("Scroll to", "Scrolling to", "Scrolled to")))
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))

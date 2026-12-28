@@ -230,7 +230,7 @@ def places(mac: TestMac, only: str) -> tuple[int, int]:
             others = mac.page.evaluate(TOPS)
             model = ScriptedPlace(case.goal)
             outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
-                            max_actions=3).run("scroll")
+                            max_actions=3).run("scroll", instant_actions=False)
             time.sleep(0.6)  # anything that still moves
             share, _ = mac.page.evaluate(SCROLLED, case.box)
             said = next((line for line in model.seen[0].splitlines() if line.startswith("Scrolled to:")), "")
@@ -364,7 +364,7 @@ def bys(mac: TestMac, only: str) -> tuple[int, int]:
             others = mac.page.evaluate(ALL)
             model = ScriptedBy(case)
             outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
-                            max_actions=3).run("scroll")
+                            max_actions=3).run("scroll", instant_actions=False)
             time.sleep(0.6)
             now, _, _ = mac.page.evaluate(BOX, case.box)
             moved, call, wrong = now - first, case.call, []
@@ -465,7 +465,7 @@ def feeds(mac: TestMac, only: str, wait: float | None = None, verbose: bool = Fa
                 threading.Timer(case.esc, mac.stop.stop).start()
             began = time.monotonic()
             outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
-                            max_actions=3).run("scroll to the bottom")
+                            max_actions=3).run("scroll to the bottom", instant_actions=False)
             took = time.monotonic() - began
             moves = sum(line.startswith("move") for line in mac.log)
             time.sleep(0.3)
@@ -525,7 +525,7 @@ def real_feeds(only: str) -> None:
             mac.stop, mac.log, waited[:] = StopToken(), [], []
             with TemporaryDirectory() as runs:
                 outcome = Agent(mac, ScriptedPlace(100), on_event=lambda e: None, confirm=lambda q: False, runs=Path(runs),
-                                max_actions=3).run("scroll to the bottom")
+                                max_actions=3).run("scroll to the bottom", instant_actions=False)
             time.sleep(0.3)
             after = mac.page.evaluate("[scrollY, document.scrollingElement.scrollHeight - innerHeight]")
             moves = sum(line.startswith("move") for line in mac.log)
@@ -615,7 +615,7 @@ def main() -> None:
                 mac.column(main_text(seen))
                 read = time.monotonic()
                 outcome = Agent(mac, model, on_event=lambda e: None, confirm=lambda q: False, draws=True,
-                                runs=Path(runs), max_actions=5).run("show it")
+                                runs=Path(runs), max_actions=5).run("show it", instant_actions=False)
                 wrong = judge(case, outcome, mac, before)
                 right += not wrong
                 spots = [f"{m.on.y - mac._web_origin().y:.0f}" for m in outcome.drawing.marks] if outcome.drawing else []

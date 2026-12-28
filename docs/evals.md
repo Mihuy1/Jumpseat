@@ -1,5 +1,83 @@
 # Evals
 
+## Instant Actions
+
+[Scroll examples](../evals/instant/scroll.json) group sample Requests by expected outcome. Assume the main part of a
+scrollable Current window with no prior Request. The language tags describe examples for scoring. Look up phrases
+across all languages, independent of Speech model preferences. Here `fi-en` means mixed Finnish and English.
+
+For a phrase dictionary, index only entries with an Action. Match the entire Request, ignoring case, extra spaces
+and final punctuation. An unmatched Request or a conflicting label must defer. The `defer` examples have a null
+Action and check that nothing runs. “A little more” needs previous context, which these examples omit.
+
+`tests/agent/test_instant_scroll.py` runs every example against a pretend desktop. The fillers and grammar that the app
+uses are in [`agent/instant/`](../src/jumpseat/agent/instant), not here.
+
+The planner evaluations in `evals/run.py` and `evals/real/` use `Agent.run(..., instant_actions=False)`
+so that an Instant Action cannot skip the model or a scripted step. The simulated whole-Request tests in
+`tests/agent/test_instant_*.py` exercise the normal route, including fallback.
+
+Use this as seed data. Keep separate examples for measuring generalization. See the [experiment design](research/instant-actions.md).
+
+## Scroll to a named place
+
+[Planner scrolling benchmark](research/planner-scrolling.md) compares the planning models and three
+planner variants, and records where each Request actually landed. Run it on a Mac with Accessibility
+permission and Playwright Chromium installed. It opens its own test browser. The first command runs
+scripted controls with no model. The others send the made-up pages to the cloud services, using the
+configured Gemini key and ChatGPT sign-in, with medium reasoning and no priority tier.
+
+    uv run python -m evals.real.landmarks
+    uv run python -m evals.real.landmarks --models flash luna --variants a b c --repeat 5 --repeat-new 3 --out runs/named.jsonl
+    uv run python -m evals.real.landmarks --models flash luna --variants a b c --amounts --repeat 2 --out runs/amounts.jsonl
+    uv run python -m evals.real.landmarks --models flash luna --variants a b c --show --repeat 2 --out runs/show.jsonl
+    uv run python -m evals.real.landmarks --summarize runs/named.jsonl
+
+Variant `c` is the app as it is, with instructions and the `scroll_to_text` tool (decision 59). `a` is the planner
+as it was before that and `b` adds instructions only. [The eval](../evals/real/landmark_variants.py) makes `a` and
+`b` by taking the tool out of the app's instructions and schema again, and
+`--print-prompts --variants a b c` shows what each planner is told. `--repeat` counts trials of the three
+original Requests and `--repeat-new` of the others. `--amounts` checks that Requests for an amount still
+scroll by amount, and `--show` asks to be shown the original headings. `--cases past` isolates one.
+
+Two more planning models, `flash36` (Gemini 3.6 Flash) and `inkling` (Inkling 2 Small, with the stored
+Cerebras key), were run with B and C. Run each in its own terminal with its own `--port`, so that one keeps
+going while the other waits for its limit. Then repeat with `--amounts --repeat 2` and `--show --repeat 2`,
+each with a new `--out` file.
+
+    uv run python -m evals.real.landmarks --models flash36 --variants b c --repeat 5 --repeat-new 3 --out runs/flash36.jsonl --resume
+    uv run python -m evals.real.landmarks --models inkling --variants b c --repeat 5 --repeat-new 3 --out runs/inkling.jsonl --resume --port 9477
+
+For these two, [eval-only code](../evals/real/landmark_providers.py) spaces the calls, waits out rate
+limits for as long as the service asks, retries unanswered calls, and keeps that time out of the trial's
+clock and times. `--resume` skips the trials that `--out` already has. A used-up daily quota, a refused key,
+model or reasoning setting, or a rate limit that does not lift stops the run. A trial the service did not
+allow goes to a `.lost.jsonl` file beside `--out`, is not counted and runs again on resume. An answer the
+app could not use counts as a miss. Inkling needs about 8,000 input tokens a call on these pages, so check
+the account's daily limit first.
+
+`evals.real.landmark_highlights` checks whether a named place is marked when it should be, and only then (decision 60), on
+the same pages and test browser. Its Requests ask to be shown a place or where it is, to highlight it, only to scroll there,
+and for a highlight or a scroll together with a button press. Three more check what stays an answer with marks: two
+questions about the recipe and a circle. A trial is all right when the target ends in view, a mark covers its words and
+nothing else is marked (or nothing is marked for a plain scroll), the button is pressed when asked, a question also gets
+an answer in words and "circle" gets a circle. The missing-heading case checks that a successful button press
+cannot hide a failed search for “Reviews”. It requires the press, no marks and an unverified outcome.
+Run these after any change to the wording about `highlight`. Amounts are
+checked with `evals.real.landmarks --amounts`, as above.
+It reads the drawing the Request ends with; the overlay itself is not shown. The first command is the scripted control.
+
+    uv run python -m evals.real.landmark_highlights
+    uv run python -m evals.real.landmark_highlights --models flash36 luna --repeat 2 --out runs/highlights.jsonl --resume
+    uv run python -m evals.real.landmark_highlights --summarize runs/highlights.jsonl
+
+The scripted controls give the right answer to each Request and replay a six-screen overshoot for one.
+Each JSON line reports the heading's position before and after, and what the planner chose. `visible`
+means the whole heading is in view, `readable` that it is also high enough to read what follows. A
+`false_finish` means Jumpseat returned `done` with the heading out of view. Traces go to
+`runs/landmarks/`. The benchmark checks that each named-place Request would defer, then disables Instant
+Actions for the run. It exits if the app's instructions that B is made from have changed.
+
 ## Replay a page through the accessibility pipeline
 
 Use this when an item opens the wrong thing or a useful label disappears. Start capture on macOS with
@@ -43,6 +121,7 @@ The eval measures representation only. It cannot establish where an actual click
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --reddit (lists of posts), --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
+    uv run python -m evals.real.appbench --out DIR      # two planning models in eleven Mac apps, real input: only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
@@ -57,6 +136,18 @@ are shown in a browser window of its own in the background, read through macOS a
 are real; other apps, quitting, keys and the mouse are pretended, so nothing reaches the user's apps and the screen isn't
 captured. Judged is where a request ends. A needless question or an action too many counts as a failure. Not tested by it: real
 sites, Safari, the panel, voice, pausing.
+
+`appbench` gives GPT-6 Luna and Gemini 3.6 Flash the same 24 requests in Podcasts, System Settings, Calculator, Finder, Maps,
+App Store, Clock, Dictionary, Weather, VS Code and Discord, three tries each. Success is read from the app, `defaults` or a
+known answer. `appguard.py` checks every input and every question to a model: what may be clicked is listed per app, no
+browser is opened, and only the app of the test may be in front. Any touch stops it until the Mac was idle for two minutes.
+`DIR` holds window contents, so it stays out of git. Running it again does the tries that are missing. On
+2026-12-28 21 judged requests ran, three tries each: both models passed 54 of 63, with a median of about 6 s per try and 2 s
+per model call. Both failed the route between two places in Maps (0 of 3 each). Luna passed 2 of 3 in Calculator and Gemini 0
+of 3; Luna passed 1 of 3 searching in Podcasts and Gemini 3 of 3. "Open its page" for Obsidian in the App Store is a poor
+request: the app wasn't found in the results. Its check first accepted another app's page and was corrected afterwards, for
+both models. "What's the weather?" is not judged: Luna asked for the place, Gemini chose the web. Requests whose start state
+or guard was wrong were run again in full. The folder request in Finder and the Discord channel request were not run.
 
 `whose` has six requests about settings with a site in front that has its own: three name the Mac or System Settings, or
 ask to "open settings and" change the appearance, and three name the site or page. Other apps are pretended, so for the Mac's

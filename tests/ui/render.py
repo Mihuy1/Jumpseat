@@ -41,6 +41,7 @@ def states() -> dict[str, s.PanelState]:
         "thinking": s.reduce(run, Event("status", "Looking at Mail")),
         "acting": s.reduce(run, Event("action", "Clicking “Invoice from Tom”")),
         "paused": s.reduce(run, Event("paused")),
+        "instant": s.finished(run, Outcome("done", "Scrolled down 0.7 screens in the main part.", steps=1, instant=True)),
         "confirm": s.confirm(
             run, "Send this email to tom@example.com? The button is called “Send” in Mail.",
             time.monotonic() - 7, 25),

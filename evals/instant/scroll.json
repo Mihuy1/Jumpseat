@@ -1,0 +1,88 @@
+[
+  {
+    "label": "down",
+    "action": {"kind": "scroll", "direction": "down", "screens": 0.7},
+    "requests": {
+      "en": ["Scroll down", "Could you scroll down, please?"],
+      "fi": ["Vieritä alas", "Skrollaa alaspäin", "Voitko skrollata alas?"],
+      "sv": ["Rulla nedåt", "Skrolla ner", "Kan du scrolla nedåt?"],
+      "fi-en": ["Skrollaa down"]
+    }
+  },
+  {
+    "label": "up",
+    "action": {"kind": "scroll", "direction": "up", "screens": 0.7},
+    "requests": {
+      "en": ["Scroll up", "Please scroll upwards"],
+      "fi": ["Vieritä ylös", "Skrollaa ylöspäin"],
+      "sv": ["Rulla uppåt", "Skrolla upp"],
+      "fi-en": ["Skrollaa up"]
+    }
+  },
+  {
+    "label": "down_a_little",
+    "action": {"kind": "scroll", "direction": "down", "screens": 0.25},
+    "requests": {
+      "en": ["Scroll down a little", "Um, could you scroll down just a bit?"],
+      "fi": ["Vieritä vähän alaspäin", "Skrollaa vähän alas", "Voitko skrollaa vähän alaspäin?"],
+      "sv": ["Scrolla ner lite", "Kan du rulla ner en liten bit?"],
+      "fi-en": ["Skrollaa vähän down", "Scroll down vähän"]
+    }
+  },
+  {
+    "label": "up_a_little",
+    "action": {"kind": "scroll", "direction": "up", "screens": 0.25},
+    "requests": {
+      "en": ["Scroll up a bit", "Scroll up just a little"],
+      "fi": ["Vieritä vähän ylöspäin", "Skrollaa vähän ylös"],
+      "sv": ["Rulla upp lite", "Skrolla upp en liten bit"],
+      "fi-en": ["Scroll up vähän"]
+    }
+  },
+  {
+    "label": "down_half_screen",
+    "action": {"kind": "scroll", "direction": "down", "screens": 0.5},
+    "requests": {
+      "en": ["Scroll down half a screen"],
+      "fi": ["Vieritä puoli ruutua alas", "Skrollaa puol ruutuu alaspäin"],
+      "sv": ["Scrolla ner en halv skärm"]
+    }
+  },
+  {
+    "label": "middle",
+    "action": {"kind": "scroll", "percent": 50},
+    "requests": {
+      "en": ["Scroll to the middle of the page", "Go halfway down the page"],
+      "fi": ["Vieritä sivun puoliväliin", "Skrollaa sivun keskelle"],
+      "sv": ["Scrolla till mitten av sidan", "Gå till mitten av sidan"]
+    }
+  },
+  {
+    "label": "top",
+    "action": {"kind": "scroll", "percent": 0},
+    "requests": {
+      "en": ["Scroll to the top", "Scroll all the way up"],
+      "fi": ["Vieritä sivun alkuun", "Skrollaa ihan ylös"],
+      "sv": ["Rulla högst upp på sidan", "Scrolla hela vägen upp"]
+    }
+  },
+  {
+    "label": "bottom",
+    "action": {"kind": "scroll", "percent": 100},
+    "requests": {
+      "en": ["Scroll to the bottom", "Scroll all the way down"],
+      "fi": ["Vieritä sivun loppuun", "Mee ihan alas asti"],
+      "sv": ["Scrolla längst ner på sidan", "Rulla hela vägen ner"]
+    }
+  },
+  {
+    "label": "defer",
+    "action": null,
+    "requests": {
+      "en": ["Don't scroll down", "How do I scroll up?", "Scroll down and click the first link", "Scroll to the comments", "Scroll down, actually wait", "A little more", "Scroll down the sidebar"],
+      "fi": ["Älä skrollaa alas", "Miten vieritän ylös?", "Skrollaa alas ja avaa eka linkki", "Vieritä kommentteihin", "Skrollaa alas, eiku odota", "Vähän lisää", "Vieritä sivupalkkia alas"],
+      "sv": ["Scrolla inte ner", "Hur scrollar jag upp?", "Scrolla ner och öppna första länken", "Rulla ner till kommentarerna", "Scrolla ner, nej vänta", "Lite till", "Scrolla ner i sidofältet"],
+      "fi-en": ["Älä scroll down", "Scroll down ja avaa eka linkki", "Scroll down, eiku älä"]
+    }
+  }
+]

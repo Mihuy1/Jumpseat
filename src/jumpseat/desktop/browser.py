@@ -171,13 +171,14 @@ class BrowserDesktop:
     def click(self, element: Element, count: int = 1) -> None:
         self._run(lambda: self._click(*self._recheck(element).rect.center, count))
 
-    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "") -> None:
+    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "", *,
+                 target: Element | None = None) -> None:
         def click_at() -> None:
             if window_key and window_key != self.window_key():
                 raise StaleTarget("that window is no longer in front")
             if not self._front or not self._window_rect().contains(x, y):
                 raise DesktopError("that point is outside the window")
-            self._click(x, y, count)
+            self._click(x, y, count, target)
 
         self._run(click_at)
 
@@ -439,10 +440,14 @@ class BrowserDesktop:
     def _secure_focus(self) -> bool:
         return bool(self._front) and self._call("secureFocus")
 
-    def _click(self, x: float, y: float, count: int) -> None:
+    def _click(self, x: float, y: float, count: int, target: Element | None = None) -> None:
         mouse = self._pages[self._front].mouse
         self.stop.check()
         mouse.move(x - self.origin[0], y - self.origin[1])
+        if target is not None:
+            hit = self._call("at", [x - self.origin[0], y - self.origin[1]])
+            if not hit or not self.same(target, self._element(0, hit)):
+                raise StaleTarget("the target under the pointer changed")
         for n in range(1, count + 1):
             self.stop.check()
             mouse.down(click_count=n)

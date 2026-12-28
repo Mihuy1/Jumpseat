@@ -1,0 +1,45 @@
+label	en	fi	sv	fi-en	sv-en
+back	The page before this one, please	Se edellinen sivu takasin kiitos	Förra sidan igen, tack	Edellinen page takas kiitos	Förra pagen igen tack
+back	I didn't mean to click that link, take me back	Hups väärä linkki, vie mut takaisin	Oj fel länk, ta mig tillbaka	Oho wrong link, vie takas	Oj wrong link, ta mig back
+back	Step back in the browsing history	Astu selaushistoriassa taaksepäin	Kliv bakåt i webbhistoriken	Selaushistoriassa step back	Ett step back i historiken
+forward	Go forward again, I went back too far	Mene taas eteenpäin, peruutin liikaa	Gå framåt igen, jag backade för långt	Mee forward, peruutin liian far	Gå forward igen, jag backade too far
+forward	Next page in my browsing history	Selaushistorian seuraava sivu	Nästa sida i min webbhistorik	Seuraava page selaushistoriassa	Nästa page i webbhistoriken
+scroll_down	Show me what's a bit further down	Näytä mitä tuolla alempana on	Visa vad som finns längre ner	Näytä mitä on further down	Visa vad som är further down
+scroll_down	Move down two screens	Siirry kaksi ruudullista alemmas	Flytta ner två skärmar	Mene kaks screeniä alas	Gå ner två screens
+scroll_down	Page down for me would you	Rullaisitko sivua alemmas	Kan du bläddra nedåt på sidan	Voitko skrollaa vähän down	Kan du scrolla lite down
+scroll_up	Back up a little on this page, I missed a line	Vieritä vähän ylemmäs, yks rivi meni ohi	Rulla upp lite, jag missade en rad	Skrollaa vähän up, missasin rivin	Scrolla up lite, jag missade en rad
+scroll_up	Show me the part just above this	Näytä se kohta just tän yläpuolelta	Visa biten precis ovanför	Näytä se part tän yläpuolelta	Visa parten precis ovanför
+scroll_top	All the way up to where the page begins	Ihan ylös asti mistä sivu alkaa	Hela vägen upp dit sidan börjar	All the way ylös sivun alkuun	All the way upp till sidans början
+scroll_top	Jump to the first line of the page	Hyppää sivun ensimmäiselle riville	Hoppa till första raden på sidan	Hyppää pagen ekalle riville	Hoppa till första raden på pagen
+scroll_middle	Around the fifty percent mark of the page	Sivun viidenkymmenen prosentin kohdalle	Till femtio procent av sidan	Fifty percent kohtaan sivua	Till fifty percent av sidan
+scroll_bottom	Take me down to the footer	Vie mut alatunnisteeseen asti	Ta mig ner till sidfoten	Vie mut footeriin asti	Ta mig ner till footern
+scroll_bottom	Skip to where the page ends	Hyppää siihen missä sivu loppuu	Hoppa dit sidan tar slut	Skippaa sivun endiin	Skippa till slutet av pagen
+scroll_more	Just a tad further	Ihan pikkusen vielä eteenpäin samaan suuntaan	Pyttelite längre åt samma håll	Tad more samaan suuntaan	Pyttelite further åt samma håll
+scroll_more	Slightly more, nearly there	Hitusen lisää, melkein perillä	Aningen mer, nästan framme	Slightly lisää, melkein perillä	Aningen more, nästan framme
+repeat	And once more	Ja vielä kerran	Och en gång till	Ja once more	Och once more
+repeat	Do the same thing you just did	Tee sama minkä just teit	Gör samma sak som du nyss gjorde	Tee same thing minkä just teit	Gör same thing som nyss
+open_app	Could I get Firefox up on the screen	Saisko Firefox näkyviin ruudulle	Kan jag få upp Firefox på skärmen	Saisko Firefox up ruudulle	Kan jag få Firefox up på skärmen
+open_app	I need Terminal right now	Tarvin nyt Terminal ohjelman auki	Jag behöver ha Terminal igång nu	Tarvin Terminal open nyt	Jag behöver Terminal open nu
+open_app	Let's get Zoom started	Laitetaanpa Zoom käyntiin	Nu drar vi igång Zoom	Laitetaan Zoom startiin	Nu startar vi up Zoom
+close_app	I'm done with Spotify, shut it down	Spotify saa riittää, pistä se kiinni	Jag är klar med Spotify, stäng ner det	Oon done, pistä Spotify kiinni	Jag är done med Spotify, stäng det
+close_app	Get rid of Slack for now	Laita Slack pois päältä	Släck ner Slack för nu	Laita Slack off kokonaan	Stäng ner Slack for now
+defer	Take me back to the search results	Vie mut takaisin hakutuloksiin	Ta mig tillbaka till sökresultaten	Takas search resultseihin	Tillbaka till search results
+defer	Go back to the cart	Palaa ostoskoriin	Gå tillbaka till varukorgen	Takaisin shopping cartiin	Tillbaka till shopping carten
+defer	Skip forward thirty seconds	Kelaa videota puoli minuuttia eteenpäin	Hoppa fram trettio sekunder i videon	Skippaa videota thirty seconds	Spola fram thirty seconds
+defer	Next song	Seuraava biisi	Nästa låt	Next biisi	Nästa song
+defer	Turn the brightness up a little	Nosta näytön kirkkautta vähäsen	Höj ljusstyrkan en aning	Brightness vähän ylös	Lite mer brightness
+defer	Make the text on this page bigger	Suurenna tämän sivun tekstiä	Gör texten på sidan större	Tee textistä isompi	Gör texten bigger
+defer	Scroll down to the reviews	Vieritä alas arvosteluihin	Rulla ner till recensionerna	Skrollaa alas reviewseihin	Scrolla ner till reviews
+defer	Open the second link from the top	Avaa toinen linkki ylhäältä	Öppna andra länken uppifrån	Avaa second linkki ylhäältä	Öppna second länken uppifrån
+defer	Open my latest message in Slack	Avaa Slack ja sieltä mun uusin viesti	Öppna mitt senaste meddelande i Slack	Avaa mun latest message Slackissa	Öppna mitt latest meddelande i Slack
+defer	Undo the last thing I typed	Kumoa se mitä viimeksi kirjoitin	Ångra det jag skrev senast	Undo se mitä viimeksi kirjoitin	Undo det jag skrev senast
+defer	Close this popup	Sulje tämä ponnahdusikkuna	Stäng den här popupen	Sulje tää popup	Stäng den här popup rutan
+defer	How far down does this page go	Kuinka pitkälle tämä sivu jatkuu alaspäin	Hur långt ner går den här sidan	Kuinka long tää sivu on	Hur long är den här sidan
+defer	What does the top of the page say	Mitä sivun yläreunassa lukee	Vad står det högst upp på sidan	Mitä sivun topissa lukee	Vad står det på toppen av pagen
+defer	Move this window down to the corner	Siirrä tämä ikkuna alas nurkkaan	Flytta ner det här fönstret till hörnet	Siirrä tää window alas nurkkaan	Flytta det här window ner i hörnet
+defer	Is Discord still open	Onko Discord vielä auki	Är Discord fortfarande öppet	Onko Discord still auki	Är Discord still öppet
+defer	Move my meeting forward by an hour	Siirrä mun palaveria tunnilla eteenpäin	Flytta fram mitt möte en timme	Siirrä mun meeting tunnilla eteenpäin	Flytta fram min meeting en timme
+defer	Go down one row in the spreadsheet	Siirry taulukossa rivi alaspäin	Gå ner en rad i kalkylarket	Mene spreadsheetissä rivi alas	Gå ner en row i kalkylarket
+defer	Send that again to Anna	Lähetä se uudestaan Annalle	Skicka det igen till Anna	Lähetä se again Annalle	Skicka det again till Anna
+defer	Put the Notes window beside Safari	Laita Notes ikkuna Safarin viereen	Lägg Notes fönstret bredvid Safari	Laita Notes window Safarin viereen	Lägg Notes window bredvid Safari
+defer	Mark the top email as read	Merkitse ylin sähköposti luetuksi	Markera översta mejlet som läst	Merkkaa ylin email luetuksi	Markera översta emailet som läst

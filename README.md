@@ -1,8 +1,19 @@
 # Jumpseat
 
-Say or type what you want done on your Mac, and watch it happen. A cloud model plans each Action. It receives your
-Request, text from the Current window and occasional screenshots. A Speech model on your Mac turns your voice into text.
-You can also choose a model that runs on your Mac; with a local Speech model too, nothing is sent.
+Say or type what you want done on your Mac, and watch it happen. Jumpseat recognizes common
+[Instant Actions](docs/instant-actions.md) on your Mac. For other Requests, a cloud model plans each Action
+by default. You can choose a local planning model instead. A separate Speech model turns voice into text.
+
+## Instant Actions
+
+Try “scroll down half a screen”, “Öö, tota, avaa Chrome.”, “mene Redditiin” or “stäng den här fliken”. A lightning bolt marks an
+Instant Action in the panel and in Recent requests. Jumpseat checks the whole Request and the Current window
+before scrolling, navigating, switching, opening or closing tabs, or opening an app or website. Blocked rules and Approval
+mode still apply.
+
+Typed Requests work without a Speech model. Instant Actions also work while the planning model is loading
+or unavailable, provided Jumpseat can read its settings and watch for Stop. If a Request needs planning,
+Jumpseat waits or explains why it couldn't start. `jumpseat do` starts the planning model only when needed.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
@@ -62,8 +73,8 @@ so you do not need to restart Jumpseat:
 - **System**: check Speech model and memory status, click **Re-check**, **Run setup again…** (closing early keeps your
   existing settings and leaves Jumpseat running), or open `config.toml` directly.
 
-If an existing `config.toml` is missing credentials or fails to start, the failed-start panel includes **Open Settings**
-alongside **Try again**. A mistake in `config.toml` is reported with its line.
+If the planning model fails to start, use **Settings**, **Retry** or the keyboard button to type a Request.
+A mistake in `config.toml` is reported with its line.
 
 - **Another cloud model or service:** in Settings or `config.toml`, change `model`, `thinking`, or `address` for
   OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Cerebras
@@ -104,9 +115,12 @@ is left alone too. An app name that is misspelled blocks nothing, so try it once
 
 ## What is sent
 
-The cloud model receives your Request and the Screen list for the Current window. That can include messages and
+An Instant Action sends no Request or screen to a planning model. A later planned Request can include a
+summary of the Action and its outcome without the original wording.
+
+When cloud planning is needed, the service receives your Request and the Screen list for the Current window. That can include messages and
 open tab titles. It may also receive a screenshot of that window and a summary of the previous Request within
-two minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
+two minutes by default, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
 and skips Blocked windows. A password you say in the Request itself is sent.
 
 With a local Speech model, which is the default, voice audio stays on your Mac. With Cloud Speech, each recording goes to
@@ -136,7 +150,17 @@ for Jumpseat.
   Run again opens the Request for editing. Press Return to send it. The menu also includes **Settings…**,
   **Open logs folder** and **Quit Jumpseat**.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
-- **Follow up:** "no, the other one" or "go back" works for 2 minutes after a request. Only the last request is known.
+- **Open an app:** “Open Apple Podcasts” and “Open Podcasts” both work for Apple's Podcasts app.
+- **Double-click:** with a cloud model, try “Double-click Podcasts in Finder.” Jumpseat checks the
+  named Item before clicking. Selecting the Item alone does not confirm that it opened.
+- **Search [Spotlight](docs/spotlight.md):** try “Search Spotlight for Microsoft Edge.” Jumpseat verifies
+  the focused search field before typing and reads the query back to confirm it. You choose and open any result.
+  If Jumpseat cannot verify the field or the query, it reports the Request as unverified.
+- **Go to a place:** with a cloud model, “scroll to the comments” brings that part of a page into view. “Show me the
+  comments”, “where is…” or “highlight the comments” also puts a box on it, once the Request is done.
+- After a verified Action, try “again” or, after scrolling by a distance, “a little more” in the same window and page.
+  Only the last Request is remembered. Set `remember_seconds = 120` at the top of `config.toml` to change the
+  follow-up window for repeats and planning. Use 0 to disable it or up to 3600 seconds.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
 - **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.
@@ -182,7 +206,7 @@ Measured results are in [docs/decisions.md](docs/decisions.md).
 
 | Folder | What it does |
 |---|---|
-| `src/jumpseat/agent` | Lets the model pick one action at a time, checks it and does it |
+| `src/jumpseat/agent` | Recognizes Instant Actions, asks the planning model when needed, checks and executes Actions |
 | `src/jumpseat/desktop` | Reads and controls the computer |
 | `src/jumpseat/model` | Talks to the model, runs the local one, keeps the key |
 | `src/jumpseat/voice` | Records, and turns speech into text with a local or cloud Speech model |

@@ -27,6 +27,7 @@ TEMPLATE = f"""\
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
+remember_seconds = 120  # how long "again" and "the other one" still mean the last Request
 
 # The cloud model. Your Request and the text of the Current window are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
@@ -128,6 +129,11 @@ class Settings:
     approve: str = "some"
     cloud_models: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
+    remember_seconds: int = 120  # how long the last Request is remembered; 0: not at all
+
+
+def _remember_seconds(value: Any) -> str:
+    return "" if type(value) is int and 0 <= value <= 3600 else "must be a number of seconds from 0 to 3600"
 
 
 def _use(value: Any) -> str:
@@ -222,7 +228,7 @@ def _tab_words(value: Any) -> str:
 
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
-TOP: Checks = {"use": _use, "approve": _approve}
+TOP: Checks = {"use": _use, "approve": _approve, "remember_seconds": _remember_seconds}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
               "auth": _auth},
@@ -309,6 +315,7 @@ def parse(text: str) -> Settings:
         data.get("approve", "some"),
         cloud_models,
         Speech(speech_use, speech_model, languages),
+        data.get("remember_seconds", 120),
     )
 
 
@@ -585,6 +592,7 @@ def format_toml(settings: Settings) -> str:
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
+        f'remember_seconds = {settings.remember_seconds}  # how long "again" and "the other one" still mean the last Request',
         "",
         "# The cloud model. Your Request and the text of the Current window are sent to this",
         "# address, and sometimes a picture of that window.",

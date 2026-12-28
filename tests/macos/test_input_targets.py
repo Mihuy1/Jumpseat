@@ -9,8 +9,9 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from test_desktop_checks import SPOT, Ref, element, focus, world  # noqa: F401
+from test_desktop_checks import OTHER, SPOT, Ref, element, focus, world  # noqa: F401
 
+from jumpseat.desktop import macos_read
 from jumpseat.types import StaleTarget, Stopped, Uncertain
 
 
@@ -179,3 +180,49 @@ def test_control_state_accepts_native_tab_without_subrole(world):  # noqa: F811
     target = element("tab", AXTitle="It", AXValue=0, AXParent=Ref(AXRole="AXTabGroup"))
     target.handle.ref.attrs["AXRole"] = "AXRadioButton"
     assert world.desktop.control_state(target) is False
+
+
+def test_visual_double_click_rechecks_after_hover(world):  # noqa: F811
+    target = element("button")
+    target.handle.ref.attrs["AXRole"] = "AXButton"
+    world.under = target.handle.ref
+    click = world.click
+
+    def redirected(*args):
+        world.under = Ref(AXRole="AXButton")
+        click(*args)
+
+    world.click = redirected
+    with pytest.raises(StaleTarget, match="pointer"):
+        world.desktop.click_at(*SPOT.center, count=2, window_key=target.handle.window_key, target=target)
+    assert world.sent == []
+
+
+@pytest.mark.parametrize("works", [True, False])
+def test_a_field_that_takes_no_focus_is_pressed_before_the_mouse_is_tried(world, works):  # noqa: F811
+    """In Apple Podcasts the hit test names another control for the search field."""
+    field = element(AXValue="", AXPressable=True)
+    world.under = Ref(AXRole="AXButton")
+    if works:
+        world.after["AXPress"] = lambda: focus(world, field)
+        world.desktop.set_text(field, "new")
+        assert world.sent == ["AXPress", "new"]
+    else:  # the mouse is refused, but "nothing was done" would no longer be true
+        with pytest.raises(Uncertain, match="pointer"):
+            world.desktop.set_text(field, "new")
+        assert world.sent == ["AXPress"]
+
+
+def test_clicking_a_field_presses_it_only_when_the_hit_test_alone_refuses(world, monkeypatch):  # noqa: F811
+    field = element(AXPressable=True)
+    field.handle.press = False  # as for every text field
+    world.under = Ref(AXRole="AXButton")
+    world.after["AXPress"] = lambda: focus(world, field)
+    world.desktop.click(field)
+    assert world.sent == ["AXPress"]
+
+    world.under = Ref(OTHER)
+    monkeypatch.setattr(macos_read, "surfaces", lambda: [macos_read.Surface(OTHER, 5, 0, SPOT)])
+    with pytest.raises(StaleTarget, match="covers"):
+        world.desktop.click(field)
+    assert world.sent == ["AXPress"]

@@ -168,7 +168,7 @@ def run(arm: str, desktop, model, request: str, seconds: float = 60):
     agent = ARMS[arm](desktop, model, on_event=lambda e: None, max_seconds=seconds,
                       confirm=lambda q: bool(asked.append(q)))
     calls, began = len(model.calls), model.clock.monotonic()
-    outcome = agent.run(request)
+    outcome = agent.run(request, instant_actions=False)
     took = model.clock.monotonic() - began
     made = model.calls[calls:]
     return outcome, {"arm": arm, "request": request, "seconds": round(took, 1), "calls": len(made),

@@ -1,0 +1,700 @@
+{"text": "Skrollaa tästä alaspäin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaas alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Sivua alaspäin vois skrollata.", "language": "fi", "label": "scroll_down", "family": "fi-alas-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaisitko tätä sivua alas?", "language": "fi", "label": "scroll_down", "family": "fi-alas-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaa näkymää nyt alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Voisitko vierittää tätä sivua alaspäin?", "language": "fi", "label": "scroll_down", "family": "fi-alas-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Vieritätkö näyttöä alemmas, kiitos?", "language": "fi", "label": "scroll_down", "family": "fi-alas-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Saisko sivua vieritettyä alas?", "language": "fi", "label": "scroll_down", "family": "fi-alas-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Vierittäisitkö tästä kohdasta alaspäin?", "language": "fi", "label": "scroll_down", "family": "fi-alas-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Jos vierittäisit tätä sivua alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "No niin, mennääs sivulla alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-liike", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Otetaas tästä alaspäin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-liike", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Voiks mennä tätä näkymää alemmas?", "language": "fi", "label": "scroll_down", "family": "fi-alas-liike", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Jatketaan tästä kohdasta alaspäin sivulla.", "language": "fi", "label": "scroll_down", "family": "fi-alas-liike", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Joo painutaan alemmas tällä sivulla.", "language": "fi", "label": "scroll_down", "family": "fi-alas-liike", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Näytä sivua nykyisen näkymän alapuolelta.", "language": "fi", "label": "scroll_down", "family": "fi-alas-seuraava-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Haluisin nähdä sivua tästä alempaa.", "language": "fi", "label": "scroll_down", "family": "fi-alas-seuraava-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Saisinko näkyviin sivun sisältöä alempaa?", "language": "fi", "label": "scroll_down", "family": "fi-alas-seuraava-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Tuo sivun alempaa osaa näkyviin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-seuraava-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Selaa alemmas, haluun nähdä lisää tästä sivusta.", "language": "fi", "label": "scroll_down", "family": "fi-alas-seuraava-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Vieritä alaspäin vain aavistus.", "language": "fi", "label": "scroll_down", "family": "fi-alas-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Siirry tästä hiukan alemmas sivulla.", "language": "fi", "label": "scroll_down", "family": "fi-alas-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Sivua inasen alaspäin, kiitos.", "language": "fi", "label": "scroll_down", "family": "fi-alas-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Vie näkymää hivenen alemmaksi.", "language": "fi", "label": "scroll_down", "family": "fi-alas-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Ihan hitusen kun vierittäisit alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Pikku skrolli alas päin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Skrollaas pikkiriikkisen alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Tee tommonen lyhyt skrollaus alas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Pykälä alaspäin, ihan pikkuinen skrolli.", "language": "fi", "label": "scroll_down", "family": "fi-alas-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Selaa tätä ihan pikkusen alemmaks.", "language": "fi", "label": "scroll_down", "family": "fi-alas-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Nykäise sivua alas päin ihan vähän vaan.", "language": "fi", "label": "scroll_down", "family": "fi-alas-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Nykäise näkymää vielä aavistuksen verran alaspäin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Siirrä tästä ihan lyhyt matka alas päin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Vieritä alas vaan sen verran että sivu vähän liikahtaa.", "language": "fi", "label": "scroll_down", "family": "fi-alas-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Anna sivun liikahtaa vähän alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Selaa puolisen ruutua alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Laske näkymää puoli ruudullista.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Voisitko siirtyä puoli ruutua tästä alaspäin?", "language": "fi", "label": "scroll_down", "family": "fi-alas-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Puolikkaan ruudun verran alas, kiitti.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Siirrä sivua alaspäin puol ruutuu.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Rullaisitko alaspäin puoli näytöllistä?", "language": "fi", "label": "scroll_down", "family": "fi-alas-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Öö, puol näyttöö alemmas riittää.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Puoli näkymää alaspäin tästä kohdasta.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Näytä sivua puolen näkymän verran alempaa.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Mene alaspäin sen verran kuin puoleen näyttöön mahtuu.", "language": "fi", "label": "scroll_down", "family": "fi-alas-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Skrollaa yhden kokonaisen näytön verran alemmas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Yks ruudullinen alaspäin.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Vaihdetaan näkymää ruudun verran alemmaksi.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Saisko seuraavan näytöllisen tältä sivulta näkyviin?", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Siirry alas koko näkyvän ruudun verran.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Rullaatko kaks ruudullista alemmas?", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 2.0}
+{"text": "Kolme ruutua alaspäin tästä.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 3.0}
+{"text": "Sivulla alas neljän näytön mitan verran.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 4.0}
+{"text": "Vierittäisitkö viisi ruutua alemmaksi?", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 5.0}
+{"text": "Siirry alas kuuden ruudullisen verran.", "language": "fi", "label": "scroll_down", "family": "fi-alas-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 6.0}
+{"text": "Alaspäin puolitoista näytöllistä.", "language": "fi", "label": "scroll_down", "family": "fi-alas-desimaalit", "category": "exact", "source": "synthetic", "screens": 1.5}
+{"text": "Noin 2,75 ruutua alemmas, kiitti.", "language": "fi", "label": "scroll_down", "family": "fi-alas-desimaalit", "category": "exact", "source": "synthetic", "screens": 2.75}
+{"text": "Skrollaa 3,5 ruudun verran alas.", "language": "fi", "label": "scroll_down", "family": "fi-alas-desimaalit", "category": "exact", "source": "synthetic", "screens": 3.5}
+{"text": "Laske näkymää 1,25 ruudun verran.", "language": "fi", "label": "scroll_down", "family": "fi-alas-desimaalit", "category": "exact", "source": "synthetic", "screens": 1.25}
+{"text": "skolaa kaks ruutua alemmas", "language": "fi", "label": "scroll_down", "family": "fi-alas-luvut-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 2.0}
+{"text": "neljä ruutuu alas suuntaan", "language": "fi", "label": "scroll_down", "family": "fi-alas-luvut-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 4.0}
+{"text": "Vieri tä alas kolme näytöllistä.", "language": "fi", "label": "scroll_down", "family": "fi-alas-luvut-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 3.0}
+{"text": "Rulla alas nolla pilkku kahdeksan ruutua.", "language": "fi", "label": "scroll_down", "family": "fi-alas-luvut-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 0.8}
+{"text": "Nyt tarttis skrollata ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaas takasin ylös.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Tätä sivua sais skrollata yläpäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaatko tästä kohdasta ylöspäin?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrollaa näytöllä ylemmälle kohdalle.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-skrollaus", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Saisitko vieritettyä näkymää ylöspäin?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Vierittäisitkö tätä ylemmäs, kiitos.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Olisko mahdollista vierittää sivua ylemmäksi?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Pyytäisin vierittämään tästä yläsuuntaan.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Voitko vierittää tässä kohtaa takaisin ylöspäin?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-vieritys", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Noni, noustaan sivulla ylemmäs.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-paluu", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Mennääs tästä takas yläpäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-paluu", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Voiks täs nousta ylemmäks?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-paluu", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Palataan sivulla ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-paluu", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Jooh, otetaas suunta ylemmäs sivulla.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-paluu", "category": "colloquial", "source": "synthetic", "screens": 0.7}
+{"text": "Mitä tuossa ylempänä on? Rullaa siihen suuntaan.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-aiempi-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Haluan nähdä mitä sivulla on ylempänä.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-aiempi-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Tuo sivun ylempää sisältöä ruudulle.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-aiempi-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Saanko näkyviin tätä kohtaa edeltävää osuutta?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-aiempi-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Näytä tästä ylempänä olevaa osaa sivusta.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-aiempi-nakyma", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Vieritä himpun verran ylemmäs.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Peruuta sivulla ihan vähän yläpäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Siirry tästä hivenen ylemmäksi.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Aavistuksen verran ylöspäin riittää.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Peruuta snadisti ylemmäs sivulla.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-hiukan", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Semmonen pikkuskrolli yläpäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Vähäsen vois skrollata ylöspäi.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Skrollaa ihan pikku pätkä ylemmäs.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Skrollaisitko rahtusen ylös?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Pikkuisen skrollia ylemmäs, jooko?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-pikku-skrolli", "category": "colloquial_small", "source": "synthetic", "screens": 0.25}
+{"text": "Siirry tästä pikku pätkä yläsuuntaan.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Nykäise tätä sivua pikkasen ylös.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Siirrä näkymää naksun verran ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Hiukan kun liu'uttaisit näkymää ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Lyhyt vieritys ylöspäin tästä.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-nytkaytys", "category": "small", "source": "synthetic", "screens": 0.25}
+{"text": "Rullaa puol ruutua takas ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Nousisitko puolikkaan ruudun verran?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Tuu puoli ruutuu ylemmäs.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Puolisen ruutua yläpäin, siihen.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Palauta näkymää ylöspäin sen puolen ruudun mitan.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puolikas-ruutu", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Liiku sivulla ylemmäs puoli näytöllistä.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Takasin ylöspäin sen verran mitä on puolikas näytöllinen.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Selaa sivua puolikkaan näyttöalan verran ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Ylös semmonen puoli näyttöä.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Skrollaa yläsuuntaan puolikkaan näkymän mitan verran.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puoli-nakymaa", "category": "half", "source": "synthetic", "screens": 0.5}
+{"text": "Nosta näkymää kokonaisen ruudun verran.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Palaa täysi näytöllinen taaksepäin tällä sivulla.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Yhden ruudun mitta ylöspäin, kiitti.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Voitko skrollata ylös yhden kokonaisen näytöllisen?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Näytä edellinen näytöllinen samalta sivulta.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonainen", "category": "full", "source": "synthetic", "screens": 1.0}
+{"text": "Kelaa parin ruudullisen verran takas ylös.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 2.0}
+{"text": "Nouse tästä kolme näyttöä ylemmäs.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 3.0}
+{"text": "Ylöspäin neljä ruutua, kiitos.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 4.0}
+{"text": "Voisitko palata viisi näytöllistä ylöspäin?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 5.0}
+{"text": "Takaisin ylemmäs kuuden ruudun verran.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-kokonaisluvut", "category": "exact", "source": "synthetic", "screens": 6.0}
+{"text": "Vieritä puolitoista ruutua ylöspäin.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-osaruudut", "category": "exact", "source": "synthetic", "screens": 1.5}
+{"text": "Saisko 1,75 näytöllistä ylemmäs?", "language": "fi", "label": "scroll_up", "family": "fi-ylos-osaruudut", "category": "exact", "source": "synthetic", "screens": 1.75}
+{"text": "Peruuta kaksi ja puoli ruutua ylös.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-osaruudut", "category": "exact", "source": "synthetic", "screens": 2.5}
+{"text": "Tosta 0,8 ruutua ylemmäs sivulla.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-osaruudut", "category": "exact", "source": "synthetic", "screens": 0.8}
+{"text": "Skroolaa ylös päi.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Vieri tää yläsuuntaa.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "rulla ylöspäin tästä", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Skolaa ylös päin tästä.", "language": "fi", "label": "scroll_up", "family": "fi-ylos-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Vieritä ihan sivun alkuun saakka.", "language": "fi", "label": "scroll_top", "family": "fi-alku-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Voitsä vierittää tän sivun alkukohtaan?", "language": "fi", "label": "scroll_top", "family": "fi-alku-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vierittäisitkö näkymän siihen asti, mistä sivu alkaa?", "language": "fi", "label": "scroll_top", "family": "fi-alku-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie sivu vierittämällä aivan alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieritys takaisin sivun alkuun, kiitos.", "language": "fi", "label": "scroll_top", "family": "fi-alku-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Skrollaa takas tän sivun alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Sivun alkukohtaan vois skrollata.", "language": "fi", "label": "scroll_top", "family": "fi-alku-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaas tää näkymä ihan alkupäähän.", "language": "fi", "label": "scroll_top", "family": "fi-alku-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaa sivua niin että nähdään se ihan alusta asti.", "language": "fi", "label": "scroll_top", "family": "fi-alku-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaatko alkupisteeseen?", "language": "fi", "label": "scroll_top", "family": "fi-alku-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Mennääs tällä sivulla ihan ylös saakka.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ihan-ylos", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Tota noin, rullaa ihan ylös saakka.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ihan-ylos", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Laita näkymä niin ylös kuin se menee.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ihan-ylos", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Ylös asti, ihan perille.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ihan-ylos", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Joo, nouse tällä sivulla niin ylös kuin pääsee.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ihan-ylos", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Tuo sivun ylin laita näkyviin.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Voitko siirtyä tän sivun ylärajalle?", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä sivun ylimpään reunaan.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Sivun yläreunaan asti, jos sopii.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirrä vieritys ihan ylärajaan asti.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie mut sivun ylimpään kohtaan.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Ylimpään mahdolliseen kohtaan tällä sivulla, kiitos.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Näytä tän sivun ylin kohta.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Palaa ylimpään mahdolliseen vierityskohtaan.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Rullaa sivun ylimmälle kohdalle.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Otetaanpa sivu alusta asti esiin.", "language": "fi", "label": "scroll_top", "family": "fi-alku-takaisin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Palataanko samassa sivussa ihan lähtöpisteeseen?", "language": "fi", "label": "scroll_top", "family": "fi-alku-takaisin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Voitaisko mennä takas sinne mistä tää sivu alkaa?", "language": "fi", "label": "scroll_top", "family": "fi-alku-takaisin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Takaisin siihen kohtaan josta tämä sivu alkaa.", "language": "fi", "label": "scroll_top", "family": "fi-alku-takaisin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Takas tän sivun alkumetreille, ihan alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-takaisin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirry kohtaan nolla prosenttia tämän sivun pituudesta.", "language": "fi", "label": "scroll_top", "family": "fi-alku-nollaprosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Sivun nollaprossan kohdalle, siis sinne alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-nollaprosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vieritä sivun nollaprosenttiin.", "language": "fi", "label": "scroll_top", "family": "fi-alku-nollaprosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vie vieritys takaisin nollaan prosenttiin.", "language": "fi", "label": "scroll_top", "family": "fi-alku-nollaprosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Laita sivun vieritys 0 prosentin kohdalle.", "language": "fi", "label": "scroll_top", "family": "fi-alku-nollaprosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vieritä ylöspäin, kunnes sivua ei enää saa ylemmäs.", "language": "fi", "label": "scroll_top", "family": "fi-alku-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rullaa ylös niin pitkälle kuin selain antaa.", "language": "fi", "label": "scroll_top", "family": "fi-alku-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ylös kunnes vieritys loppuu.", "language": "fi", "label": "scroll_top", "family": "fi-alku-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jatka vierittämistä yläsuuntaan aivan päätyyn asti.", "language": "fi", "label": "scroll_top", "family": "fi-alku-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vieritä niin kauas ylös kuin tätä sivua riittää.", "language": "fi", "label": "scroll_top", "family": "fi-alku-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Saisinko sivun ensimmäisen ruudullisen näkyviin?", "language": "fi", "label": "scroll_top", "family": "fi-alku-ensimmainen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tuo sivun eka näkymä takaisin ruudulle.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ensimmainen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Näytä sivu sen ensimmäisestä kohdasta lähtien.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ensimmainen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Haluaisin sen ensimmäisen näytöllisen takaisin.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ensimmainen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirrä näkymä sivun ekan ruudullisen alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ensimmainen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kelaa sivu aivan alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rullaisitko tän ihan alkupäähän, kiitti?", "language": "fi", "label": "scroll_top", "family": "fi-alku-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Kelaapas koko sivu taas yläpäähän.", "language": "fi", "label": "scroll_top", "family": "fi-alku-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Pidä sama sivu ja kelaa se ihan alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rullaapa ihan sinne mistä tää sivu alkaa.", "language": "fi", "label": "scroll_top", "family": "fi-alku-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Hyppää suoraan sivun alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirry kerralla tän sivun yläpäähän.", "language": "fi", "label": "scroll_top", "family": "fi-alku-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Voitko loikata sivun alkupisteeseen?", "language": "fi", "label": "scroll_top", "family": "fi-alku-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Pääsisikö tästä suoraan sivun yläpäähän?", "language": "fi", "label": "scroll_top", "family": "fi-alku-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Hyppäisiks ihan sivun ylälaitaan?", "language": "fi", "label": "scroll_top", "family": "fi-alku-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieri tä ihan sivun al kun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Kelaa takasin siivun alkuun.", "language": "fi", "label": "scroll_top", "family": "fi-alku-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Skolaa ylimpään koh taan.", "language": "fi", "label": "scroll_top", "family": "fi-alku-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "palaa sivun ylä laitaan", "language": "fi", "label": "scroll_top", "family": "fi-alku-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Voisit sä, öö, näyttää sivun ihan ylälaidasta lähtien?", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saisko näkymän siihen mistä tää sivu ihan alkaa?", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saisinko sivun yläosan näkyviin ihan yläreunasta alkaen?", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Haluaisin katsoa tätä sivua ylhäältä alkaen.", "language": "fi", "label": "scroll_top", "family": "fi-alku-ylapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Vieritä tän sivun keskikohtaan asti.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Voisitko vierittää näkymän sivun puolivälin kohdalle?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Sivua pitäisi vierittää siihen kohtaan, missä on puolet sivusta takana.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieritys koko sivun pituuden keskivaiheille.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieritä tähän sivuun nähden pituussuunnassa keskelle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Skrollaas tää siihen sivun keskipaikkeille.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaa tän sivun pituuden mukaan puoleen väliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Tästä vois skrollata siihen kohtaan missä ollaan keskellä koko sivua.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaatko näkymän puolivälin kohdille?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Selaa keskivaiheelle tätä sivua.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Mene puolimatkaan tän sivun pituudelta.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puolimatka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Pysähdy kohtaan, josta on vielä puolet sivusta edessä.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puolimatka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirry sivulla siihen, missä puolet matkasta on tehty.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puolimatka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Mennään sivun puolimatkalle, siitä on yhtä pitkä matka molempiin päihin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puolimatka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Pysäytä mut sivun puolimatkalle, kun lasketaan yläreunasta alareunaan.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puolimatka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirry tämän sivun 50 prosentin kohdalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-prosentit", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Laita näkymä viidenkymmenen prosentin kohdalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-prosentit", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Kohta 50 % sivun pituudesta näkyviin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-prosentit", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä viidenkympin prosenttikohtaan eli puoleenväliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-prosentit", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vieritä kohtaan jossa sivusta on kuljettu puolet, eli 50 pinnaa.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-prosentit", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Asetu sivulla niin, että ylös ja alas on yhtä pitkä matka.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhta-paljon", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä paikkaan, jossa sivua on yhtä paljon takana kuin edessä.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhta-paljon", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sivua sais olla saman verran molemmin puolin, hae se kohta.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhta-paljon", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirrä sivua niin että sen alkuun ja loppuun on yhtä paljon matkaa.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhta-paljon", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirrä vieritys kohtaan jossa on yhtä pitkä matka ylös kuin alas.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhta-paljon", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jaa sivun pituus puoliksi ja vie näkymä siihen rajalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puoliksi", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vie mut siihen missä sivun eka puolisko vaihtuu toiseen.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puoliksi", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Pysäytä näkymä sivun kahden puoliskon rajalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puoliksi", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirry sivun jälkimmäisen puolikkaan alkuun.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puoliksi", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vieritä koko sivun ensimmäisen puoliskon loppuun.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puoliksi", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Noin puolenvälin tietämille tätä sivua.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lahelta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Mee suurin piirtein tän sivun keskikohdalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lahelta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Johonkin sivun keskipisteen hujakoille riittää.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lahelta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Ihan sinne keskivaiheille sivulla, suunnilleen.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lahelta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Näkymä jotakuinkin sivun puolenvälin kohdalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lahelta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Voisitko mennä siihen kohtaan, jossa on puolet tästä sivusta jäljellä?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-siinakohtaa", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Pääsisinkö suoraan tän sivun keskivaiheille?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-siinakohtaa", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saanko nähdä, mitä sivulla on siinä puolenvälin tienoilla?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-siinakohtaa", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saisko tän sivun siihen sen keskipisteeseen?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-siinakohtaa", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Näyttäisitkö sivua sen puolivälin kohdalta?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-siinakohtaa", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "kelaa sivun puolivälii", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "näkymä sivun keskik ohtaan", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Skolaa tän sivun puolen väliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Vie mut sivun keskipai kale.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Rulla siivun puoliväliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Hyppää sivun kokonaispituuden keskikohtaan.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Suoraan keskelle koko sivua tästä.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Oikotietä sivun puoliväliin, kiitos.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Saatko näkymän yhdellä siirrolla sivun keskikohtaan?", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie mut suoraan pituussuunnassa sivun puoleenväliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Mene puoleen kohtaan, ylhäältä alas mitattuna.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-ylhaalta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Aloita sivun alusta laskien, tähtää puoleenväliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-ylhaalta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirry näkymän kanssa puoliväliin ylälaidasta laskettuna.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-ylhaalta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jos sivun yläreunasta otetaan mitta, vie mut puolikkaan sivun kohdalle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-ylhaalta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä puolen sivunpituuden päähän sivun alusta.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-ylhaalta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jätä tän sivun loppuun puolen sivun mittainen matka.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lopusta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirry puoliväliin alareunasta laskien.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lopusta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Puolen sivun mitan päähän alalaidasta, siis ylöspäin laskettuna.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lopusta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Mene kohtaan, josta on vielä puolen sivun verran matkaa loppuun.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-lopusta-mitattuna", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Laita tän sivun vierityspalkki pituussuunnassa keskelle.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vierityspalkki", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirrä sivun vieritysasento asteikon puoliväliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vierityspalkki", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keskitä vierityskohta ylä- ja alarajan väliin.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vierityspalkki", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Pistä vieritys puoliväliin koko liikerataa.", "language": "fi", "label": "scroll_middle", "family": "fi-keskikohta-vierityspalkki", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vierittäisitkö aivan sivun loppuun asti?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie tää sivu vierittämällä viimeiseen kohtaan saakka.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Sivua vois vierittää niin, että loppu tulee näkyviin.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieritä näkymä sivun loppukohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Sivu loppuun saakka vierittämällä, kiitos.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-vieritys", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Skrollaamalla sinne asti ettei sivua jää enempää.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Saisko skrollattua loppuun saakka nyt?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaisitko sen koko sivun loppuun?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaa näkymä tän sivun perukoille, ihan sinne päätyyn.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Sivun loppu näkyviin skrollaamalla.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-skrollaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Joo, alas perille saakka sitten.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-ihan-alas", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Ihan niin alas kuin pääsee.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-ihan-alas", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Koko matka alas, kiitti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-ihan-alas", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Alas asti, sinne aivan viimeiseen kohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-ihan-alas", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Jos menisit tällä sivulla alas ihan perille.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-ihan-alas", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Alalaita näkyviin, ole hyvä.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Mene sivulla alas niin että se alaraja tulee näkyviin.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Haluan nähdä tän sivun alareunan, vie sinne.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Sivun alalaidalle saakka, kiitos.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vierityspalkin kahva pohjaan asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alalaita", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie mut tämän sivun alimpaan kohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Näytä ihan kaikkein alin kohta tältä sivulta.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirry alimpaan mahdolliseen vierityskohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Näytä mulle matalin kohta johon tää sivu vierittyy.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Saisko alimmaisen kohdan näkymään?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alin-kohta", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Haluaisin sinne missä tää sivu päättyy.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-paattyminen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Mene siihen kohtaan, johon sivu loppuu.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-paattyminen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Näytä mihin asti tätä sivua riittää.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-paattyminen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä ihan siihen pisteeseen johon tää sivu päättyy.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-paattyminen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Voitko näyttää sivun viimeisen pätkän ihan loppuun saakka?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-paattyminen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Näytä se kohta, kun sivusta on skrollattu sata prosenttia.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-sata-prosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Sivun sadan prossan kohdalle, sinne loppuun.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-sata-prosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Haluan vierityksen sivun sata prosenttia -kohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-sata-prosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vie vieritys sataan prosenttiin saakka.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-sata-prosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vieritä täyteen sataan prosenttiin asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-sata-prosenttia", "category": "percent", "source": "synthetic", "screens": null}
+{"text": "Vieritä alaspäin kunnes sivu ei enää liiku.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rullaa niin alas ettei vierityspalkkia saa enää alemmas.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrollaa alas siihen asti kun vieritys tyssää.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jatka vieritystä alas kunnes tulee pohja vastaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jatka vieritystä kunnes tän sivun pohja tulee vastaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-rajoitin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Saisinko näkyviin sivun viimeisen ruudullisen?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-viimeinen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tuo sivun vika näkymä näytölle.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-viimeinen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Näytä viimeinen näytöllinen tältä sivulta, kiitti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-viimeinen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Siirry suoraan sivun vikalle ruudulliselle.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-viimeinen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Laita sivun viimeinen ruudunmittainen osuus näkyviin.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-viimeinen-ruudullinen", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kelaa sivu pohjaan asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rullaa sivu loppuun, ei jäädä kesken.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Pistäs sivu rullaten koko matka alas.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Kelaa sivu niin pitkälle alas kuin pystyy.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rullaa tän sivun alapäähän saakka, kiitti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-kelaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Oikaise siitä sivun loppuun asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Päästäiskö kertaheitolla sivun pohjalle?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Napauta näkymä kertaheitolla sivun vikaan kohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Siirrä näkymä suoraan alimpaan asentoonsa.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vie sivu yhdellä kertaa loppukohtaan.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-yhdella-siirrolla", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Vieri tän sivun loppu päähän asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "kelaa siivun pohjalle saaka", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Skolaa sivun alimpaan kohtaa.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Mene tän sivun ala laitaan asti.", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Haluisin nähdä mihin tää sivu loppuu, voitko mennä sinne?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saisko näkymän tän sivun pohjalle asti?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saanko tän sivun ihan alimman pään näkyviin?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Öö, voisitko tuoda sen sivun alimman reunan näyttöön?", "language": "fi", "label": "scroll_bottom", "family": "fi-loppu-alapaan-nakyma", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Vieritä samaan suuntaan vielä hiukan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vieritysta", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Voisitko jatkaa vierittämistä lyhyen matkaa?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vieritysta", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Nyt vieritä hitusen lisää.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vieritysta", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Jatka siitä vieritystä pieni pätkä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vieritysta", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Vieritystä sais olla vielä inasen verran.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vieritysta", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skrollaas hitunen lisää.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-skrollia", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Vielä pikku skrolli siihen samaan suuntaan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-skrollia", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "pikkasen vois skrollata lisää tuosta", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-skrollia", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Voit sä skrollata siitä naksun verran vielä?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-skrollia", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Skrollaa vielä semmonen lyhyt matka samaan suuntaan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-skrollia", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Ihan pikkuisen lisää, jooko?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pikkasen", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Pikkasen verran vielä eteenpäin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pikkasen", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Ihan pikkiriikkinen pätkä vielä tästä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pikkasen", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "no vielä ihan pikkasen pidemmälle", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pikkasen", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Joo, pikku matka tähän perään.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pikkasen", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Voisitko jatkaa tästä vielä aavistuksen pidemmälle?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-hieman-pidemmalle", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Saisko näkymää tästä vielä hiukan eteenpäin?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-hieman-pidemmalle", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Jos menisit vielä hivenen pidemmäs, kiitos.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-hieman-pidemmalle", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Voisko edetä vielä lyhkäsen matkaa?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-hieman-pidemmalle", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Siirtyisitkö tästä vielä hieman eteenpäin samalla lailla?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-hieman-pidemmalle", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "himppu siihen päälle", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-himpun-verran", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Jatka himppusen verran vielä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-himpun-verran", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Hippu liikettä lisää siihen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-himpun-verran", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Pätkä lisää, semmonen himpun mittainen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-himpun-verran", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rahtunen vielä siitä eteenpäin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-himpun-verran", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Nykäise näkymää samaan suuntaan vielä hiukan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nytkaytys", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Yks pieni töytäisy siihen päälle.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nytkaytys", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Anna sivun liikahtaa vielä se pieni pätkä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nytkaytys", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Naksauta vielä himpun verran samaan suuntaan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nytkaytys", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Pikku nykäsy siihen päälle, kiitti.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nytkaytys", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jäi vähän vajaaksi, jatka ihan lyhyt pätkä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vajaa-matka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Mentiin melkein tarpeeksi pitkälle, jatka hitunen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vajaa-matka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tää jäi just sen verran vajaaks, että tarvitaan pikku liike lisää.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vajaa-matka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Äskeinen ei ihan riittänyt, anna vähän lisää vieritystä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vajaa-matka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kelaa vähän lisää, ihan pieni matka vaan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-vajaa-matka", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Etene vielä lyhyt matka sivulla.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pieni-jatko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Jatketaan ihan pienen matkaa.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pieni-jatko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Tosta mihin jäätiin, ihan hiukkanen eteenpäin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pieni-jatko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Tee jatkoksi vielä pieni siirto.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pieni-jatko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Liiku eteenpäin vielä pikkuisen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-pieni-jatko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Pidä äskeinen suunta ja liiku vielä aavistus.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-suunta-sama", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Siihen samaan suuntaan nyt ihan hitunen lisää.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-suunta-sama", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Pikkupätkä samaan suuntaan, ole hyvä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-suunta-sama", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Etene hiukan sinne minne äskenkin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-suunta-sama", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Äskeiseen suuntaan vielä yks pieni siirto.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-suunta-sama", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Toisitko näkyviin vielä hiukan lisää tuolta edestä?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nakyviin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sivua sais näkyä vielä pikku pätkä pidemmältä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nakyviin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Saisko vielä himpun verran lisää sivua näkyviin siitä suunnasta?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nakyviin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Näytä tästä eteenpäin vielä pieni pala sivua.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nakyviin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tuo sivun seuraavasta osasta ihan pieni siivu näkyviin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-nakyviin", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rullaisitko hippusen pidemmälle?", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-rullaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Kelaa vielä inasen verran.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-rullaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Rullaa samaa menoa vielä pikkuisen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-rullaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Selaa tästä hiukan lisää eteenpäin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-rullaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Vielä pikku rullaus samaan suuntaan.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-rullaus", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Vielä vä hän lisää skrollia.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Vieri tä pik kaisen lisää.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "kelaa himpu lisää", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Pikku sen pidem mälle vielä.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Öö, vielä sellanen, ihan pieni pätkä siitä eteenpäin.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Joo tota, jatka siitä niinku hitusen.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Tuota jos siihen sais, no, ihan vähän lisää matkaa.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Mene vielä, hmm, semmonen lyhyt matka samaa suuntaa.", "language": "fi", "label": "scroll_more", "family": "fi-lisaa-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Tee sama juttu uudestaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-teko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Saman liikkeen voisit tehdä toisen kerran.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-teko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Voitko tehdä ton äskeisen uusiks?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-teko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Tee uudelleen se mitä just äsken teit.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-teko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Otetaan tuo sama toiminto uudelleen.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-teko", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Toista äskeinen.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toista", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Toistaisitko sen viimeisimmän liikkeen?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toista", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Saisitko toistettua edellisen homman?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toista", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Toista vielä kerran se viimeisin siirto.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toista", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Nyt vois toistaa juuri tehdyn.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toista", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Otetaanpa vielä yks kerta.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viela-kerta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Joo, kerta vielä samaa.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viela-kerta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Yhden kerran vielä, kiitos.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viela-kerta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Toinen kerta vielä, joo.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viela-kerta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Vielä kerta niinku äsken.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viela-kerta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Tee se skrollaus uudestaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-skrollaus", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Skrollaas toistamiseen samalla lailla.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-skrollaus", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Toista toi edellinen skrollaus.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-skrollaus", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Voitko skrollata uudelleen niin kuin just?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-skrollaus", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Skrollaa uudemman kerran kuten äsken.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-skrollaus", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Uusi äskeinen vieritys.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-vieritys", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Ota edellinen vieritys uusiksi.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-vieritys", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Vieritä samalla tavalla toisen kerran.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-vieritys", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Voisitko vetää tuon saman vierityksen uudelleen?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-vieritys", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Kertaapa tuo juuri tekemäsi vieritys.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-vieritys", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Siirry vielä sen saman matkan verran.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-matka", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Uusi tuo äskeinen siirto samalla matkalla.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-matka", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Skrollaa vielä yhtä pitkälle kuin äsken.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-matka", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Mene sama pätkä toistamiseen samaan suuntaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-matka", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Toinen samanmittainen vieritys siihen perään.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-matka", "category": "context", "source": "synthetic", "screens": null}
+{"text": "Just samalla lailla uudelleen, kiitti.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-tapa", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kuten teit äsken, vielä kerran.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-tapa", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tee vielä kerta sillä samalla tavalla.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-tapa", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Niin kuin juuri teit, tee se toistamiseen.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-tapa", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Toinen kierros ihan samalla tavoin.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-sama-tapa", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Uudestaan juuri tuollaisenaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-tasan-sama", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tee täsmälleen se sama kuin äsken.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-tasan-sama", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vielä toinen samanlainen eikä mitään muutoksia.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-tasan-sama", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Toista se sellaisenaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-tasan-sama", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Täsmälleen äskeisen kaltainen siirto uusiksi.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-tasan-sama", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "uusiks se edellinen", "language": "fi", "label": "repeat", "family": "fi-uudestaan-uusinta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Otetaanpa pieni uusinta siitä mitä äsken teit.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-uusinta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Vedä toi viimenen liike uusiks.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-uusinta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Siitä äskeisestä vois ottaa uusinnan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-uusinta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Se äskeinen, uusinta siitä.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-uusinta", "category": "colloquial", "source": "synthetic", "screens": null}
+{"text": "Tee vielä toinen tuollainen liike.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toinen-peraan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Nyt sen skrollauksen perään samanlainen siirto.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toinen-peraan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Yks samanmoine tähän jatkoksi.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toinen-peraan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Perään toinen tuollainen vieritys.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toinen-peraan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Saanko toisen tuommoisen liikkeen?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-toinen-peraan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Oisko vielä yks uusinta ja sitten riittää?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viimeinen-kerta", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Tehdään se vielä vihonviimeisen kerran.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viimeinen-kerta", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Viimenen kerta vielä samalla tavalla.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viimeinen-kerta", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Toistaisitko tuon vielä kertaalleen?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viimeinen-kerta", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Kerran vielä, sit on hyvä.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-viimeinen-kerta", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Tee sa ma uudes taan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Vielä yks ker ta sa man lailla.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "tois ta se äskenen siirto", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Uusiks se edel linen vieritus.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhetekstissa", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Öö joo, siis se sama liike voitais ottaa uusiksi.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Tuota, teepä se, se minkä juuri teit, vielä uudelleen.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Joo ja tota, vedetäänkö sama vielä toisen kerran?", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Niin, siis ihan se sama tähän perään uudestaan.", "language": "fi", "label": "repeat", "family": "fi-uudestaan-puhekatkos", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Älä enää vieritä sivua alaspäin.", "language": "fi", "label": "defer", "family": "fi-esto-alas", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Alaspäin ei saa tästä rullata.", "language": "fi", "label": "defer", "family": "fi-esto-alas", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Voisitko olla skrollaamatta alemmas?", "language": "fi", "label": "defer", "family": "fi-esto-alas", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Eipä liikuta tästä alaspäin ollenkaan.", "language": "fi", "label": "defer", "family": "fi-esto-alas", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Jätetään toi alaspäin vierittäminen tekemättä.", "language": "fi", "label": "defer", "family": "fi-esto-alas", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ethän skrollaa yhtään ylöspäin?", "language": "fi", "label": "defer", "family": "fi-esto-ylos", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älkääs menkö sivulla takas ylemmäs.", "language": "fi", "label": "defer", "family": "fi-esto-ylos", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ylös ei nyt vieritetä, jooko?", "language": "fi", "label": "defer", "family": "fi-esto-ylos", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei missään nimessä näkymää tästä ylemmäs.", "language": "fi", "label": "defer", "family": "fi-esto-ylos", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä rupee kelaamaan ylöspäin.", "language": "fi", "label": "defer", "family": "fi-esto-ylos", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Pidä sivu tossa, älä vieritä sitä.", "language": "fi", "label": "defer", "family": "fi-esto-paikallaan", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä siirrä näkymää mihinkään suuntaan.", "language": "fi", "label": "defer", "family": "fi-esto-paikallaan", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Tässä ollaan nyt, ei skrollata.", "language": "fi", "label": "defer", "family": "fi-esto-paikallaan", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Anna sivun olla siinä missä se on.", "language": "fi", "label": "defer", "family": "fi-esto-paikallaan", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Voit jättää näkymän siihen paikoilleen.", "language": "fi", "label": "defer", "family": "fi-esto-paikallaan", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä vie sivua ihan loppuun asti.", "language": "fi", "label": "defer", "family": "fi-esto-paatepiste", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ethän kelaa takaisin sivun alkuun?", "language": "fi", "label": "defer", "family": "fi-esto-paatepiste", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei missään nimessä sivun puoleenväliin.", "language": "fi", "label": "defer", "family": "fi-esto-paatepiste", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Sivun yläreunaan ei tarvitse hypätä.", "language": "fi", "label": "defer", "family": "fi-esto-paatepiste", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei skrollata nyt tonne sivun pohjalle.", "language": "fi", "label": "defer", "family": "fi-esto-paatepiste", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei tartte toistaa äskeistä vieritystä.", "language": "fi", "label": "defer", "family": "fi-esto-uusinta", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä tee tollasta liikettä uudestaan.", "language": "fi", "label": "defer", "family": "fi-esto-uusinta", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Voisitko jättää sen edellisen toistamatta?", "language": "fi", "label": "defer", "family": "fi-esto-uusinta", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei vielä toista samanlaista skrollia.", "language": "fi", "label": "defer", "family": "fi-esto-uusinta", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä uusi tuota, yks kerta riitti.", "language": "fi", "label": "defer", "family": "fi-esto-uusinta", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Pätkääkään ei tarvi enää skrollata.", "language": "fi", "label": "defer", "family": "fi-esto-lisaa", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Älä liiku enää senttiäkään samaan suuntaan.", "language": "fi", "label": "defer", "family": "fi-esto-lisaa", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Yhtään lisää sivua ei nyt tarvitse vierittää.", "language": "fi", "label": "defer", "family": "fi-esto-lisaa", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Eikä pikku skrollia siihen perään.", "language": "fi", "label": "defer", "family": "fi-esto-lisaa", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ei vieri tetä enää yhtään pidemmälle.", "language": "fi", "label": "defer", "family": "fi-esto-lisaa", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Rullaa alemmas, eiku hetkinen, odota.", "language": "fi", "label": "defer", "family": "fi-korjaus-odota", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Ylöspäin siitä, ei kun jää siihen odottamaan.", "language": "fi", "label": "defer", "family": "fi-korjaus-odota", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Sivun pohjalle, tai hei, maltas vielä.", "language": "fi", "label": "defer", "family": "fi-korjaus-odota", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä puoli ruutua alas, öö, hetkeks seis.", "language": "fi", "label": "defer", "family": "fi-korjaus-odota", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Toista toi liike, ei vielä sittenkään.", "language": "fi", "label": "defer", "family": "fi-korjaus-odota", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrollaa kolme ruutua alas, perutaan koko juttu.", "language": "fi", "label": "defer", "family": "fi-korjaus-peru", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Mene sivun alkuun, tai unohda että pyysin.", "language": "fi", "label": "defer", "family": "fi-korjaus-peru", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Siirry ylemmäs, eiku anna olla kokonaan.", "language": "fi", "label": "defer", "family": "fi-korjaus-peru", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä siihen puoliväliin, tai ei ny mitään.", "language": "fi", "label": "defer", "family": "fi-korjaus-peru", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Pikkuisen lisää, eikun jätä se tekemättä.", "language": "fi", "label": "defer", "family": "fi-korjaus-peru", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ylös, siis pitikin mennä alas päin.", "language": "fi", "label": "defer", "family": "fi-korjaus-vastakkainen-suunta", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Kelaa sivua alaspäin, ei kun toiseen suuntaan.", "language": "fi", "label": "defer", "family": "fi-korjaus-vastakkainen-suunta", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Nosta näkymää, tai siis laske sitä sivulla.", "language": "fi", "label": "defer", "family": "fi-korjaus-vastakkainen-suunta", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Mene ylemmäs ja ei kun alemmas, sanoin väärin.", "language": "fi", "label": "defer", "family": "fi-korjaus-vastakkainen-suunta", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä tästä alaspäin, eiku takaisin ylöspäin.", "language": "fi", "label": "defer", "family": "fi-korjaus-vastakkainen-suunta", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä alas kaksi ruutua, korjaan, puolitoista.", "language": "fi", "label": "defer", "family": "fi-korjaus-maara", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Nouse näyttö ylöspäin, tai siis vaan puoli.", "language": "fi", "label": "defer", "family": "fi-korjaus-maara", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Kolme ruutua ylös, eiku neljä.", "language": "fi", "label": "defer", "family": "fi-korjaus-maara", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rullaa snadi matka alas, ei kun koko ruudun verran.", "language": "fi", "label": "defer", "family": "fi-korjaus-maara", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Viisi ruutua vielä alemmas, tai itse asiassa vain vähän.", "language": "fi", "label": "defer", "family": "fi-korjaus-maara", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Kelaa ihan yläpäähän, eiku sivun loppuun.", "language": "fi", "label": "defer", "family": "fi-korjaus-paatepiste", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Näytä sivun puoliväli, ei kun ihan alku.", "language": "fi", "label": "defer", "family": "fi-korjaus-paatepiste", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Sivun alalaidalle, tai siis siihen puolen välin kohdille.", "language": "fi", "label": "defer", "family": "fi-korjaus-paatepiste", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Mee alkuun, eiku se keskipiste oli se mitä tarkoitin.", "language": "fi", "label": "defer", "family": "fi-korjaus-paatepiste", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Sivun pohjalle asti, siis kuitenkin vasta alkupäähän.", "language": "fi", "label": "defer", "family": "fi-korjaus-paatepiste", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä sivua alas, eiku sivupalkkia mä tarkoitin.", "language": "fi", "label": "defer", "family": "fi-korjaus-kohde", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Laita sivu ihan alkuun, ai siis se oikean reunan lista.", "language": "fi", "label": "defer", "family": "fi-korjaus-kohde", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrollaa näkymää ylös, tai tän pikkuikkunan sisältöä siis.", "language": "fi", "label": "defer", "family": "fi-korjaus-kohde", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rullaa nykyisen sivun loppuun, ei kun sen toisen välilehden.", "language": "fi", "label": "defer", "family": "fi-korjaus-kohde", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Alas tästä, tai siis ton taulukon sisällä alaspäin.", "language": "fi", "label": "defer", "family": "fi-korjaus-kohde", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Kelaa ylöspäin, tai oikeestaan sulje tää ikkuna.", "language": "fi", "label": "defer", "family": "fi-korjaus-toinen-toimi", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Hypätään sivun loppuun, eiku käytä selaimen hakua.", "language": "fi", "label": "defer", "family": "fi-korjaus-toinen-toimi", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Vieritä ihan alas, ei vaan päivitä tää sivu.", "language": "fi", "label": "defer", "family": "fi-korjaus-toinen-toimi", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Tee sama uusiksi, ei ku ota kuvakaappaus.", "language": "fi", "label": "defer", "family": "fi-korjaus-toinen-toimi", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Hiukan lisää skrollia, eiku ei, suurenna teksti.", "language": "fi", "label": "defer", "family": "fi-korjaus-toinen-toimi", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Miten tän sivun sais rullattua ylemmäs itte?", "language": "fi", "label": "defer", "family": "fi-kysymys-ohje", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mitä nappia mun pitää painaa että sivu liikkuu alas?", "language": "fi", "label": "defer", "family": "fi-kysymys-ohje", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Kuinka selaimessa päästään suoraan sivun pohjalle?", "language": "fi", "label": "defer", "family": "fi-kysymys-ohje", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Millä tavalla skrollaan tästä puolikkaan ruudun alemmas?", "language": "fi", "label": "defer", "family": "fi-kysymys-ohje", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miten se edellinen vieritys tehdään uudestaan käsin?", "language": "fi", "label": "defer", "family": "fi-kysymys-ohje", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miten mun pitää pyytää että ymmärtäisit sivun puolivälin?", "language": "fi", "label": "defer", "family": "fi-kysymys-muotoilu", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miten sanoisin suomeksi sen pyynnön että skrollaisit ylös?", "language": "fi", "label": "defer", "family": "fi-kysymys-muotoilu", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Millä sanoilla tässä pyydetään pientä liikettä alaspäin?", "language": "fi", "label": "defer", "family": "fi-kysymys-muotoilu", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mikä olis lyhin tapa sanoa että sivun loppuun?", "language": "fi", "label": "defer", "family": "fi-kysymys-muotoilu", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Millaisen pyynnön annat jos haluat toistaa skrollauksen?", "language": "fi", "label": "defer", "family": "fi-kysymys-muotoilu", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Tukeeko tää selain vaakasuuntaisen vierityksen lisäksi pystysuuntaa?", "language": "fi", "label": "defer", "family": "fi-kysymys-ominaisuus", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Onko tässä mahdollista skrollata suoraan sivun puoliväliin ylipäätään?", "language": "fi", "label": "defer", "family": "fi-kysymys-ominaisuus", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Millaisilla sivuilla tuo yläreunaan hyppääminen toimii?", "language": "fi", "label": "defer", "family": "fi-kysymys-ominaisuus", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Onko vierityksellä joku suurin sallittu ruutumäärä?", "language": "fi", "label": "defer", "family": "fi-kysymys-ominaisuus", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Tunnistaako Jumpseat ilmauksen ”sama skrollaus uudelleen”?", "language": "fi", "label": "defer", "family": "fi-kysymys-ominaisuus", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miks tää sivu vierittyi itestään alas?", "language": "fi", "label": "defer", "family": "fi-kysymys-syy", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mistä johtuu ettei kelaus ylös aina vie ihan alkuun?", "language": "fi", "label": "defer", "family": "fi-kysymys-syy", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miksi skrollaus hyppäsi puolen sivun yli?", "language": "fi", "label": "defer", "family": "fi-kysymys-syy", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Tiedätkö miksi sivu jäi tuohon eikä mennyt loppuun asti?", "language": "fi", "label": "defer", "family": "fi-kysymys-syy", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Miks näyttö scrollas äsken kahdesti samaan suuntaan?", "language": "fi", "label": "defer", "family": "fi-kysymys-syy", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Kumpaan suuntaan näkymä menisi, jos käskisin vierittää alaspäin?", "language": "fi", "label": "defer", "family": "fi-kysymys-ennuste", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mitä tapahtuu jos pyydän vielä pienen skrollauksen samaan suuntaan?", "language": "fi", "label": "defer", "family": "fi-kysymys-ennuste", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mihin se päätyis jos viimeinen liike toistettais?", "language": "fi", "label": "defer", "family": "fi-kysymys-ennuste", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Mitä tuolle sivulle kävisi jos ruutua yrittäisi vierittää kuusikymmentä näyttöä?", "language": "fi", "label": "defer", "family": "fi-kysymys-ennuste", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Päätyisikö näkymä sivun alkuun, jos painaisin Page Up -näppäintä?", "language": "fi", "label": "defer", "family": "fi-kysymys-ennuste", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Kirjoita muistiin sanat ”rullaa ylemmäksi”.", "language": "fi", "label": "defer", "family": "fi-maininta-sitaatti", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Mun piti sanoa ”skrollaa alemmas”, noin se lukee ohjeessa.", "language": "fi", "label": "defer", "family": "fi-maininta-sitaatti", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Lue ääneen toi teksti ”sivun puoleenväliin”.", "language": "fi", "label": "defer", "family": "fi-maininta-sitaatti", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Korvaa otsikon sana ”alkuun” ilmauksella ”vieritä sivun alkuun”.", "language": "fi", "label": "defer", "family": "fi-maininta-sitaatti", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Mä testaan vain lausetta ”toista edellinen vieritys”.", "language": "fi", "label": "defer", "family": "fi-maininta-sitaatti", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Kelaa alaspäin vasta sitten kun sanon nyt.", "language": "fi", "label": "defer", "family": "fi-ehto-myohemmin", "category": "conditional", "source": "synthetic", "screens": null}
+{"text": "Jos vielä pyydän, vieritä näkymää uudestaan sama matka.", "language": "fi", "label": "defer", "family": "fi-ehto-myohemmin", "category": "conditional", "source": "synthetic", "screens": null}
+{"text": "Kun lataus on valmis, mene sivun loppuun.", "language": "fi", "label": "defer", "family": "fi-ehto-myohemmin", "category": "conditional", "source": "synthetic", "screens": null}
+{"text": "Älä siirry puoliväliin ennen kuin olen lukenut tän.", "language": "fi", "label": "defer", "family": "fi-ehto-myohemmin", "category": "conditional", "source": "synthetic", "screens": null}
+{"text": "Kelaa sivun alkuun heti kun oon valmis.", "language": "fi", "label": "defer", "family": "fi-ehto-myohemmin", "category": "conditional", "source": "synthetic", "screens": null}
+{"text": "Vieritä alemmas ja klikkaa sitä sinistä linkkiä.", "language": "fi", "label": "defer", "family": "fi-ketju-linkki", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Ensin sivun alkuun ja avaa sieltä eka linkki uuteen välilehteen.", "language": "fi", "label": "defer", "family": "fi-ketju-linkki", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa loppuun ja paina siellä olevaa yhteystietolinkkiä.", "language": "fi", "label": "defer", "family": "fi-ketju-linkki", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Mee puoli ruutua ylös ja avaa se kuvatekstin linkki.", "language": "fi", "label": "defer", "family": "fi-ketju-linkki", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Saman verran uudestaan, ja klikkaa sitten artikkelin linkkiä.", "language": "fi", "label": "defer", "family": "fi-ketju-linkki", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ylöspäin ja kirjoita hakukenttään peruna.", "language": "fi", "label": "defer", "family": "fi-ketju-syotto", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Mene sivun puoliväliin ja liitä tuohon mun kopioima teksti.", "language": "fi", "label": "defer", "family": "fi-ketju-syotto", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Tuo sivun alalaita näkyviin ja täytä siellä oleva lomake.", "language": "fi", "label": "defer", "family": "fi-ketju-syotto", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Vieritä ruutu alemmas ja näppäile kenttään päivämäärä.", "language": "fi", "label": "defer", "family": "fi-ketju-syotto", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Liiku vielä vähäsen samaan suuntaan ja vaihda otsikon teksti.", "language": "fi", "label": "defer", "family": "fi-ketju-syotto", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrollaa pari ruutua ylös ja vaihda sit seuraavaan välilehteen.", "language": "fi", "label": "defer", "family": "fi-ketju-ikkuna", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Kelaa tän sivun alkuun ja avaa selainhistoria.", "language": "fi", "label": "defer", "family": "fi-ketju-ikkuna", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Vieritä pikkasen alemmas ja pienennä ikkuna.", "language": "fi", "label": "defer", "family": "fi-ketju-ikkuna", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Palaa sivun alkuun, sulje tää välilehti ja avaa edellinen.", "language": "fi", "label": "defer", "family": "fi-ketju-ikkuna", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa näyttö alaspäin ja vaihda sen jälkeen sähköpostiin.", "language": "fi", "label": "defer", "family": "fi-ketju-ikkuna", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Vieritä pari ruutua alemmas ja ota siitä kuva.", "language": "fi", "label": "defer", "family": "fi-ketju-ruutukaappaus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa keskivaiheille sivulla ja tallenna näkymä kuvana.", "language": "fi", "label": "defer", "family": "fi-ketju-ruutukaappaus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Ylös asti ensin ja kaappaa sitten näkymä.", "language": "fi", "label": "defer", "family": "fi-ketju-ruutukaappaus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Saatko screenshotin sivun loppupäästä niin että ensin skrollaat sinne?", "language": "fi", "label": "defer", "family": "fi-ketju-ruutukaappaus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Toista äskeinen vieritys ja talleta kuva siitä kohdasta.", "language": "fi", "label": "defer", "family": "fi-ketju-ruutukaappaus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ekaks ylös ja sit kaks ruutua alas.", "language": "fi", "label": "defer", "family": "fi-ketju-vastakkaiset", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa ensin sivun pohjalle ja palaa sitten hiukan takaisinpäin.", "language": "fi", "label": "defer", "family": "fi-ketju-vastakkaiset", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Puoli näyttöä alas ja saman tien puolikas ylös.", "language": "fi", "label": "defer", "family": "fi-ketju-vastakkaiset", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Tee pieni kierros sivulla, ensin ylös ja heti perään alas.", "language": "fi", "label": "defer", "family": "fi-ketju-vastakkaiset", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Toista toi vieritys ja peruuta sitten sen verran kuin siirryit.", "language": "fi", "label": "defer", "family": "fi-ketju-vastakkaiset", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Ensin sivun alkuun ja siitä suoraan puoliväliin.", "language": "fi", "label": "defer", "family": "fi-ketju-eri-siirrot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrollaa vähän vielä ja sitten koko sivun pohjalle.", "language": "fi", "label": "defer", "family": "fi-ketju-eri-siirrot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Vieritä puoliväliin, pidä tauko ja jatka vielä kaksi ruutua alas.", "language": "fi", "label": "defer", "family": "fi-ketju-eri-siirrot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Kelaa koko sivun mittaan ylöspäin ja sieltä puolen sivun verran alas.", "language": "fi", "label": "defer", "family": "fi-ketju-eri-siirrot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Hyppää ensin viimeiselle näytölliselle ja sen jälkeen sivun alkuun.", "language": "fi", "label": "defer", "family": "fi-ketju-eri-siirrot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa kolme ruutua ylös ja kopioi siitä näkyvä teksti.", "language": "fi", "label": "defer", "family": "fi-ketju-kopiointi", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Kelaa alkupäähän ja laita otsikko leikepöydälle.", "language": "fi", "label": "defer", "family": "fi-ketju-kopiointi", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä sivun loppuun, valitse sieltä viimeinen lause ja kopioi se.", "language": "fi", "label": "defer", "family": "fi-ketju-kopiointi", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Siirry hippusen alas ja kopioi se osoite siitä.", "language": "fi", "label": "defer", "family": "fi-ketju-kopiointi", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Tee sama liike uudestaan ja kopioi ruudulle tullut puhelinnumero.", "language": "fi", "label": "defer", "family": "fi-ketju-kopiointi", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rullaa alemmas siihen mistä lukijoiden kommentit alkaa.", "language": "fi", "label": "defer", "family": "fi-kohde-kommentit", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Selaa sivun keskusteluosioon.", "language": "fi", "label": "defer", "family": "fi-kohde-kommentit", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Mene alaspäin kunnes arvostelut näkyy.", "language": "fi", "label": "defer", "family": "fi-kohde-kommentit", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Tuo näkyviin sivun kirjoitusta seuraava kommenttiketju.", "language": "fi", "label": "defer", "family": "fi-kohde-kommentit", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Pysäytä sivu ekan lukijapalautteen kohdalle.", "language": "fi", "label": "defer", "family": "fi-kohde-kommentit", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Siirry alaspäin seuraavaan väliotsikkoon.", "language": "fi", "label": "defer", "family": "fi-kohde-otsikko", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Vieritä takaisin siihen edelliseen otsikkoon.", "language": "fi", "label": "defer", "family": "fi-kohde-otsikko", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rullaa siihen kohtaan missä otsikkona lukee Tulokset.", "language": "fi", "label": "defer", "family": "fi-kohde-otsikko", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Etsi sivulta Hinnasto-otsikko ja vie näkymä sen kohdalle.", "language": "fi", "label": "defer", "family": "fi-kohde-otsikko", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kelaa alaspäin kunnes näet Saapumisohjeet-osion.", "language": "fi", "label": "defer", "family": "fi-kohde-otsikko", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kelaa tän jutun viimeiseen kappaleeseen.", "language": "fi", "label": "defer", "family": "fi-kohde-viimeinen-elementti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrollaa takas artikkelin ensimmäiselle riville.", "language": "fi", "label": "defer", "family": "fi-kohde-viimeinen-elementti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Hyppää koko sivun viimeisen kuvan kohdalle.", "language": "fi", "label": "defer", "family": "fi-kohde-viimeinen-elementti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Mene alas taulukon viimeiselle riville.", "language": "fi", "label": "defer", "family": "fi-kohde-viimeinen-elementti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Näytä sivun eka linkki siitä missä se on.", "language": "fi", "label": "defer", "family": "fi-kohde-viimeinen-elementti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Mene alemmas kunnes se oranssi palkki näkyy.", "language": "fi", "label": "defer", "family": "fi-kohde-visuaalinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Vieritä ylöspäin siihen missä tausta vaihtuu valkoiseksi.", "language": "fi", "label": "defer", "family": "fi-kohde-visuaalinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rullaa sivun kohtaan jossa on iso maisemakuva.", "language": "fi", "label": "defer", "family": "fi-kohde-visuaalinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Pysäytä näkymä siihen punaiseen varoituslaatikkoon.", "language": "fi", "label": "defer", "family": "fi-kohde-visuaalinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kelaa alas niin että se pyöreä logo tulee esiin.", "language": "fi", "label": "defer", "family": "fi-kohde-visuaalinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Voisitsä selata sivua eteenpäin niiden aukioloaikojen kohtaan?", "language": "fi", "label": "defer", "family": "fi-kohde-tiedonhaku", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Vieritä näkymä sinne missä myöhästymismaksu mainitaan.", "language": "fi", "label": "defer", "family": "fi-kohde-tiedonhaku", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Etsi alempaa kohta, jossa kerrotaan takuun kesto.", "language": "fi", "label": "defer", "family": "fi-kohde-tiedonhaku", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Tuo sivulta näkyviin mistä löydän retken lähtöajan.", "language": "fi", "label": "defer", "family": "fi-kohde-tiedonhaku", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Selaa tuon kylän asukasmäärän kohdalle.", "language": "fi", "label": "defer", "family": "fi-kohde-tiedonhaku", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rullaa takas siihen kohtaan jota osoitan hiirellä.", "language": "fi", "label": "defer", "family": "fi-kohde-deiktinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrollaa siihen paikkaan mistä puhuttiin ennen palaveria.", "language": "fi", "label": "defer", "family": "fi-kohde-deiktinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Vie näkymä alaspäin siihen mihin laitoin merkinnän.", "language": "fi", "label": "defer", "family": "fi-kohde-deiktinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Palaa sivulla kohtaan jota katselin just ennen kuvakaappausta.", "language": "fi", "label": "defer", "family": "fi-kohde-deiktinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Mee sen ympyröidyn kohdan tasalle tällä sivulla.", "language": "fi", "label": "defer", "family": "fi-kohde-deiktinen", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Tän jutun puoliväli näkyviin, sivulla on muutakin sisältöä.", "language": "fi", "label": "defer", "family": "fi-kohde-osan-sijainti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrollaa jutun loppuun siitä ennen muuta sivua.", "language": "fi", "label": "defer", "family": "fi-kohde-osan-sijainti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Mene tuon artikkelin keskimmäisen kappaleen kohdalle.", "language": "fi", "label": "defer", "family": "fi-kohde-osan-sijainti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Siirry edellisen osion alkuun samalla sivulla.", "language": "fi", "label": "defer", "family": "fi-kohde-osan-sijainti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Selaa alaspäin tän lomakkeen keskikohtaan.", "language": "fi", "label": "defer", "family": "fi-kohde-osan-sijainti", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Vieritä alas kuusikymmentäviisi ruutua.", "language": "fi", "label": "defer", "family": "fi-raja-liian-suuri", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Sata näytöllistä ylöspäin, kiitos.", "language": "fi", "label": "defer", "family": "fi-raja-liian-suuri", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Kelaa vähintään 70 ruutua takas päin.", "language": "fi", "label": "defer", "family": "fi-raja-liian-suuri", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Siirrä sivua alas viidenkymmenenyhden ruudun verran.", "language": "fi", "label": "defer", "family": "fi-raja-liian-suuri", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Liiku sivulla alemmas 120 näytön mittaa.", "language": "fi", "label": "defer", "family": "fi-raja-liian-suuri", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rullaa alas 0,01 ruutua.", "language": "fi", "label": "defer", "family": "fi-raja-liian-pieni", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Nosta näkymää 0,05 näytöllistä ylöspäin.", "language": "fi", "label": "defer", "family": "fi-raja-liian-pieni", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vieritä sivua alaspäin yhden tuhannesosaruudun verran.", "language": "fi", "label": "defer", "family": "fi-raja-liian-pieni", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Siirrä näkymää ylöspäin 0,09 ruutua.", "language": "fi", "label": "defer", "family": "fi-raja-liian-pieni", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Mene alemmaksi tasan 0,02 näytön verran.", "language": "fi", "label": "defer", "family": "fi-raja-liian-pieni", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Mene sivulla kahdenkymmenen prosentin kohdalle.", "language": "fi", "label": "defer", "family": "fi-raja-prosentit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrollaa alas vielä 15 prosenttia sivun kokonaispituudesta.", "language": "fi", "label": "defer", "family": "fi-raja-prosentit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Nosta vieritys 75 pinnaan tällä sivulla.", "language": "fi", "label": "defer", "family": "fi-raja-prosentit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Aseta sivun vieritys 33,3 prosenttiin.", "language": "fi", "label": "defer", "family": "fi-raja-prosentit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Siirry tästä ylöspäin 10 prosenttia koko sivun pituudesta.", "language": "fi", "label": "defer", "family": "fi-raja-prosentit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vieritä tätä sivua oikealle puoli ruutua.", "language": "fi", "label": "defer", "family": "fi-raja-vaakasuunta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Mee ihan vasempaan laitaan vierittämällä.", "language": "fi", "label": "defer", "family": "fi-raja-vaakasuunta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rullaa leveyssuunnassa näkymää pikkuisen oikealle.", "language": "fi", "label": "defer", "family": "fi-raja-vaakasuunta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Näytä mitä tän sivun oikeassa laidassa on vaakavierittämällä.", "language": "fi", "label": "defer", "family": "fi-raja-vaakasuunta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vaakasuoraan kaksi näytöllistä vasemmalle, kiitos.", "language": "fi", "label": "defer", "family": "fi-raja-vaakasuunta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrollaa alaspäin kunnes sanon seis.", "language": "fi", "label": "defer", "family": "fi-raja-jatkuva", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Laita sivu vierimään ylöspäin tasaista vauhtia.", "language": "fi", "label": "defer", "family": "fi-raja-jatkuva", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Pidä alaspäin vieritys käynnissä kolme sekuntia.", "language": "fi", "label": "defer", "family": "fi-raja-jatkuva", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrollaa koko ajan taustalla hiljaa eteenpäin.", "language": "fi", "label": "defer", "family": "fi-raja-jatkuva", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Aloita automaattinen vieritys alaspäin ja kiihdytä loppua kohti.", "language": "fi", "label": "defer", "family": "fi-raja-jatkuva", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vieritä taustalla olevaa selainikkunaa pari ruutua alas.", "language": "fi", "label": "defer", "family": "fi-raja-toinen-ikkuna", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ylemmäs siinä toisessa välilehdessä, jätä tää näkyviin.", "language": "fi", "label": "defer", "family": "fi-raja-toinen-ikkuna", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Mene vasemmalla näytöllä olevan sivun loppuun.", "language": "fi", "label": "defer", "family": "fi-raja-toinen-ikkuna", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Kelaa pienennetyssä ikkunassa takaisin sivun alkuun.", "language": "fi", "label": "defer", "family": "fi-raja-toinen-ikkuna", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Laita tän takana olevan ikkunan sivu puoliväliin.", "language": "fi", "label": "defer", "family": "fi-raja-toinen-ikkuna", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vieritä tätä sivua vain vasemmasta valikosta.", "language": "fi", "label": "defer", "family": "fi-raja-sisainen-vieritys", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rullaa taulukkoa kolme ruutua alaspäin liikuttamatta sivua.", "language": "fi", "label": "defer", "family": "fi-raja-sisainen-vieritys", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Vie oikean laidan keskustelupaneeli ihan ylös saakka.", "language": "fi", "label": "defer", "family": "fi-raja-sisainen-vieritys", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrollaa ton koodilaatikon sisältöä vähän alemmas.", "language": "fi", "label": "defer", "family": "fi-raja-sisainen-vieritys", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Mene upotetussa esikatselussa aivan alimmaiseen kohtaan.", "language": "fi", "label": "defer", "family": "fi-raja-sisainen-vieritys", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Päivittäisitkö tän sivun niin että tiedot latautuu uudelleen?", "language": "fi", "label": "defer", "family": "fi-muu-selain", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Voitko ottaa edellisen välilehden esiin?", "language": "fi", "label": "defer", "family": "fi-muu-selain", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Avaa tää osoite erilliseen ikkunaan.", "language": "fi", "label": "defer", "family": "fi-muu-selain", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Pistä selain koko näytön tilaan.", "language": "fi", "label": "defer", "family": "fi-muu-selain", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Mene sivuhistoriassa kaks sivua taaksepäin.", "language": "fi", "label": "defer", "family": "fi-muu-selain", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kirjoita tuohon listaan vielä kolme hankintaa lisää.", "language": "fi", "label": "defer", "family": "fi-muu-kirjoittaminen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Lisää heti ensimmäisen kappaleen alle uusi väliotsikko.", "language": "fi", "label": "defer", "family": "fi-muu-kirjoittaminen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Muotoile viimeinen kappale selkeämmäksi.", "language": "fi", "label": "defer", "family": "fi-muu-kirjoittaminen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Saatko muutettua kaikki nuo vuosiluvut numeroiksi?", "language": "fi", "label": "defer", "family": "fi-muu-kirjoittaminen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Laita tiedoston nimeksi kokousmuistio.", "language": "fi", "label": "defer", "family": "fi-muu-kirjoittaminen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Vähän lisää volaa tähän videoon.", "language": "fi", "label": "defer", "family": "fi-muu-kuva-aani", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Toista tää kappale vielä kerran alusta.", "language": "fi", "label": "defer", "family": "fi-muu-kuva-aani", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kelaa tota videota kymmenen sekuntia eteenpäin.", "language": "fi", "label": "defer", "family": "fi-muu-kuva-aani", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Nosta kuvan kirkkaus puoleen väliin.", "language": "fi", "label": "defer", "family": "fi-muu-kuva-aani", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Tee samanlainen värikorjaus tuohon seuraavaan kuvaan.", "language": "fi", "label": "defer", "family": "fi-muu-kuva-aani", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Voitko kertoa paljonko kello on Tokiossa?", "language": "fi", "label": "defer", "family": "fi-muu-arki", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Mä mietin mitä tänään laittais ruoaksi.", "language": "fi", "label": "defer", "family": "fi-muu-arki", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Lue ostoslistalta kolme vikaa asiaa.", "language": "fi", "label": "defer", "family": "fi-muu-arki", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Mikä toi kasvi on tossa kuvassa?", "language": "fi", "label": "defer", "family": "fi-muu-arki", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Löytyisköhän mulle resepti porkkanakeittoon?", "language": "fi", "label": "defer", "family": "fi-muu-arki", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "No nyt se sivu näyttää taas ihan normaalilta.", "language": "fi", "label": "defer", "family": "fi-muu-toteamus", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Mä yleensä katon ensin mitä tuolla alhaalla on.", "language": "fi", "label": "defer", "family": "fi-muu-toteamus", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Sivun rullaaminen sai mun koneen hidastumaan.", "language": "fi", "label": "defer", "family": "fi-muu-toteamus", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Tolla sivulla on vaikka kuinka paljon tavaraa ylhäällä.", "language": "fi", "label": "defer", "family": "fi-muu-toteamus", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Se aiempi skrollaus oli kyllä hyvä.", "language": "fi", "label": "defer", "family": "fi-muu-toteamus", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Tee yks skrollaus, suunnalla ei oo väliä.", "language": "fi", "label": "defer", "family": "fi-epaselva-suunta", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Voisitko rullata tota näkymää johonkin suuntaan?", "language": "fi", "label": "defer", "family": "fi-epaselva-suunta", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Mene sivulla vähän sivummalle, tai jonnekin.", "language": "fi", "label": "defer", "family": "fi-epaselva-suunta", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Liikuta näkymää sinne missä olis parempi.", "language": "fi", "label": "defer", "family": "fi-epaselva-suunta", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Vaihtaisitko sivun vierityssuunnan?", "language": "fi", "label": "defer", "family": "fi-epaselva-suunta", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Skrollaa vähän ylöspäin alaspäin, molempiin siis.", "language": "fi", "label": "defer", "family": "fi-epaselva-ristiriita", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Pistä tää sivu ihan alkuun ja loppuun samaan aikaan.", "language": "fi", "label": "defer", "family": "fi-epaselva-ristiriita", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Mene alemmas mutta pidä kohta täsmälleen samana.", "language": "fi", "label": "defer", "family": "fi-epaselva-ristiriita", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Siirry sivulla ylös laskemalla näkymää alaspäin.", "language": "fi", "label": "defer", "family": "fi-epaselva-ristiriita", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Kelaa sekä sivun alkuun että loppuun yhdellä liikkeellä.", "language": "fi", "label": "defer", "family": "fi-epaselva-ristiriita", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Voitko siivota tätä näkymää jotenkin?", "language": "fi", "label": "defer", "family": "fi-epaselva-toiminto", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Saatko laitettua ton alemmas?", "language": "fi", "label": "defer", "family": "fi-epaselva-toiminto", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Pistä tää jotenkin keskelle.", "language": "fi", "label": "defer", "family": "fi-epaselva-toiminto", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Nostatko tota niin että näkee?", "language": "fi", "label": "defer", "family": "fi-epaselva-toiminto", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Siirrä sitä hiukan, ihan sama mihin.", "language": "fi", "label": "defer", "family": "fi-epaselva-toiminto", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Toista se vähän aiempi, ei tuota äskeistä.", "language": "fi", "label": "defer", "family": "fi-epaselva-uusinnan-kohde", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Tee sama kuin silloin ekalla kerralla tänään.", "language": "fi", "label": "defer", "family": "fi-epaselva-uusinnan-kohde", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Ota uusiks se mitä teit ennen viimeistä siirtoa.", "language": "fi", "label": "defer", "family": "fi-epaselva-uusinnan-kohde", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Kertaalleen vielä se juttu mikä oli toisella sivulla.", "language": "fi", "label": "defer", "family": "fi-epaselva-uusinnan-kohde", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Tee sama kuin joskus aiemmin tuolla vasemmalla.", "language": "fi", "label": "defer", "family": "fi-epaselva-uusinnan-kohde", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Öö skrollaa, tai siis jos tota…", "language": "fi", "label": "defer", "family": "fi-epaselva-kesken", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Vieritä puolen, no äh.", "language": "fi", "label": "defer", "family": "fi-epaselva-kesken", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Sivun loppuun ja sitten…", "language": "fi", "label": "defer", "family": "fi-epaselva-kesken", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Tee vielä se mitä, tota…", "language": "fi", "label": "defer", "family": "fi-epaselva-kesken", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Skrollaa puoli ruutua tai ehkä puolitoista, en tiedä.", "language": "fi", "label": "defer", "family": "fi-epaselva-vaihtoehdot", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Vedä sivua vähän ylös tai vähän alas.", "language": "fi", "label": "defer", "family": "fi-epaselva-vaihtoehdot", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Täytyiskö tässä mennä loppuun vai keskivaiheille?", "language": "fi", "label": "defer", "family": "fi-epaselva-vaihtoehdot", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Toista toi liike vai pitäiskö aloittaa alusta?", "language": "fi", "label": "defer", "family": "fi-epaselva-vaihtoehdot", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Pikkusen lisää tai sit riittää jo, vaikee sanoa.", "language": "fi", "label": "defer", "family": "fi-epaselva-vaihtoehdot", "category": "ambiguous", "source": "synthetic", "screens": null}

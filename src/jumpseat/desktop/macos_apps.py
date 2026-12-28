@@ -6,7 +6,7 @@ import plistlib
 import re
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.parsers.expat import ExpatError
@@ -30,10 +30,16 @@ WEB_APPS = re.compile(
     r"(com\.google\.chrome|org\.chromium|com\.microsoft\.edgemac|com\.brave\.browser|com\.vivaldi)"
     r".*\.app\.|com\.apple\.safari\.webapp", re.IGNORECASE)
 MAKERS = {"google", "microsoft", "adobe", "mozilla", "apple"}
+# What people call an app that has another name on disk. By bundle ID, so that no other app gets the name.
+OTHER_NAMES = {"com.apple.podcasts": ("Apple Podcasts",)}
 
 
 class NoMatch(Exception):
     """No installed app fits, or several do."""
+
+
+class Several(NoMatch):
+    """Several apps fit the name."""
 
 
 def norm(name: str) -> str:
@@ -44,6 +50,7 @@ def norm(name: str) -> str:
 def match_app(spoken: str, names: Iterable[str]) -> str:
     """The app with this name. Raises NoMatch rather than take a similar one: Gmail is not Mail.
     A maker's name in front and an edition in brackets may be left out: "Chrome", "T3 Code"."""
+    catalog = names if isinstance(names, Mapping) else None
     names = list(names)
     wanted = norm(spoken)
     wanted = ALIASES.get(wanted, wanted)
@@ -51,11 +58,25 @@ def match_app(spoken: str, names: Iterable[str]) -> str:
         raise NoMatch("no app name given")
     for short in (norm, _without_edition, _without_maker):
         found = [n for n in names if short(n).replace(" ", "") == wanted.replace(" ", "")]
-        if len(found) == 1 or found and short is norm:
+        # Finder and the bundle may give the same app two names. Distinct bundles
+        # whose names collapse to the same spelling are ambiguous even on the first pass.
+        if len(found) == 1 or found and catalog is not None and len({catalog[n] for n in found}) == 1:
             return found[0]
         if found:
-            raise NoMatch(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
+            raise Several(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
     raise NoMatch(f"no installed app called {spoken!r}")
+
+
+def whole_name(spoken: str, names: Iterable[str]) -> bool:
+    """Instant Actions require intact words even if the ordinary app lookup joins them."""
+    if spoken == "default browser":
+        return True
+    wanted = norm(spoken)
+    wanted = ALIASES.get(wanted, wanted)
+    literal = spoken.casefold().removesuffix(".app")
+    if re.search(r"[^\w ]", literal):
+        return any(literal == " ".join(name.casefold().split()) for name in names)
+    return any(wanted in (norm(name), _without_edition(name), _without_maker(name)) for name in names)
 
 
 def _without_edition(name: str) -> str:
@@ -85,11 +106,15 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
 
     files = NSFileManager.defaultManager()
     out: dict[str, Path] = {}
-    for bundle in running():
+    active = running()
+    for bundle in active:
         out.setdefault(bundle.stem, bundle)
         out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
     for name, bundle in _folder_entries(tuple(folders), int(time.monotonic() // CATALOG_SECONDS)):
         out.setdefault(name, bundle)
+    for bundle in active:
+        for name in OTHER_NAMES.get(_catalog_id(bundle), ()):
+            out.setdefault(name, bundle)
     if browser := default_browser():
         out["default browser"] = browser
     return out
@@ -97,17 +122,20 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
 
 @functools.lru_cache(maxsize=8)
 def _folder_entries(folders: tuple[Path, ...], period: int) -> tuple[tuple[str, Path], ...]:
-    """Share the folder scan and localized names across nearby lookups."""
+    """Share the folder scan and localized names across nearby lookups. Other names come last, so an app
+    that really has the name keeps it."""
     from AppKit import NSFileManager
 
     files = NSFileManager.defaultManager()
     bundles = [p for p in SINGLE_APPS if p.exists()]
     for folder in folders:
         bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
-    return tuple(
+    own = [
         (name, bundle) for bundle in bundles
         for name in (bundle.stem, str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"))
-    )
+    ]
+    other = [(name, bundle) for bundle in bundles for name in OTHER_NAMES.get(_catalog_id(bundle), ())]
+    return (*own, *other)
 
 
 def running() -> list[Path]:
@@ -146,10 +174,32 @@ def bundle_id(bundle: Path) -> str:
     return ""
 
 
+def _catalog_id(bundle: Path) -> str:
+    """Reuse unchanged plists during catalog scans. Launch still reads the identity directly."""
+    for info in (bundle / "Contents/Info.plist", bundle / "Info.plist"):
+        try:
+            stat = info.stat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return ""
+        return _cached_id(bundle, info, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+    return ""
+
+
 @functools.lru_cache(maxsize=512)
+def _cached_id(bundle: Path, *version: object) -> str:
+    return bundle_id(bundle)
+
+
 def names(bundle: Path) -> tuple[str, ...]:
-    """All it is called: on disk, in the Dock, and what it calls itself. Visual Studio Code calls
-    itself Code."""
+    return _names(bundle, _catalog_id(bundle))
+
+
+@functools.lru_cache(maxsize=512)
+def _names(bundle: Path, app_id: str) -> tuple[str, ...]:
+    """All it is called: on disk, in the Dock, what it calls itself, and its other names. Visual Studio
+    Code calls itself Code."""
     from AppKit import NSBundle, NSFileManager
 
     shown = str(NSFileManager.defaultManager().displayNameAtPath_(str(bundle)))
@@ -157,7 +207,8 @@ def names(bundle: Path) -> tuple[str, ...]:
     own = [found.objectForInfoDictionaryKey_(key) if found else None
            for key in ("CFBundleDisplayName", "CFBundleName")]
     return tuple(dict.fromkeys(
-        str(n).removesuffix(".app") for n in (bundle.stem, shown, *own) if n))
+        str(n).removesuffix(".app")
+        for n in (bundle.stem, shown, *own, *OTHER_NAMES.get(app_id, ())) if n))
 
 
 @functools.lru_cache(maxsize=512)

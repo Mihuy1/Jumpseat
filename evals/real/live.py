@@ -145,7 +145,7 @@ def main() -> None:
                 agent = Agent(mac, model, on_event=lambda e: None, max_seconds=45,
                               confirm=lambda q, asked=asked: bool(asked.append(q)))
                 begin = model.clock.monotonic()
-                outcome = agent.run(request)
+                outcome = agent.run(request, instant_actions=False)
                 seconds = model.clock.monotonic() - begin
                 time.sleep(0.5)
                 where = mac.page.url

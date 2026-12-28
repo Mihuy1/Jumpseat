@@ -31,6 +31,7 @@ from ..types import (
     Observation,
     Position,
     Rect,
+    SeveralApps,
     StaleTarget,
     StopToken,
     Uncertain,
@@ -39,6 +40,7 @@ from ..types import (
 from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen, macos_scroll
 from . import macos_ax as ax
 from .macos_keys import (
+    COMMAND,
     NAMED,
     SHIFT,
     Press,
@@ -47,7 +49,7 @@ from .macos_keys import (
     typing_chunks,
     utf16_len,
 )
-from .macos_read import EDITABLE_ROLES, MENU_LAYER, Front
+from .macos_read import EDITABLE_ROLES, MENU_LAYER, Front, Spotlight
 from .macos_tree import (
     Handle,
     Node,
@@ -71,6 +73,8 @@ MANY_STEPS = 80  # of a slider, before the mouse is quicker
 MOST_PIECES = 80  # of an element, looked through for its words
 SLIDER_PATIENCE = 6.0  # seconds
 RETURN, DELETE = Press(NAMED["return"], 0), Press(NAMED["delete"], 0)
+ESCAPE = Press(NAMED["escape"], 0)
+SHOW_SPOTLIGHT = Press(NAMED["space"], COMMAND)
 
 
 def _pooled(method: Callable) -> Callable:
@@ -82,6 +86,10 @@ def _pooled(method: Callable) -> Callable:
             return method(*args, **kwargs)
 
     return wrapper
+
+
+class _OtherHit(StaleTarget):
+    """The hit test names another control at the pointer. Some apps answer it wrongly for their toolbar."""
 
 
 @dataclass(slots=True)
@@ -117,8 +125,8 @@ class MacDesktop:
         self._layout = macos_input.current_layout()
         self._app_folders = tuple(app_folders)
         self._web = macos_read.WebAccess()
-        # The window last observed. The first input after an observation must still find it in
-        # front; our own input may change windows, so afterwards it is unknown (None).
+        # The window last observed. Input must still find it in front. Most input clears this
+        # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
         self._last_press: Any = None
         atexit.register(self.close)
@@ -132,6 +140,8 @@ class MacDesktop:
     @_pooled
     def observe(self) -> Observation:
         front = self._front()
+        if isinstance(front, Spotlight):
+            return self._observe_spotlight(front)
         deadline = time.monotonic() + macos_read.BUDGET
         fresh = self._web.enable(front.pid, front.app)
         roots, cut = self._read(front, deadline)
@@ -176,6 +186,24 @@ class MacDesktop:
             areas=grouping.group(roots, elements, where),
             tabs=_tabs(front, roots),
             menu_items=_menu_items(roots),
+        )
+
+    def _observe_spotlight(self, front: Spotlight) -> Observation:
+        elements = []
+        if front.search_field:
+            node = macos_read.make_node(front.focus, front.attrs, front.rect, web=False)
+            node.focused = True
+            node.title = "Spotlight Search"
+            node.editable |= node.subrole == "AXSearchField"
+            elements, _, _ = read_tree([node], front.rect, unnamed=self.include_unnamed)
+            for element in elements:
+                element.search = True
+                element.handle.window_key = front.key
+        self._seen_window = front.key
+        return Observation(
+            app="Spotlight", app_id=macos_read.SPOTLIGHT_ID, window="Spotlight",
+            elements=elements, window_key=front.key, window_rect=front.rect,
+            secure_input=ax.secure_input(), truncated=front.focus is None,
         )
 
     def _address(self, front: Front, roots: list[Node],
@@ -224,6 +252,8 @@ class MacDesktop:
         return roots, cut or (bool(found) and not roots)
 
     def _window_rect(self, front: Front) -> Rect | None:
+        if isinstance(front, Spotlight):
+            return front.rect
         if front.window is not None and (rect := ax.frame(front.window)):
             return rect
         return next((s.rect for s in macos_read.surfaces() if s.id == front.window_id), None)
@@ -235,6 +265,8 @@ class MacDesktop:
     @_pooled
     def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
         front = self._front()
+        if isinstance(front, Spotlight):
+            return front.key, front.rect, "Spotlight"
         if front.window is None:
             return front.key, self._window_rect(front), None
         error, title = ax.read(front.window, "AXTitle")
@@ -306,6 +338,8 @@ class MacDesktop:
 
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
+        if spotlight := macos_read.spotlight(pid):
+            return spotlight
         if pid == os.getpid():  # our own panel is not what the user is talking about
             others = (s.pid for s in macos_read.surfaces() if s.layer == 0 and s.pid != pid)
             pid = next(others, pid)
@@ -318,6 +352,8 @@ class MacDesktop:
     @_pooled
     def capture(self, alone: bool = False) -> Capture:
         front = self._front()
+        if isinstance(front, Spotlight):
+            raise DesktopError("Spotlight is available for typing a search")
         screen = macos_read.surfaces()
         only = None
         if alone:
@@ -334,8 +370,10 @@ class MacDesktop:
 
     @_pooled
     def element_at(self, x: float, y: float) -> Element | None:
-        ref = _hit(ax.SYSTEM, x, y)
         front = self._front()
+        if isinstance(front, Spotlight):
+            return None
+        ref = _hit(ax.SYSTEM, x, y)
         if ref is None or ax.pid_of(ref) == os.getpid():
             ref = _hit(front.app, x, y)
         if ref is None:
@@ -391,18 +429,20 @@ class MacDesktop:
 
     # --- checks before input --------------------------------------------------------------------
 
-    def _expect_window(self, key: str | None) -> Front:
+    def _expect_window(self, key: str | None, *, spotlight: bool = False) -> Front:
         front = self._front()
         if key and front.key != key:
             raise StaleTarget("another window is in front now")
+        if isinstance(front, Spotlight) and not spotlight:
+            raise DesktopError("Spotlight is available for typing a search")
         return front
 
-    def _verify(self, element: Element) -> Handle:
+    def _verify(self, element: Element, *, spotlight: bool = False) -> Handle:
         """StaleTarget unless the element is still there, enabled, in place and the same thing."""
         handle = element.handle
         if not isinstance(handle, Handle):
             raise DesktopError("this element cannot be acted on")
-        self._expect_window(handle.window_key)
+        self._expect_window(handle.window_key, spotlight=spotlight)
         _, attrs = ax.get_many(handle.ref, ["AXRole", "AXPosition", "AXSize", "AXEnabled"])
         rect = ax.rect_from(attrs)
         if rect is None or "AXRole" not in attrs:
@@ -444,9 +484,9 @@ class MacDesktop:
         if hit is None or ax.pid_of(hit) != pid:
             raise StaleTarget("something else covers that spot")
 
-    def _sending(self) -> None:
-        """Called right before input goes out: windows may change and a row of clicks ends."""
-        self._seen_window = None
+    def _sending(self, front: Front | None = None) -> None:
+        """A row of clicks ends. Keep Spotlight pinned until the next observation."""
+        self._seen_window = front.key if isinstance(front, Spotlight) else None
         self._last_press = None
 
     # --- pointing -------------------------------------------------------------------------------
@@ -515,10 +555,34 @@ class MacDesktop:
             self._press(handle.ref, handle.window_key)
             self._last_press = handle.ref
             return
-        self._click_point(*handle.point, count, handle.window_key, target=handle, row=element.role == "row")
+        try:
+            self._click_point(*handle.point, count, handle.window_key, target=handle, row=element.role == "row")
+        except _OtherHit:
+            if count != 1 or not self._press_field(element):
+                raise
+            app = ax.app_element(int(handle.window_key.split(":")[0]))
+            if not self._wait_for(lambda: _has_focus(app, handle.ref), 0.5):
+                raise Uncertain(f"pressed {element.name!r} but it did not take focus") from None
+
+    def _press_field(self, element: Element) -> bool:
+        """Presses a text field that offers it, to give it the keyboard. Whether a press went out: only `_has_focus` tells
+        whether it worked. Not for a combobox, where a press opens the list."""
+        if element.role not in ("textfield", "textarea") or element.secure:
+            return False
+        handle = self._verify(element)
+        if ax.get(handle.ref, "AXSubrole") == "AXSecureTextField" or "AXPress" not in ax.actions(handle.ref):
+            return False
+        try:
+            self._press(handle.ref, handle.window_key)
+        except Uncertain:
+            pass
+        except DesktopError:
+            return False
+        return True
 
     def _press(self, ref: Any, window_key: str) -> None:
         self.stop.check()
+        self._expect_window(window_key)
         self._sending()
         err = ax.perform(ref, "AXPress", PRESS_TIMEOUT)
         if err == ax.OK:
@@ -539,8 +603,11 @@ class MacDesktop:
         return self._front().key != window_key
 
     @_pooled
-    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "") -> None:
-        self._click_point(x, y, count, window_key or self._seen_window or "")
+    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "", *,
+                 target: Element | None = None) -> None:
+        handle = self._verify(target) if target is not None else None
+        self._click_point(x, y, count, window_key or self._seen_window or "",
+                          target=handle, row=target is not None and target.role == "row")
 
     def _click_point(
         self, x: float, y: float, count: int, window_key: str, *,
@@ -584,7 +651,7 @@ class MacDesktop:
             ):
                 break
             hit = attrs.get("AXParent")
-        raise StaleTarget("the pointer is over something else now")
+        raise _OtherHit("the pointer is over something else now")
 
     @_pooled
     def reveal(self, element: Element) -> None:
@@ -593,7 +660,10 @@ class MacDesktop:
         if not isinstance(handle, Handle):
             raise DesktopError("this element cannot be scrolled to")
         self._expect_window(handle.window_key)
+        pressed = self._last_press
         self._sending()
+        if pressed is not None and pressed == handle.ref:
+            self._last_press = pressed  # brought into view for its second click, which still goes through the mouse
         error = ax.perform(handle.ref, "AXScrollToVisible", PRESS_TIMEOUT)
         if error == ax.INVALID_ELEMENT:
             raise StaleTarget("it is gone")
@@ -809,7 +879,7 @@ class MacDesktop:
             )
             slider.sent |= self._select_all(ref, old_text, window)
         slider.sent = True
-        self._type(text, window, ref, checked=not has_old)
+        self._type(text, front, ref, checked=not has_old)
         return self._slid(slider, before, to)
 
     def _before_slide(self, slider: _Slider) -> None:
@@ -916,26 +986,35 @@ class MacDesktop:
     # --- typing ---------------------------------------------------------------------------------
 
     def _ready_to_type(
-        self, window_key: str | None, *, ref: Any = None, after_click: bool = False,
+        self, window_key: str | None, *, ref: Any = None, after_click: bool = False, dismiss: bool = False,
     ) -> tuple[Front, Any]:
         """The front window and focused element, once it is certain keys may go there."""
         self.stop.check()
-        front = self._expect_window(None if after_click else window_key)
+        front = self._expect_window(None if after_click else window_key, spotlight=True)
         moved = after_click and bool(window_key) and front.key != window_key
         if moved and front.pid != int(window_key.split(":")[0]):
             raise StaleTarget("another app is in front now")
-        if ax.frontmost_pid() == os.getpid():
+        if not isinstance(front, Spotlight) and ax.frontmost_pid() == os.getpid():
             self._activate(front.pid)
             front = self._expect_window(front.key)
         if ax.secure_input():
             raise DesktopError("a password is being typed somewhere; keys are off limits")
-        focus = ax.get(front.app, "AXFocusedUIElement")
-        if ref is not None and focus != ref:
-            if moved or focus is not None or not ax.get(ref, "AXFocused"):
-                raise StaleTarget("something else has the keyboard now")
-            focus = ref
-        if focus is not None and ax.get(focus, "AXSubrole") == "AXSecureTextField":
-            raise DesktopError("a password field has focus")
+        if isinstance(front, Spotlight):
+            focus = front.focus
+            if focus is None or ref is not None and focus != ref:
+                raise StaleTarget("could not verify where Spotlight has the keyboard")
+            if front.secure_field:
+                raise DesktopError("a password field has focus")
+            if not dismiss and not front.editable_search:
+                raise StaleTarget("the Spotlight search field does not have the keyboard")
+        else:
+            focus = ax.get(front.app, "AXFocusedUIElement")
+            if ref is not None and focus != ref:
+                if moved or focus is not None or not ax.get(ref, "AXFocused"):
+                    raise StaleTarget("something else has the keyboard now")
+                focus = ref
+            if focus is not None and ax.get(focus, "AXSubrole") == "AXSecureTextField":
+                raise DesktopError("a password field has focus")
         return front, focus
 
     def _activate(self, pid: int) -> None:
@@ -961,7 +1040,7 @@ class MacDesktop:
             raise DesktopError("this is a password field")
         if element.role not in ("textfield", "textarea", "combobox"):
             raise DesktopError(f"text cannot be typed into a {element.role}")
-        handle = self._verify(element)
+        handle = self._verify(element, spotlight=True)
         ref = handle.ref
         _, attrs = ax.get_many(ref, ["AXSubrole", "AXRole"])
         if attrs.get("AXSubrole") == "AXSecureTextField":
@@ -971,12 +1050,24 @@ class MacDesktop:
         window, sent = handle.window_key, False
         app = ax.app_element(int(window.split(":")[0]) if window else ax.pid_of(ref))
         if not _has_focus(app, ref):
-            ax.put(ref, "AXFocused", True)
-            if not self._wait_for(lambda: _has_focus(app, ref), 0.3):
-                self._click_point(*handle.point, 1, window, target=handle)
-                sent = True
-                if not self._wait_for(lambda: _has_focus(app, ref), 0.5):
-                    raise Uncertain(f"clicked {element.name!r} but it did not take focus")
+            if isinstance(self._expect_window(window, spotlight=True), Spotlight):
+                self._ready_to_type(window, ref=ref)
+            else:
+                ax.put(ref, "AXFocused", True)
+                if not self._wait_for(lambda: _has_focus(app, ref), 0.3):
+                    sent = self._press_field(element)
+                    if not (sent and self._wait_for(lambda: _has_focus(app, ref), 0.5)):
+                        if sent and self._something_opened(window):
+                            raise Uncertain(f"pressed {element.name!r} and something else opened")
+                        try:
+                            self._click_point(*handle.point, 1, window, target=handle)
+                        except DesktopError as error:
+                            if sent:
+                                raise Uncertain(f"pressed {element.name!r} but it did not take focus: {error}") from error
+                            raise
+                        sent = True
+                        if not self._wait_for(lambda: _has_focus(app, ref), 0.5):
+                            raise Uncertain(f"clicked {element.name!r} but it did not take focus")
         single_line = element.role != "textarea"
         text = clean_single_line(text) if single_line else text
         try:
@@ -989,7 +1080,7 @@ class MacDesktop:
             if before:
                 sent |= self._select_all(ref, before, window)
             if text:
-                self._type(text, window, ref, checked=not before)
+                self._type(text, front, ref, checked=not before)
             elif before:
                 self._press_key(DELETE, window, ref=ref)
         except DesktopError as error:
@@ -1001,6 +1092,8 @@ class MacDesktop:
         def took() -> bool:
             nonlocal current
             current = ax.get(ref, "AXValue")
+            if isinstance(front, Spotlight):
+                return current is not None and str(current) == text
             # None means the app doesn't reveal the value, which says nothing about the typing.
             return (not text.strip() or current != "") and _took(current, str(before or ""), text)
 
@@ -1010,9 +1103,23 @@ class MacDesktop:
             raise Uncertain(f"typed into {element.name!r}, but something else is in it now, maybe with the old text")
 
     def _press_key(self, pressed: Press, window_key: str | None, *, ref: Any = None) -> None:
-        self._ready_to_type(window_key, ref=ref)
-        self._sending()
-        macos_input.press(pressed, self.stop)
+        if pressed == SHOW_SPOTLIGHT:
+            self.stop.check()
+            shown = self._front()
+            if isinstance(shown, Spotlight):
+                self._seen_window = shown.key
+                return
+        front, _ = self._ready_to_type(window_key, ref=ref, dismiss=pressed == ESCAPE)
+        if isinstance(front, Spotlight):
+            if pressed == SHOW_SPOTLIGHT:
+                return
+            if pressed not in (ESCAPE, DELETE, parse_combo("cmd+a", self._layout)):
+                raise DesktopError("use Spotlight to search, then choose a result yourself")
+            self._sending(front)
+            macos_input.press(pressed, self.stop, pid=front.pid)
+        else:
+            self._sending()
+            macos_input.press(pressed, self.stop)
 
     def _select_all(self, ref: Any, value: Any, window_key: str) -> bool:
         """Whether that took a key press."""
@@ -1027,7 +1134,10 @@ class MacDesktop:
     def caret_to_end(self, element: Element) -> None:
         """Nothing is sent. An app that doesn't take it leaves the caret where it was."""
         self.stop.check()
-        ref = element.handle.ref
+        handle = element.handle
+        ref = handle.ref
+        if isinstance(self._expect_window(handle.window_key, spotlight=True), Spotlight):
+            self._ready_to_type(handle.window_key, ref=ref)
         if not element.secure and (value := ax.get(ref, "AXValue")):
             ax.put(ref, "AXSelectedTextRange", ax.make_range(utf16_len(str(value)), 0))
 
@@ -1036,7 +1146,7 @@ class MacDesktop:
         front, focus = self._ready_to_type(self._seen_window)
         role = ax.get(focus, "AXRole") if focus is not None else ""
         single_line = role in ("AXTextField", "AXComboBox")
-        self._type(clean_single_line(text) if single_line else text, front.key, focus)
+        self._type(clean_single_line(text) if single_line else text, front, focus)
 
     @_pooled
     def type_keys(self, text: str) -> None:
@@ -1061,20 +1171,25 @@ class MacDesktop:
             macos_input.press(pressed, self.stop)
             self.stop.wait(0.03)  # a game may drop keys that come at once
 
-    def _type(self, text: str, window_key: str, focus: Any, *, checked: bool = False) -> None:
+    def _type(self, text: str, front: Front, focus: Any, *, checked: bool = False) -> None:
         """Check the keyboard target before each piece, reusing an immediately preceding check."""
+        window_key = front.key
+        if isinstance(front, Spotlight):
+            text = clean_single_line(text)
         for i, chunk in enumerate(typing_chunks(text)):
             try:
-                if i or not checked:
-                    _, current = self._ready_to_type(window_key, ref=focus)
+                if i or not checked or isinstance(front, Spotlight):
+                    front, current = self._ready_to_type(window_key, ref=focus)
                     if current != focus:
                         raise StaleTarget("something else has the keyboard now")
             except DesktopError as error:
                 if i:
                     raise Uncertain(f"stopped while typing: {error}") from error
                 raise
-            self._sending()
-            if chunk == "\n":
+            self._sending(front)
+            if isinstance(front, Spotlight):
+                macos_input.type_chunk(chunk, self.stop, pid=front.pid)
+            elif chunk == "\n":
                 # Plain Return would send the message in most chat apps.
                 macos_input.press(RETURN._replace(flags=SHIFT), self.stop)
             else:
@@ -1093,6 +1208,8 @@ class MacDesktop:
         """As from the Dock, because Chrome wants cmd+q held down. The app still asks about unsaved
         work. False when it can't be done that way; Finder isn't meant to be quit at all."""
         front, _ = self._ready_to_type(self._seen_window)
+        if isinstance(front, Spotlight):
+            return False
         app = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         if app is None or app.bundleIdentifier() == "com.apple.finder":
             return False
@@ -1108,6 +1225,8 @@ class MacDesktop:
         apps = macos_apps.installed(self._app_folders)
         try:
             bundle = apps[macos_apps.match_app(name, apps)]
+        except macos_apps.Several as error:
+            raise SeveralApps(str(error)) from None
         except macos_apps.NoMatch as error:
             raise DesktopError(str(error)) from None
         # The file name, unlike the one Finder shows, is the same in every language.
@@ -1151,6 +1270,8 @@ class MacDesktop:
     @_pooled
     def menu_items(self) -> list[tuple[str, ...]]:
         front = self._front()
+        if isinstance(front, Spotlight):
+            return []
         bar = ax.get(front.app, "AXMenuBar")
         if bar is None:
             return []

@@ -1,0 +1,450 @@
+{"text":"Voitko siirtyä tällä sivulla downwards?","language":"fi-en","label":"scroll_down","family":"fi-en-lower-on-page","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Could you move alemmas tällä sivulla?","language":"fi-en","label":"scroll_down","family":"fi-en-lower-on-page","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Let’s move on through the page, siis vieritä alaspäin.","language":"fi-en","label":"scroll_down","family":"fi-en-lower-on-page","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Vietkö näkymää alemmas, down the page?","language":"fi-en","label":"scroll_down","family":"fi-en-lower-on-page","category":"direction","source":"synthetic","screens":0.7}
+{"text":"From where mä oon nyt, scroll down.","language":"fi-en","label":"scroll_down","family":"fi-en-direct-down","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Rullaatko tota down päin kun en ylety hiireen?","language":"fi-en","label":"scroll_down","family":"fi-en-direct-down","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Tota, can you scroll this alaspäin?","language":"fi-en","label":"scroll_down","family":"fi-en-direct-down","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Saisko tän näky män down päin skrollattua?","language":"fi-en","label":"scroll_down","family":"fi-en-direct-down","category":"speech_model_error","source":"synthetic","screens":0.7}
+{"text":"Bring the content lower down näkyviin.","language":"fi-en","label":"scroll_down","family":"fi-en-show-lower-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Haluan nähdä mitä alempana on, scroll down for me.","language":"fi-en","label":"scroll_down","family":"fi-en-show-lower-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Voitko vierittää alemmas so I can see what's below?","language":"fi-en","label":"scroll_down","family":"fi-en-show-lower-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Let's see what's further down, rullaa alemmas.","language":"fi-en","label":"scroll_down","family":"fi-en-show-lower-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Can you nudge tätä sivua alemmas ihan pikkuisen?","language":"fi-en","label":"scroll_down","family":"fi-en-down-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Hitusen alas, just a touch.","language":"fi-en","label":"scroll_down","family":"fi-en-down-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Scroll down a tad, ihan pieni sipaisu.","language":"fi-en","label":"scroll_down","family":"fi-en-down-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Pistä näkymää piirun verran downward.","language":"fi-en","label":"scroll_down","family":"fi-en-down-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Neljäsosa ruudusta, scroll it down that much.","language":"fi-en","label":"scroll_down","family":"fi-en-down-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Vieritä alaspäin by a quarter screenful.","language":"fi-en","label":"scroll_down","family":"fi-en-down-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Saisko tätä alas semmosen quarter screenin?","language":"fi-en","label":"scroll_down","family":"fi-en-down-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Quarter screen down, eli ruudun neljännes alas.","language":"fi-en","label":"scroll_down","family":"fi-en-down-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Take this down puol näyttöä.","language":"fi-en","label":"scroll_down","family":"fi-en-down-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Skrollaisitko alaspäin by half the visible screen?","language":"fi-en","label":"scroll_down","family":"fi-en-down-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Tästä puol ruutuu down päin.","language":"fi-en","label":"scroll_down","family":"fi-en-down-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Siirrä sivua alemmas, half a viewport.","language":"fi-en","label":"scroll_down","family":"fi-en-down-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Go down exactly yks kokonainen ruutu.","language":"fi-en","label":"scroll_down","family":"fi-en-down-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Scroll this down yhden näytöllisen verran.","language":"fi-en","label":"scroll_down","family":"fi-en-down-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Pistä tätä alemmas, a whole screen's worth.","language":"fi-en","label":"scroll_down","family":"fi-en-down-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Can you move down a full viewport tässä?","language":"fi-en","label":"scroll_down","family":"fi-en-down-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Two screenfuls down tästä, kiitti.","language":"fi-en","label":"scroll_down","family":"fi-en-down-two-viewports","category":"amount","source":"synthetic","screens":2.0}
+{"text":"Vieritätkö kaksi ruudullista, downward?","language":"fi-en","label":"scroll_down","family":"fi-en-down-two-viewports","category":"amount","source":"synthetic","screens":2.0}
+{"text":"Mennään kaks ruudunmittaa alas, move down that far.","language":"fi-en","label":"scroll_down","family":"fi-en-down-two-viewports","category":"amount","source":"synthetic","screens":2.0}
+{"text":"Pistä alas by two screen heights.","language":"fi-en","label":"scroll_down","family":"fi-en-down-two-viewports","category":"amount","source":"synthetic","screens":2.0}
+{"text":"Voitko mennä down yhden ja kolme neljäsosaa ruutua?","language":"fi-en","label":"scroll_down","family":"fi-en-down-one-and-three-quarters","category":"amount","source":"synthetic","screens":1.75}
+{"text":"Move the page down tasan yhden ja kolme neljäsosaa ruutua.","language":"fi-en","label":"scroll_down","family":"fi-en-down-one-and-three-quarters","category":"amount","source":"synthetic","screens":1.75}
+{"text":"Tästä yksi pilkku seitsemän viisi ruutua down word.","language":"fi-en","label":"scroll_down","family":"fi-en-down-one-and-three-quarters","category":"speech_model_error","source":"synthetic","screens":1.75}
+{"text":"One point seven five screenfuls, tähän alaspäin.","language":"fi-en","label":"scroll_down","family":"fi-en-down-one-and-three-quarters","category":"amount","source":"synthetic","screens":1.75}
+{"text":"Can we go down kolme neljäsosaa ruudusta?","language":"fi-en","label":"scroll_down","family":"fi-en-down-three-quarters","category":"amount","source":"synthetic","screens":0.75}
+{"text":"Pääsiskö 0,75 näytön korkeutta down?","language":"fi-en","label":"scroll_down","family":"fi-en-down-three-quarters","category":"amount","source":"synthetic","screens":0.75}
+{"text":"Three quarters of the screen, sen verran alemmas.","language":"fi-en","label":"scroll_down","family":"fi-en-down-three-quarters","category":"amount","source":"synthetic","screens":0.75}
+{"text":"Vieritä alaspäin by point seven five screens.","language":"fi-en","label":"scroll_down","family":"fi-en-down-three-quarters","category":"amount","source":"synthetic","screens":0.75}
+{"text":"Siirry tästä alkuun päin, scroll upwards.","language":"fi-en","label":"scroll_up","family":"fi-en-toward-start","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Voitko scroll back toward the start tästä?","language":"fi-en","label":"scroll_up","family":"fi-en-toward-start","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Take me back up the page tästä kohtaa.","language":"fi-en","label":"scroll_up","family":"fi-en-toward-start","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Mennään sivun alkua kohti, scroll up from here.","language":"fi-en","label":"scroll_up","family":"fi-en-toward-start","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Could you scroll this ylöspäin?","language":"fi-en","label":"scroll_up","family":"fi-en-direct-up","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Skrollaat sä tästä upward?","language":"fi-en","label":"scroll_up","family":"fi-en-direct-up","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Vieritätkö tätä up päin?","language":"fi-en","label":"scroll_up","family":"fi-en-direct-up","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Öö skrolla tota näkymää up wards.","language":"fi-en","label":"scroll_up","family":"fi-en-direct-up","category":"speech_model_error","source":"synthetic","screens":0.7}
+{"text":"Show what's above this, nosta näkymää.","language":"fi-en","label":"scroll_up","family":"fi-en-show-earlier-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Mä taisin ohittaa ton, could you scroll back up?","language":"fi-en","label":"scroll_up","family":"fi-en-show-earlier-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Haluan nähdä mitä ylempänä on, could you scroll up?","language":"fi-en","label":"scroll_up","family":"fi-en-show-earlier-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Let's see the content above, mennään ylemmäs.","language":"fi-en","label":"scroll_up","family":"fi-en-show-earlier-content","category":"direction","source":"synthetic","screens":0.7}
+{"text":"Nykäise tätä hivenen up päin.","language":"fi-en","label":"scroll_up","family":"fi-en-up-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Would you move this up a smidge, ihan pikkasen?","language":"fi-en","label":"scroll_up","family":"fi-en-up-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Tää tarvii ihan pienen scroll upin.","language":"fi-en","label":"scroll_up","family":"fi-en-up-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Just a slight nudge upwards, voitko vierittää?","language":"fi-en","label":"scroll_up","family":"fi-en-up-a-touch","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Nosta tätä ylemmäs, about one quarter of a screen.","language":"fi-en","label":"scroll_up","family":"fi-en-up-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Would you bump the view upward neljäsosaruudun verran?","language":"fi-en","label":"scroll_up","family":"fi-en-up-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Could you go up ruudun neljäsosan verran?","language":"fi-en","label":"scroll_up","family":"fi-en-up-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Tässä näkymässä quarter of a screen up.","language":"fi-en","label":"scroll_up","family":"fi-en-up-quarter","category":"amount","source":"synthetic","screens":0.25}
+{"text":"Ylöspäin, half of what's visible.","language":"fi-en","label":"scroll_up","family":"fi-en-up-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Scroll up semmoset puolet ruudun korkeudesta.","language":"fi-en","label":"scroll_up","family":"fi-en-up-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Puolikas näytöllinen ylemmäs, could you?","language":"fi-en","label":"scroll_up","family":"fi-en-up-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Kuule, can you take this half a screen back up?","language":"fi-en","label":"scroll_up","family":"fi-en-up-half-viewport","category":"amount","source":"synthetic","screens":0.5}
+{"text":"Mennään ylöspäin tasan yhden ruudullisen verran, one screenful.","language":"fi-en","label":"scroll_up","family":"fi-en-up-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Koko ruudun mitta ylöspäin, can you scroll that far?","language":"fi-en","label":"scroll_up","family":"fi-en-up-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Move up one viewport tästä kohdasta.","language":"fi-en","label":"scroll_up","family":"fi-en-up-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Saisko rullattua a whole screen up?","language":"fi-en","label":"scroll_up","family":"fi-en-up-full-viewport","category":"amount","source":"synthetic","screens":1.0}
+{"text":"Rullaatko ylöspäin three screenfuls?","language":"fi-en","label":"scroll_up","family":"fi-en-up-three-viewports","category":"amount","source":"synthetic","screens":3.0}
+{"text":"Go back up kolme ruutua.","language":"fi-en","label":"scroll_up","family":"fi-en-up-three-viewports","category":"amount","source":"synthetic","screens":3.0}
+{"text":"Kolme ruudun korkeutta ylemmäs, scroll for me.","language":"fi-en","label":"scroll_up","family":"fi-en-up-three-viewports","category":"amount","source":"synthetic","screens":3.0}
+{"text":"Vieritä three screens up tästä.","language":"fi-en","label":"scroll_up","family":"fi-en-up-three-viewports","category":"amount","source":"synthetic","screens":3.0}
+{"text":"Can you go up kaks ja puol näyttöö?","language":"fi-en","label":"scroll_up","family":"fi-en-up-two-and-a-half","category":"amount","source":"synthetic","screens":2.5}
+{"text":"Skrollaatko siitä ylöspäin two and a half screenfuls?","language":"fi-en","label":"scroll_up","family":"fi-en-up-two-and-a-half","category":"amount","source":"synthetic","screens":2.5}
+{"text":"Skrollaa 2,5 ruudullista upward.","language":"fi-en","label":"scroll_up","family":"fi-en-up-two-and-a-half","category":"amount","source":"synthetic","screens":2.5}
+{"text":"Two point five screen hights ylöspäin kiitos.","language":"fi-en","label":"scroll_up","family":"fi-en-up-two-and-a-half","category":"speech_model_error","source":"synthetic","screens":2.5}
+{"text":"Ylös yhden ja varttiruudun verran, scroll up that far.","language":"fi-en","label":"scroll_up","family":"fi-en-up-one-and-a-quarter","category":"amount","source":"synthetic","screens":1.25}
+{"text":"Can you take the view up 1,25 näytöllistä?","language":"fi-en","label":"scroll_up","family":"fi-en-up-one-and-a-quarter","category":"amount","source":"synthetic","screens":1.25}
+{"text":"Skrollaa ylemmäs by one and a quarter screens.","language":"fi-en","label":"scroll_up","family":"fi-en-up-one-and-a-quarter","category":"amount","source":"synthetic","screens":1.25}
+{"text":"One and a quarter viewport heights, tän verran ylöspäin.","language":"fi-en","label":"scroll_up","family":"fi-en-up-one-and-a-quarter","category":"amount","source":"synthetic","screens":1.25}
+{"text":"Ihan sinne ylimmäksi, all the way up.","language":"fi-en","label":"scroll_top","family":"fi-en-top-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Voitko scroll all the way up niin nään mistä tää alkaa?","language":"fi-en","label":"scroll_top","family":"fi-en-top-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Ylös asti, pull the page all the way up.","language":"fi-en","label":"scroll_top","family":"fi-en-top-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Scroll this as far up as it goes, ihan ylös saakka.","language":"fi-en","label":"scroll_top","family":"fi-en-top-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Pysäytä yläreunaan, at the very top edge.","language":"fi-en","label":"scroll_top","family":"fi-en-top-upper-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"To the upper edge of the page, vieritä sinne asti.","language":"fi-en","label":"scroll_top","family":"fi-en-top-upper-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Could you bring the upper edge into view, tän sivun ylälaidan?","language":"fi-en","label":"scroll_top","family":"fi-en-top-upper-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Rullaa ylälaitaan, until the page starts right at the top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-upper-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Could you take me to the start of tän sivun?","language":"fi-en","label":"scroll_top","family":"fi-en-top-page-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Sivun alkuun tästä, back to the start.","language":"fi-en","label":"scroll_top","family":"fi-en-top-page-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Rullaa tähän sivun alkukohtaan, to the beginning of the page.","language":"fi-en","label":"scroll_top","family":"fi-en-top-page-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Can we go back to where the page starts, oon ihan hukassa.","language":"fi-en","label":"scroll_top","family":"fi-en-top-page-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie tän dokumentin alkuun, start of the doc.","language":"fi-en","label":"scroll_top","family":"fi-en-top-document-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Voitko viedä ihan dokumentin alkuun so I can read it from the start?","language":"fi-en","label":"scroll_top","family":"fi-en-top-document-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Move me back to the top of the document, ihan alkuun.","language":"fi-en","label":"scroll_top","family":"fi-en-top-document-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Dokkarin alkupäähän kiitos, scroll back to the start.","language":"fi-en","label":"scroll_top","family":"fi-en-top-document-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie mut sivun ekaan näkymään, first screenful from the top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-first-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Show me the very first screenful of the page, skrollaa sinne asti.","language":"fi-en","label":"scroll_top","family":"fi-en-top-first-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Selaa sivun ensimmäiseen ruudulliseen, the one at the top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-first-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Takaisin ekan ruudullisen alkuun, back to screen one of the page.","language":"fi-en","label":"scroll_top","family":"fi-en-top-first-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Set the scroll possession nollaan prosenttiin.","language":"fi-en","label":"scroll_top","family":"fi-en-top-zero-percent","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Vieritys nollaan, zero percent of the page.","language":"fi-en","label":"scroll_top","family":"fi-en-top-zero-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you take the vertical scroll position to 0 prosenttia?","language":"fi-en","label":"scroll_top","family":"fi-en-top-zero-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Laita sivun scroll position ihan nollaprosenttiin.","language":"fi-en","label":"scroll_top","family":"fi-en-top-zero-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie vierityspalkki ihan ylimpään asentoon, max up.","language":"fi-en","label":"scroll_top","family":"fi-en-top-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you move the scrollbar sen ylimpään kohtaan?","language":"fi-en","label":"scroll_top","family":"fi-en-top-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Vedä pysty palkki ylälaitaan to the top of the scroll bar track.","language":"fi-en","label":"scroll_top","family":"fi-en-top-scrollbar-limit","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Vierityspalkki niin ylös kuin se menee, to the top stop.","language":"fi-en","label":"scroll_top","family":"fi-en-top-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Reset the scroll position tän sivun alkuun.","language":"fi-en","label":"scroll_top","family":"fi-en-top-reset-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Palauta sivulla kohta ylös, reset where we're scrolled to.","language":"fi-en","label":"scroll_top","family":"fi-en-top-reset-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Nollaa tän sivun vieritys, reset it to the top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-reset-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Put the page back at its initial scroll position, siis ihan alkuun.","language":"fi-en","label":"scroll_top","family":"fi-en-top-reset-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Back to top tästä kohtaa, kiitti.","language":"fi-en","label":"scroll_top","family":"fi-en-top-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Aloitetaan sivun yläpäästä uudestaan, take me back to the top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Mä palaan lukemaan ylhäältä, could you jump back to the top?","language":"fi-en","label":"scroll_top","family":"fi-en-top-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Bring me back to the top, palataan ylös asti.","language":"fi-en","label":"scroll_top","family":"fi-en-top-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Tonne sivun yläpäähän, can you jump straight there?","language":"fi-en","label":"scroll_top","family":"fi-en-top-shortcut-wording","category":"destination","source":"synthetic","screens":null}
+{"text":"Sivun ylin kohta, go directly there.","language":"fi-en","label":"scroll_top","family":"fi-en-top-shortcut-wording","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie saman tien ylös asti, make it a jump to the very top.","language":"fi-en","label":"scroll_top","family":"fi-en-top-shortcut-wording","category":"destination","source":"synthetic","screens":null}
+{"text":"Straight to the highest point on the page, mennään sinne.","language":"fi-en","label":"scroll_top","family":"fi-en-top-shortcut-wording","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie tän sivun vieritys fifty percentiin.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Set vertical scroll to 50 prossaa tässä.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Pääsisinkö sivulla kohtaan fifty percent of the way down?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Fifty percent of the total scroll range, siihen kohtaan kiitos.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Siirry tän sivun keskelle, to the center of the page.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-page-center","category":"destination","source":"synthetic","screens":null}
+{"text":"I'd like to see the middle of this page, skrollaatko sinne?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-page-center","category":"destination","source":"synthetic","screens":null}
+{"text":"Sivun keskikohtaan pitäis päästä, can you scroll there?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-page-center","category":"destination","source":"synthetic","screens":null}
+{"text":"Sivun keskipisteeseen, scroll to the center from here.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-page-center","category":"destination","source":"synthetic","screens":null}
+{"text":"Mene puolikkaan sivun verran alusta laskien, halfway from the top.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-distance-from-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Halfway down measured from the beginning, skrollaa siihen.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-distance-from-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Laske puolisko koko sivun mitasta ylhäältä, go to that point.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-distance-from-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Etene sivun alusta laskien puolet sen pituudesta, take me that far from the top.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-distance-from-start","category":"destination","source":"synthetic","screens":null}
+{"text":"Could you put the scrollbar puoliväliin?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-scrollbar","category":"destination","source":"synthetic","screens":null}
+{"text":"Pystypalkki radan keskelle, center the scroll position.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-scrollbar","category":"destination","source":"synthetic","screens":null}
+{"text":"Siirrä se scroll baar keskelle kiskoaan.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-scrollbar","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Vedä vierityspalkki puolimatkaan, halfway along its track.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-scrollbar","category":"destination","source":"synthetic","screens":null}
+{"text":"Mene ylä- ja alapään puoliväliin, right between the ends.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-between-ends","category":"destination","source":"synthetic","screens":null}
+{"text":"Between the very top and bottom, skrollaa niiden puoliväliin.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-between-ends","category":"destination","source":"synthetic","screens":null}
+{"text":"Puolet matkasta yläreunalta alareunaan, take me right there.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-between-ends","category":"destination","source":"synthetic","screens":null}
+{"text":"Halfway between the two ends of the page, laitatko siihen?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-between-ends","category":"destination","source":"synthetic","screens":null}
+{"text":"Scroll so there's just as much page above as below, siis yhtä paljon molemmin puolin.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-equal-sides","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you leave half the page on either side of the scroll position, tasan puolet ylös ja alas?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-equal-sides","category":"destination","source":"synthetic","screens":null}
+{"text":"Could you put the same amount of content on either side of where we're scrolled, sivu tasan kahtia?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-equal-sides","category":"destination","source":"synthetic","screens":null}
+{"text":"Vieritä kohtaan jossa jäljellä on saman verran kuin jo takana, equal parts above and below.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-equal-sides","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie mut puoliväliin tätä docia, right in the middle.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-document","category":"destination","source":"synthetic","screens":null}
+{"text":"Rullaa keskelle tätä dokkaria, the middle of the whole doc.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-document","category":"destination","source":"synthetic","screens":null}
+{"text":"Tiedoston puoliväliin kiitos, scroll to the middle of the document.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-document","category":"destination","source":"synthetic","screens":null}
+{"text":"Take me to the middle of the doc, puoli väliin tätä asiakirjaa.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-document","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Puoliväli tähän sivuun, halfway please.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-halfway-fragment","category":"destination","source":"synthetic","screens":null}
+{"text":"Right at the halfway mark, tän sivun puolessa välissä.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-halfway-fragment","category":"destination","source":"synthetic","screens":null}
+{"text":"Haluan sivun puolimatkaan, can you take me halfway?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-halfway-fragment","category":"destination","source":"synthetic","screens":null}
+{"text":"Scroll halfway down the page, siihen keskivaiheille tästä.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-halfway-fragment","category":"destination","source":"synthetic","screens":null}
+{"text":"Hyppää keskelle koko sivua, jump over to the midpoint.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-absolute-jump","category":"destination","source":"synthetic","screens":null}
+{"text":"Suoraan keskikohtaan tän sivun mitalla, straight to the middle.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-absolute-jump","category":"destination","source":"synthetic","screens":null}
+{"text":"Can we jump to the center of this page, siis suoraan puoliväliin?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-absolute-jump","category":"destination","source":"synthetic","screens":null}
+{"text":"Yhdellä hypyllä puoliväliin, take me right to the middle.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-absolute-jump","category":"destination","source":"synthetic","screens":null}
+{"text":"Aseta tän sivun scroll offset puoleen maksimista.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-half-range","category":"destination","source":"synthetic","screens":null}
+{"text":"Laita sivun nykyiseksi vierityskohdaksi puolet maksimista, half the maximum offset.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-half-range","category":"destination","source":"synthetic","screens":null}
+{"text":"Set the page scroll to half of its total travel, eli puolet koko liikkeestä.","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-half-range","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you place the scroll position halfway through sen koko liikealueen?","language":"fi-en","label":"scroll_middle","family":"fi-en-middle-half-range","category":"destination","source":"synthetic","screens":null}
+{"text":"Rullaisitko niin alas kuin pääsee, all the way down?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Voitko skrollata täältä as far down as you can go?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Vedä tää alas asti, scroll down as far as it'll go.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Niin alas kuin tässä pääsee, take it right down.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-all-the-way","category":"destination","source":"synthetic","screens":null}
+{"text":"Mee alalaitaan, right to the lower edge.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lower-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Scroll to the lower hedge, siis sivun alareunaan asti.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lower-edge","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Siirrä näkymä alareunalle, to the bottom edge of the page.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lower-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Tuonne sivun alarajalle, all the way to its lower edge.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lower-edge","category":"destination","source":"synthetic","screens":null}
+{"text":"Take me to the end of the page, tästä loppuun.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-page-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Tästä suoraan sivun loppuun, to the end of the page.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-page-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Can we go right to where the page ends, rullaa sinne?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-page-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Rullaa sivu loppuun saakka, the end of the whole page.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-page-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Dokkarin viimeiseen kohtaan, end of the document.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-document-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Voitko vierittää ihan dokumentin loppuun, to the end of the doc?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-document-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Mä tarviin dokkarin lopun, can you get me there?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-document-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Mennään tän asiakirjan loppuun, bottom of the doc.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-document-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Näytä sivun vika ruudullinen, scroll to the last screen.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-last-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you bring up the last screen full tältä sivulta?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-last-screen","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Saisko sivun viimeisen näytöllisen näkyviin, the very last one?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-last-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie mut siihen sivun vikaan näkymään, final screenful.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-last-screen","category":"destination","source":"synthetic","screens":null}
+{"text":"Pistä vertical scroll sataan prosenttiin.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-max-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Vieritys 100 prosenttiin, can you set it to that?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-max-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Take the scroll position to one hundred percent tässä sivussa.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-max-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Saisko sivun scroll positionin täyteen sataan prossaan?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-max-percent","category":"destination","source":"synthetic","screens":null}
+{"text":"Tuuppaa vierityspalkki ihan alas, as far as the bar goes.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Drag the scrollbar sen alimpaan asentoon.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Siirrä pystypalkki siihen missä sen liike loppuu alhaalla, to its bottom stop.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Pystypalkki kiskon alapäähän, bottom of the scrollbar track please.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-scrollbar-limit","category":"destination","source":"synthetic","screens":null}
+{"text":"Mene sivun alimpaan kohtaan, the lowest position.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lowest-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Lowest spot on this page, vie mut sinne.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lowest-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Skrollaa niin että ollaan sivun alimmaisessa kohdassa, very lowest point.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lowest-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Paina vieritys ihan pohjaan asti, the lowest position it'll take.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-lowest-position","category":"destination","source":"synthetic","screens":null}
+{"text":"Skip to the end of the page, sinne loppuun asti.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-skip-to-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you skip right to the end, eli koko sivun loppuun?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-skip-to-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Ei tartte käydä välissä olevia läpi, just jump to the very end.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-skip-to-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Haluan hypätä koko jutun yli sivun pohjalle, skip right down to the bottom.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-skip-to-end","category":"destination","source":"synthetic","screens":null}
+{"text":"Vie mut takaisin sivun pohjalle, back to the bottom.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Voitko palauttaa näkymän back to the end of this page?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Palataan sivulla sinne minne vieritys loppuu, take me back there at the bottom.","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Can you get me back down to the very bottom, sinne sivun loppuun taas?","language":"fi-en","label":"scroll_bottom","family":"fi-en-bottom-return","category":"destination","source":"synthetic","screens":null}
+{"text":"Pikkuisen lisää, just a touch more.","language":"fi-en","label":"scroll_more","family":"fi-en-more-tiny-bit","category":"continuation","source":"synthetic","screens":null}
+{"text":"Ihan hitusen vielä, can you do a tiny bit more?","language":"fi-en","label":"scroll_more","family":"fi-en-more-tiny-bit","category":"continuation","source":"synthetic","screens":null}
+{"text":"A smidgen more, ihan himpun verran vaan.","language":"fi-en","label":"scroll_more","family":"fi-en-more-tiny-bit","category":"continuation","source":"synthetic","screens":null}
+{"text":"Vielä ihan aavistus, just a hair further.","language":"fi-en","label":"scroll_more","family":"fi-en-more-tiny-bit","category":"continuation","source":"synthetic","screens":null}
+{"text":"Could you keep scrolling a little further tästä?","language":"fi-en","label":"scroll_more","family":"fi-en-more-further","category":"continuation","source":"synthetic","screens":null}
+{"text":"Mennään tästä pikkuisen pidemmälle, just a bit further.","language":"fi-en","label":"scroll_more","family":"fi-en-more-further","category":"continuation","source":"synthetic","screens":null}
+{"text":"Rullaa tosta vielä himpun verran eteenpäin, a little further.","language":"fi-en","label":"scroll_more","family":"fi-en-more-further","category":"continuation","source":"synthetic","screens":null}
+{"text":"Take it a little further, vielä pieni matka.","language":"fi-en","label":"scroll_more","family":"fi-en-more-further","category":"continuation","source":"synthetic","screens":null}
+{"text":"Samaan suuntaan pikkuisen, keep going that way.","language":"fi-en","label":"scroll_more","family":"fi-en-more-with-direction-reference","category":"continuation","source":"synthetic","screens":null}
+{"text":"Tota vähän lisää samaan suun taan, a little more that way.","language":"fi-en","label":"scroll_more","family":"fi-en-more-with-direction-reference","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Same direction, mut vaan pieni pätkä lisää.","language":"fi-en","label":"scroll_more","family":"fi-en-more-with-direction-reference","category":"continuation","source":"synthetic","screens":null}
+{"text":"Go a touch further the way you just went, samaan suuntaan.","language":"fi-en","label":"scroll_more","family":"fi-en-more-with-direction-reference","category":"continuation","source":"synthetic","screens":null}
+{"text":"Give it an extra nudge, semmonen pieni vielä.","language":"fi-en","label":"scroll_more","family":"fi-en-more-extra-short-movement","category":"continuation","source":"synthetic","screens":null}
+{"text":"Yksi ihan pieni lisävieritys, just another tiny nudge.","language":"fi-en","label":"scroll_more","family":"fi-en-more-extra-short-movement","category":"continuation","source":"synthetic","screens":null}
+{"text":"Can you nudge it on a little more, vielä ihan sipaisu?","language":"fi-en","label":"scroll_more","family":"fi-en-more-extra-short-movement","category":"continuation","source":"synthetic","screens":null}
+{"text":"Vielä kevyt tökkäys eteenpäin, a tiny extra nudge.","language":"fi-en","label":"scroll_more","family":"fi-en-more-extra-short-movement","category":"continuation","source":"synthetic","screens":null}
+{"text":"Can I see a tiny bit more of the page, rullaa vielä vähäsen?","language":"fi-en","label":"scroll_more","family":"fi-en-more-look-past-current-view","category":"continuation","source":"synthetic","screens":null}
+{"text":"Saisko ihan pikkuisen lisää tästä sivusta näkyviin, scroll a touch more?","language":"fi-en","label":"scroll_more","family":"fi-en-more-look-past-current-view","category":"continuation","source":"synthetic","screens":null}
+{"text":"Paljasta vielä pikku pala tosta jatkosta, scroll a little further.","language":"fi-en","label":"scroll_more","family":"fi-en-more-look-past-current-view","category":"continuation","source":"synthetic","screens":null}
+{"text":"Show me a bit more past what's visible, pikkasen lisää.","language":"fi-en","label":"scroll_more","family":"fi-en-more-look-past-current-view","category":"continuation","source":"synthetic","screens":null}
+{"text":"Lisää siihen äskeiseen vieritykseen pieni pätkä, a bit extra.","language":"fi-en","label":"scroll_more","family":"fi-en-more-add-to-previous-move","category":"continuation","source":"synthetic","screens":null}
+{"text":"Top up that last scroll with a tiny bit more, ihan vähän vaan.","language":"fi-en","label":"scroll_more","family":"fi-en-more-add-to-previous-move","category":"continuation","source":"synthetic","screens":null}
+{"text":"Jatka äskeistä vieritystä hitusen, just extend it a touch.","language":"fi-en","label":"scroll_more","family":"fi-en-more-add-to-previous-move","category":"continuation","source":"synthetic","screens":null}
+{"text":"Can you extend that move by a tiny amount, siihen äskeiseen vielä vähän?","language":"fi-en","label":"scroll_more","family":"fi-en-more-add-to-previous-move","category":"continuation","source":"synthetic","screens":null}
+{"text":"Almost there, pikkuisen vielä eteenpäin.","language":"fi-en","label":"scroll_more","family":"fi-en-more-nearly-there","category":"continuation","source":"synthetic","screens":null}
+{"text":"Melkein kohdillaan, just a little further.","language":"fi-en","label":"scroll_more","family":"fi-en-more-nearly-there","category":"continuation","source":"synthetic","screens":null}
+{"text":"Just shy of where I want it, vielä pikkumatka samaan suuntaan.","language":"fi-en","label":"scroll_more","family":"fi-en-more-nearly-there","category":"continuation","source":"synthetic","screens":null}
+{"text":"Nyt on jo melkein hyvä, give it a tiny bit more scroll.","language":"fi-en","label":"scroll_more","family":"fi-en-more-nearly-there","category":"continuation","source":"synthetic","screens":null}
+{"text":"Scroll a little further, mut pidä se liike pienenä.","language":"fi-en","label":"scroll_more","family":"fi-en-more-restrained","category":"continuation","source":"synthetic","screens":null}
+{"text":"Vielä vähän mut ei paljoa, just a small bit more.","language":"fi-en","label":"scroll_more","family":"fi-en-more-restrained","category":"continuation","source":"synthetic","screens":null}
+{"text":"Skrolla hiukan lisää, only a little more this time.","language":"fi-en","label":"scroll_more","family":"fi-en-more-restrained","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Eteenpäin ihan vähän vaan, keep the extra scroll short.","language":"fi-en","label":"scroll_more","family":"fi-en-more-restrained","category":"continuation","source":"synthetic","screens":null}
+{"text":"Jatka tota scrollia vähän viel lä keep going a tiny bit.","language":"fi-en","label":"scroll_more","family":"fi-en-more-carry-on","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Carry on just a touch, rullaa vielä himpun verran.","language":"fi-en","label":"scroll_more","family":"fi-en-more-carry-on","category":"continuation","source":"synthetic","screens":null}
+{"text":"Pikkusen matkaa vielä, just keep the scroll going a little.","language":"fi-en","label":"scroll_more","family":"fi-en-more-carry-on","category":"continuation","source":"synthetic","screens":null}
+{"text":"Can you carry on scrolling briefly, ihan pieni matka vielä?","language":"fi-en","label":"scroll_more","family":"fi-en-more-carry-on","category":"continuation","source":"synthetic","screens":null}
+{"text":"Saisko tähän vielä sellasen tiny bit more scrollia?","language":"fi-en","label":"scroll_more","family":"fi-en-more-politeness-and-hesitation","category":"continuation","source":"synthetic","screens":null}
+{"text":"Ööm voisitko jatkaa tästä just a little further?","language":"fi-en","label":"scroll_more","family":"fi-en-more-politeness-and-hesitation","category":"continuation","source":"synthetic","screens":null}
+{"text":"Would you mind scrolling a smidge more, jos viittit?","language":"fi-en","label":"scroll_more","family":"fi-en-more-politeness-and-hesitation","category":"continuation","source":"synthetic","screens":null}
+{"text":"Laitatko tähän vielä pikkasen scrollia lisää, would you?","language":"fi-en","label":"scroll_more","family":"fi-en-more-politeness-and-hesitation","category":"continuation","source":"synthetic","screens":null}
+{"text":"Tee toi sama uusiks, do it again.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-thing","category":"repeat","source":"synthetic","screens":null}
+{"text":"Could you do that same thing, ihan samalla lailla uudestaan?","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-thing","category":"repeat","source":"synthetic","screens":null}
+{"text":"Once more with what you just did, tee sama juttu.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-thing","category":"repeat","source":"synthetic","screens":null}
+{"text":"Tota, otetaan toi täsmälleen sama again.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-thing","category":"repeat","source":"synthetic","screens":null}
+{"text":"Repeat your last move, se äskeinen.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-action","category":"repeat","source":"synthetic","screens":null}
+{"text":"Voisitko tehdä ton last actionin uudelleen?","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-action","category":"repeat","source":"synthetic","screens":null}
+{"text":"Rerun the last thing you did, siis ihan äskeinen.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-action","category":"repeat","source":"synthetic","screens":null}
+{"text":"Se teidän viimeisin move, otetaan se uusiksi.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-action","category":"repeat","source":"synthetic","screens":null}
+{"text":"Toista toi edellinen vieritys, repeat that scroll.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-scroll","category":"repeat","source":"synthetic","screens":null}
+{"text":"Do that last scroll again, se mikä just tehtiin.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-scroll","category":"repeat","source":"synthetic","screens":null}
+{"text":"Äskeinen rullaus uusiks, replay that scroll.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-scroll","category":"repeat","source":"synthetic","screens":null}
+{"text":"Play back the previous scroll, se äskeinen vieri tys uudestaan.","language":"fi-en","label":"repeat","family":"fi-en-repeat-last-scroll","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Same distance again as just now, saman verran vielä.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-distance","category":"repeat","source":"synthetic","screens":null}
+{"text":"Voitko vierittää toisen saman mittaisen pätkän, same distance as that one?","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-distance","category":"repeat","source":"synthetic","screens":null}
+{"text":"Uus samanpituinen scrolli kuin äsken.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-distance","category":"repeat","source":"synthetic","screens":null}
+{"text":"Do another scroll of equal length, yhtä pitkä kuin se edellinen.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-distance","category":"repeat","source":"synthetic","screens":null}
+{"text":"Kopioi äskeinen liike, duplicate it.","language":"fi-en","label":"repeat","family":"fi-en-repeat-copy-movement","category":"repeat","source":"synthetic","screens":null}
+{"text":"Can you duplicate that move, täsmälleen toi äskeinen?","language":"fi-en","label":"repeat","family":"fi-en-repeat-copy-movement","category":"repeat","source":"synthetic","screens":null}
+{"text":"Yksi kopio tuosta liikkeestä, an exact copy of what you just did.","language":"fi-en","label":"repeat","family":"fi-en-repeat-copy-movement","category":"repeat","source":"synthetic","screens":null}
+{"text":"Toista sama liike samanlaisena, make the next move a copy of that one.","language":"fi-en","label":"repeat","family":"fi-en-repeat-copy-movement","category":"repeat","source":"synthetic","screens":null}
+{"text":"Yksi kierros tota samaa vielä, one more of those.","language":"fi-en","label":"repeat","family":"fi-en-repeat-one-more-pass","category":"repeat","source":"synthetic","screens":null}
+{"text":"Give me another go of exactly that, vielä yksi samanlainen.","language":"fi-en","label":"repeat","family":"fi-en-repeat-one-more-pass","category":"repeat","source":"synthetic","screens":null}
+{"text":"Otetaan toi sama vielä kertaalleen, one more time.","language":"fi-en","label":"repeat","family":"fi-en-repeat-one-more-pass","category":"repeat","source":"synthetic","screens":null}
+{"text":"Once moor samalla liikkeellä kuin äsken.","language":"fi-en","label":"repeat","family":"fi-en-repeat-one-more-pass","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Same settings for the next scroll, suunta ja määrä niinku äsken.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-parameters","category":"repeat","source":"synthetic","screens":null}
+{"text":"Tee toinen vieritys samoilla arvoilla, same direction and distance.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-parameters","category":"repeat","source":"synthetic","screens":null}
+{"text":"Can you keep the same amount and direction as last time, ja vierittää uudestaan?","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-parameters","category":"repeat","source":"synthetic","screens":null}
+{"text":"Pyöräytä uudestaan äskeisillä asetuksilla, same scroll parameters.","language":"fi-en","label":"repeat","family":"fi-en-repeat-same-parameters","category":"repeat","source":"synthetic","screens":null}
+{"text":"Run that again mulle, se mitä just teit.","language":"fi-en","label":"repeat","family":"fi-en-repeat-replay","category":"repeat","source":"synthetic","screens":null}
+{"text":"Uusinta, replay what you just did.","language":"fi-en","label":"repeat","family":"fi-en-repeat-replay","category":"repeat","source":"synthetic","screens":null}
+{"text":"Saisko siitä uusinnan, could you replay it?","language":"fi-en","label":"repeat","family":"fi-en-repeat-replay","category":"repeat","source":"synthetic","screens":null}
+{"text":"Se oli hyvä, play that move again.","language":"fi-en","label":"repeat","family":"fi-en-repeat-replay","category":"repeat","source":"synthetic","screens":null}
+{"text":"Can you redo what I asked for, siis sen äskeisen pyynnön?","language":"fi-en","label":"repeat","family":"fi-en-repeat-identical-request","category":"repeat","source":"synthetic","screens":null}
+{"text":"Mun edellinen pyyntö, do that one again.","language":"fi-en","label":"repeat","family":"fi-en-repeat-identical-request","category":"repeat","source":"synthetic","screens":null}
+{"text":"Voitko vielä kerran tehdä sen mitä äsken pyysin, repeat my last Request.","language":"fi-en","label":"repeat","family":"fi-en-repeat-identical-request","category":"repeat","source":"synthetic","screens":null}
+{"text":"Kato mitä mä just pyysin, repeat that exact thing.","language":"fi-en","label":"repeat","family":"fi-en-repeat-identical-request","category":"repeat","source":"synthetic","screens":null}
+{"text":"Ihan niinku äsken teit, could you do that once more?","language":"fi-en","label":"repeat","family":"fi-en-repeat-exactly-like-before","category":"repeat","source":"synthetic","screens":null}
+{"text":"Go again exactly as before, just samalla tavalla.","language":"fi-en","label":"repeat","family":"fi-en-repeat-exactly-like-before","category":"repeat","source":"synthetic","screens":null}
+{"text":"Teetkö uudestaan noin, just like last time?","language":"fi-en","label":"repeat","family":"fi-en-repeat-exactly-like-before","category":"repeat","source":"synthetic","screens":null}
+{"text":"Just as you did a second ago, tee se täsmälleen niin uudelleen.","language":"fi-en","label":"repeat","family":"fi-en-repeat-exactly-like-before","category":"repeat","source":"synthetic","screens":null}
+{"text":"Please don't move this alemmas.","language":"fi-en","label":"defer","family":"fi-en-block-down","category":"negation","source":"synthetic","screens":null}
+{"text":"Älä lähde scrollaamaan down päin vielä.","language":"fi-en","label":"defer","family":"fi-en-block-down","category":"negation","source":"synthetic","screens":null}
+{"text":"Ei mitään scroll downia nyt, mä luen tätä.","language":"fi-en","label":"defer","family":"fi-en-block-down","category":"negation","source":"synthetic","screens":null}
+{"text":"Ethän vieritä yhtään alemmas, no downward movement here.","language":"fi-en","label":"defer","family":"fi-en-block-down","category":"negation","source":"synthetic","screens":null}
+{"text":"Keep it here, älä skrollaa alaspäin.","language":"fi-en","label":"defer","family":"fi-en-block-down","category":"negation","source":"synthetic","screens":null}
+{"text":"Älä rullaa ylöspäin, stay where you are.","language":"fi-en","label":"defer","family":"fi-en-block-up","category":"negation","source":"synthetic","screens":null}
+{"text":"I said no scrolling back up, pysy tässä.","language":"fi-en","label":"defer","family":"fi-en-block-up","category":"negation","source":"synthetic","screens":null}
+{"text":"No scroll up, älä nosta tätä näky mää.","language":"fi-en","label":"defer","family":"fi-en-block-up","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Ylöspäin ei saa scrollata vielä, leave it here.","language":"fi-en","label":"defer","family":"fi-en-block-up","category":"negation","source":"synthetic","screens":null}
+{"text":"Could you keep the page from moving up, elä vieritä ylemmäs?","language":"fi-en","label":"defer","family":"fi-en-block-up","category":"negation","source":"synthetic","screens":null}
+{"text":"Please don't jump to top, mä oon kesken tässä.","language":"fi-en","label":"defer","family":"fi-en-block-top","category":"negation","source":"synthetic","screens":null}
+{"text":"Älä palauta sivua alkuun, no reset to the top.","language":"fi-en","label":"defer","family":"fi-en-block-top","category":"negation","source":"synthetic","screens":null}
+{"text":"Ei mennä sivun yläpäähän, stay on this part.","language":"fi-en","label":"defer","family":"fi-en-block-top","category":"negation","source":"synthetic","screens":null}
+{"text":"Whatever you do, älä vie takaisin sivun alkuun.","language":"fi-en","label":"defer","family":"fi-en-block-top","category":"negation","source":"synthetic","screens":null}
+{"text":"Top of the page saa odottaa, älä skrollaa sinne.","language":"fi-en","label":"defer","family":"fi-en-block-top","category":"negation","source":"synthetic","screens":null}
+{"text":"Don't take me to the bottom, jätä tähän.","language":"fi-en","label":"defer","family":"fi-en-block-bottom","category":"negation","source":"synthetic","screens":null}
+{"text":"Ei sivun loppuun asti, no jump to the bottom.","language":"fi-en","label":"defer","family":"fi-en-block-bottom","category":"negation","source":"synthetic","screens":null}
+{"text":"Pidä sama vierityskohta, don't go to the very bottom.","language":"fi-en","label":"defer","family":"fi-en-block-bottom","category":"negation","source":"synthetic","screens":null}
+{"text":"Ethän vedä tätä alalaitaan, keep the page here?","language":"fi-en","label":"defer","family":"fi-en-block-bottom","category":"negation","source":"synthetic","screens":null}
+{"text":"Voitko olla viemättä tätä loppuun asti, skip the jump to the bottom?","language":"fi-en","label":"defer","family":"fi-en-block-bottom","category":"negation","source":"synthetic","screens":null}
+{"text":"A little bit more oli liikaa, älä enää jatka.","language":"fi-en","label":"defer","family":"fi-en-block-continuation","category":"negation","source":"synthetic","screens":null}
+{"text":"Don't do that again, ei toista vieritystä.","language":"fi-en","label":"defer","family":"fi-en-block-continuation","category":"negation","source":"synthetic","screens":null}
+{"text":"Sama vieritys uudestaan? Ei, no repeat.","language":"fi-en","label":"defer","family":"fi-en-block-continuation","category":"negation","source":"synthetic","screens":null}
+{"text":"No more schooling riittää tähän toi vieritys.","language":"fi-en","label":"defer","family":"fi-en-block-continuation","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Älä tee toista samanlaista liikettä, please leave it there.","language":"fi-en","label":"defer","family":"fi-en-block-continuation","category":"negation","source":"synthetic","screens":null}
+{"text":"Scroll down pari ruutua, eiku ylöspäin.","language":"fi-en","label":"defer","family":"fi-en-change-direction-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Ylöspäin kiitos, no wait, go down instead.","language":"fi-en","label":"defer","family":"fi-en-change-direction-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Rullaa tänne alemmas, actually I meant up.","language":"fi-en","label":"defer","family":"fi-en-change-direction-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Scroll up, ei ku alas päin sitkin.","language":"fi-en","label":"defer","family":"fi-en-change-direction-mid-request","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Nosta vähän, wait, can you scroll the other way instead?","language":"fi-en","label":"defer","family":"fi-en-change-direction-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Voitko rullata kaksi ruutua alas, actually only half a screen.","language":"fi-en","label":"defer","family":"fi-en-change-distance-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Down one screen, siis korjaan, yks neljäsosa.","language":"fi-en","label":"defer","family":"fi-en-change-distance-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Up puolikas, eiku full screen ylöspäin.","language":"fi-en","label":"defer","family":"fi-en-change-distance-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Skrollaa alas sellanen pikku pätkä, actually make that three screens.","language":"fi-en","label":"defer","family":"fi-en-change-distance-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Tasan ruudun verran ylöspäin, no wait, one and a half.","language":"fi-en","label":"defer","family":"fi-en-change-distance-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Rullaa alemmaks, never mind, jätä siihen.","language":"fi-en","label":"defer","family":"fi-en-cancel-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Jump to the very top, eiku anna olla, mä luen vielä.","language":"fi-en","label":"defer","family":"fi-en-cancel-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Can you scroll up, hetkinen ei sitkään.","language":"fi-en","label":"defer","family":"fi-en-cancel-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Saisko äskeisen samanlaisena, actually stop, peru se.","language":"fi-en","label":"defer","family":"fi-en-cancel-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"A little further tästä, wait, ei vielä mitään.","language":"fi-en","label":"defer","family":"fi-en-cancel-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Ihan sivun loppuun, actually scratch that, go to the middle.","language":"fi-en","label":"defer","family":"fi-en-change-destination-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Go to the middle of the page, eikun sivun yläreunaan sittenkin.","language":"fi-en","label":"defer","family":"fi-en-change-destination-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Takaisin starttiin, wait, tarkoitan sivun loppuun.","language":"fi-en","label":"defer","family":"fi-en-change-destination-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Take me to the bottom, tai siis nollaan prosenttiin.","language":"fi-en","label":"defer","family":"fi-en-change-destination-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Vie puoleenväliin, no, go all the way up to the beginning instead.","language":"fi-en","label":"defer","family":"fi-en-change-destination-mid-request","category":"correction","source":"synthetic","screens":null}
+{"text":"Miten mä saan tän jump to topin itse tehtyä?","language":"fi-en","label":"defer","family":"fi-en-how-to-scroll","category":"question","source":"synthetic","screens":null}
+{"text":"Which shortcut does scroll up tässä ohjelmassa?","language":"fi-en","label":"defer","family":"fi-en-how-to-scroll","category":"question","source":"synthetic","screens":null}
+{"text":"Millä näppäimillä mä teen scroll downin ilman hiirtä?","language":"fi-en","label":"defer","family":"fi-en-how-to-scroll","category":"question","source":"synthetic","screens":null}
+{"text":"Onko tähän jump to bottomiin joku näppäinoikotie?","language":"fi-en","label":"defer","family":"fi-en-how-to-scroll","category":"question","source":"synthetic","screens":null}
+{"text":"How do I scroll half a screen kerrallaan itse?","language":"fi-en","label":"defer","family":"fi-en-how-to-scroll","category":"question","source":"synthetic","screens":null}
+{"text":"When you scroll down, paljonko sivu liikkuu yhdellä kerralla?","language":"fi-en","label":"defer","family":"fi-en-inspect-scroll-behavior","category":"question","source":"synthetic","screens":null}
+{"text":"Jos sanon a little bit more, mistä sä tiedät suunnan?","language":"fi-en","label":"defer","family":"fi-en-inspect-scroll-behavior","category":"question","source":"synthetic","screens":null}
+{"text":"Mistä tietää että back to top vie tän sivun alkuun?","language":"fi-en","label":"defer","family":"fi-en-inspect-scroll-behavior","category":"question","source":"synthetic","screens":null}
+{"text":"What does Jumpseat do if I say repeat täällä?","language":"fi-en","label":"defer","family":"fi-en-inspect-scroll-behavior","category":"question","source":"synthetic","screens":null}
+{"text":"Paljonko ruutu liikkuu jos pyydän one screen up?","language":"fi-en","label":"defer","family":"fi-en-inspect-scroll-behavior","category":"question","source":"synthetic","screens":null}
+{"text":"Mitä scroll to middle meinaa tässä ohjeessa?","language":"fi-en","label":"defer","family":"fi-en-explain-words","category":"question","source":"synthetic","screens":null}
+{"text":"Miten sanoisit scroll upwards suomeksi?","language":"fi-en","label":"defer","family":"fi-en-explain-words","category":"question","source":"synthetic","screens":null}
+{"text":"Does a bit more tarkoittaa tässä pientä vieritystä?","language":"fi-en","label":"defer","family":"fi-en-explain-words","category":"question","source":"synthetic","screens":null}
+{"text":"Onks scroll down sama kuin vieritä alaspäin?","language":"fi-en","label":"defer","family":"fi-en-explain-words","category":"question","source":"synthetic","screens":null}
+{"text":"Tarkoittaako back to top tässä sivun vai dokumentin alkua?","language":"fi-en","label":"defer","family":"fi-en-explain-words","category":"question","source":"synthetic","screens":null}
+{"text":"Kirjoita muistiin sanat scroll this down a bit.","language":"fi-en","label":"defer","family":"fi-en-write-scroll-words","category":"mention","source":"synthetic","screens":null}
+{"text":"Add the words “jump to the top” mun ohjeeseen.","language":"fi-en","label":"defer","family":"fi-en-write-scroll-words","category":"mention","source":"synthetic","screens":null}
+{"text":"Sano ääneen “scroll down one screen” tässä harjoituksessa.","language":"fi-en","label":"defer","family":"fi-en-write-scroll-words","category":"mention","source":"synthetic","screens":null}
+{"text":"Pistä ohjeeseen lause “now scroll all the way down”.","language":"fi-en","label":"defer","family":"fi-en-write-scroll-words","category":"mention","source":"synthetic","screens":null}
+{"text":"Type “scroll up a notch” siihen tekstikenttään.","language":"fi-en","label":"defer","family":"fi-en-write-scroll-words","category":"mention","source":"synthetic","screens":null}
+{"text":"Vieritä puoli ruutua alas and click the link that's there.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-click","category":"compound","source":"synthetic","screens":null}
+{"text":"Scroll to the top ja paina siitä edit-nappia.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-click","category":"compound","source":"synthetic","screens":null}
+{"text":"Scroll up a touch ja klikka sitä kuvaa.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-click","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Rullaa alas ja open the first result.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-click","category":"compound","source":"synthetic","screens":null}
+{"text":"Hyppää sivun loppuun and hit the subscribe button.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-click","category":"compound","source":"synthetic","screens":null}
+{"text":"Scroll down one screen ja lue ääneen mitä siinä lukee.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-read","category":"compound","source":"synthetic","screens":null}
+{"text":"Mene sivun alkuun and summarize the first paragraph.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-read","category":"compound","source":"synthetic","screens":null}
+{"text":"Go to the bottom ja kerro mitä siellä näkyy.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-read","category":"compound","source":"synthetic","screens":null}
+{"text":"Skrollaa vähän ylemmäs, then read the heading to me.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-read","category":"compound","source":"synthetic","screens":null}
+{"text":"Jatka vähän eteenpäin and tell me if the price comes into view.","language":"fi-en","label":"defer","family":"fi-en-scroll-then-read","category":"compound","source":"synthetic","screens":null}
+{"text":"Rullaa alas kaksi ruutua then back up one.","language":"fi-en","label":"defer","family":"fi-en-paired-scroll-moves","category":"compound","source":"synthetic","screens":null}
+{"text":"Go to the bottom ja palaa sitten puoliväliin.","language":"fi-en","label":"defer","family":"fi-en-paired-scroll-moves","category":"compound","source":"synthetic","screens":null}
+{"text":"Pikkuisen ensin ylemmäs, then a full screen down.","language":"fi-en","label":"defer","family":"fi-en-paired-scroll-moves","category":"compound","source":"synthetic","screens":null}
+{"text":"Vie ensin topiin ja sen jälkeen scrollaa puoli ruutua alas.","language":"fi-en","label":"defer","family":"fi-en-paired-scroll-moves","category":"compound","source":"synthetic","screens":null}
+{"text":"Go halfway down, sen jälkeen saman tien ylös asti.","language":"fi-en","label":"defer","family":"fi-en-paired-scroll-moves","category":"compound","source":"synthetic","screens":null}
+{"text":"Scrollaa ruutu alas ja vaihda sit to the next tab.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-navigate","category":"compound","source":"synthetic","screens":null}
+{"text":"Can you go to the top ja päivittää tän sivun?","language":"fi-en","label":"defer","family":"fi-en-scroll-and-navigate","category":"compound","source":"synthetic","screens":null}
+{"text":"Avaa seuraava välilehti and scroll to the bottom there.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-navigate","category":"compound","source":"synthetic","screens":null}
+{"text":"Scroll up a bit ja sen jälkeen sulje tää tabi.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-navigate","category":"compound","source":"synthetic","screens":null}
+{"text":"Palaa edelliselle sivulle, then scroll another screen down.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-navigate","category":"compound","source":"synthetic","screens":null}
+{"text":"Vieritä alas kokonainen ruutu and take a screenshot.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-capture","category":"compound","source":"synthetic","screens":null}
+{"text":"Go to the middle of the page ja ota siitä näkymä talteen screenshotiksi.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-capture","category":"compound","source":"synthetic","screens":null}
+{"text":"Scroll to the top ja kopioi eka tekstikappale.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-capture","category":"compound","source":"synthetic","screens":null}
+{"text":"Rullaa skriini ylös, then save an image of the visible area.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-capture","category":"compound","source":"synthetic","screens":null}
+{"text":"Toista viimenen vieritys ja copy what shows up.","language":"fi-en","label":"defer","family":"fi-en-scroll-and-capture","category":"compound","source":"synthetic","screens":null}
+{"text":"Rullaa sinne comments-osioon.","language":"fi-en","label":"defer","family":"fi-en-jump-comment-thread","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Scroll down to where the reviews start, niiden ekan arvostelun kohdalle.","language":"fi-en","label":"defer","family":"fi-en-jump-comment-thread","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Siirry keskustelun alkuun, to the first comment under the article.","language":"fi-en","label":"defer","family":"fi-en-jump-comment-thread","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Can you take me straight to the replies, sinne vastausketjuun?","language":"fi-en","label":"defer","family":"fi-en-jump-comment-thread","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Vie näkymä down siihen comments-ketjun vikaan viestiin.","language":"fi-en","label":"defer","family":"fi-en-jump-comment-thread","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Take me to the pricing section, vieritä sinne.","language":"fi-en","label":"defer","family":"fi-en-named-section","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Rullaa siihen kohtaan missä otsikko on get in started.","language":"fi-en","label":"defer","family":"fi-en-named-section","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Mene ton sivun FAQ-osioon, scroll there.","language":"fi-en","label":"defer","family":"fi-en-named-section","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Voitko scrollata siihen missä lukee Delivery and Returns?","language":"fi-en","label":"defer","family":"fi-en-named-section","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Could you jump down to the table of contents, sisällysluettelon kohdalle?","language":"fi-en","label":"defer","family":"fi-en-named-section","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Scroll down until it says sold out tuolla.","language":"fi-en","label":"defer","family":"fi-en-until-item-appears","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Rullaa ylöspäin kunnes se blue banner tulee näkyviin.","language":"fi-en","label":"defer","family":"fi-en-until-item-appears","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Vieritä alemmas until you find the photo with the bike.","language":"fi-en","label":"defer","family":"fi-en-until-item-appears","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Jatka down päin kunnes löydät ton nimen.","language":"fi-en","label":"defer","family":"fi-en-until-item-appears","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Can you keep going until there's a link labelled Download, pysähdy siihen?","language":"fi-en","label":"defer","family":"fi-en-until-item-appears","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Scrollaa niin että toi taulukko on keskellä ruutua, center that table.","language":"fi-en","label":"defer","family":"fi-en-align-page-item","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Can you bring that chart up to the top of the screen, siis sen kaavion?","language":"fi-en","label":"defer","family":"fi-en-align-page-item","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Rullaa niin että tää kuva jää just above the fold.","language":"fi-en","label":"defer","family":"fi-en-align-page-item","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Siirrä sivua niin että se alin otsikko on at the top of the viewport.","language":"fi-en","label":"defer","family":"fi-en-align-page-item","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Put ton lomakkeen alku näkymän alareunaan by scrolling.","language":"fi-en","label":"defer","family":"fi-en-align-page-item","category":"semantic_target","source":"synthetic","screens":null}
+{"text":"Scroll right vähän tässä näkymässä.","language":"fi-en","label":"defer","family":"fi-en-horizontal-motion","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Vieritä tota sivua vasemmalle, sideways.","language":"fi-en","label":"defer","family":"fi-en-horizontal-motion","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Can you pan to the right, sivusuunnassa siis?","language":"fi-en","label":"defer","family":"fi-en-horizontal-motion","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Rullaa vaakasuunnassa left päin.","language":"fi-en","label":"defer","family":"fi-en-horizontal-motion","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Pistä näkymää yks ruutu oikeelle, horizontal scroll.","language":"fi-en","label":"defer","family":"fi-en-horizontal-motion","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Scroll a little further alas tossa sivupalkissa.","language":"fi-en","label":"defer","family":"fi-en-nested-scroll-region","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Rullaa ylös vaan tossa oikean reunan chat panelissa.","language":"fi-en","label":"defer","family":"fi-en-nested-scroll-region","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Can you scroll the dropdown, siinä valikossa yks pykälä alas?","language":"fi-en","label":"defer","family":"fi-en-nested-scroll-region","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Vieritä toi vasemman puolen lista alkuun, top of the sidebar only.","language":"fi-en","label":"defer","family":"fi-en-nested-scroll-region","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Scroll within ton upotetun pee dee äffän ikkunaa, sivu alemmas.","language":"fi-en","label":"defer","family":"fi-en-nested-scroll-region","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Vieritä alaspäin tasan sata pikseliä, exactly 100 pixels.","language":"fi-en","label":"defer","family":"fi-en-non-screen-units","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Can you scroll up kolme tekstiriviä?","language":"fi-en","label":"defer","family":"fi-en-non-screen-units","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Skrollaa alas kolme wheel clickiä, hiiren pykälää.","language":"fi-en","label":"defer","family":"fi-en-non-screen-units","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Move the page up viisi senttiä näytöllä.","language":"fi-en","label":"defer","family":"fi-en-non-screen-units","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Nosta tätä two rose verran, kaks riviä ylös.","language":"fi-en","label":"defer","family":"fi-en-non-screen-units","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Scroll down ihan tasan 75 ruutua.","language":"fi-en","label":"defer","family":"fi-en-scroll-outside-range","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Sata näytöllistä ylöspäin, scroll up that many.","language":"fi-en","label":"defer","family":"fi-en-scroll-outside-range","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Tee downward scroll viidensadan ruudun verran.","language":"fi-en","label":"defer","family":"fi-en-scroll-outside-range","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Above this by sixty screenfuls, mene sen verran ylös.","language":"fi-en","label":"defer","family":"fi-en-scroll-outside-range","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Scrollaa alas nolla pilkku nolla viis screeniä.","language":"fi-en","label":"defer","family":"fi-en-scroll-outside-range","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Laita sivu scrollaamaan automaattisesti alas, hands-free.","language":"fi-en","label":"defer","family":"fi-en-continuous-autoscroll","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Can you slow-scroll alaspäin koko ajan?","language":"fi-en","label":"defer","family":"fi-en-continuous-autoscroll","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Vieritä alas tasaisella vauhdilla until I say stop.","language":"fi-en","label":"defer","family":"fi-en-continuous-autoscroll","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Start autoscroll, mä luen tätä samalla.","language":"fi-en","label":"defer","family":"fi-en-continuous-autoscroll","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Anna tän rullata alaspäin itekseen, keep it moving continuously.","language":"fi-en","label":"defer","family":"fi-en-continuous-autoscroll","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Vie scroll position kahteenkymmeneen prosenttiin.","language":"fi-en","label":"defer","family":"fi-en-other-absolute-percent","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Seventy percent down the page, rullaa sinne.","language":"fi-en","label":"defer","family":"fi-en-other-absolute-percent","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Skrollaa kolme neljäsosaa koko sivun pituudesta alusta lukien, to the 75 percent mark.","language":"fi-en","label":"defer","family":"fi-en-other-absolute-percent","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Can you set page scroll to 35 prossaa?","language":"fi-en","label":"defer","family":"fi-en-other-absolute-percent","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Siirry kohtaan jossa 90 prosenttia koko sivusta on ohitettu, ninety percent of the way down.","language":"fi-en","label":"defer","family":"fi-en-other-absolute-percent","category":"unsupported","source":"synthetic","screens":null}
+{"text":"Go back edelliselle sivulle selaimessa.","language":"fi-en","label":"defer","family":"fi-en-browser-instead-of-scroll","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Vaihda to the next tab, tän oikealla puolella olevaan.","language":"fi-en","label":"defer","family":"fi-en-browser-instead-of-scroll","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Reload tää sama sivu.","language":"fi-en","label":"defer","family":"fi-en-browser-instead-of-scroll","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Voisitko avata tän linkin a new tabissa?","language":"fi-en","label":"defer","family":"fi-en-browser-instead-of-scroll","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Palauta suljettu välilehti, reopen the last tab.","language":"fi-en","label":"defer","family":"fi-en-browser-instead-of-scroll","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Move this paragraph up, vedä se edellisen kappaleen eteen.","language":"fi-en","label":"defer","family":"fi-en-edit-order-not-viewport","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Laita toi tehtävä listalla alemmaks, move the task down.","language":"fi-en","label":"defer","family":"fi-en-edit-order-not-viewport","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Siirrä tää kuva to the top of the layout.","language":"fi-en","label":"defer","family":"fi-en-edit-order-not-viewport","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Can you put this item first, siis vaihda listan järjestystä?","language":"fi-en","label":"defer","family":"fi-en-edit-order-not-viewport","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Pudota toi raita projektissa vikaksi, move it all the way down in the track order.","language":"fi-en","label":"defer","family":"fi-en-edit-order-not-viewport","category":"unrelated","source":"synthetic","screens":null}
+{"text":"I'm going downstairs, ootko sä tulossa kans?","language":"fi-en","label":"defer","family":"fi-en-non-ui-conversation","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Tää sivu näyttää kivalta, nice layout.","language":"fi-en","label":"defer","family":"fi-en-non-ui-conversation","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Sano sille että mä oon down for lunch.","language":"fi-en","label":"defer","family":"fi-en-non-ui-conversation","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Could we move the meeting up, siis aiemmaksi iltapäivään?","language":"fi-en","label":"defer","family":"fi-en-non-ui-conversation","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Wrap it up tältä päivältä, mä meen kotiin.","language":"fi-en","label":"defer","family":"fi-en-non-ui-conversation","category":"unrelated","source":"synthetic","screens":null}
+{"text":"Can you scroll tätä, ihan vähän?","language":"fi-en","label":"defer","family":"fi-en-missing-direction","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Skrollaa tästä by two screens.","language":"fi-en","label":"defer","family":"fi-en-missing-direction","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Liikuta tätä sivua just a little.","language":"fi-en","label":"defer","family":"fi-en-missing-direction","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Can you shift the page puoli ruu tuu?","language":"fi-en","label":"defer","family":"fi-en-missing-direction","category":"speech_model_error","source":"synthetic","screens":null}
+{"text":"Yhden ruudun verran scrollia tähän, kiitti.","language":"fi-en","label":"defer","family":"fi-en-missing-direction","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Voitko mennä half a screen down tai sit sivun keskelle?","language":"fi-en","label":"defer","family":"fi-en-unresolved-options","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Go to the top or bottom, kumpi nyt olikaan.","language":"fi-en","label":"defer","family":"fi-en-unresolved-options","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Rullaa puol näyttöö ylös tai alas, en oo varma.","language":"fi-en","label":"defer","family":"fi-en-unresolved-options","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Oisko se one screen up vai one screen down?","language":"fi-en","label":"defer","family":"fi-en-unresolved-options","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Vähän lisää tai repeat the whole thing, en osaa sanoa.","language":"fi-en","label":"defer","family":"fi-en-unresolved-options","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Tee se sama kuin earlier this morning.","language":"fi-en","label":"defer","family":"fi-en-unclear-prior-referent","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Repeat se mitä viimeksi tehtiin toisella sivulla.","language":"fi-en","label":"defer","family":"fi-en-unclear-prior-referent","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Voitko replay sen sitä äskeistä edeltävän jutun?","language":"fi-en","label":"defer","family":"fi-en-unclear-prior-referent","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Jatka scrollia siitä mihin mä jäin eilen, pick up where I left off.","language":"fi-en","label":"defer","family":"fi-en-unclear-prior-referent","category":"ambiguous","source":"synthetic","screens":null}
+{"text":"Same thing as before the last scroll, se aiempi homma.","language":"fi-en","label":"defer","family":"fi-en-unclear-prior-referent","category":"ambiguous","source":"synthetic","screens":null}

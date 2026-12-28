@@ -1,0 +1,101 @@
+{
+  "en": {
+    "before": ["please", "can you", "could you", "would you", "will you", "can you please", "could you please", "would you please"],
+    "after": ["please", "thanks", "thank you"],
+    "words": {
+      "scroll": ["scroll"],
+      "go": ["go", "jump"],
+      "move": ["scroll", "move", "go"],
+      "down": ["down", "downward", "downwards"],
+      "up": ["up", "upward", "upwards"],
+      "little": ["a little", "a bit", "a little bit", "just a little", "just a bit", "just a little bit", "slightly"],
+      "half": ["half a screen", "half a page"],
+      "full": ["a screen", "a full screen", "a whole screen", "a page", "a full page"],
+      "screens": ["screen", "screens", "page", "pages"],
+      "top": ["to the top", "to the top of the page", "to the very top", "all the way up", "all the way to the top", "back to the top", "back up to the top"],
+      "middle": ["to the middle", "to the middle of the page", "halfway down the page"],
+      "bottom": ["to the bottom", "to the bottom of the page", "to the very bottom", "all the way down", "all the way to the bottom", "down to the bottom"]
+    },
+    "numbers": {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10},
+    "patterns": [
+      "{scroll} {down|up} {little?}",
+      "{scroll} {down|up} {little?} more",
+      "{scroll} {little} {down|up}",
+      "{move} {down|up} {half|full}",
+      "{move} {half|full} {down|up}",
+      "{move} {down|up} {count} {screens}",
+      "{move} {count} {screens} {down|up}",
+      "{scroll} {top|middle|bottom}",
+      "{go} {top|middle|bottom}"
+    ]
+  },
+  "fi": {
+    "before": ["voitko", "voisitko", "voit sä", "voitko sä", "voisitko sä", "voisitsä"],
+    "after": ["kiitos", "kiitti"],
+    "words": {
+      "scroll": ["vieritä", "vierittää", "skrollaa", "skrolla", "skrollata", "scrollaa", "scrolla", "scrolllaa", "scrollata", "rullaa", "rullata"],
+      "go": ["mene", "mee", "mennä", "siirry", "siirtyä", "hyppää", "hypätä"],
+      "down": ["alas", "alaspäin"],
+      "up": ["ylös", "ylöspäin"],
+      "little": ["vähän", "vähäsen", "hieman", "pikkasen", "pikkuisen", "vähän matkaa"],
+      "half": ["puoli ruutua", "puol ruutua", "puol ruutuu", "puoli ruutuu", "puoli sivua", "puolen ruudun verran"],
+      "full": ["ruudun", "ruudun verran", "yhden ruudun", "koko ruudun", "yhden ruudun verran", "sivun verran"],
+      "screens": ["ruutu", "ruutua", "ruutuu", "ruudun verran", "sivu", "sivua", "sivun verran"],
+      "top": ["alkuun", "sivun alkuun", "ihan alkuun", "yläreunaan", "sivun yläreunaan", "ihan ylös", "ylös asti", "ihan ylös asti"],
+      "middle": ["puoliväliin", "sivun puoliväliin", "keskelle", "sivun keskelle", "keskikohtaan", "sivun keskikohtaan"],
+      "bottom": ["loppuun", "sivun loppuun", "ihan loppuun", "alareunaan", "sivun alareunaan", "pohjalle", "ihan alas", "alas asti", "ihan alas asti"]
+    },
+    "numbers": {"yksi": 1, "yhden": 1, "kaksi": 2, "kahden": 2, "kolme": 3, "kolmen": 3, "neljä": 4, "neljän": 4, "viisi": 5, "viiden": 5},
+    "patterns": [
+      "{scroll} {down|up} {little?}",
+      "{scroll} {little} {down|up}",
+      "{scroll} {down|up} {half|full}",
+      "{scroll} {half|full} {down|up}",
+      "{scroll} {down|up} {count} {screens}",
+      "{scroll} {count} {screens} {down|up}",
+      "{scroll} {top|middle|bottom}",
+      "{go} {top|middle|bottom}"
+    ]
+  },
+  "sv": {
+    "before": ["kan du", "kan du snälla", "snälla", "skulle du kunna"],
+    "after": ["tack", "tack så mycket", "snälla"],
+    "words": {
+      "scroll": ["rulla", "skrolla", "scrolla", "bläddra"],
+      "go": ["gå", "hoppa"],
+      "move": ["rulla", "skrolla", "scrolla", "bläddra", "flytta", "gå"],
+      "down": ["ner", "ned", "nedåt", "neråt"],
+      "up": ["upp", "uppåt"],
+      "little": ["lite", "lite grann", "en aning", "en liten bit", "en bit"],
+      "half": ["en halv skärm", "en halv sida"],
+      "full": ["en skärm", "en hel skärm", "en sida", "en hel sida"],
+      "screens": ["skärm", "skärmar", "sida", "sidor"],
+      "top": ["till toppen", "till toppen av sidan", "till början av sidan", "högst upp", "högst upp på sidan", "längst upp", "längst upp på sidan", "hela vägen upp"],
+      "middle": ["till mitten", "till mitten av sidan", "halvvägs ner på sidan"],
+      "bottom": ["till botten", "till botten av sidan", "till slutet av sidan", "längst ner", "längst ner på sidan", "längst ned", "hela vägen ner", "hela vägen ned"]
+    },
+    "numbers": {"en": 1, "ett": 1, "två": 2, "tre": 3, "fyra": 4, "fem": 5, "sex": 6, "sju": 7, "åtta": 8, "nio": 9, "tio": 10},
+    "patterns": [
+      "{scroll} {down|up} {little?}",
+      "{scroll} {little} {down|up}",
+      "{move} {down|up} {half|full}",
+      "{move} {half|full} {down|up}",
+      "{move} {down|up} {count} {screens}",
+      "{move} {count} {screens} {down|up}",
+      "{scroll} {top|middle|bottom}",
+      "{go} {top|middle|bottom}"
+    ]
+  },
+  "mixed": {
+    "scroll alas": {"direction": "down", "screens": 0.7},
+    "scroll ylös": {"direction": "up", "screens": 0.7},
+    "skrollaa down": {"direction": "down", "screens": 0.7},
+    "skrollaa up": {"direction": "up", "screens": 0.7},
+    "scrollaa down": {"direction": "down", "screens": 0.7},
+    "scrollaa up": {"direction": "up", "screens": 0.7},
+    "skrollaa vähän down": {"direction": "down", "screens": 0.25},
+    "skrollaa vähän up": {"direction": "up", "screens": 0.25},
+    "scroll down vähän": {"direction": "down", "screens": 0.25},
+    "scroll up vähän": {"direction": "up", "screens": 0.25}
+  }
+}

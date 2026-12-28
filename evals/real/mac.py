@@ -172,7 +172,8 @@ class TestMac(MacDesktop):
         super().click(element, count)
         self._settle()
 
-    def _click_point(self, x: float, y: float, count: int, window_key: str) -> None:
+    def _click_point(self, x: float, y: float, count: int, window_key: str, *,
+                     target: macos_module.Handle | None = None, row: bool = False) -> None:
         self.stop.check()
         if window_key and window_key != self.window_key():
             raise StaleTarget("another window is in front now")

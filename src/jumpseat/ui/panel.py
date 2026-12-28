@@ -91,9 +91,9 @@ class Panel(QWidget):
         self.stop_button = Button("Stop")
         self.stop_button.set_hint("Esc")
         self.stop_button.clicked.connect(self.stop_clicked)
-        self.retry_button = Button("Try again")
+        self.retry_button = Button("Retry")
         self.retry_button.clicked.connect(self.retry_clicked)
-        self.settings_button = Button("Open Settings")
+        self.settings_button = Button("Settings")
         self.settings_button.clicked.connect(self.settings_requested)
         self.type_button = IconButton("keyboard", "Type a request")
         self.type_button.clicked.connect(self.typing_requested)
@@ -199,9 +199,9 @@ class Panel(QWidget):
         entering = mode is not self._shown_mode or state.deadline != before.deadline
         self._shown_mode = mode
 
-        self.indicator.set_mode(mode)
-        self.pill.set_mode(mode)
-        self.pill.setAccessibleName(state.title)
+        self.indicator.set_mode(mode, state.instant)
+        self.pill.set_mode(mode, state.instant)
+        self.pill.setAccessibleName(f"Instant Action: {state.title}" if state.instant else state.title)
         self._render_speech(state)
         if state.hidden:
             self._second.stop()
@@ -225,7 +225,7 @@ class Panel(QWidget):
         self.stop_button.setVisible(state.can_stop)
         self.retry_button.setVisible(state.can_retry)
         self.settings_button.setVisible(state.can_retry)
-        self.type_button.setVisible(not (state.typing or state.can_retry or asked))
+        self.type_button.setVisible(not (state.typing or asked))
         self.more_button.setVisible(not asked)
         self.close_button.setVisible(state.typing or mode in RESULTS)
         self.heard.setVisible(bool(state.heard) and not state.typing and not state.answer)

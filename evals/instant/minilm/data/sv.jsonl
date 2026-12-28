@@ -1,0 +1,700 @@
+{"text": "Skåla ner här i fönstret", "language": "sv", "label": "scroll_down", "family": "sv-enkel-ner", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Scrolla ner", "language": "sv", "label": "scroll_down", "family": "sv-enkel-ner", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Scrolla nedåt nu", "language": "sv", "label": "scroll_down", "family": "sv-enkel-ner", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Kan du rulla längre ner på sidan?", "language": "sv", "label": "scroll_down", "family": "sv-enkel-ner", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Skrolla ner här i fönstret", "language": "sv", "label": "scroll_down", "family": "sv-enkel-ner", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Ned åt i dokumentet", "language": "sv", "label": "scroll_down", "family": "sv-bara-riktning", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Nedåt i dokumentet", "language": "sv", "label": "scroll_down", "family": "sv-bara-riktning", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Härifrån och ner i dokumentet, tack", "language": "sv", "label": "scroll_down", "family": "sv-bara-riktning", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Nedåt härifrån", "language": "sv", "label": "scroll_down", "family": "sv-bara-riktning", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Neråt med scrollen", "language": "sv", "label": "scroll_down", "family": "sv-bara-riktning", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Visa det som står längre ner", "language": "sv", "label": "scroll_down", "family": "sv-visa-nedre-delen", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Få fram mer av sidan nedanför", "language": "sv", "label": "scroll_down", "family": "sv-visa-nedre-delen", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Låt mig se nästa bit av texten nedanför", "language": "sv", "label": "scroll_down", "family": "sv-visa-nedre-delen", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Visa mer av innehållet här under", "language": "sv", "label": "scroll_down", "family": "sv-visa-nedre-delen", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Ta mig längre ner i dokumentet", "language": "sv", "label": "scroll_down", "family": "sv-ta-mig-ned", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Gå neråt på sidan", "language": "sv", "label": "scroll_down", "family": "sv-ta-mig-ned", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Kan vi komma längre ner här?", "language": "sv", "label": "scroll_down", "family": "sv-ta-mig-ned", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "För mig längre ned i texten", "language": "sv", "label": "scroll_down", "family": "sv-ta-mig-ned", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Jo kan du skroll a nedåt här", "language": "sv", "label": "scroll_down", "family": "sv-ner-tvekan", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Öh, kan du rulla nedåt i fönstret?", "language": "sv", "label": "scroll_down", "family": "sv-ner-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Jo, kan du scrolla, eh, nedåt här?", "language": "sv", "label": "scroll_down", "family": "sv-ner-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Mm, flytta scrollen nedåt då", "language": "sv", "label": "scroll_down", "family": "sv-ner-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Du, eh, kan vi skrolla nedåt nu?", "language": "sv", "label": "scroll_down", "family": "sv-ner-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Skrolla nedåt en aning", "language": "sv", "label": "scroll_down", "family": "sv-ner-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Bara ett litet snäpp ner med scrollen", "language": "sv", "label": "scroll_down", "family": "sv-ner-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Bara en smula längre ner här", "language": "sv", "label": "scroll_down", "family": "sv-ner-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Kan du rulla ner pyttelite?", "language": "sv", "label": "scroll_down", "family": "sv-ner-lite", "category": "polite", "source": "synthetic", "screens": 0.25}
+{"text": "Finjustera scrollen lite neråt", "language": "sv", "label": "scroll_down", "family": "sv-ner-finputsa", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Putta vyn en smula nedåt", "language": "sv", "label": "scroll_down", "family": "sv-ner-finputsa", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Ner nån liten bit bara", "language": "sv", "label": "scroll_down", "family": "sv-ner-finputsa", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Sänk vyn en aning på sidan", "language": "sv", "label": "scroll_down", "family": "sv-ner-finputsa", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Flytta läspositionen lite längre ner", "language": "sv", "label": "scroll_down", "family": "sv-ner-kort-omflyttning", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Ta mig en kort bit nedåt i texten", "language": "sv", "label": "scroll_down", "family": "sv-ner-kort-omflyttning", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Sänk läspositionen ett litet snäpp", "language": "sv", "label": "scroll_down", "family": "sv-ner-kort-omflyttning", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Skjut ner vyn en liten bit, är du snäll", "language": "sv", "label": "scroll_down", "family": "sv-ner-kort-omflyttning", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "En fjärdedels skärm ner med scrollen, tack", "language": "sv", "label": "scroll_down", "family": "sv-ner-en-fjardedel", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Rulla en kvarts skärmhöjd ner", "language": "sv", "label": "scroll_down", "family": "sv-ner-en-fjardedel", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Skrolla 0,25 skärmhöjder nedåt", "language": "sv", "label": "scroll_down", "family": "sv-ner-en-fjardedel", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Nedåt motsvarande en kvarts skärm", "language": "sv", "label": "scroll_down", "family": "sv-ner-en-fjardedel", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "En halv skärmhöjd neråt, tack", "language": "sv", "label": "scroll_down", "family": "sv-ner-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Rulla en halv skärm nedåt", "language": "sv", "label": "scroll_down", "family": "sv-ner-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Flytta läsläget ner en halv skärmbild", "language": "sv", "label": "scroll_down", "family": "sv-ner-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Kan du skrolla neråt ett halvt skärmsteg?", "language": "sv", "label": "scroll_down", "family": "sv-ner-halv", "category": "polite", "source": "synthetic", "screens": 0.5}
+{"text": "Bläddra nedåt en hel skärm", "language": "sv", "label": "scroll_down", "family": "sv-ner-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Ner en skärmhöjd härifrån", "language": "sv", "label": "scroll_down", "family": "sv-ner-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Ta mig en hel skärmbild nedåt", "language": "sv", "label": "scroll_down", "family": "sv-ner-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Ta ett helt skärmsteg nedåt med scrollen", "language": "sv", "label": "scroll_down", "family": "sv-ner-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Hoppa två skärmhöjder ner i texten", "language": "sv", "label": "scroll_down", "family": "sv-ner-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Skrolla två hela skärmar längre ner", "language": "sv", "label": "scroll_down", "family": "sv-ner-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Två skärmbilder nedåt, tack", "language": "sv", "label": "scroll_down", "family": "sv-ner-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "För vyn neråt två skärmhöjder", "language": "sv", "label": "scroll_down", "family": "sv-ner-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Ge mig tre skärmhöjder neråt", "language": "sv", "label": "scroll_down", "family": "sv-ner-flera-hela", "category": "amount", "source": "synthetic", "screens": 3}
+{"text": "Rulla nedåt tre skärmar i ett svep", "language": "sv", "label": "scroll_down", "family": "sv-ner-flera-hela", "category": "amount", "source": "synthetic", "screens": 3}
+{"text": "Kan du flytta läsläget tre hela skärmar nedåt?", "language": "sv", "label": "scroll_down", "family": "sv-ner-flera-hela", "category": "polite", "source": "synthetic", "screens": 3}
+{"text": "Ner med scrollen tre skärmlängder", "language": "sv", "label": "scroll_down", "family": "sv-ner-flera-hela", "category": "amount", "source": "synthetic", "screens": 3}
+{"text": "Rulla ner två och en halv skärm", "language": "sv", "label": "scroll_down", "family": "sv-ner-braket", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "Två och en halv skärmhöjd längre ner vill jag", "language": "sv", "label": "scroll_down", "family": "sv-ner-braket", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "Skrolla nedåt 2,5 skärmlängder", "language": "sv", "label": "scroll_down", "family": "sv-ner-braket", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "För vyn nedåt två och ett halvt skärmsteg", "language": "sv", "label": "scroll_down", "family": "sv-ner-braket", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "Skrolla ner en och en kvarts skärm", "language": "sv", "label": "scroll_down", "family": "sv-ner-decimaler", "category": "amount", "source": "synthetic", "screens": 1.25}
+{"text": "Flytta vyn nedåt 1,25 skärmhöjder", "language": "sv", "label": "scroll_down", "family": "sv-ner-decimaler", "category": "amount", "source": "synthetic", "screens": 1.25}
+{"text": "En och en kvarts skärmbild ner med scrollen", "language": "sv", "label": "scroll_down", "family": "sv-ner-decimaler", "category": "amount", "source": "synthetic", "screens": 1.25}
+{"text": "Skulle du kunna rulla ner 1,25 skärmar?", "language": "sv", "label": "scroll_down", "family": "sv-ner-decimaler", "category": "polite", "source": "synthetic", "screens": 1.25}
+{"text": "Skrålla upp i texten", "language": "sv", "label": "scroll_up", "family": "sv-vanlig-upp", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Scrolla upp", "language": "sv", "label": "scroll_up", "family": "sv-vanlig-upp", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Rulla uppåt i det här dokumentet", "language": "sv", "label": "scroll_up", "family": "sv-vanlig-upp", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Skrolla sidan uppåt, tack", "language": "sv", "label": "scroll_up", "family": "sv-vanlig-upp", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Scrolla högre upp här", "language": "sv", "label": "scroll_up", "family": "sv-vanlig-upp", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "En bit högre upp på sidan", "language": "sv", "label": "scroll_up", "family": "sv-upp-paleg", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Uppåt härifrån i texten", "language": "sv", "label": "scroll_up", "family": "sv-upp-paleg", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Upp med vyn", "language": "sv", "label": "scroll_up", "family": "sv-upp-paleg", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Högre upp i dokumentet, tack", "language": "sv", "label": "scroll_up", "family": "sv-upp-paleg", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Backa upp i texten med scrollen", "language": "sv", "label": "scroll_up", "family": "sv-upp-backa-i-texten", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Flytta visningen bakåt uppåt på sidan", "language": "sv", "label": "scroll_up", "family": "sv-upp-backa-i-texten", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Ta ett steg tillbaka upp i texten", "language": "sv", "label": "scroll_up", "family": "sv-upp-backa-i-texten", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Bläddra bakåt uppåt i dokumentet", "language": "sv", "label": "scroll_up", "family": "sv-upp-backa-i-texten", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Visa mer av texten ovanför", "language": "sv", "label": "scroll_up", "family": "sv-visa-foregaende", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Få fram det som står högre upp", "language": "sv", "label": "scroll_up", "family": "sv-visa-foregaende", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Låt mig se mer av sidan ovanför det här", "language": "sv", "label": "scroll_up", "family": "sv-visa-foregaende", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Kan vi få upp vyn så man ser mer ovanför?", "language": "sv", "label": "scroll_up", "family": "sv-visa-foregaende", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Ehm skåla upp i dokumentet", "language": "sv", "label": "scroll_up", "family": "sv-upp-med-tvekan", "category": "speech_error", "source": "synthetic", "screens": 0.7}
+{"text": "Äh nämen, ta oss uppåt i texten", "language": "sv", "label": "scroll_up", "family": "sv-upp-med-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Kan du, öhm, skrolla upp i det här dokumentet?", "language": "sv", "label": "scroll_up", "family": "sv-upp-med-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Ehm jag skulle vilja uppåt i texten", "language": "sv", "label": "scroll_up", "family": "sv-upp-med-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Vi tar, hm, uppåt med scrollen", "language": "sv", "label": "scroll_up", "family": "sv-upp-med-tvekan", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Rulla upp en an ing", "language": "sv", "label": "scroll_up", "family": "sv-upp-bara-lite", "category": "speech_error", "source": "synthetic", "screens": 0.25}
+{"text": "Uppåt bara en liten smula", "language": "sv", "label": "scroll_up", "family": "sv-upp-bara-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Skrolla uppåt pyttelite", "language": "sv", "label": "scroll_up", "family": "sv-upp-bara-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Bara ett uns upp på sidan", "language": "sv", "label": "scroll_up", "family": "sv-upp-bara-lite", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Kan du rulla upp en aning?", "language": "sv", "label": "scroll_up", "family": "sv-upp-bara-lite", "category": "polite", "source": "synthetic", "screens": 0.25}
+{"text": "Peta upp vyn ett litet snäpp", "language": "sv", "label": "scroll_up", "family": "sv-upp-nagga", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Höj läsläget lite grann", "language": "sv", "label": "scroll_up", "family": "sv-upp-nagga", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Knuffa upp visningen ett uns", "language": "sv", "label": "scroll_up", "family": "sv-upp-nagga", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Justera scrollen en smula uppåt", "language": "sv", "label": "scroll_up", "family": "sv-upp-nagga", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Backa en liten bit upp i dokumentet, tack", "language": "sv", "label": "scroll_up", "family": "sv-upp-kort-back", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Ta mig ett kort steg uppåt i texten", "language": "sv", "label": "scroll_up", "family": "sv-upp-kort-back", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Flytta läspositionen lite högre upp", "language": "sv", "label": "scroll_up", "family": "sv-upp-kort-back", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Kan jag få komma en pytteliten bit upp på sidan?", "language": "sv", "label": "scroll_up", "family": "sv-upp-kort-back", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Ge mig en kvarts skärmhöjd uppåt", "language": "sv", "label": "scroll_up", "family": "sv-upp-kvart", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Rulla upp 0,25 skärmar", "language": "sv", "label": "scroll_up", "family": "sv-upp-kvart", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Upp motsvarande en fjärdedel av höjden jag ser", "language": "sv", "label": "scroll_up", "family": "sv-upp-kvart", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "Höj läspositionen en fjärdedels skärm", "language": "sv", "label": "scroll_up", "family": "sv-upp-kvart", "category": "amount", "source": "synthetic", "screens": 0.25}
+{"text": "En halv skärm upp härifrån", "language": "sv", "label": "scroll_up", "family": "sv-upp-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Backa upp i texten en halv skärmhöjd", "language": "sv", "label": "scroll_up", "family": "sv-upp-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Rulla uppåt ett halvt skärmsteg, tack", "language": "sv", "label": "scroll_up", "family": "sv-upp-halv", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Kan du höja vyn motsvarande halva skärmen?", "language": "sv", "label": "scroll_up", "family": "sv-upp-halv", "category": "polite", "source": "synthetic", "screens": 0.5}
+{"text": "Scrolla upp så mycket som ryms på en skärm", "language": "sv", "label": "scroll_up", "family": "sv-upp-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Ta ett helt skärmsteg uppåt", "language": "sv", "label": "scroll_up", "family": "sv-upp-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Backa uppåt i dokumentet en skärmhöjd", "language": "sv", "label": "scroll_up", "family": "sv-upp-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "En hel skärmbild upp, om du är snäll", "language": "sv", "label": "scroll_up", "family": "sv-upp-hel", "category": "amount", "source": "synthetic", "screens": 1}
+{"text": "Rulla upp ett par skärmhöjder", "language": "sv", "label": "scroll_up", "family": "sv-upp-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Kan du backa två skärmar i texten?", "language": "sv", "label": "scroll_up", "family": "sv-upp-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Skrolla två helskärmar uppåt i ett drag", "language": "sv", "label": "scroll_up", "family": "sv-upp-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Höj vyn med två skärmhöjder", "language": "sv", "label": "scroll_up", "family": "sv-upp-tva", "category": "amount", "source": "synthetic", "screens": 2}
+{"text": "Flytta läsläget fyra skärmar upp", "language": "sv", "label": "scroll_up", "family": "sv-upp-flera", "category": "amount", "source": "synthetic", "screens": 4}
+{"text": "Fyra skärmlängder uppåt med scrollen", "language": "sv", "label": "scroll_up", "family": "sv-upp-flera", "category": "amount", "source": "synthetic", "screens": 4}
+{"text": "Rulla uppåt fyra hela skärmbilder", "language": "sv", "label": "scroll_up", "family": "sv-upp-flera", "category": "amount", "source": "synthetic", "screens": 4}
+{"text": "Kan vi ta fyra skärmhöjder upp härifrån?", "language": "sv", "label": "scroll_up", "family": "sv-upp-flera", "category": "amount", "source": "synthetic", "screens": 4}
+{"text": "Backa en och en halv skärm med scrollen", "language": "sv", "label": "scroll_up", "family": "sv-upp-en-och-halv", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "1,5 skärmhöjder uppåt, tack", "language": "sv", "label": "scroll_up", "family": "sv-upp-en-och-halv", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "Rulla uppåt en hel och en halv skärmbild", "language": "sv", "label": "scroll_up", "family": "sv-upp-en-och-halv", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "Höj läspositionen en och en halv skärmhöjd", "language": "sv", "label": "scroll_up", "family": "sv-upp-en-och-halv", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "Upp tre fjärdedels skärm med scrollen", "language": "sv", "label": "scroll_up", "family": "sv-upp-trekvart", "category": "amount", "source": "synthetic", "screens": 0.75}
+{"text": "Upp 0,75 skärmhöjder från det här läget", "language": "sv", "label": "scroll_up", "family": "sv-upp-trekvart", "category": "amount", "source": "synthetic", "screens": 0.75}
+{"text": "Höj vyn med tre fjärdedelar av en skärmhöjd", "language": "sv", "label": "scroll_up", "family": "sv-upp-trekvart", "category": "amount", "source": "synthetic", "screens": 0.75}
+{"text": "Skulle du kunna skrolla upp trekvarts skärm?", "language": "sv", "label": "scroll_up", "family": "sv-upp-trekvart", "category": "polite", "source": "synthetic", "screens": 0.75}
+{"text": "Skåla hela vägen upp", "language": "sv", "label": "scroll_top", "family": "sv-all-vag-upp", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Rulla ända upp", "language": "sv", "label": "scroll_top", "family": "sv-all-vag-upp", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skrolla hela vägen uppåt i dokumentet", "language": "sv", "label": "scroll_top", "family": "sv-all-vag-upp", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Ta mig hela vägen upp på sidan", "language": "sv", "label": "scroll_top", "family": "sv-all-vag-upp", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Upp hela vägen den här gången", "language": "sv", "label": "scroll_top", "family": "sv-all-vag-upp", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Högst opp i dok mentet", "language": "sv", "label": "scroll_top", "family": "sv-hogsta-lage", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Scrolla högst upp", "language": "sv", "label": "scroll_top", "family": "sv-hogsta-lage", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Högst upp, tack", "language": "sv", "label": "scroll_top", "family": "sv-hogsta-lage", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Kan du ta mig allra högst upp?", "language": "sv", "label": "scroll_top", "family": "sv-hogsta-lage", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Lägg vyn så högt upp på sidan det går", "language": "sv", "label": "scroll_top", "family": "sv-hogsta-lage", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla till början av sidan", "language": "sv", "label": "scroll_top", "family": "sv-borjan-pa-sidan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Visa sidan från början", "language": "sv", "label": "scroll_top", "family": "sv-borjan-pa-sidan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan vi gå till sidans början?", "language": "sv", "label": "scroll_top", "family": "sv-borjan-pa-sidan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Början av den här sidan vill jag se", "language": "sv", "label": "scroll_top", "family": "sv-borjan-pa-sidan", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa till dokumentets början", "language": "sv", "label": "scroll_top", "family": "sv-dokumentstart", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Till början på dokumentet med scrollen", "language": "sv", "label": "scroll_top", "family": "sv-dokumentstart", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Visa dokumentet från start", "language": "sv", "label": "scroll_top", "family": "sv-dokumentstart", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jag vill upp till början av dokumentet", "language": "sv", "label": "scroll_top", "family": "sv-dokumentstart", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Tillbaka upp till sidstarten", "language": "sv", "label": "scroll_top", "family": "sv-tillbaks-dit-vi-borjade", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Gå tillbaka till början av just den här sidan", "language": "sv", "label": "scroll_top", "family": "sv-tillbaks-dit-vi-borjade", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mig tillbaks längst upp igen", "language": "sv", "label": "scroll_top", "family": "sv-tillbaks-dit-vi-borjade", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Backa till början på sidan vi är på", "language": "sv", "label": "scroll_top", "family": "sv-tillbaks-dit-vi-borjade", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla ända till sidans överkant", "language": "sv", "label": "scroll_top", "family": "sv-yttre-overkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ visningen vid sidans övre kant", "language": "sv", "label": "scroll_top", "family": "sv-yttre-overkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "För vyn till den här sidans översta kant", "language": "sv", "label": "scroll_top", "family": "sv-yttre-overkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Upp till toppen av sidan där det tar stopp", "language": "sv", "label": "scroll_top", "family": "sv-yttre-overkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla upp tills det tar stopp", "language": "sv", "label": "scroll_top", "family": "sv-upp-till-max", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Så långt upp som scrollen går", "language": "sv", "label": "scroll_top", "family": "sv-upp-till-max", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp tills det inte går att komma högre", "language": "sv", "label": "scroll_top", "family": "sv-upp-till-max", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du dra upp vyn så långt det bara går?", "language": "sv", "label": "scroll_top", "family": "sv-upp-till-max", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp tills jag ser första raden på den här sidan", "language": "sv", "label": "scroll_top", "family": "sv-sidans-forsta-rad", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mig till sidans allra första rad", "language": "sv", "label": "scroll_top", "family": "sv-sidans-forsta-rad", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Upp till första raden där sidan börjar", "language": "sv", "label": "scroll_top", "family": "sv-sidans-forsta-rad", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla tills du ser sidans allra första rad", "language": "sv", "label": "scroll_top", "family": "sv-sidans-forsta-rad", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt scrollpositionen på noll procent", "language": "sv", "label": "scroll_top", "family": "sv-noll-scroll", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Rulla till 0 procent av sidans höjd", "language": "sv", "label": "scroll_top", "family": "sv-noll-scroll", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Ställ sidans rullning på 0 %", "language": "sv", "label": "scroll_top", "family": "sv-noll-scroll", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Noll procent ner på sidan, tack", "language": "sv", "label": "scroll_top", "family": "sv-noll-scroll", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Skrålla gärna till sidans topp", "language": "sv", "label": "scroll_top", "family": "sv-toppen-politet", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Skulle du vilja skrolla till sidans topp?", "language": "sv", "label": "scroll_top", "family": "sv-toppen-politet", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Kan du ta mig upp till toppen av det här dokumentet, tack?", "language": "sv", "label": "scroll_top", "family": "sv-toppen-politet", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Vore schyst om du kunde visa toppen av sidan", "language": "sv", "label": "scroll_top", "family": "sv-toppen-politet", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Scrolla gärna upp till toppen här", "language": "sv", "label": "scroll_top", "family": "sv-toppen-politet", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Öh du kan dra scrollen ända upp, va?", "language": "sv", "label": "scroll_top", "family": "sv-upp-anda-bort", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Mm, till början av sidan med oss", "language": "sv", "label": "scroll_top", "family": "sv-upp-anda-bort", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Alltså, kan vi gå rätt upp till översta läget?", "language": "sv", "label": "scroll_top", "family": "sv-upp-anda-bort", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Ehm högst upp i texten bara", "language": "sv", "label": "scroll_top", "family": "sv-upp-anda-bort", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Upp dit där texten börjar", "language": "sv", "label": "scroll_top", "family": "sv-upp-dit-allt-borjar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla till där hela texten tar sin början", "language": "sv", "label": "scroll_top", "family": "sv-upp-dit-allt-borjar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du visa det allra första av texten?", "language": "sv", "label": "scroll_top", "family": "sv-upp-dit-allt-borjar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla upp så att jag har texten från början", "language": "sv", "label": "scroll_top", "family": "sv-upp-dit-allt-borjar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta ett hopp upp längst upp", "language": "sv", "label": "scroll_top", "family": "sv-pa-topp-med-snap", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du hoppa direkt till sidans topp?", "language": "sv", "label": "scroll_top", "family": "sv-pa-topp-med-snap", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa över resten och visa toppen av sidan", "language": "sv", "label": "scroll_top", "family": "sv-pa-topp-med-snap", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ett hopp upp till översta läget, tack", "language": "sv", "label": "scroll_top", "family": "sv-pa-topp-med-snap", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Visa första skärmbilden av sidan", "language": "sv", "label": "scroll_top", "family": "sv-oversta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ vyn på översta skärmbilden", "language": "sv", "label": "scroll_top", "family": "sv-oversta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Första skärmhöjden på sidan vill jag se", "language": "sv", "label": "scroll_top", "family": "sv-oversta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla fram första skärmfullen från sidans början", "language": "sv", "label": "scroll_top", "family": "sv-oversta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Längst upp på sidan", "language": "sv", "label": "scroll_top", "family": "sv-langst-upp-kort", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Upp längst upp", "language": "sv", "label": "scroll_top", "family": "sv-langst-upp-kort", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Längst upp i det här dokumentet nu", "language": "sv", "label": "scroll_top", "family": "sv-langst-upp-kort", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla längst upp i texten", "language": "sv", "label": "scroll_top", "family": "sv-langst-upp-kort", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skåla till mitten på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-sida", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Placera vyn mitt på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-sida", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Mitt på den här webbsidan, tack", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-sida", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Ta mig till sidans mitt", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-sida", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skrolla till läget mitt på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-sida", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla till halv vägs ner på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-halvvags-ned", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Halvvägs ner på sidan, tack", "language": "sv", "label": "scroll_middle", "family": "sv-halvvags-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla tills du är halvvägs ner på den här sidan", "language": "sv", "label": "scroll_middle", "family": "sv-halvvags-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Ta mig halvvägs nedför webbsidan", "language": "sv", "label": "scroll_middle", "family": "sv-halvvags-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Visa läget halvvägs ner längs sidan", "language": "sv", "label": "scroll_middle", "family": "sv-halvvags-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Till mit ten av dokumentet, tack", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-dokument", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Skrolla till mitten av dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-dokument", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Mitt i dokumentet vill jag vara", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-dokument", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Kan du ställa vyn mitt i dokumentet?", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-dokument", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Lägg scrollen mitt i dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-mitten-dokument", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Visa mitten av hela texten", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-i-text", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla fram till mittpunkten i texten", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-i-text", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jag vill börja läsa mitt i texten", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-i-text", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa till stället mitt i hela texten", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-i-text", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt scrollen på 50 procent", "language": "sv", "label": "scroll_middle", "family": "sv-femtio-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Jag vill till läget femtio procent ner på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-femtio-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Ställ rullningsläget på 50 %", "language": "sv", "label": "scroll_middle", "family": "sv-femtio-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Gå till femtioprocentsläget i dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-femtio-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Fram till hälften av sidans totala längd", "language": "sv", "label": "scroll_middle", "family": "sv-halva-sidlangden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla till halva sidans längd räknat från toppen", "language": "sv", "label": "scroll_middle", "family": "sv-halva-sidlangden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Placera vyn vid halva höjden av hela sidan", "language": "sv", "label": "scroll_middle", "family": "sv-halva-sidlangden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla till punkten där halva sidan ligger ovanför", "language": "sv", "label": "scroll_middle", "family": "sv-halva-sidlangden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ vyn så att det är ungefär lika mycket kvar ovanför som nedanför", "language": "sv", "label": "scroll_middle", "family": "sv-lika-mycket-var-sida", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla till där det är lika långt upp till toppen som ner till botten", "language": "sv", "label": "scroll_middle", "family": "sv-lika-mycket-var-sida", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jag vill se stället med lika lång väg till båda ändarna av sidan", "language": "sv", "label": "scroll_middle", "family": "sv-lika-mycket-var-sida", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Lägg scrollen där sidan är lika lång åt båda håll", "language": "sv", "label": "scroll_middle", "family": "sv-lika-mycket-var-sida", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Till nånstans kring mitten av webbsidan", "language": "sv", "label": "scroll_middle", "family": "sv-mer-ungefar-mitten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan vi landa ungefär i sidans mitt?", "language": "sv", "label": "scroll_middle", "family": "sv-mer-ungefar-mitten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Stanna nånstans kring mitten av webbsidan", "language": "sv", "label": "scroll_middle", "family": "sv-mer-ungefar-mitten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Runt mitten av sidan blir bra", "language": "sv", "label": "scroll_middle", "family": "sv-mer-ungefar-mitten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt scrollpositionen rakt i mitten", "language": "sv", "label": "scroll_middle", "family": "sv-exakt-centrerat", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Precis mitt på hela sidan vill jag hamna", "language": "sv", "label": "scroll_middle", "family": "sv-exakt-centrerat", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla till exakt mitt på dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-exakt-centrerat", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Vyn ska vara mitt emellan dokumentets början och slut", "language": "sv", "label": "scroll_middle", "family": "sv-exakt-centrerat", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mig till halva vägen genom dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-halva-dokumentet", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jag vill hamna halvvägs genom dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-halva-dokumentet", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla tills du är halvvägs genom hela dokumentet", "language": "sv", "label": "scroll_middle", "family": "sv-halva-dokumentet", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du gå till där halva dokumentet har passerat?", "language": "sv", "label": "scroll_middle", "family": "sv-halva-dokumentet", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ rullningslisten i mittläget", "language": "sv", "label": "scroll_middle", "family": "sv-mittlage-i-rullist", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt scrollreglaget på mitten", "language": "sv", "label": "scroll_middle", "family": "sv-mittlage-i-rullist", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Dra i rullningslisten så den hamnar mitt på", "language": "sv", "label": "scroll_middle", "family": "sv-mittlage-i-rullist", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du lägga själva skrollreglaget halvvägs?", "language": "sv", "label": "scroll_middle", "family": "sv-mittlage-i-rullist", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skulle du kunna visa mitten av webbsidan?", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-pa-sidan-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Jag skulle vilja se sidan där den är mitt på, om det går", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-pa-sidan-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Kan du vara snäll och ta mig till mitten av själva sidan?", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-pa-sidan-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Mitt på sidan får du gärna stanna med scrollen", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-pa-sidan-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Eh, alltså, jag menar halvvägs genom hela sidan", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Mm, ställ scrollen i mittläget här", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Öhm, sätt mig mitt i dokumentet nånstans", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Du, typ en halv sida från toppen vill jag vara", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Hoppa direkt till mitten på den här sidan", "language": "sv", "label": "scroll_middle", "family": "sv-hoppa-till-mitt", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skippa fram till mittpunkten på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-hoppa-till-mitt", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ett hopp till mitt i dokumentet, tack", "language": "sv", "label": "scroll_middle", "family": "sv-hoppa-till-mitt", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa till halvvägsmärket på sidan", "language": "sv", "label": "scroll_middle", "family": "sv-hoppa-till-mitt", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ in visningen på halva sidans höjd", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-av-hela-vyn", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Få upp läsläget i mitten av hela sidan", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-av-hela-vyn", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "För läspositionen till sidans mittpunkt", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-av-hela-vyn", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Lägg läsläget ungefär halvvägs genom hela texten", "language": "sv", "label": "scroll_middle", "family": "sv-mitt-av-hela-vyn", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Scrolla hela vägen ner", "language": "sv", "label": "scroll_bottom", "family": "sv-hela-vagen-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla ända ner på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-hela-vagen-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Ta mig hela vägen ner i dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-hela-vagen-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Ner hela vägen den här gången", "language": "sv", "label": "scroll_bottom", "family": "sv-hela-vagen-ned", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skrålla längs ner i dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-langst-ner", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Längst ner, tack", "language": "sv", "label": "scroll_bottom", "family": "sv-langst-ner", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Skrolla längst ned i dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-langst-ner", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Kan du ta mig allra längst ner på sidan?", "language": "sv", "label": "scroll_bottom", "family": "sv-langst-ner", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Så långt ner på sidan att sista biten syns", "language": "sv", "label": "scroll_bottom", "family": "sv-langst-ner", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla till slutet på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-sidans-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Gå till sidans slut", "language": "sv", "label": "scroll_bottom", "family": "sv-sidans-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Visa läget i slutet av hela sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-sidans-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Slutet av själva sidan vill jag se", "language": "sv", "label": "scroll_bottom", "family": "sv-sidans-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mej till slutet på dok mentet", "language": "sv", "label": "scroll_bottom", "family": "sv-till-dokumentslut", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Ta mig till slutet av dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-till-dokumentslut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa till dokumentets slut", "language": "sv", "label": "scroll_bottom", "family": "sv-till-dokumentslut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla fram till där dokumentet tar slut", "language": "sv", "label": "scroll_bottom", "family": "sv-till-dokumentslut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ vyn vid dokumentets slutpunkt", "language": "sv", "label": "scroll_bottom", "family": "sv-till-dokumentslut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta vyn till sidans nederkant", "language": "sv", "label": "scroll_bottom", "family": "sv-nederkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner till sidans nedre kant", "language": "sv", "label": "scroll_bottom", "family": "sv-nederkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "För visningen ända till underkanten av sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-nederkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ända till dokumentets nederkant, tack", "language": "sv", "label": "scroll_bottom", "family": "sv-nederkant", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skåla ända ner i botten", "language": "sv", "label": "scroll_bottom", "family": "sv-botten-direct", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Till botten på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-botten-direct", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Visa botten av dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-botten-direct", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Scrolla ända till botten här", "language": "sv", "label": "scroll_bottom", "family": "sv-botten-direct", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Botten av sidan vill jag till", "language": "sv", "label": "scroll_bottom", "family": "sv-botten-direct", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Rulla nedåt tills det tar stopp", "language": "sv", "label": "scroll_bottom", "family": "sv-sa-langt-det-gar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Så långt ner som det går att scrolla, tack", "language": "sv", "label": "scroll_bottom", "family": "sv-sa-langt-det-gar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kör scrollen i botten så att det inte går att rulla längre", "language": "sv", "label": "scroll_bottom", "family": "sv-sa-langt-det-gar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan du gå ner till sista möjliga scrolläget?", "language": "sv", "label": "scroll_bottom", "family": "sv-sa-langt-det-gar", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Visa sista raden på hela sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-ned-till-sista-raden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ner till där sista raden i dokumentet står", "language": "sv", "label": "scroll_bottom", "family": "sv-ned-till-sista-raden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla så att dokumentets allra sista rad syns", "language": "sv", "label": "scroll_bottom", "family": "sv-ned-till-sista-raden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mig till sidans absolut sista rad", "language": "sv", "label": "scroll_bottom", "family": "sv-ned-till-sista-raden", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt sidans scrollposition på hundra procent", "language": "sv", "label": "scroll_bottom", "family": "sv-hundra-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Rulla till 100 procent av sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-hundra-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Kan du ställa rullningen på 100 %?", "language": "sv", "label": "scroll_bottom", "family": "sv-hundra-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Hundra procent ner i dokumentet vill jag", "language": "sv", "label": "scroll_bottom", "family": "sv-hundra-procent", "category": "amount", "source": "synthetic", "screens": null}
+{"text": "Öh, kan du bara ta mig ända ner?", "language": "sv", "label": "scroll_bottom", "family": "sv-ner-till-anden-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Mm dit ner där sidan slutar", "language": "sv", "label": "scroll_bottom", "family": "sv-ner-till-anden-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Jamen kör allra längst ner då", "language": "sv", "label": "scroll_bottom", "family": "sv-ner-till-anden-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Eh, jag vill till botten på det här dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-ner-till-anden-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Skulle du vilja ta mig till botten på webbsidan?", "language": "sv", "label": "scroll_bottom", "family": "sv-till-botten-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Kan du vara snäll och skrolla ner till dokumentets slut?", "language": "sv", "label": "scroll_bottom", "family": "sv-till-botten-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Jag skulle behöva komma ända till sidans slut, tack", "language": "sv", "label": "scroll_bottom", "family": "sv-till-botten-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Om du har lust får du gärna gå till botten på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-till-botten-artigt", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Visa den sista skärmbilden på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-nedersta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jag vill se den nedersta skärmfullen", "language": "sv", "label": "scroll_bottom", "family": "sv-nedersta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ vyn på allra sista skärmhöjden i dokumentet", "language": "sv", "label": "scroll_bottom", "family": "sv-nedersta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Rulla fram sista skärmfullen längst ner på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-nedersta-skarmlaget", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta mig dit där hela texten tar slut", "language": "sv", "label": "scroll_bottom", "family": "sv-sista-av-texten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skrolla till det allra sista i texten", "language": "sv", "label": "scroll_bottom", "family": "sv-sista-av-texten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Låt mig se avslutningen längst ner i hela texten", "language": "sv", "label": "scroll_bottom", "family": "sv-sista-av-texten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Kan vi gå ända till slutet av texten?", "language": "sv", "label": "scroll_bottom", "family": "sv-sista-av-texten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa direkt till botten av sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-hoppa-till-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ta ett hopp ner till slutet på sidan", "language": "sv", "label": "scroll_bottom", "family": "sv-hoppa-till-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skippa fram till sista biten längst ner", "language": "sv", "label": "scroll_bottom", "family": "sv-hoppa-till-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hoppa ända till sidans slut, är du snäll", "language": "sv", "label": "scroll_bottom", "family": "sv-hoppa-till-slut", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Ställ rullningslisten i botten", "language": "sv", "label": "scroll_bottom", "family": "sv-rullisten-i-botten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Dra scrollreglaget till nedersta läget", "language": "sv", "label": "scroll_bottom", "family": "sv-rullisten-i-botten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Flytta hela vägen ner i rullningslisten", "language": "sv", "label": "scroll_bottom", "family": "sv-rullisten-i-botten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Sätt själva skrollreglaget längst ned", "language": "sv", "label": "scroll_bottom", "family": "sv-rullisten-i-botten", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Skroll a en liten bit till", "language": "sv", "label": "scroll_more", "family": "sv-liten-bit-till", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Bara en liten bit till", "language": "sv", "label": "scroll_more", "family": "sv-liten-bit-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta en kort bit till", "language": "sv", "label": "scroll_more", "family": "sv-liten-bit-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En liten bit till i samma riktning", "language": "sv", "label": "scroll_more", "family": "sv-liten-bit-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du flytta vyn en liten bit till?", "language": "sv", "label": "scroll_more", "family": "sv-liten-bit-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skåla lite mer åt det hållet", "language": "sv", "label": "scroll_more", "family": "sv-lite-mer", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Bara lite mer", "language": "sv", "label": "scroll_more", "family": "sv-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Lite mer åt samma håll, tack", "language": "sv", "label": "scroll_more", "family": "sv-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla lite mer åt det hållet", "language": "sv", "label": "scroll_more", "family": "sv-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla lite mer, är du snäll", "language": "sv", "label": "scroll_more", "family": "sv-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En aning till åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-aningen-langre", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En aning längre med scrollen", "language": "sv", "label": "scroll_more", "family": "sv-aningen-langre", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan vi ta scrollen en aning längre?", "language": "sv", "label": "scroll_more", "family": "sv-aningen-langre", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla ba en aning till", "language": "sv", "label": "scroll_more", "family": "sv-aningen-langre", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Pyttelite till", "language": "sv", "label": "scroll_more", "family": "sv-pyttelite-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta lite till, pyttelite bara", "language": "sv", "label": "scroll_more", "family": "sv-pyttelite-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla pyttelite ytterligare", "language": "sv", "label": "scroll_more", "family": "sv-pyttelite-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör pyttelite till åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-pyttelite-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ett litet snäpp till", "language": "sv", "label": "scroll_more", "family": "sv-ett-snapp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Scrolla ett snäpp till bara", "language": "sv", "label": "scroll_more", "family": "sv-ett-snapp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Lägg till ett litet snäpp på scrollen", "language": "sv", "label": "scroll_more", "family": "sv-ett-snapp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "För vyn ett snäpp till i samma riktning", "language": "sv", "label": "scroll_more", "family": "sv-ett-snapp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Bara en smula längre", "language": "sv", "label": "scroll_more", "family": "sv-smula-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla en smula till åt det hållet", "language": "sv", "label": "scroll_more", "family": "sv-smula-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En liten smula till får du allt ta", "language": "sv", "label": "scroll_more", "family": "sv-smula-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du skrolla en smula till?", "language": "sv", "label": "scroll_more", "family": "sv-smula-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Fortsätt scrolla lite tillåt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-fortsatta-kort", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Fortsätt en liten bit", "language": "sv", "label": "scroll_more", "family": "sv-fortsatta-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Fortsätt scrolla en kort bit bara", "language": "sv", "label": "scroll_more", "family": "sv-fortsatta-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Fortsätt med scrollen lite grann åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-fortsatta-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Fortsätt lite till härifrån, tack", "language": "sv", "label": "scroll_more", "family": "sv-fortsatta-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Förläng scrollen lite grann", "language": "sv", "label": "scroll_more", "family": "sv-forlang-draget", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Bygg på den scrollningen en liten bit", "language": "sv", "label": "scroll_more", "family": "sv-forlang-draget", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Lägg på lite grann på det där draget", "language": "sv", "label": "scroll_more", "family": "sv-forlang-draget", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör scrollningen en aning längre härifrån", "language": "sv", "label": "scroll_more", "family": "sv-forlang-draget", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ge vyn en försiktig puff vidare", "language": "sv", "label": "scroll_more", "family": "sv-putta-lite-langs-samma", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Peta vyn nån liten bit åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-putta-lite-langs-samma", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Knuffa vyn försiktigt vidare i samma riktning", "language": "sv", "label": "scroll_more", "family": "sv-putta-lite-langs-samma", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ge scrollen en liten knuff till", "language": "sv", "label": "scroll_more", "family": "sv-putta-lite-langs-samma", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ännu lite till", "language": "sv", "label": "scroll_more", "family": "sv-annu-lite", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla ännu en smula åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-annu-lite", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skulle du kunna rulla ännu en kort bit?", "language": "sv", "label": "scroll_more", "family": "sv-annu-lite", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ännu en liten förflyttning i samma riktning", "language": "sv", "label": "scroll_more", "family": "sv-annu-lite", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ett litet stycke till med scrollen", "language": "sv", "label": "scroll_more", "family": "sv-ett-stycke-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta ett kort stycke till åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-ett-stycke-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla vidare ett litet stycke", "language": "sv", "label": "scroll_more", "family": "sv-ett-stycke-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla ett litet stycke längre", "language": "sv", "label": "scroll_more", "family": "sv-ett-stycke-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla nästan ingenting till, bara så det märks", "language": "sv", "label": "scroll_more", "family": "sv-knappast-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du gå vidare så där precis lite grann med scrollen?", "language": "sv", "label": "scroll_more", "family": "sv-knappast-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla ett hårstrå längre, så där knappt märkbart", "language": "sv", "label": "scroll_more", "family": "sv-knappast-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Fortsätt så lite det bara går åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-knappast-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Mm, låt scrollen gå lite längre bara", "language": "sv", "label": "scroll_more", "family": "sv-ta-det-lite-till", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Eh, vidare bara lite grann", "language": "sv", "label": "scroll_more", "family": "sv-ta-det-lite-till", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Nämen lite längre, bara lite", "language": "sv", "label": "scroll_more", "family": "sv-ta-det-lite-till", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Ja jo, du kan fortsätta rulla ett litet steg", "language": "sv", "label": "scroll_more", "family": "sv-ta-det-lite-till", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Ett uns till, tack", "language": "sv", "label": "scroll_more", "family": "sv-uns-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Scrolla ett uns längre åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-uns-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du ta vyn ett uns till åt det hållet?", "language": "sv", "label": "scroll_more", "family": "sv-uns-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Bara ett litet uns till av samma scroll", "language": "sv", "label": "scroll_more", "family": "sv-uns-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Visa lite till av sidan åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-visa-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta fram bara lite mer av fortsättningen på sidan med scrollen", "language": "sv", "label": "scroll_more", "family": "sv-visa-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Jag vill få fram en aning mer på skärmen åt samma håll", "language": "sv", "label": "scroll_more", "family": "sv-visa-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla fram precis lite mer av sidan åt det hållet", "language": "sv", "label": "scroll_more", "family": "sv-visa-lite-mer", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör samma engång till", "language": "sv", "label": "repeat", "family": "sv-samma-en-gang", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Gör samma en gång till", "language": "sv", "label": "repeat", "family": "sv-samma-en-gang", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du ta det där en gång till likadant?", "language": "sv", "label": "repeat", "family": "sv-samma-en-gang", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En gång till på precis samma sätt", "language": "sv", "label": "repeat", "family": "sv-samma-en-gang", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En gång till med det där du gjorde", "language": "sv", "label": "repeat", "family": "sv-samma-en-gang", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Igen, tack", "language": "sv", "label": "repeat", "family": "sv-igen-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du köra igen?", "language": "sv", "label": "repeat", "family": "sv-igen-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Det där igen", "language": "sv", "label": "repeat", "family": "sv-igen-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör det igen åt mig", "language": "sv", "label": "repeat", "family": "sv-igen-kort", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Upprepa det du gjorde", "language": "sv", "label": "repeat", "family": "sv-upprepa-handlingen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Upprepa den föregående åtgärden", "language": "sv", "label": "repeat", "family": "sv-upprepa-handlingen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Upprepa det senaste steget en gång", "language": "sv", "label": "repeat", "family": "sv-upprepa-handlingen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du upprepa den senaste åtgärden?", "language": "sv", "label": "repeat", "family": "sv-upprepa-handlingen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Up prepa senaste scrollningen", "language": "sv", "label": "repeat", "family": "sv-samma-scroll", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Gör om senaste scrollningen", "language": "sv", "label": "repeat", "family": "sv-samma-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör den där scrollningen igen", "language": "sv", "label": "repeat", "family": "sv-samma-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Upprepa den rullningen du nyss gjorde", "language": "sv", "label": "repeat", "family": "sv-samma-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla likadant som sist", "language": "sv", "label": "repeat", "family": "sv-samma-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Skrolla lika långt en gång till", "language": "sv", "label": "repeat", "family": "sv-lika-langt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Förflytta vyn precis lika långt åt samma håll igen", "language": "sv", "label": "repeat", "family": "sv-lika-langt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör lika långt åt samma håll som nyss", "language": "sv", "label": "repeat", "family": "sv-lika-langt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta en lika lång bit till i samma riktning", "language": "sv", "label": "repeat", "family": "sv-lika-langt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta ett likadant hopp till med vyn", "language": "sv", "label": "repeat", "family": "sv-samma-hopp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör om det där skärmhoppet", "language": "sv", "label": "repeat", "family": "sv-samma-hopp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Hoppa lika långt igen i texten åt samma håll", "language": "sv", "label": "repeat", "family": "sv-samma-hopp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ett till sånt hopp med scrollen", "language": "sv", "label": "repeat", "family": "sv-samma-hopp", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ett likadant drag till med scrollen", "language": "sv", "label": "repeat", "family": "sv-ett-till-likadant", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta ett likadant svep en gång till", "language": "sv", "label": "repeat", "family": "sv-ett-till-likadant", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ett till av exakt samma", "language": "sv", "label": "repeat", "family": "sv-ett-till-likadant", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör en till likadan rullning", "language": "sv", "label": "repeat", "family": "sv-ett-till-likadant", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör som du gjorde nyss igen", "language": "sv", "label": "repeat", "family": "sv-som-nyss", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Scrolla så som du gjorde alldeles nyss", "language": "sv", "label": "repeat", "family": "sv-som-nyss", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör det du precis gjorde en vända till", "language": "sv", "label": "repeat", "family": "sv-som-nyss", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan du göra precis det du nyss gjorde med sidan en gång till?", "language": "sv", "label": "repeat", "family": "sv-som-nyss", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Scrolla lika långt åt samma håll igen, är du snäll", "language": "sv", "label": "repeat", "family": "sv-samma-avstand", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Samma scrollavstånd i samma riktning igen", "language": "sv", "label": "repeat", "family": "sv-samma-avstand", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta samma sträcka igen åt samma håll", "language": "sv", "label": "repeat", "family": "sv-samma-avstand", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Rulla samma längd åt samma håll en gång till", "language": "sv", "label": "repeat", "family": "sv-samma-avstand", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta det där i repris", "language": "sv", "label": "repeat", "family": "sv-repris", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör en repris på senaste scrollen", "language": "sv", "label": "repeat", "family": "sv-repris", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En repris på det där du precis gjorde, tack", "language": "sv", "label": "repeat", "family": "sv-repris", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kan vi få en repris på förra rullningen?", "language": "sv", "label": "repeat", "family": "sv-repris", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör om det där på exakt samma vis", "language": "sv", "label": "repeat", "family": "sv-identiskt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Jag vill ha en till scroll precis som den där", "language": "sv", "label": "repeat", "family": "sv-identiskt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Utför det du nyss gjorde precis likadant", "language": "sv", "label": "repeat", "family": "sv-identiskt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör exakt likadant igen", "language": "sv", "label": "repeat", "family": "sv-identiskt", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör om det där i gen", "language": "sv", "label": "repeat", "family": "sv-senaste-en-till", "category": "speech_error", "source": "synthetic", "screens": null}
+{"text": "Ta om det sista du gjorde", "language": "sv", "label": "repeat", "family": "sv-senaste-en-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör om den senaste grejen", "language": "sv", "label": "repeat", "family": "sv-senaste-en-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör om din senaste åtgärd", "language": "sv", "label": "repeat", "family": "sv-senaste-en-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta om just den senaste scrollen", "language": "sv", "label": "repeat", "family": "sv-senaste-en-till", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En vända till med precis samma scroll", "language": "sv", "label": "repeat", "family": "sv-en-vanda-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ta samma rullning ett varv till", "language": "sv", "label": "repeat", "family": "sv-en-vanda-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Gör den scrollningen på nytt, på samma sätt", "language": "sv", "label": "repeat", "family": "sv-en-vanda-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "En omgång till av samma rullning", "language": "sv", "label": "repeat", "family": "sv-en-vanda-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Mm ja, ta det där en gång till", "language": "sv", "label": "repeat", "family": "sv-igen-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Öh, upprepa precis den scrollen du gjorde då", "language": "sv", "label": "repeat", "family": "sv-igen-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Jamen ta om den där förflyttningen som den var", "language": "sv", "label": "repeat", "family": "sv-igen-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Eh, kör en omgång till med precis samma drag", "language": "sv", "label": "repeat", "family": "sv-igen-med-tvekan", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Gör om scrollningen med samma riktning och längd", "language": "sv", "label": "repeat", "family": "sv-oforandrade-installningar", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör scrollen igen med samma värden", "language": "sv", "label": "repeat", "family": "sv-oforandrade-installningar", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Kör samma drag igen med samma längd", "language": "sv", "label": "repeat", "family": "sv-oforandrade-installningar", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ändra ingenting på scrollen, kör den igen", "language": "sv", "label": "repeat", "family": "sv-oforandrade-installningar", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Ingen rullning neråt nu", "language": "sv", "label": "defer", "family": "sv-nej-ned", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Rulla för allt i världen inte nedåt", "language": "sv", "label": "defer", "family": "sv-nej-ned", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Låt bli att skrolla längre ner", "language": "sv", "label": "defer", "family": "sv-nej-ned", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Du får inte föra vyn längre ned", "language": "sv", "label": "defer", "family": "sv-nej-ned", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Skrolla bara inte uppåt", "language": "sv", "label": "defer", "family": "sv-nej-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Jag vill inte att du går högre upp på sidan", "language": "sv", "label": "defer", "family": "sv-nej-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Undvik att scrolla upp här", "language": "sv", "label": "defer", "family": "sv-nej-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Inget mer rullande uppåt, tack", "language": "sv", "label": "defer", "family": "sv-nej-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Åk inte ända ner till slutet", "language": "sv", "label": "defer", "family": "sv-nej-anda-ner", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Låt bli att gå till botten på sidan", "language": "sv", "label": "defer", "family": "sv-nej-anda-ner", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Du ska inte rulla längst ner", "language": "sv", "label": "defer", "family": "sv-nej-anda-ner", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Jag vill inte hamna allra längst ner här", "language": "sv", "label": "defer", "family": "sv-nej-anda-ner", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Gå för guds skull inte till sidans början", "language": "sv", "label": "defer", "family": "sv-nej-anda-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Till toppen av sidan ska vi inte", "language": "sv", "label": "defer", "family": "sv-nej-anda-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Rulla inte hela vägen till toppen", "language": "sv", "label": "defer", "family": "sv-nej-anda-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Kan du se till att vi inte åker högst upp?", "language": "sv", "label": "defer", "family": "sv-nej-anda-upp", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ställ inte vyn mitt på sidan", "language": "sv", "label": "defer", "family": "sv-nej-mitten", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Visa inte mittdelen av sidan", "language": "sv", "label": "defer", "family": "sv-nej-mitten", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Vi ska inte till mitten av dokumentet", "language": "sv", "label": "defer", "family": "sv-nej-mitten", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Kan du låta bli att sätta scrollen på femtio procent?", "language": "sv", "label": "defer", "family": "sv-nej-mitten", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Kör inte det där en gång till", "language": "sv", "label": "defer", "family": "sv-nej-repris", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Jag vill inte ha en repris på scrollen", "language": "sv", "label": "defer", "family": "sv-nej-repris", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Gör inte om den där rullningen", "language": "sv", "label": "defer", "family": "sv-nej-repris", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Upprepa helst inte senaste grejen", "language": "sv", "label": "defer", "family": "sv-nej-repris", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Nu behöver du inte scrolla mer", "language": "sv", "label": "defer", "family": "sv-nej-mer", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Sluta rulla vidare, jag är framme", "language": "sv", "label": "defer", "family": "sv-nej-mer", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Inget mer åt det hållet", "language": "sv", "label": "defer", "family": "sv-nej-mer", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Rulla inte ens den där lilla biten till", "language": "sv", "label": "defer", "family": "sv-nej-mer", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Låt sidan stå precis som den är", "language": "sv", "label": "defer", "family": "sv-sta-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Rör inte scrollen, jag läser", "language": "sv", "label": "defer", "family": "sv-sta-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Håll kvar vyn där den är", "language": "sv", "label": "defer", "family": "sv-sta-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Ingen scroll alls medan jag läser", "language": "sv", "label": "defer", "family": "sv-sta-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Skrolla nedåt, förresten skit i det", "language": "sv", "label": "defer", "family": "sv-avbruten-ned", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Ner en bit, nej stopp", "language": "sv", "label": "defer", "family": "sv-avbruten-ned", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla två skärmar ner, äsch glöm det", "language": "sv", "label": "defer", "family": "sv-avbruten-ned", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Gå nedåt, eller nej, håll kvar där", "language": "sv", "label": "defer", "family": "sv-avbruten-ned", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla upp, nä det var inget", "language": "sv", "label": "defer", "family": "sv-avbruten-upp", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Upp en skärm, vänta, strunta i det där", "language": "sv", "label": "defer", "family": "sv-avbruten-upp", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Gå högre upp, nä vi stannar här", "language": "sv", "label": "defer", "family": "sv-avbruten-upp", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrolla uppåt, äh jag tar det själv", "language": "sv", "label": "defer", "family": "sv-avbruten-upp", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla upp en bit, nej jag menar ner", "language": "sv", "label": "defer", "family": "sv-vander-riktning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Nedåt i texten, eller jag menar uppåt", "language": "sv", "label": "defer", "family": "sv-vander-riktning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Backa upp med scrollen, oj, fortsätt nedåt i stället", "language": "sv", "label": "defer", "family": "sv-vander-riktning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner lite grann, nä förlåt, uppåt ska det vara", "language": "sv", "label": "defer", "family": "sv-vander-riktning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrolla tre skärmar ner, äh ta en halv i stället", "language": "sv", "label": "defer", "family": "sv-byter-mangd", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Upp en hel skärm, nä en fjärdedel räcker", "language": "sv", "label": "defer", "family": "sv-byter-mangd", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla lite grann nedåt, eller dubbelt så långt förresten", "language": "sv", "label": "defer", "family": "sv-byter-mangd", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Två skärmhöjder upp, rättelse, fyra", "language": "sv", "label": "defer", "family": "sv-byter-mangd", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Till sidans början, eller förresten till mitten", "language": "sv", "label": "defer", "family": "sv-byter-sidlage", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla till botten, nej kör till toppen i stället", "language": "sv", "label": "defer", "family": "sv-byter-sidlage", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Halvvägs i dokumentet, nej jag ska till slutet", "language": "sv", "label": "defer", "family": "sv-byter-sidlage", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Högst upp, eller nej, längst ner menade jag", "language": "sv", "label": "defer", "family": "sv-byter-sidlage", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Kör scrollen igen, nej vänta", "language": "sv", "label": "defer", "family": "sv-avbruten-repris", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Ta om det där, nej förresten, avbryt", "language": "sv", "label": "defer", "family": "sv-avbruten-repris", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Upprepa det du gjorde, alltså nä, låt vara", "language": "sv", "label": "defer", "family": "sv-avbruten-repris", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Samma ett varv till, nä nu får det räcka", "language": "sv", "label": "defer", "family": "sv-avbruten-repris", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Lite längre, nej så ja, stanna där", "language": "sv", "label": "defer", "family": "sv-avbruten-fortsattning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Bara ett snäpp till, eller nä det är bra", "language": "sv", "label": "defer", "family": "sv-avbruten-fortsattning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Fortsätt en bit, nä jag ser det nu", "language": "sv", "label": "defer", "family": "sv-avbruten-fortsattning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla lite mer, hörru vänta, jag är nöjd", "language": "sv", "label": "defer", "family": "sv-avbruten-fortsattning", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrolla till början, eller nä, ladda om sidan", "language": "sv", "label": "defer", "family": "sv-byter-atgard", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Rulla upp lite, förresten sök efter rubriken i stället", "language": "sv", "label": "defer", "family": "sv-byter-atgard", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner, fast nä, byt till kalendern", "language": "sv", "label": "defer", "family": "sv-byter-atgard", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Ta scrollen igen, äsch stäng fönstret i stället", "language": "sv", "label": "defer", "family": "sv-byter-atgard", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Hur får jag sidan att rulla nedåt?", "language": "sv", "label": "defer", "family": "sv-hur-man-skrollar", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vad gör jag för att scrolla uppåt här?", "language": "sv", "label": "defer", "family": "sv-hur-man-skrollar", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Hur ska man göra för att skrolla i webbläsaren?", "language": "sv", "label": "defer", "family": "sv-hur-man-skrollar", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Hur kommer man högst upp på sidan med scrollen?", "language": "sv", "label": "defer", "family": "sv-hur-man-skrollar", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vilken tangent får sidan att gå nedåt?", "language": "sv", "label": "defer", "family": "sv-vilka-tangenter", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Finns det en knapp för att komma mitt på sidan?", "language": "sv", "label": "defer", "family": "sv-vilka-tangenter", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vad är kortkommandot för att gå till sidans slut?", "language": "sv", "label": "defer", "family": "sv-vilka-tangenter", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Hur scrollar jag med bara tangentbordet?", "language": "sv", "label": "defer", "family": "sv-vilka-tangenter", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Har Jumpseat nåt stöd för att scrolla halvvägs ner?", "language": "sv", "label": "defer", "family": "sv-kan-appen", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Kan Jumpseat rulla en skärm i taget, rent allmänt?", "language": "sv", "label": "defer", "family": "sv-kan-appen", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vilka sorters scroll låter appen mig be om?", "language": "sv", "label": "defer", "family": "sv-kan-appen", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Förstår Jumpseat om jag ber om en halv skärms scroll?", "language": "sv", "label": "defer", "family": "sv-kan-appen", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vad händer om jag ber dig gå längst ner på sidan?", "language": "sv", "label": "defer", "family": "sv-vad-hander", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Om jag säger skrolla uppåt, hur tolkar du det?", "language": "sv", "label": "defer", "family": "sv-vad-hander", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Hur långt flyttas sidan om jag bara säger rulla ner?", "language": "sv", "label": "defer", "family": "sv-vad-hander", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Vad betyder det för scrollen om jag ber om två skärmar?", "language": "sv", "label": "defer", "family": "sv-vad-hander", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Förklara vad det innebär att scrolla i en rullningslist", "language": "sv", "label": "defer", "family": "sv-ber-om-forklaring", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Kan du förklara skillnaden mellan att scrolla ner och att gå längst ner?", "language": "sv", "label": "defer", "family": "sv-ber-om-forklaring", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Berätta hur man använder mushjulet för att rulla uppåt", "language": "sv", "label": "defer", "family": "sv-ber-om-forklaring", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Jag vill förstå hur man tar sig till mitten av sidan", "language": "sv", "label": "defer", "family": "sv-ber-om-forklaring", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Var det en halv skärm du skrollade nyss?", "language": "sv", "label": "defer", "family": "sv-fragar-om-status", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Är det här verkligen längst ner på sidan?", "language": "sv", "label": "defer", "family": "sv-fragar-om-status", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Skrollade du i rätt fönster?", "language": "sv", "label": "defer", "family": "sv-fragar-om-status", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Har sidan kommit halvvägs ner nu?", "language": "sv", "label": "defer", "family": "sv-fragar-om-status", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Skriv rulla nedåt i anteckningen", "language": "sv", "label": "defer", "family": "sv-las-inte-handla", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Säg orden skrolla en halv skärm upp högt", "language": "sv", "label": "defer", "family": "sv-las-inte-handla", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Lägg in frasen längst upp på sidan inom citattecken", "language": "sv", "label": "defer", "family": "sv-las-inte-handla", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Skriv samma scroll en gång till ordagrant i chatten", "language": "sv", "label": "defer", "family": "sv-las-inte-handla", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Översätt skrolla längst ner till finska", "language": "sv", "label": "defer", "family": "sv-exempel-och-oversattning", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Ge mig ett exempel på hur man kan be om att rulla uppåt", "language": "sv", "label": "defer", "family": "sv-exempel-och-oversattning", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Hur säger man skrolla till mitten på engelska?", "language": "sv", "label": "defer", "family": "sv-exempel-och-oversattning", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Läs upp meningen rulla upp en skärmhöjd åt mig", "language": "sv", "label": "defer", "family": "sv-exempel-och-oversattning", "category": "mention", "source": "synthetic", "screens": null}
+{"text": "Skrolla en bit neråt och klicka på knappen som kommer fram", "language": "sv", "label": "defer", "family": "sv-skroll-och-klick", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla längst ner och tryck på Spara", "language": "sv", "label": "defer", "family": "sv-skroll-och-klick", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner lite och klicka på nästa bild", "language": "sv", "label": "defer", "family": "sv-skroll-och-klick", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå högst upp på sidan och tryck på länken till startsidan", "language": "sv", "label": "defer", "family": "sv-skroll-och-klick", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner en halv skärm och skicka formuläret", "language": "sv", "label": "defer", "family": "sv-skroll-och-skicka", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla till slutet och mejla sidan till mig", "language": "sv", "label": "defer", "family": "sv-skroll-och-skicka", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scrolla upp och skicka det jag har skrivit", "language": "sv", "label": "defer", "family": "sv-skroll-och-skicka", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå längst ner i tråden och skicka mitt svar", "language": "sv", "label": "defer", "family": "sv-skroll-och-skicka", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla ner och läs upp stycket jag kommer till", "language": "sv", "label": "defer", "family": "sv-skroll-och-las", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla till toppen och säg vad det står där", "language": "sv", "label": "defer", "family": "sv-skroll-och-las", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Ta en skärm nedåt och sammanfatta innehållet som syns", "language": "sv", "label": "defer", "family": "sv-skroll-och-las", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå till mitten av sidan och berätta vad rubriken är", "language": "sv", "label": "defer", "family": "sv-skroll-och-las", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå upp en skärmhöjd och byt till nästa flik", "language": "sv", "label": "defer", "family": "sv-skroll-och-flik", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla till botten och stäng den här fliken", "language": "sv", "label": "defer", "family": "sv-skroll-och-flik", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner två skärmar och öppna en ny flik", "language": "sv", "label": "defer", "family": "sv-skroll-och-flik", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Byt till förra fliken och skrolla uppåt där", "language": "sv", "label": "defer", "family": "sv-skroll-och-flik", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla ner en skärm och sen upp en halv", "language": "sv", "label": "defer", "family": "sv-skroll-bada-hall", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla längst ner och direkt tillbaka till toppen", "language": "sv", "label": "defer", "family": "sv-skroll-bada-hall", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Upp först, sedan ner igen med scrollen", "language": "sv", "label": "defer", "family": "sv-skroll-bada-hall", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå ner två skärmar och ge mig ett litet steg upp efteråt", "language": "sv", "label": "defer", "family": "sv-skroll-bada-hall", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp till toppen och markera första raden", "language": "sv", "label": "defer", "family": "sv-skroll-och-text", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla ner lite sen kan du kopiera texten som syns", "language": "sv", "label": "defer", "family": "sv-skroll-och-text", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå till sidans slut och klistra in mitt svar", "language": "sv", "label": "defer", "family": "sv-skroll-och-text", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla en halv skärm upp och stryk under den raden", "language": "sv", "label": "defer", "family": "sv-skroll-och-text", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Rulla ner och sök sedan på ordet årsbesked", "language": "sv", "label": "defer", "family": "sv-skroll-och-sok", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Sök efter torsdag och skrolla två skärmar nedåt", "language": "sv", "label": "defer", "family": "sv-skroll-och-sok", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gå till toppen och öppna sökrutan", "language": "sv", "label": "defer", "family": "sv-skroll-och-sok", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla till mitten och filtrera listan på grönt", "language": "sv", "label": "defer", "family": "sv-skroll-och-sok", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Upprepa senaste scrollen och ta en skärmdump", "language": "sv", "label": "defer", "family": "sv-repetera-plus-nagot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Gör samma en gång till och förstora texten", "language": "sv", "label": "defer", "family": "sv-repetera-plus-nagot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "En liten bit till och slå sen på helskärm", "language": "sv", "label": "defer", "family": "sv-repetera-plus-nagot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Ta om rullningen och markera det senaste värdet", "language": "sv", "label": "defer", "family": "sv-repetera-plus-nagot", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner tills kommentarerna syns", "language": "sv", "label": "defer", "family": "sv-till-kommentarerna", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Visa mig där kommentarsrutan börjar", "language": "sv", "label": "defer", "family": "sv-till-kommentarerna", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla fram till kommentarsfältet", "language": "sv", "label": "defer", "family": "sv-till-kommentarerna", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kan du ta mig till första kommentaren?", "language": "sv", "label": "defer", "family": "sv-till-kommentarerna", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla till rubriken om leverans", "language": "sv", "label": "defer", "family": "sv-till-rubrik", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Stanna vid underrubriken Så gör du", "language": "sv", "label": "defer", "family": "sv-till-rubrik", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Ta mig till nästa rubrik i artikeln", "language": "sv", "label": "defer", "family": "sv-till-rubrik", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla tills jag ser avsnittet om höstens kurser", "language": "sv", "label": "defer", "family": "sv-till-rubrik", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp till bilden på hunden", "language": "sv", "label": "defer", "family": "sv-till-bild", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Gå till nästa diagram i texten", "language": "sv", "label": "defer", "family": "sv-till-bild", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla fram till bilden med blå bakgrund", "language": "sv", "label": "defer", "family": "sv-till-bild", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Ner till fotot av huset, är du snäll", "language": "sv", "label": "defer", "family": "sv-till-bild", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla tills den gröna knappen kommer fram", "language": "sv", "label": "defer", "family": "sv-till-knapp", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kan du skrolla så att knappen Köp syns?", "language": "sv", "label": "defer", "family": "sv-till-knapp", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Gå nedåt till knappen där man anmäler sig", "language": "sv", "label": "defer", "family": "sv-till-knapp", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla fram till nästa nedladdningslänk", "language": "sv", "label": "defer", "family": "sv-till-knapp", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla dit där det står att betalningen är mottagen", "language": "sv", "label": "defer", "family": "sv-till-textfras", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Kan du visa meningen som börjar med Vi återkommer?", "language": "sv", "label": "defer", "family": "sv-till-textfras", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla till första gången det står medlemsavgift", "language": "sv", "label": "defer", "family": "sv-till-textfras", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Ner tills telefonnumret dyker upp", "language": "sv", "label": "defer", "family": "sv-till-textfras", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla till meddelandena från i måndags", "language": "sv", "label": "defer", "family": "sv-till-tidsmarke", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "I chatten, rulla tillbaka till den sjunde januari", "language": "sv", "label": "defer", "family": "sv-till-tidsmarke", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Ta mig till första mejlet efter nyår", "language": "sv", "label": "defer", "family": "sv-till-tidsmarke", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla till där inläggen från förra veckan börjar", "language": "sv", "label": "defer", "family": "sv-till-tidsmarke", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Bläddra till sida åtta i rapporten", "language": "sv", "label": "defer", "family": "sv-numrerat-innehall", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla till tredje frågan", "language": "sv", "label": "defer", "family": "sv-numrerat-innehall", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Gå till rad 208 i kalkylbladet", "language": "sv", "label": "defer", "family": "sv-numrerat-innehall", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla tills post nummer tjugo ligger överst", "language": "sv", "label": "defer", "family": "sv-numrerat-innehall", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Skrolla fram till där bakgrunden blir blå", "language": "sv", "label": "defer", "family": "sv-till-visuellt-omslag", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla ner fram till den stora skiljelinjen", "language": "sv", "label": "defer", "family": "sv-till-visuellt-omslag", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "För vyn till den gula rutan", "language": "sv", "label": "defer", "family": "sv-till-visuellt-omslag", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Gå dit där de två spalterna börjar, tack", "language": "sv", "label": "defer", "family": "sv-till-visuellt-omslag", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Rulla åt vänster på sidan", "language": "sv", "label": "defer", "family": "sv-fel-axel", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla en skärm åt höger", "language": "sv", "label": "defer", "family": "sv-fel-axel", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Flytta scrollen horisontellt åt höger", "language": "sv", "label": "defer", "family": "sv-fel-axel", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Kan du skrolla lite i sidled?", "language": "sv", "label": "defer", "family": "sv-fel-axel", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner tre steg i panelen till höger", "language": "sv", "label": "defer", "family": "sv-fel-yta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla uppåt i listan till vänster", "language": "sv", "label": "defer", "family": "sv-fel-yta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Flytta scrollen en bit nedåt i sidomenyn", "language": "sv", "label": "defer", "family": "sv-fel-yta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla till botten i den lilla rutan, tack", "language": "sv", "label": "defer", "family": "sv-fel-yta", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla ner på sidan i det andra fönstret", "language": "sv", "label": "defer", "family": "sv-fel-fonster", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp i fliken bredvid den här", "language": "sv", "label": "defer", "family": "sv-fel-fonster", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Gå till toppen på sidan jag har på andra skärmen", "language": "sv", "label": "defer", "family": "sv-fel-fonster", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner en halv skärm i webbläsaren bakom det här fönstret", "language": "sv", "label": "defer", "family": "sv-fel-fonster", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla ner 80 pixlar", "language": "sv", "label": "defer", "family": "sv-egna-enheter", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla upp exakt fem millimeter", "language": "sv", "label": "defer", "family": "sv-egna-enheter", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla nedåt fem centimeter på skärmen", "language": "sv", "label": "defer", "family": "sv-egna-enheter", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Flytta vyn uppåt tio punkter", "language": "sv", "label": "defer", "family": "sv-egna-enheter", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla neråt 51 skärmar", "language": "sv", "label": "defer", "family": "sv-utom-grans", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla hundra skärmhöjder uppåt", "language": "sv", "label": "defer", "family": "sv-utom-grans", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla ned 0,02 skärmhöjder", "language": "sv", "label": "defer", "family": "sv-utom-grans", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Kan du skrolla upp 0,05 skärmar exakt?", "language": "sv", "label": "defer", "family": "sv-utom-grans", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Ta mig till en fjärdedel in på sidan", "language": "sv", "label": "defer", "family": "sv-annat-procentlage", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Ställ scrollen på sjuttio procent av sidans längd", "language": "sv", "label": "defer", "family": "sv-annat-procentlage", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla till 85 procent ner på webbsidan", "language": "sv", "label": "defer", "family": "sv-annat-procentlage", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Visa ungefär en tredjedel ner i hela dokumentet", "language": "sv", "label": "defer", "family": "sv-annat-procentlage", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla nedåt i fem sekunder", "language": "sv", "label": "defer", "family": "sv-hastighet-och-varaktighet", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla uppåt jättesakta tills jag säger stopp", "language": "sv", "label": "defer", "family": "sv-hastighet-och-varaktighet", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Börja autoscrolla med två skärmar per sekund", "language": "sv", "label": "defer", "family": "sv-hastighet-och-varaktighet", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Rulla nedåt med jämn fart hela tiden medan jag läser", "language": "sv", "label": "defer", "family": "sv-hastighet-och-varaktighet", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Tryck Page Down två gånger", "language": "sv", "label": "defer", "family": "sv-rullning-med-tangent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Håll inne nedåtpilen tre sekunder", "language": "sv", "label": "defer", "family": "sv-rullning-med-tangent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Tryck på Home utan att använda musen", "language": "sv", "label": "defer", "family": "sv-rullning-med-tangent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Kan du skicka ett tryck på uppåtpilen?", "language": "sv", "label": "defer", "family": "sv-rullning-med-tangent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Skrolla åt något håll", "language": "sv", "label": "defer", "family": "sv-riktning-saknas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla på sidan bara", "language": "sv", "label": "defer", "family": "sv-riktning-saknas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Kan du skrolla lite?", "language": "sv", "label": "defer", "family": "sv-riktning-saknas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Flytta scrollen en halv skärm", "language": "sv", "label": "defer", "family": "sv-riktning-saknas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla ditåt", "language": "sv", "label": "defer", "family": "sv-pekat-men-oklart", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Flytta skärmen en bit", "language": "sv", "label": "defer", "family": "sv-pekat-men-oklart", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Kan du gå dit ner där jag pekar?", "language": "sv", "label": "defer", "family": "sv-pekat-men-oklart", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Ta mig till det där stället på sidan", "language": "sv", "label": "defer", "family": "sv-pekat-men-oklart", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla upp eller ner, det kvittar nästan", "language": "sv", "label": "defer", "family": "sv-blandade-signaler", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Skrolla närmare mitten eller kanske längst ner", "language": "sv", "label": "defer", "family": "sv-blandade-signaler", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Uppåt tror jag, eller är det nedåt som gäller?", "language": "sv", "label": "defer", "family": "sv-blandade-signaler", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla upp och ner lite hur som helst", "language": "sv", "label": "defer", "family": "sv-blandade-signaler", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Fortsätt riktigt långt åt samma håll", "language": "sv", "label": "defer", "family": "sv-obestamt-avstand", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Skrolla upp en lagom stor del av dokumentet", "language": "sv", "label": "defer", "family": "sv-obestamt-avstand", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Ta nånstans mellan en och två skärmar nedåt", "language": "sv", "label": "defer", "family": "sv-obestamt-avstand", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla ner så mycket som du tycker behövs", "language": "sv", "label": "defer", "family": "sv-obestamt-avstand", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Det står nånting längre ner tror jag", "language": "sv", "label": "defer", "family": "sv-utan-uttrycklig-begaran", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Jag misstänker att resten är ovanför", "language": "sv", "label": "defer", "family": "sv-utan-uttrycklig-begaran", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Vi är visst långt ner i dokumentet", "language": "sv", "label": "defer", "family": "sv-utan-uttrycklig-begaran", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "När jag skrollar upp går det trögt", "language": "sv", "label": "defer", "family": "sv-utan-uttrycklig-begaran", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Om bilden inte syns, skrolla ner", "language": "sv", "label": "defer", "family": "sv-villkorad-rullning", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Vänta med att gå till toppen tills allt har laddats", "language": "sv", "label": "defer", "family": "sv-villkorad-rullning", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "En bit uppåt då, men bara om jag ber om det en gång till", "language": "sv", "label": "defer", "family": "sv-villkorad-rullning", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "När jag säger nu kan du rulla halvvägs ner", "language": "sv", "label": "defer", "family": "sv-villkorad-rullning", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Gör om nån av de där grejerna", "language": "sv", "label": "defer", "family": "sv-oklart-vad-ska-upprepas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Ta det tidigare en gång till, inte det vi gjorde nyss", "language": "sv", "label": "defer", "family": "sv-oklart-vad-ska-upprepas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Kan du göra en av de där två rullningarna igen?", "language": "sv", "label": "defer", "family": "sv-oklart-vad-ska-upprepas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Repetera den rullning jag gjorde förut, om du vet vilken", "language": "sv", "label": "defer", "family": "sv-oklart-vad-ska-upprepas", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Gör en likadan scroll som den vi gjorde på förra sidan", "language": "sv", "label": "defer", "family": "sv-kontext-byte", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Bara lite till i det andra dokumentet", "language": "sv", "label": "defer", "family": "sv-kontext-byte", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Scrolla igen på en annan sida, vilken som helst", "language": "sv", "label": "defer", "family": "sv-kontext-byte", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Fortsätt lite till där vi var innan vi bytte flik", "language": "sv", "label": "defer", "family": "sv-kontext-byte", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Rulla ner persiennen", "language": "sv", "label": "defer", "family": "sv-fysiskt-stopp", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kan du hjälpa mig att rulla ihop mattan?", "language": "sv", "label": "defer", "family": "sv-fysiskt-stopp", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Fäll upp ryggstödet lite", "language": "sv", "label": "defer", "family": "sv-fysiskt-stopp", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Vi rullar ner till stan sen", "language": "sv", "label": "defer", "family": "sv-fysiskt-stopp", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Centrera rubriken i dokumentet", "language": "sv", "label": "defer", "family": "sv-mitten-som-annat", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Placera bilden i mitten på affischen", "language": "sv", "label": "defer", "family": "sv-mitten-som-annat", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Lägg tabellen mitt på bladet", "language": "sv", "label": "defer", "family": "sv-mitten-som-annat", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Få texten att stå mitt i den rutan", "language": "sv", "label": "defer", "family": "sv-mitten-som-annat", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Dra ner volymen en aning", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljud", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Sänk ljudet ett snäpp", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljud", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Höj volymen lite grann igen", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljud", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Ställ ljudet på hälften, tack", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljud", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Öka ljusstyrkan på skärmen ett steg", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljusstyrka", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Sänk skärmens ljusstyrka lite till", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljusstyrka", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Gör den här skärmen lite mörkare", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljusstyrka", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Dra upp ljusstyrkan till max", "language": "sv", "label": "defer", "family": "sv-upp-ner-ljusstyrka", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Spela om låten från början", "language": "sv", "label": "defer", "family": "sv-spela-igen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kan du spela sista låten igen?", "language": "sv", "label": "defer", "family": "sv-spela-igen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Ta om senaste klippet", "language": "sv", "label": "defer", "family": "sv-spela-igen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Upprepa refrängen på låten", "language": "sv", "label": "defer", "family": "sv-spela-igen", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Skriv lite till om vädret", "language": "sv", "label": "defer", "family": "sv-fortsatta-skriva", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Fyll på sista stycket med några rader", "language": "sv", "label": "defer", "family": "sv-fortsatta-skriva", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kan du fortsätta på mejlet du skrev?", "language": "sv", "label": "defer", "family": "sv-fortsatta-skriva", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Lägg till ett par meningar i texten", "language": "sv", "label": "defer", "family": "sv-fortsatta-skriva", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Ta fram min kalender", "language": "sv", "label": "defer", "family": "sv-byta-och-oppna", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Öppna mappen med kvitton", "language": "sv", "label": "defer", "family": "sv-byta-och-oppna", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kan du plocka fram kalkylatorn?", "language": "sv", "label": "defer", "family": "sv-byta-och-oppna", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Lägg ett nytt dokument i den här mappen", "language": "sv", "label": "defer", "family": "sv-byta-och-oppna", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "När går sista bussen härifrån?", "language": "sv", "label": "defer", "family": "sv-praktiskt-fraga", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Vad har jag bokat på fredag?", "language": "sv", "label": "defer", "family": "sv-praktiskt-fraga", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Kan du kolla om affären är öppen ikväll?", "language": "sv", "label": "defer", "family": "sv-praktiskt-fraga", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Vilken dag infaller midsommarafton?", "language": "sv", "label": "defer", "family": "sv-praktiskt-fraga", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Tack, det där var allt", "language": "sv", "label": "defer", "family": "sv-samtal", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Jag är tillbaka om en minut", "language": "sv", "label": "defer", "family": "sv-samtal", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Det blev jättebra så", "language": "sv", "label": "defer", "family": "sv-samtal", "category": "unrelated", "source": "synthetic", "screens": null}

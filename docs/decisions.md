@@ -308,7 +308,7 @@ Tested with a fake service and a fake `security` only, not with the real service
 - **Only `https`**, except to this Mac. Redirects are not followed, as the key would go along.
 - **`thinking = ""` leaves the field out**, for services that don't know it.
 - **20 s is for the whole answer.** httpx only limits the time between two pieces, so an answer that trickles in could take forever.
-- **Settings and key are read again at every try**, so Try again in the panel is enough after a correction.
+- **Settings and key are read again at every try**, so Retry in the panel is enough after a correction.
 - **The local model gets the same request as before**, to the letter; a test compares it.
 
 ## 22. A failing cloud model is explained
@@ -1362,3 +1362,103 @@ speech. Replaces the Cloud choices in entry 54. Issue #41.
   form, the user's choice; the README still says it.
 
 **Not tried:** real voices and several languages mixed in one clip.
+
+## 58. Instant Actions run without the planning model
+
+Built on 2026-12-27 for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40). See [instant-actions.md](instant-actions.md)
+and [ADR 0001](adr/0001-instant-actions.md).
+
+- **The whole Request or nothing.** Word lists and small patterns in JSON, per language. Anything else goes to the planning
+  model unchanged. A wrong Action is worse than a slower one.
+- **The same path as a planned Action**, so Approval mode, Blocked, Pause, Stop and verification need no second version.
+- **No second try after input.** The planning model could otherwise do the same thing twice.
+- **One memory, one window of time**, for the planning model's context and for “again”. The words of an Instant Action are
+  not passed on: what it did is enough.
+- **Without a planning model** the same `Agent` is made with no model, and the app keeps working for these Requests.
+
+**Not measured:** how often real typed or spoken Requests are recognized, and the time it takes in real apps.
+
+## 59. Websites, new tab and close tab without the planning model
+
+Built on 2026-12-28. See [instant-actions.md](instant-actions.md).
+
+- **Site names are data,** in `agent/sites.json` (88 sites, including common Finnish and Swedish ones), for Instant Actions
+  only. The planned path keeps its 18-site list in `addresses.py`, so planned `open("BBC", "bbc.com/sport")` is unchanged.
+- **A website comes last** in "Open": control, tab, app, then site. An unknown name is never made into a domain. A said
+  domain is opened as it is.
+- **Same-host arrival for Instant websites only.** A redirecting site such as Gmail (`mail.google.com` -> `/mail/u/0/#inbox`)
+  counts as Done when the page in front is loaded over `https` on the same host (ignoring `www.`) and the window, tab or
+  address changed (or the exact home page was already in front). A login page on another host stays "Please check", and the
+  planned path's stricter check is unchanged.
+- **New tab and close tab only in a browser whose tabs can all be read,** and Done only when the number of tabs shows it.
+  A wrong "close" loses something, so a doubtful window goes to the planning model.
+- **"Again" never closes another tab.** After closing, a different tab is in front that the user did not point at.
+- **Several apps of one name is told apart from none** (`SeveralApps`), so that an unclear app name does not open a website.
+
+**Not tried:** real browsers, real typed or spoken Requests.
+
+## 60. A tool for scrolling to a named place
+
+Built on 2026-12-28, for cloud models. See [agent.md](agent.md#scrolling-to-a-named-place) and the
+[benchmark](research/planner-scrolling.md).
+
+A planning model asked to scroll to a named place guessed a distance and was told it had got there: the heading was in view
+in 23 of 54 trials, and 31 were reported done with it out of view.
+
+- **A tool, not only instructions.** Instructions that reach the place with an answer with marks did as well in the first run
+  (50 of 54), but they leave a box on the page, end the Request and leave no second try. With `scroll_to_text` a Request can
+  go on and a place that was not matched can be tried again.
+- **The same matching and moving as marks.** Nothing new about where things are or how a page is moved.
+- **Done only when it is seen in view.** The model's word that the Request is complete doesn't count before that.
+- **Being shown stayed marks** at first: in the benchmark's prototype two of twelve "show me" Requests used the tool, which
+  then drew nothing. Changed the same day, see 61.
+- **The failure says what to try.** The same words in two places are not matched; the model is told to give a text that is
+  there once.
+- **Local models don't get it:** instructions of this kind made Holo worse (decision 48).
+
+**Checked once** with Gemini 3.5 Flash-Lite and GPT-6 Luna on the made-up pages: 21 of 22 named places, all 12 "show me"
+drawn, all 12 amounts still by amount. **Not tried:** real sites, spoken Requests, Mac apps, and a real model on a Request
+with a second step.
+
+## 61. `scroll_to_text` can highlight what it brings into view
+
+Built on 2026-12-28, at the user's request, so that a planning model that picks the tool for "show me" still marks the place.
+See [agent.md](agent.md#scrolling-to-a-named-place) and the [benchmark](research/planner-scrolling.md#highlight).
+
+- **A required `highlight` boolean** in the tool, where there is drawing. The planning model decides whether to highlight.
+- **Show, where is and highlight use it** for one section, heading, result or passage. Answers with marks stay for questions,
+  several things, controls, and other shapes and labels.
+- **Drawn when the Request ends**, not when the scroll does. A drawing is shown only then, and an earlier box could be left
+  where the text no longer is. The exact thing that was scrolled to is measured again, not searched for again. It is not
+  scrolled back to: that would undo what the user asked for afterwards.
+- **A missed search no longer makes earlier Actions unverified.** It used to, so a Request where an Action worked, a search
+  missed and a mark then succeeded without scrolling was "Please check".
+- **The wording matters.** GPT-6 Luna first used a highlight for a question and for "circle", and then answered with a mark
+  when there was still a button to press. The instructions now say both.
+
+**Checked** with Gemini 3.6 Flash and GPT-6 Luna on the made-up pages: 86 of 88 trials right before review, the
+other two a mark on the first cooking step instead of its heading. **Not tried:** the overlay on screen, spoken Requests,
+real sites and Mac apps.
+
+**After review.** A later click or scroll no longer clears a failed search. When a literal name from the Request
+is missing, Jumpseat checks for that name before accepting a substitute. It rechecks the text before drawing,
+resumes after a Pause and verifies the original start of tall text even if only part fits. See the
+[follow-up checks](research/planner-scrolling.md#review-checks).
+
+## 62. Fields that ignore focus, and controls partly out of view
+
+Built on 2026-12-28, after both failed in Apple Podcasts. See [macos.md](macos.md) and [agent.md](agent.md#actions).
+
+- **A text field that doesn't take `AXFocused` is pressed before the mouse is tried.** Podcasts accepts the focus and does nothing,
+  and its hit test can name another control for its search field, so the mouse was refused. The mouse stays as the last way: in Voice
+  Memos the press did nothing.
+- **A click on a field stays a mouse click.** It is pressed only when the hit test alone refuses. Pressing first would change every web field.
+- **The hit test is as strict as before.** It protects against what appears under the pointer.
+- **A control whose middle is out of view is scrolled to first, then pressed once.** Podcasts accepts the press on such a card and
+  does nothing. A second press when nothing changed was rejected: a slow button could act twice.
+- **Scrolled before the question and the pointer,** so that approval, the Blocked list and the pointer apply to where it is then.
+- **Native windows only.** On a page the frame can be the headline only, and the middle of a wrapped link or a very tall card says nothing.
+
+**Checked** in Podcasts with a scripted planner, GPT-6 Luna and Gemini 3.6 Flash: the search field took text by a press, and a show card below the
+window's edge was scrolled to and opened. The refused click on a field was only tested with a pretended app: the hit test
+answered correctly that day. **Not tried:** other apps, group clicks, checkboxes and dropdowns that are partly out of view.

@@ -1,0 +1,180 @@
+{"text": "Öppna Aftonbladet.", "language": "sv", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "öppna blocket", "language": "sv", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Öppna Systembolaget.", "language": "sv", "label": "open_site", "family": "x-s-open-plain", "category": "direct"}
+{"text": "Gå till Hemnet.", "language": "sv", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "gå in på tradera", "language": "sv", "label": "open_site", "family": "x-s-goto", "category": "direct"}
+{"text": "Kan du öppna upp Gmail, tack?", "language": "sv", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Skulle du kunna öppna Skatteverket åt mig?", "language": "sv", "label": "open_site", "family": "x-s-polite", "category": "polite"}
+{"text": "Kan du gå till Expressen?", "language": "sv", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "kan du dra upp SVT Play lite snabbt", "language": "sv", "label": "open_site", "family": "x-s-canyou", "category": "polite"}
+{"text": "Okej, öppna Wikipedia nu då.", "language": "sv", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Jaha, nu går vi till Netflix.", "language": "sv", "label": "open_site", "family": "x-s-okay", "category": "filler"}
+{"text": "Eh, öppna, öh, Dagens Nyheter.", "language": "sv", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "Hmm, gå till... Prisjakt.", "language": "sv", "label": "open_site", "family": "x-s-hesitate", "category": "filler"}
+{"text": "gå till svt punkt se", "language": "sv", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Öppna smhi punkt se.", "language": "sv", "label": "open_site", "family": "x-s-domain-spoken", "category": "domain"}
+{"text": "Surfa in på 1177.se.", "language": "sv", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "öppna hbl.fi", "language": "sv", "label": "open_site", "family": "x-s-domain-written", "category": "domain"}
+{"text": "gå in på kokboken punkt se", "language": "sv", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Öppna biblioteket.se", "language": "sv", "label": "open_site", "family": "x-s-domain-unlisted", "category": "domain"}
+{"text": "Ta mig till Svenska Yle.", "language": "sv", "label": "open_site", "family": "x-s-takeme", "category": "direct"}
+{"text": "ta mig till SJ:s sida är du snäll", "language": "sv", "label": "open_site", "family": "x-s-takeme", "category": "polite"}
+{"text": "Få upp Sveriges Radio.", "language": "sv", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "släng upp facebook", "language": "sv", "label": "open_site", "family": "x-s-pullup", "category": "colloquial"}
+{"text": "Visa mig Instagram.", "language": "sv", "label": "open_site", "family": "x-s-showme", "category": "colloquial"}
+{"text": "Jag skulle vilja gå in på Postnord.", "language": "sv", "label": "open_site", "family": "x-s-want", "category": "polite"}
+{"text": "jag vill till Twitch", "language": "sv", "label": "open_site", "family": "x-s-want", "category": "direct"}
+{"text": "öppna IKEA:s hemsida", "language": "sv", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Gå till Vårdguidens webbplats.", "language": "sv", "label": "open_site", "family": "x-s-webword", "category": "direct"}
+{"text": "Öppna startsidan för Svenska Dagbladet.", "language": "sv", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "gå till ICA:s förstasida", "language": "sv", "label": "open_site", "family": "x-s-home", "category": "direct"}
+{"text": "Nu kollar vi in Reddit.", "language": "sv", "label": "open_site", "family": "x-s-lets", "category": "colloquial"}
+{"text": "hoppa över till Twitter", "language": "sv", "label": "open_site", "family": "x-s-headover", "category": "colloquial"}
+{"text": "öppna ju tub", "language": "sv", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "Gå till git hub.", "language": "sv", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "öppna afton bladet", "language": "sv", "label": "open_site", "family": "x-s-mishear", "category": "speech_error"}
+{"text": "Jag måste kolla vädret, öppna SMHI.", "language": "sv", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "Jag har tråkigt, sätt på TikTok.", "language": "sv", "label": "open_site", "family": "x-s-reason", "category": "context"}
+{"text": "Blocket, nu direkt.", "language": "sv", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Google Maps, fort.", "language": "sv", "label": "open_site", "family": "x-s-impatient", "category": "colloquial"}
+{"text": "Kan vi besöka TV4 Plays sajt?", "language": "sv", "label": "open_site", "family": "x-s-visit", "category": "polite"}
+{"text": "öppna Google Översätt i webbläsaren", "language": "sv", "label": "open_site", "family": "x-s-inbrowser", "category": "context"}
+{"text": "Ta fram Zalando åt mig.", "language": "sv", "label": "open_site", "family": "x-s-forme", "category": "direct"}
+{"text": "Hemnet, tack.", "language": "sv", "label": "open_site", "family": "x-s-please", "category": "polite"}
+{"text": "Om du har tid skulle du kunna gå in på Hufvudstadsbladet åt mig.", "language": "sv", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "Nu vore det bra om du bara öppnade Google Drive för mig.", "language": "sv", "label": "open_site", "family": "x-s-long", "category": "context"}
+{"text": "Ny flik, tack.", "language": "sv", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "En ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-bare", "category": "direct"}
+{"text": "Öppna en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "öppna ny flik nu", "language": "sv", "label": "new_tab", "family": "x-n-open", "category": "direct"}
+{"text": "Kan du öppna en ny flik åt mig?", "language": "sv", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Skulle du vilja öppna en ny flik, tack.", "language": "sv", "label": "new_tab", "family": "x-n-polite", "category": "polite"}
+{"text": "Öppna en till flik.", "language": "sv", "label": "new_tab", "family": "x-n-another", "category": "direct"}
+{"text": "en flik till tack", "language": "sv", "label": "new_tab", "family": "x-n-another", "category": "colloquial"}
+{"text": "Jag behöver en tom flik.", "language": "sv", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "öppna en tom flik", "language": "sv", "label": "new_tab", "family": "x-n-blank", "category": "direct"}
+{"text": "Fram med en blank flik.", "language": "sv", "label": "new_tab", "family": "x-n-empty", "category": "direct"}
+{"text": "ge mig en ny flik", "language": "sv", "label": "new_tab", "family": "x-n-giveme", "category": "colloquial"}
+{"text": "Vi börjar om på en fräsch flik.", "language": "sv", "label": "new_tab", "family": "x-n-fresh", "category": "colloquial"}
+{"text": "Okej, ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Jaha, öppna en ny flik då.", "language": "sv", "label": "new_tab", "family": "x-n-okay", "category": "filler"}
+{"text": "Eh, kan du, öh, öppna en ny flik?", "language": "sv", "label": "new_tab", "family": "x-n-hesitate", "category": "filler"}
+{"text": "Kan du göra en ny flik?", "language": "sv", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "kan jag få en flik", "language": "sv", "label": "new_tab", "family": "x-n-canyou", "category": "polite"}
+{"text": "Skapa en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "lägg till en flik", "language": "sv", "label": "new_tab", "family": "x-n-create", "category": "direct"}
+{"text": "Jag skulle vilja ha en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-want", "category": "polite"}
+{"text": "jag vill ha en tom flik till", "language": "sv", "label": "new_tab", "family": "x-n-want", "category": "direct"}
+{"text": "öppna en ny flick", "language": "sv", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Nyflik.", "language": "sv", "label": "new_tab", "family": "x-n-mishear", "category": "speech_error"}
+{"text": "Släng upp en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "poppa en ny tabb", "language": "sv", "label": "new_tab", "family": "x-n-slang", "category": "colloquial"}
+{"text": "Jag vill kolla en grej, öppna en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-reason", "category": "context"}
+{"text": "Ny flik i webbläsaren, tack.", "language": "sv", "label": "new_tab", "family": "x-n-browser", "category": "context"}
+{"text": "Vi öppnar en ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-lets", "category": "colloquial"}
+{"text": "Du, när du hinner skulle du kunna öppna en helt ny flik.", "language": "sv", "label": "new_tab", "family": "x-n-long", "category": "context"}
+{"text": "Stäng flik.", "language": "sv", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "fliken bort", "language": "sv", "label": "close_tab", "family": "x-c-bare", "category": "direct"}
+{"text": "Stäng den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-this", "category": "direct"}
+{"text": "stäng denna flik", "language": "sv", "label": "close_tab", "family": "x-c-this", "category": "colloquial"}
+{"text": "Stäng fliken är du snäll.", "language": "sv", "label": "close_tab", "family": "x-c-the", "category": "direct"}
+{"text": "kan du stänga fliken", "language": "sv", "label": "close_tab", "family": "x-c-the", "category": "polite"}
+{"text": "Stäng den aktuella fliken.", "language": "sv", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "stäng fliken jag är på", "language": "sv", "label": "close_tab", "family": "x-c-current", "category": "direct"}
+{"text": "Skulle du kunna stänga den här fliken?", "language": "sv", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Vill du vara snäll och stänga den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-polite", "category": "polite"}
+{"text": "Stäng ner den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-shut", "category": "colloquial"}
+{"text": "Bli av med den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "släng den här fliken", "language": "sv", "label": "close_tab", "family": "x-c-rid", "category": "colloquial"}
+{"text": "Jag är klar med den här fliken, stäng den.", "language": "sv", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Jag har läst klart, du kan stänga fliken.", "language": "sv", "label": "close_tab", "family": "x-c-done", "category": "context"}
+{"text": "Okej, stäng den fliken.", "language": "sv", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "Jaha, bort med fliken.", "language": "sv", "label": "close_tab", "family": "x-c-okay", "category": "filler"}
+{"text": "Öh, den här, alltså fliken, eh, stäng den.", "language": "sv", "label": "close_tab", "family": "x-c-hesitate", "category": "filler"}
+{"text": "Döda den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-kill", "category": "colloquial"}
+{"text": "stäng den här flicken", "language": "sv", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "Stäng flig.", "language": "sv", "label": "close_tab", "family": "x-c-mishear", "category": "speech_error"}
+{"text": "Jag behöver inte den här fliken längre.", "language": "sv", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "Vi behöver inte den fliken mer, stäng.", "language": "sv", "label": "close_tab", "family": "x-c-dontneed", "category": "context"}
+{"text": "Kryssa den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-xout", "category": "colloquial"}
+{"text": "Stäng just den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-thisone", "category": "direct"}
+{"text": "Den här fliken kan ryka.", "language": "sv", "label": "close_tab", "family": "x-c-go", "category": "colloquial"}
+{"text": "Stäng den jäkla fliken bara.", "language": "sv", "label": "close_tab", "family": "x-c-impatient", "category": "colloquial"}
+{"text": "Den där reklamen stör, stäng fliken.", "language": "sv", "label": "close_tab", "family": "x-c-reason", "category": "context"}
+{"text": "Tack, nu kan fliken stängas.", "language": "sv", "label": "close_tab", "family": "x-c-thanks", "category": "polite"}
+{"text": "Då har jag sett nog så du kan gå vidare och stänga den här fliken.", "language": "sv", "label": "close_tab", "family": "x-c-long", "category": "context"}
+{"text": "Öppna YouTube och sök på julmusik.", "language": "sv", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "gå till Blocket och leta efter en cykel", "language": "sv", "label": "defer", "family": "x-d-site-search", "category": "compound"}
+{"text": "Gå till Reddit och öppna översta inlägget.", "language": "sv", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "öppna Gmail och skriv ett nytt mejl", "language": "sv", "label": "defer", "family": "x-d-site-step", "category": "compound"}
+{"text": "Sök på Wikipedia efter vargar.", "language": "sv", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "googla vädret i Vasa", "language": "sv", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "kolla efter lediga tvåor på Hemnet", "language": "sv", "label": "defer", "family": "x-d-search-on", "category": "search"}
+{"text": "Öppna mina prenumerationer på YouTube.", "language": "sv", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Gå till vädret på SVT.", "language": "sv", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "öppna mina sidor hos Skatteverket", "language": "sv", "label": "defer", "family": "x-d-section", "category": "in_site_page"}
+{"text": "Öppna sportsidorna på Aftonbladet.", "language": "sv", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "gå till nyhetskanalen på SVT Play", "language": "sv", "label": "defer", "family": "x-d-channel", "category": "in_site_page"}
+{"text": "Öppna Reddit i en ny flik.", "language": "sv", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "ny flik med Expressen", "language": "sv", "label": "defer", "family": "x-d-newtab-site", "category": "new_tab_target"}
+{"text": "Stäng de andra flikarna.", "language": "sv", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "stäng allt utom den här fliken", "language": "sv", "label": "defer", "family": "x-d-others", "category": "other_tabs"}
+{"text": "Stäng samtliga flikar.", "language": "sv", "label": "defer", "family": "x-d-all", "category": "other_tabs"}
+{"text": "Stäng YouTube-fliken.", "language": "sv", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "stäng fliken med receptet", "language": "sv", "label": "defer", "family": "x-d-named-tab", "category": "named_tab"}
+{"text": "Stäng den andra fliken från vänster.", "language": "sv", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "stäng sista fliken till höger", "language": "sv", "label": "defer", "family": "x-d-nth", "category": "named_tab"}
+{"text": "Öppna fliken som stängdes igen.", "language": "sv", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "Jag stängde den av misstag, ta tillbaka fliken.", "language": "sv", "label": "defer", "family": "x-d-reopen", "category": "reopen"}
+{"text": "Byt till fliken med banken.", "language": "sv", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "gå till Netflix-fliken", "language": "sv", "label": "defer", "family": "x-d-switch", "category": "switch_tab"}
+{"text": "Gå vidare till nästa flik.", "language": "sv", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "hoppa till fliken till vänster", "language": "sv", "label": "defer", "family": "x-d-nextprev", "category": "switch_tab"}
+{"text": "Stäng hela fönstret.", "language": "sv", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "stäng webbläsarfönstret", "language": "sv", "label": "defer", "family": "x-d-window", "category": "window_popup"}
+{"text": "Stäng den där popupen.", "language": "sv", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "klicka bort cookierutan", "language": "sv", "label": "defer", "family": "x-d-popup", "category": "window_popup"}
+{"text": "Öppna ett nytt webbläsarfönster.", "language": "sv", "label": "defer", "family": "x-d-newwindow", "category": "window_popup"}
+{"text": "Öppna en privat flik.", "language": "sv", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "ny inkognitoflik", "language": "sv", "label": "defer", "family": "x-d-private", "category": "window_popup"}
+{"text": "Stäng sidopanelen.", "language": "sv", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "stäng utvecklarverktygen", "language": "sv", "label": "defer", "family": "x-d-apppart", "category": "window_popup"}
+{"text": "Öppna inte Facebook.", "language": "sv", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "Du behöver inte gå in på Gmail nu.", "language": "sv", "label": "defer", "family": "x-d-neg-site", "category": "negation"}
+{"text": "Stäng inte den här fliken.", "language": "sv", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "låt fliken vara öppen", "language": "sv", "label": "defer", "family": "x-d-neg-tab", "category": "negation"}
+{"text": "Öppna Twitter, nej strunt i det.", "language": "sv", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "gå till YouTube, nej jag menade SVT Play", "language": "sv", "label": "defer", "family": "x-d-corr-site", "category": "correction"}
+{"text": "Stäng fliken, eller nej, gör inte det.", "language": "sv", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "Ny flik, glöm det.", "language": "sv", "label": "defer", "family": "x-d-corr-tab", "category": "correction"}
+{"text": "Ligger Reddit nere just nu?", "language": "sv", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "Vad har Försäkringskassan för webbadress?", "language": "sv", "label": "defer", "family": "x-d-q-site", "category": "question"}
+{"text": "Hur många flikar har jag öppna?", "language": "sv", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "Varför stängdes den fliken?", "language": "sv", "label": "defer", "family": "x-d-q-tab", "category": "question"}
+{"text": "Hur öppnar man en ny flik?", "language": "sv", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "vilket kortkommando stänger en flik", "language": "sv", "label": "defer", "family": "x-d-q-how", "category": "question"}
+{"text": "Skicka YouTube-länken till Anna.", "language": "sv", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "mejla den här sidan till pappa", "language": "sv", "label": "defer", "family": "x-d-send", "category": "send_link"}
+{"text": "Kopiera adressen till den här fliken.", "language": "sv", "label": "defer", "family": "x-d-copy", "category": "send_link"}
+{"text": "Öppna två nya flikar.", "language": "sv", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Öppna YouTube och Gmail.", "language": "sv", "label": "defer", "family": "x-d-two", "category": "multiple"}
+{"text": "Stäng Reddit.", "language": "sv", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "ut från Facebook nu", "language": "sv", "label": "defer", "family": "x-d-closesite", "category": "named_tab"}
+{"text": "Öppna en ny flik i Safari nu.", "language": "sv", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "gå till svt.se i Firefox", "language": "sv", "label": "defer", "family": "x-d-named-browser", "category": "named_browser"}
+{"text": "Stäng av ljudet på fliken.", "language": "sv", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "nåla fast fliken", "language": "sv", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "duplicera den här fliken", "language": "sv", "label": "defer", "family": "x-d-tabop", "category": "tab_op"}
+{"text": "Stäng den här fliken och öppna en ny.", "language": "sv", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "ny flik och gå till Google", "language": "sv", "label": "defer", "family": "x-d-compound-tab", "category": "compound"}
+{"text": "Stäng fliken när videon är slut.", "language": "sv", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Öppna Netflix efter klockan åtta.", "language": "sv", "label": "defer", "family": "x-d-cond", "category": "conditional"}
+{"text": "Skriv youtube.com i rutan.", "language": "sv", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "skriv stäng flik i chatten", "language": "sv", "label": "defer", "family": "x-d-dictate", "category": "dictation"}
+{"text": "Öppna rapport.pdf.", "language": "sv", "label": "defer", "family": "x-d-file", "category": "file"}
+{"text": "Öppna den där hemsidan igen.", "language": "sv", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "gå till länken i meddelandet", "language": "sv", "label": "defer", "family": "x-d-unnamed", "category": "unnamed"}
+{"text": "Jag såg det på Instagram igår.", "language": "sv", "label": "defer", "family": "x-d-statement", "category": "statement"}
+{"text": "Gör en ny mapp.", "language": "sv", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "starta ett nytt dokument i Google Docs", "language": "sv", "label": "defer", "family": "x-d-newthing", "category": "other_new"}
+{"text": "Logga in på mitt Netflix-konto.", "language": "sv", "label": "defer", "family": "x-d-login", "category": "in_site_page"}

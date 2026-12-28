@@ -1,0 +1,700 @@
+{"text": "Could you give the page a downward scroll when you're ready?", "language": "en", "label": "scroll_down", "family": "en-down-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Would you scroll down from here for me?", "language": "en", "label": "scroll_down", "family": "en-down-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Would you mind scrolling down on this page?", "language": "en", "label": "scroll_down", "family": "en-down-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Can you please scroll down here?", "language": "en", "label": "scroll_down", "family": "en-down-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Will you scroll downward?", "language": "en", "label": "scroll_down", "family": "en-down-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Take me lower on this page.", "language": "en", "label": "scroll_down", "family": "en-down-lower-on-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Let's move down the page now.", "language": "en", "label": "scroll_down", "family": "en-down-lower-on-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Can we go farther down the page?", "language": "en", "label": "scroll_down", "family": "en-down-lower-on-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Get me farther down from where I am.", "language": "en", "label": "scroll_down", "family": "en-down-lower-on-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "I'd like to move lower on the page.", "language": "en", "label": "scroll_down", "family": "en-down-lower-on-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Bring the content below into view.", "language": "en", "label": "scroll_down", "family": "en-down-advance-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Let me see farther down this page.", "language": "en", "label": "scroll_down", "family": "en-down-advance-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Show me more of the page below this.", "language": "en", "label": "scroll_down", "family": "en-down-advance-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Move the page along so I can read further down.", "language": "en", "label": "scroll_down", "family": "en-down-advance-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Let's see what's lower down on this page.", "language": "en", "label": "scroll_down", "family": "en-down-advance-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Give the page a tiny push downward.", "language": "en", "label": "scroll_down", "family": "en-down-short-push", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Just bump the view down a notch.", "language": "en", "label": "scroll_down", "family": "en-down-short-push", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Scroll slightly down.", "language": "en", "label": "scroll_down", "family": "en-down-short-push", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Ease the page down a fraction.", "language": "en", "label": "scroll_down", "family": "en-down-short-push", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Give it a wee jog down.", "language": "en", "label": "scroll_down", "family": "en-down-short-push", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Can we go a tad lower on the page?", "language": "en", "label": "scroll_down", "family": "en-down-a-tad", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "I'd like to move down just a hair.", "language": "en", "label": "scroll_down", "family": "en-down-a-tad", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "A smidge lower in the document, thanks.", "language": "en", "label": "scroll_down", "family": "en-down-a-tad", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Could you take this down a touch?", "language": "en", "label": "scroll_down", "family": "en-down-a-tad", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Move the view down the tiniest bit.", "language": "en", "label": "scroll_down", "family": "en-down-a-tad", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Move the page downward by half the visible screen.", "language": "en", "label": "scroll_down", "family": "en-down-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Can you go half a screen lower from here?", "language": "en", "label": "scroll_down", "family": "en-down-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Move half a screen down.", "language": "en", "label": "scroll_down", "family": "en-down-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Scroll downward by fifty percent of the screen height.", "language": "en", "label": "scroll_down", "family": "en-down-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Half a screen farther down, please.", "language": "en", "label": "scroll_down", "family": "en-down-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Jump down by one screenful.", "language": "en", "label": "scroll_down", "family": "en-down-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Move down a full screen.", "language": "en", "label": "scroll_down", "family": "en-down-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Take me a whole screen farther down.", "language": "en", "label": "scroll_down", "family": "en-down-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "One screen's worth downward, please.", "language": "en", "label": "scroll_down", "family": "en-down-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Go down by the height of this screen.", "language": "en", "label": "scroll_down", "family": "en-down-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Go down by two screen heights.", "language": "en", "label": "scroll_down", "family": "en-down-two-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Would you move the view two screens down?", "language": "en", "label": "scroll_down", "family": "en-down-two-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Drop down a couple of screenfuls.", "language": "en", "label": "scroll_down", "family": "en-down-two-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Scroll 2 screens down.", "language": "en", "label": "scroll_down", "family": "en-down-two-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Scroll 1.5 screens down.", "language": "en", "label": "scroll_down", "family": "en-down-two-screens", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "Take me two and a half screens lower.", "language": "en", "label": "scroll_down", "family": "en-down-fractional-count", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "Move down three quarters of a screen.", "language": "en", "label": "scroll_down", "family": "en-down-fractional-count", "category": "amount", "source": "synthetic", "screens": 0.75}
+{"text": "Scroll down one and three quarter screens.", "language": "en", "label": "scroll_down", "family": "en-down-fractional-count", "category": "amount", "source": "synthetic", "screens": 1.75}
+{"text": "Could we go three screens further down?", "language": "en", "label": "scroll_down", "family": "en-down-larger-count", "category": "amount", "source": "synthetic", "screens": 3.0}
+{"text": "Shift the page four screenfuls down, please.", "language": "en", "label": "scroll_down", "family": "en-down-larger-count", "category": "amount", "source": "synthetic", "screens": 4.0}
+{"text": "Advance down the document by five screens.", "language": "en", "label": "scroll_down", "family": "en-down-larger-count", "category": "amount", "source": "synthetic", "screens": 5.0}
+{"text": "I'd like to scroll down by eight screens.", "language": "en", "label": "scroll_down", "family": "en-down-larger-count", "category": "amount", "source": "synthetic", "screens": 8.0}
+{"text": "Right, okay, can we head down the page?", "language": "en", "label": "scroll_down", "family": "en-down-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "So, uh, let's scroll toward the lower part of the page.", "language": "en", "label": "scroll_down", "family": "en-down-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Hang on, yeah, move the view down from here.", "language": "en", "label": "scroll_down", "family": "en-down-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "I think, um, I'd like to go down this page now.", "language": "en", "label": "scroll_down", "family": "en-down-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Down the page, please.", "language": "en", "label": "scroll_down", "family": "en-down-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Give this page a down scroll.", "language": "en", "label": "scroll_down", "family": "en-down-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Scroll on down from here.", "language": "en", "label": "scroll_down", "family": "en-down-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Let's head on down this page.", "language": "en", "label": "scroll_down", "family": "en-down-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Could you stroll down this page for me?", "language": "en", "label": "scroll_down", "family": "en-down-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 0.7}
+{"text": "Can you scrawl down a touch from here?", "language": "en", "label": "scroll_down", "family": "en-down-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 0.25}
+{"text": "Scroll down half a scream.", "language": "en", "label": "scroll_down", "family": "en-down-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 0.5}
+{"text": "Could you scroll down one full scream worth?", "language": "en", "label": "scroll_down", "family": "en-down-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 1.0}
+{"text": "Scroll down by zero point two screens.", "language": "en", "label": "scroll_down", "family": "en-down-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 0.2}
+{"text": "Can you move down 0.4 screens exactly?", "language": "en", "label": "scroll_down", "family": "en-down-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 0.4}
+{"text": "Go another 1.2 screens down from here.", "language": "en", "label": "scroll_down", "family": "en-down-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 1.2}
+{"text": "Go down 2.1 screens.", "language": "en", "label": "scroll_down", "family": "en-down-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 2.1}
+{"text": "Could you scroll upward?", "language": "en", "label": "scroll_up", "family": "en-up-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Do you mind scrolling up from where we are?", "language": "en", "label": "scroll_up", "family": "en-up-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Could I get you to scroll upward for me?", "language": "en", "label": "scroll_up", "family": "en-up-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Would you be able to scroll this page up a ways?", "language": "en", "label": "scroll_up", "family": "en-up-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Can we scroll upwards on this page?", "language": "en", "label": "scroll_up", "family": "en-up-polite-scroll", "category": "polite", "source": "synthetic", "screens": 0.7}
+{"text": "Let's back up through the page.", "language": "en", "label": "scroll_up", "family": "en-up-backward-through-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Go back upward in this document.", "language": "en", "label": "scroll_up", "family": "en-up-backward-through-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Can we head back up through the page from here?", "language": "en", "label": "scroll_up", "family": "en-up-backward-through-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Head back up this page from here.", "language": "en", "label": "scroll_up", "family": "en-up-backward-through-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Take me back up the way we came.", "language": "en", "label": "scroll_up", "family": "en-up-backward-through-page", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Bring some of the page above this into view.", "language": "en", "label": "scroll_up", "family": "en-up-reveal-earlier-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Show me what was higher on this page.", "language": "en", "label": "scroll_up", "family": "en-up-reveal-earlier-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "I'd like to see farther up the page.", "language": "en", "label": "scroll_up", "family": "en-up-reveal-earlier-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Bring the earlier part of the current page back into view.", "language": "en", "label": "scroll_up", "family": "en-up-reveal-earlier-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Let's see some more of the page above here.", "language": "en", "label": "scroll_up", "family": "en-up-reveal-earlier-content", "category": "paraphrase", "source": "synthetic", "screens": 0.7}
+{"text": "Bump the view up one notch.", "language": "en", "label": "scroll_up", "family": "en-up-short-adjustment", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Could you inch the page up?", "language": "en", "label": "scroll_up", "family": "en-up-short-adjustment", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Bring me up a tiny distance in the document.", "language": "en", "label": "scroll_up", "family": "en-up-short-adjustment", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Scroll upwards a little bit.", "language": "en", "label": "scroll_up", "family": "en-up-short-adjustment", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Move us up just a whisker.", "language": "en", "label": "scroll_up", "family": "en-up-short-adjustment", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "A shade higher on the page would be good.", "language": "en", "label": "scroll_up", "family": "en-up-just-over-here", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Can we scoot back up a wee bit?", "language": "en", "label": "scroll_up", "family": "en-up-just-over-here", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "I only need to go a tad up the page.", "language": "en", "label": "scroll_up", "family": "en-up-just-over-here", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Go up the page a teeny amount.", "language": "en", "label": "scroll_up", "family": "en-up-just-over-here", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Take me just a touch higher up on this page.", "language": "en", "label": "scroll_up", "family": "en-up-just-over-here", "category": "paraphrase", "source": "synthetic", "screens": 0.25}
+{"text": "Back up half the height of the screen.", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Can we go up half a screen from here?", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Scroll up by fifty percent of the visible screen.", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Scroll up half a screen.", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "scroll up half a screen full", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "speech_model_error", "source": "synthetic", "screens": 0.5}
+{"text": "Take me half a screen higher in the document.", "language": "en", "label": "scroll_up", "family": "en-up-half-viewport", "category": "amount", "source": "synthetic", "screens": 0.5}
+{"text": "Back up by the height of a screen.", "language": "en", "label": "scroll_up", "family": "en-up-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Move me to a point one screen higher on this page.", "language": "en", "label": "scroll_up", "family": "en-up-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Could you go one whole screen up from where I am?", "language": "en", "label": "scroll_up", "family": "en-up-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Go up a whole screen.", "language": "en", "label": "scroll_up", "family": "en-up-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "One screen up from here, if you could.", "language": "en", "label": "scroll_up", "family": "en-up-full-screen", "category": "amount", "source": "synthetic", "screens": 1.0}
+{"text": "Could you take me back up a couple of screenfuls?", "language": "en", "label": "scroll_up", "family": "en-up-pair-of-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Two screens back up would do it.", "language": "en", "label": "scroll_up", "family": "en-up-pair-of-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Go up two screens.", "language": "en", "label": "scroll_up", "family": "en-up-pair-of-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Move me up the page by two screen heights.", "language": "en", "label": "scroll_up", "family": "en-up-pair-of-screens", "category": "amount", "source": "synthetic", "screens": 2.0}
+{"text": "Back up by a screen and a half, please.", "language": "en", "label": "scroll_up", "family": "en-up-fractional-count", "category": "amount", "source": "synthetic", "screens": 1.5}
+{"text": "Take me up the page by two and a half screens.", "language": "en", "label": "scroll_up", "family": "en-up-fractional-count", "category": "amount", "source": "synthetic", "screens": 2.5}
+{"text": "Roll back up three quarters of a screenful.", "language": "en", "label": "scroll_up", "family": "en-up-fractional-count", "category": "amount", "source": "synthetic", "screens": 0.75}
+{"text": "Move 1.25 screens up.", "language": "en", "label": "scroll_up", "family": "en-up-fractional-count", "category": "amount", "source": "synthetic", "screens": 1.25}
+{"text": "Go back three screenfuls up the page.", "language": "en", "label": "scroll_up", "family": "en-up-larger-count", "category": "amount", "source": "synthetic", "screens": 3.0}
+{"text": "Can you scroll upward by exactly four screens?", "language": "en", "label": "scroll_up", "family": "en-up-larger-count", "category": "amount", "source": "synthetic", "screens": 4.0}
+{"text": "Bring the view six screens higher in the document.", "language": "en", "label": "scroll_up", "family": "en-up-larger-count", "category": "amount", "source": "synthetic", "screens": 6.0}
+{"text": "Seven screens upward, please.", "language": "en", "label": "scroll_up", "family": "en-up-larger-count", "category": "amount", "source": "synthetic", "screens": 7.0}
+{"text": "Uh, okay, go up the page from here.", "language": "en", "label": "scroll_up", "family": "en-up-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Um, let's head up the page for a second.", "language": "en", "label": "scroll_up", "family": "en-up-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Well, right, can we move upward in the document?", "language": "en", "label": "scroll_up", "family": "en-up-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Okay, so I'd like you to take the view up now.", "language": "en", "label": "scroll_up", "family": "en-up-spoken-hesitation", "category": "filler", "source": "synthetic", "screens": 0.7}
+{"text": "Let's go higher up in this page.", "language": "en", "label": "scroll_up", "family": "en-up-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Up the page a ways.", "language": "en", "label": "scroll_up", "family": "en-up-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Scroll the current page up.", "language": "en", "label": "scroll_up", "family": "en-up-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Gimme a scroll back up this page.", "language": "en", "label": "scroll_up", "family": "en-up-colloquial-direct", "category": "direct", "source": "synthetic", "screens": 0.7}
+{"text": "Stroll up a ways on this page.", "language": "en", "label": "scroll_up", "family": "en-up-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 0.7}
+{"text": "scroll up a beet please", "language": "en", "label": "scroll_up", "family": "en-up-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 0.25}
+{"text": "Scroll up won full screen please.", "language": "en", "label": "scroll_up", "family": "en-up-transcribed-scroll", "category": "speech_model_error", "source": "synthetic", "screens": 1.0}
+{"text": "Move upward zero point three screens from here.", "language": "en", "label": "scroll_up", "family": "en-up-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 0.3}
+{"text": "Go up exactly 0.6 of a screen.", "language": "en", "label": "scroll_up", "family": "en-up-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 0.6}
+{"text": "Scroll 1.3 screens upwards for me.", "language": "en", "label": "scroll_up", "family": "en-up-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 1.3}
+{"text": "Back the view up two point two screens.", "language": "en", "label": "scroll_up", "family": "en-up-numeric-decimals", "category": "amount", "source": "synthetic", "screens": 2.2}
+{"text": "Take me back to the start of the page.", "language": "en", "label": "scroll_top", "family": "en-top-back-to-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Can we go right back to the beginning of this page?", "language": "en", "label": "scroll_top", "family": "en-top-back-to-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Bring the start of this page back into view.", "language": "en", "label": "scroll_top", "family": "en-top-back-to-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I'd like to get back to where the page starts.", "language": "en", "label": "scroll_top", "family": "en-top-back-to-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Back to the beginning of the current page, thanks.", "language": "en", "label": "scroll_top", "family": "en-top-back-to-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Scroll right to the top of this page.", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Scroll to the top of the page.", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "scroll to the top of the pain", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Move the view to the very top of the current page.", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Take the scroll position back to the top.", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Get this page scrolled to its top.", "language": "en", "label": "scroll_top", "family": "en-top-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Would you mind taking me to the top of this page?", "language": "en", "label": "scroll_top", "family": "en-top-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could I get you to start me at the top of the page?", "language": "en", "label": "scroll_top", "family": "en-top-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Would you put me at the top of the current page, please?", "language": "en", "label": "scroll_top", "family": "en-top-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Can you get me to the very top from here?", "language": "en", "label": "scroll_top", "family": "en-top-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could you go to the very top?", "language": "en", "label": "scroll_top", "family": "en-top-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Keep going up until the page won't go up anymore.", "language": "en", "label": "scroll_top", "family": "en-top-up-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go as far up as this page lets you.", "language": "en", "label": "scroll_top", "family": "en-top-up-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Can you take the view up until it stops?", "language": "en", "label": "scroll_top", "family": "en-top-up-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go up as far as the document goes.", "language": "en", "label": "scroll_top", "family": "en-top-up-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keep scrolling upward until there's nowhere left to go.", "language": "en", "label": "scroll_top", "family": "en-top-up-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Line the view up with the page's upper edge.", "language": "en", "label": "scroll_top", "family": "en-top-upper-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Bring me to the upper end of the document.", "language": "en", "label": "scroll_top", "family": "en-top-upper-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move to the top edge of the page.", "language": "en", "label": "scroll_top", "family": "en-top-upper-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put me at the upper boundary of this page.", "language": "en", "label": "scroll_top", "family": "en-top-upper-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Scroll to the page's uppermost point.", "language": "en", "label": "scroll_top", "family": "en-top-upper-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the vertical scroll position to zero.", "language": "en", "label": "scroll_top", "family": "en-top-zero-position", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jump to zero percent through this page.", "language": "en", "label": "scroll_top", "family": "en-top-zero-position", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put the document view at the zero percent mark.", "language": "en", "label": "scroll_top", "family": "en-top-zero-position", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take this page back to a zero scroll offset.", "language": "en", "label": "scroll_top", "family": "en-top-zero-position", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Scroll to the zero position on this page.", "language": "en", "label": "scroll_top", "family": "en-top-zero-position", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me all the way back up in this document.", "language": "en", "label": "scroll_top", "family": "en-top-max-upward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Up to the very beginning, all the way.", "language": "en", "label": "scroll_top", "family": "en-top-max-upward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Head all the way up to the start of the page.", "language": "en", "label": "scroll_top", "family": "en-top-max-upward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "All the way back up to where this page begins.", "language": "en", "label": "scroll_top", "family": "en-top-max-upward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Get me right up to the top of this thing.", "language": "en", "label": "scroll_top", "family": "en-top-max-upward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put the view at the start so I can read from the beginning.", "language": "en", "label": "scroll_top", "family": "en-top-start-reading", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I want to start reading this page from the top, can you put me there?", "language": "en", "label": "scroll_top", "family": "en-top-start-reading", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Let me see this from the beginning of the document.", "language": "en", "label": "scroll_top", "family": "en-top-start-reading", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Show me this page from the start.", "language": "en", "label": "scroll_top", "family": "en-top-start-reading", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Show me the highest part of the current page.", "language": "en", "label": "scroll_top", "family": "en-top-highest-visible-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take me to the highest spot on this page.", "language": "en", "label": "scroll_top", "family": "en-top-highest-visible-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Bring the uppermost part of the document into view.", "language": "en", "label": "scroll_top", "family": "en-top-highest-visible-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Get the highest part of the page onto the screen.", "language": "en", "label": "scroll_top", "family": "en-top-highest-visible-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put the page's scrollbar at its upper stop.", "language": "en", "label": "scroll_top", "family": "en-top-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move the vertical scrollbar all the way to its top end.", "language": "en", "label": "scroll_top", "family": "en-top-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the page scrollbar as high as it'll go.", "language": "en", "label": "scroll_top", "family": "en-top-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take the scroll bar to the start of its track.", "language": "en", "label": "scroll_top", "family": "en-top-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jump to the beginning of the document I'm on.", "language": "en", "label": "scroll_top", "family": "en-top-document-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Skip back to where this document starts.", "language": "en", "label": "scroll_top", "family": "en-top-document-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move my view to the start of this document.", "language": "en", "label": "scroll_top", "family": "en-top-document-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go to the very beginning of the open document.", "language": "en", "label": "scroll_top", "family": "en-top-document-start", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Uh, right, back up to the very start of the page.", "language": "en", "label": "scroll_top", "family": "en-top-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Yeah, put me up at the top where I started.", "language": "en", "label": "scroll_top", "family": "en-top-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Um, top of the page for me, if you could.", "language": "en", "label": "scroll_top", "family": "en-top-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Okay, so clear up to the top of this page.", "language": "en", "label": "scroll_top", "family": "en-top-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Could you stroll up to the very top?", "language": "en", "label": "scroll_top", "family": "en-top-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Can you scroll all the weigh up on this page?", "language": "en", "label": "scroll_top", "family": "en-top-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Jump to the begging of the page.", "language": "en", "label": "scroll_top", "family": "en-top-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Go to the point where there's no more page above me.", "language": "en", "label": "scroll_top", "family": "en-top-nothing-above", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take me where there's nothing left to scroll up to.", "language": "en", "label": "scroll_top", "family": "en-top-nothing-above", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Move me up until there's no more of the document above this view.", "language": "en", "label": "scroll_top", "family": "en-top-nothing-above", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Get to where there isn't any page left above the screen.", "language": "en", "label": "scroll_top", "family": "en-top-nothing-above", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jump to the midpoint of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-page-midpoint", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put the view right at this page's midpoint.", "language": "en", "label": "scroll_middle", "family": "en-middle-page-midpoint", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go to the vertical midpoint of the current page.", "language": "en", "label": "scroll_middle", "family": "en-middle-page-midpoint", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take the scroll position to the page midpoint.", "language": "en", "label": "scroll_middle", "family": "en-middle-page-midpoint", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Place me at the midpoint from top to bottom.", "language": "en", "label": "scroll_middle", "family": "en-middle-page-midpoint", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me to halfway through the document.", "language": "en", "label": "scroll_middle", "family": "en-middle-halfway-through", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Can we go to about halfway through this page?", "language": "en", "label": "scroll_middle", "family": "en-middle-halfway-through", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Land me halfway through the page, please.", "language": "en", "label": "scroll_middle", "family": "en-middle-halfway-through", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jump to the point halfway through the current page.", "language": "en", "label": "scroll_middle", "family": "en-middle-halfway-through", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I want to be halfway through this document.", "language": "en", "label": "scroll_middle", "family": "en-middle-halfway-through", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the page scroll to 50 percent.", "language": "en", "label": "scroll_middle", "family": "en-middle-fifty-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Get me to the fifty percent mark on this page.", "language": "en", "label": "scroll_middle", "family": "en-middle-fifty-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I'd like to jump to 50% through the document.", "language": "en", "label": "scroll_middle", "family": "en-middle-fifty-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me to where the page is fifty percent scrolled.", "language": "en", "label": "scroll_middle", "family": "en-middle-fifty-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move the page's scroll position to fifty percent.", "language": "en", "label": "scroll_middle", "family": "en-middle-fifty-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Bring me to the center of the page vertically.", "language": "en", "label": "scroll_middle", "family": "en-middle-center-of-page", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Show me the centre of this page from top to bottom.", "language": "en", "label": "scroll_middle", "family": "en-middle-center-of-page", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Move the view to the vertical center of the document.", "language": "en", "label": "scroll_middle", "family": "en-middle-center-of-page", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take me to the center point down the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-center-of-page", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Center the scroll position on the page from top to bottom.", "language": "en", "label": "scroll_middle", "family": "en-middle-center-of-page", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put me midway between the beginning and the end of this page.", "language": "en", "label": "scroll_middle", "family": "en-middle-between-ends", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go to the spot halfway between the page's ends.", "language": "en", "label": "scroll_middle", "family": "en-middle-between-ends", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take me to the point between the top and the bottom, right in the middle.", "language": "en", "label": "scroll_middle", "family": "en-middle-between-ends", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I want to be equally far from the top and bottom of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-between-ends", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put the page halfway between its highest and lowest scroll positions.", "language": "en", "label": "scroll_middle", "family": "en-middle-between-ends", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Would you mind bringing me to the middle of this document?", "language": "en", "label": "scroll_middle", "family": "en-middle-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Can I get you to take me to the middle of the page, please?", "language": "en", "label": "scroll_middle", "family": "en-middle-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Would you go to the middle?", "language": "en", "label": "scroll_middle", "family": "en-middle-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could we land in the middle of the current page?", "language": "en", "label": "scroll_middle", "family": "en-middle-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "May I see the middle of this page, please?", "language": "en", "label": "scroll_middle", "family": "en-middle-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Move the vertical scrollbar halfway along its track.", "language": "en", "label": "scroll_middle", "family": "en-middle-scrollbar-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put the page's scroll thumb halfway down its track.", "language": "en", "label": "scroll_middle", "family": "en-middle-scrollbar-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the scrollbar right at the middle of its travel.", "language": "en", "label": "scroll_middle", "family": "en-middle-scrollbar-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Leave the page scrollbar halfway between the two stops.", "language": "en", "label": "scroll_middle", "family": "en-middle-scrollbar-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Could you move the vertical scroll bar to the center of its track?", "language": "en", "label": "scroll_middle", "family": "en-middle-scrollbar-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go to one half of the total page length.", "language": "en", "label": "scroll_middle", "family": "en-middle-full-length-fraction", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move to the point half the page length from the beginning.", "language": "en", "label": "scroll_middle", "family": "en-middle-full-length-fraction", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the view at half the height of the whole document.", "language": "en", "label": "scroll_middle", "family": "en-middle-full-length-fraction", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put me half the length of the document down from its top.", "language": "en", "label": "scroll_middle", "family": "en-middle-full-length-fraction", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jump to the middle of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-direct-destination", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Okay, so right to the middle of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-direct-destination", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Scroll to right smack in the middle of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-direct-destination", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Get me to the exact middle of the document.", "language": "en", "label": "scroll_middle", "family": "en-middle-direct-destination", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Bring the page around to its middle.", "language": "en", "label": "scroll_middle", "family": "en-middle-direct-destination", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Somewhere around the middle of this page is fine.", "language": "en", "label": "scroll_middle", "family": "en-middle-approximate", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go to roughly the center of the page vertically.", "language": "en", "label": "scroll_middle", "family": "en-middle-approximate", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Get me near the middle of the document.", "language": "en", "label": "scroll_middle", "family": "en-middle-approximate", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Around the halfway point of the page, if you can.", "language": "en", "label": "scroll_middle", "family": "en-middle-approximate", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Uh, page middle, that's where I want to go.", "language": "en", "label": "scroll_middle", "family": "en-middle-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Let's go, um, halfway between the top and bottom of this document.", "language": "en", "label": "scroll_middle", "family": "en-middle-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Right, the middle of this page would be good.", "language": "en", "label": "scroll_middle", "family": "en-middle-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Scroll to the meddle of this page for me.", "language": "en", "label": "scroll_middle", "family": "en-middle-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Could you stroll to the halfway point of the document?", "language": "en", "label": "scroll_middle", "family": "en-middle-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Go to the fifty per sent mark on the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Take me to the midway point of this pain.", "language": "en", "label": "scroll_middle", "family": "en-middle-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Leave about as much scroll above me as below me.", "language": "en", "label": "scroll_middle", "family": "en-middle-split-page-travel", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Move the view so I have the same distance left to scroll either way.", "language": "en", "label": "scroll_middle", "family": "en-middle-split-page-travel", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I want the upper and lower scrolling limits just as far away.", "language": "en", "label": "scroll_middle", "family": "en-middle-split-page-travel", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put me where the distance to either end of the page is the same.", "language": "en", "label": "scroll_middle", "family": "en-middle-split-page-travel", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go down from the start and stop at the halfway point of the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-stop-at-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move through the page up to the halfway mark.", "language": "en", "label": "scroll_middle", "family": "en-middle-stop-at-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go partway down the page, stopping exactly halfway through it.", "language": "en", "label": "scroll_middle", "family": "en-middle-stop-at-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Stop at the halfway mark when you scroll the page.", "language": "en", "label": "scroll_middle", "family": "en-middle-stop-at-half", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me to the end of this page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-page", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Jump straight to where this page ends.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-page", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Can we go to the very end of the current page?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-page", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Bring the end of the page into view.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-page", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I'd like to see the end of this page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-page", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Scroll down to the bottom.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Move the view down to the bottom of this page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Go straight to the bottom of the current page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Put the view at the bottom of the current page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Take me clear down to the bottom.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-direct-scroll", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Would you mind taking me to the bottom of the document?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could I get you to put me at the bottom of this page?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Would you take the view to the very bottom, please?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could you go all the way to the bottom?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Can you get me down to the page bottom from here?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-polite-destination", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Scroll down until it won't move any farther.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-down-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go down as far as this page will let you.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-down-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keep heading down until the page stops moving.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-down-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Scroll until you hit the lower limit of this document.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-down-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keep going down until there's nowhere left to scroll.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-down-until-limit", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put me at the lower edge of the page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lower-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Bring the bottom edge of this page into view.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lower-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take the view to the document's lowest boundary.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lower-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Shift the view to the lower end of the current page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lower-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move to the lowermost edge of the document.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lower-edge", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the page scroll to 100%.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-hundred-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go to a hundred percent through this document.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-hundred-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Put the scroll position at one hundred percent.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-hundred-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me to the 100 percent mark on the page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-hundred-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I'd like the whole page one hundred percent scrolled down.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-hundred-percent", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Go all the way down through this document.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-max-downward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take it all the way down to the very end.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-max-downward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Can you bring me right down to where the page finishes?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-max-downward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go down the whole way until the end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-max-downward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Get me right to the end at the bottom of this thing.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-max-downward", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jump to the end of the document I'm reading.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-document", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "I want to see where the document ends.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-document", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Skip to where this document finishes.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-document", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Can I go to the tail end of the document?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-end-of-document", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take me to where there's no more page below the view.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-nothing-below", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Scroll down to the point where there's nothing left below.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-nothing-below", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Move down until there isn't any more of this document under the screen.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-nothing-below", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go where there's no more page to scroll down into.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-nothing-below", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Put the page's scrollbar at its bottom stop.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Move the vertical scrollbar to the far end of its downward travel.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Take the page scroll thumb down as far as it goes.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Set the scroll bar at the lower end of its track.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-scrollbar-limit", "category": "destination", "source": "synthetic", "screens": null}
+{"text": "Show me the lowest part of this page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lowest-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Take me to the lowest spot in the document.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lowest-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Bring the lowest portion of the page onscreen.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lowest-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I'd like to get to the lowest point on the current page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-lowest-position", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Uh, bottom of the page, that's where I need to be.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "So, um, can we jump to the end of the page now?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Right, clear down at the bottom, please.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Okay, yeah, go down to where this page ends.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-spoken-fragments", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Could you stroll to the very bottom of the page?", "language": "en", "label": "scroll_bottom", "family": "en-bottom-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "take it to the very bot them of the page", "language": "en", "label": "scroll_bottom", "family": "en-bottom-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Take me all the weigh down to the end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Set the scrawl position to a hundred percent.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-transcribed-destination", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Skip the rest and show me the very end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-skip-in-between", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Jump past the remaining page to its end.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-skip-in-between", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go directly to where the page finishes from here.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-skip-in-between", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I'd like to skip ahead to the page's endpoint.", "language": "en", "label": "scroll_bottom", "family": "en-bottom-skip-in-between", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Could we go just a little further from here?", "language": "en", "label": "scroll_more", "family": "en-more-little-further", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Move a little further along from where that left us.", "language": "en", "label": "scroll_more", "family": "en-more-little-further", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "A little further, thanks.", "language": "en", "label": "scroll_more", "family": "en-more-little-further", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Take it a little farther in that direction.", "language": "en", "label": "scroll_more", "family": "en-more-little-further", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Keep going a little further from that spot.", "language": "en", "label": "scroll_more", "family": "en-more-little-further", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Can I have just a bit more of that scroll?", "language": "en", "label": "scroll_more", "family": "en-more-bit-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "I need a tiny bit more scrolling.", "language": "en", "label": "scroll_more", "family": "en-more-bit-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Give me a bit of extra scroll there.", "language": "en", "label": "scroll_more", "family": "en-more-bit-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Could you add a little bit to that scroll?", "language": "en", "label": "scroll_more", "family": "en-more-bit-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Let's have a bit more movement like that.", "language": "en", "label": "scroll_more", "family": "en-more-bit-extra", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Keep the scroll going for a tiny bit.", "language": "en", "label": "scroll_more", "family": "en-more-momentum", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go on a fraction farther.", "language": "en", "label": "scroll_more", "family": "en-more-momentum", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Carry on scrolling for a little while longer.", "language": "en", "label": "scroll_more", "family": "en-more-momentum", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keep moving that way, only a touch farther.", "language": "en", "label": "scroll_more", "family": "en-more-momentum", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Let the page go a smidge further like that.", "language": "en", "label": "scroll_more", "family": "en-more-momentum", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Give it another nudge the same way.", "language": "en", "label": "scroll_more", "family": "en-more-nudge-same-way", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Nudge the page a little further in that direction.", "language": "en", "label": "scroll_more", "family": "en-more-nudge-same-way", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Can you bump it a tiny bit more that way?", "language": "en", "label": "scroll_more", "family": "en-more-nudge-same-way", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Let it creep along a notch further in that direction.", "language": "en", "label": "scroll_more", "family": "en-more-nudge-same-way", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Inch a little farther the way you just went.", "language": "en", "label": "scroll_more", "family": "en-more-nudge-same-way", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Gimme a smidgen more.", "language": "en", "label": "scroll_more", "family": "en-more-colloquial-smidgen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "A hair farther ought to do it.", "language": "en", "label": "scroll_more", "family": "en-more-colloquial-smidgen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "A wee bit more from there, cheers.", "language": "en", "label": "scroll_more", "family": "en-more-colloquial-smidgen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Let's go a tad further.", "language": "en", "label": "scroll_more", "family": "en-more-colloquial-smidgen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "I could use a whisker more there.", "language": "en", "label": "scroll_more", "family": "en-more-colloquial-smidgen", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "That was nearly enough, can you go a bit farther?", "language": "en", "label": "scroll_more", "family": "en-more-just-short", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I'm still a little short, scroll a touch more.", "language": "en", "label": "scroll_more", "family": "en-more-just-short", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "A tiny bit further should get me there.", "language": "en", "label": "scroll_more", "family": "en-more-just-short", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Almost there, take the scroll a little farther.", "language": "en", "label": "scroll_more", "family": "en-more-just-short", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Could we extend that scroll a little? It's just shy.", "language": "en", "label": "scroll_more", "family": "en-more-just-short", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go another tiny distance in the same direction.", "language": "en", "label": "scroll_more", "family": "en-more-fraction-continuation", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Continue the scroll a short way past here.", "language": "en", "label": "scroll_more", "family": "en-more-fraction-continuation", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Move the view on from here by a small amount.", "language": "en", "label": "scroll_more", "family": "en-more-fraction-continuation", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Keep traveling the same way for one little extra bit.", "language": "en", "label": "scroll_more", "family": "en-more-fraction-continuation", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Extend the movement by a tiny amount.", "language": "en", "label": "scroll_more", "family": "en-more-fraction-continuation", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Would you mind scrolling a touch further?", "language": "en", "label": "scroll_more", "family": "en-more-scrolling-polite", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could you keep scrolling for just a moment longer, please?", "language": "en", "label": "scroll_more", "family": "en-more-scrolling-polite", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Might I ask you to scroll a shade farther?", "language": "en", "label": "scroll_more", "family": "en-more-scrolling-polite", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Can we have a teeny bit more scrolling, please?", "language": "en", "label": "scroll_more", "family": "en-more-scrolling-polite", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Yeah, a bit more there, that's it.", "language": "en", "label": "scroll_more", "family": "en-more-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Uh, keep going, just a touch.", "language": "en", "label": "scroll_more", "family": "en-more-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Okay, um, a tiny amount further along.", "language": "en", "label": "scroll_more", "family": "en-more-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Right, so can you take it a smidge farther?", "language": "en", "label": "scroll_more", "family": "en-more-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Can you stroll a tiny bit farther?", "language": "en", "label": "scroll_more", "family": "en-more-transcribed-continuation", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Go a hair father that way.", "language": "en", "label": "scroll_more", "family": "en-more-transcribed-continuation", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Scroll on a tinny bit more.", "language": "en", "label": "scroll_more", "family": "en-more-transcribed-continuation", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "A little father in the same direction please.", "language": "en", "label": "scroll_more", "family": "en-more-transcribed-continuation", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "A bit more, please.", "language": "en", "label": "scroll_more", "family": "en-more-short-response", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "A tiny bit past that point.", "language": "en", "label": "scroll_more", "family": "en-more-short-response", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Just a shade farther.", "language": "en", "label": "scroll_more", "family": "en-more-short-response", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Slightly farther from there.", "language": "en", "label": "scroll_more", "family": "en-more-short-response", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Same direction, just a bit farther.", "language": "en", "label": "scroll_more", "family": "en-more-same-direction-explicit", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Go a small bit more whichever way you were scrolling.", "language": "en", "label": "scroll_more", "family": "en-more-same-direction-explicit", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Could you go a short way further along the path you just scrolled?", "language": "en", "label": "scroll_more", "family": "en-more-same-direction-explicit", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Continue in that direction by a little.", "language": "en", "label": "scroll_more", "family": "en-more-same-direction-explicit", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Touch more on the scroll, please.", "language": "en", "label": "scroll_more", "family": "en-more-light-touch", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "A little extra on that last scroll would be good.", "language": "en", "label": "scroll_more", "family": "en-more-light-touch", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Add a tiny extra movement to what you just did.", "language": "en", "label": "scroll_more", "family": "en-more-light-touch", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Give that scroll a small extension.", "language": "en", "label": "scroll_more", "family": "en-more-light-touch", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Move on from here just enough to expose a little more of the page.", "language": "en", "label": "scroll_more", "family": "en-more-small-supplement", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Bring in a sliver more of the page the way we're going.", "language": "en", "label": "scroll_more", "family": "en-more-small-supplement", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Keep going until there's just a touch more page in view.", "language": "en", "label": "scroll_more", "family": "en-more-small-supplement", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Show me another little strip of the page in this direction.", "language": "en", "label": "scroll_more", "family": "en-more-small-supplement", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Do exactly the same thing again.", "language": "en", "label": "repeat", "family": "en-repeat-same-thing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Same thing one more time, if you could.", "language": "en", "label": "repeat", "family": "en-repeat-same-thing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Do what you just did there one more time.", "language": "en", "label": "repeat", "family": "en-repeat-same-thing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Another go at that same move, please.", "language": "en", "label": "repeat", "family": "en-repeat-same-thing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "I'd like one more of the same, just like before.", "language": "en", "label": "repeat", "family": "en-repeat-same-thing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Repeat the previous scroll.", "language": "en", "label": "repeat", "family": "en-repeat-previous-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Do that last scroll once again.", "language": "en", "label": "repeat", "family": "en-repeat-previous-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Give me another scroll just like the last one.", "language": "en", "label": "repeat", "family": "en-repeat-previous-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Can you repeat the scroll you just made?", "language": "en", "label": "repeat", "family": "en-repeat-previous-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Let's have the same scroll as before one more time.", "language": "en", "label": "repeat", "family": "en-repeat-previous-scroll", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Make that same move another time.", "language": "en", "label": "repeat", "family": "en-repeat-move-literal", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Reproduce the movement you just made here.", "language": "en", "label": "repeat", "family": "en-repeat-move-literal", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "I want you to do that last move over.", "language": "en", "label": "repeat", "family": "en-repeat-move-literal", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Go through the identical motion again.", "language": "en", "label": "repeat", "family": "en-repeat-move-literal", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Make the same movement from where we are now.", "language": "en", "label": "repeat", "family": "en-repeat-move-literal", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Move another stretch exactly as long as that last one.", "language": "en", "label": "repeat", "family": "en-repeat-amount-matched", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Go the same distance once more in the same direction.", "language": "en", "label": "repeat", "family": "en-repeat-amount-matched", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "One more scroll by the exact amount you just moved.", "language": "en", "label": "repeat", "family": "en-repeat-amount-matched", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Can you match the distance of that last scroll again?", "language": "en", "label": "repeat", "family": "en-repeat-amount-matched", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Do another scroll in that direction, same distance.", "language": "en", "label": "repeat", "family": "en-repeat-amount-matched", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Again from here.", "language": "en", "label": "repeat", "family": "en-repeat-once-again", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Once more.", "language": "en", "label": "repeat", "family": "en-repeat-once-again", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Let's do another round of that.", "language": "en", "label": "repeat", "family": "en-repeat-once-again", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Go for one more.", "language": "en", "label": "repeat", "family": "en-repeat-once-again", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "One more go at that.", "language": "en", "label": "repeat", "family": "en-repeat-once-again", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Would you mind doing that again for me?", "language": "en", "label": "repeat", "family": "en-repeat-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could you repeat that?", "language": "en", "label": "repeat", "family": "en-repeat-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Would you do that once more, please?", "language": "en", "label": "repeat", "family": "en-repeat-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Could we have a repeat of that last action?", "language": "en", "label": "repeat", "family": "en-repeat-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Can you give that one more go, please?", "language": "en", "label": "repeat", "family": "en-repeat-polite-request", "category": "polite", "source": "synthetic", "screens": null}
+{"text": "Yeah, go on, do that once again.", "language": "en", "label": "repeat", "family": "en-repeat-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Okay, right, another one just like that.", "language": "en", "label": "repeat", "family": "en-repeat-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Uh, let's have that again.", "language": "en", "label": "repeat", "family": "en-repeat-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Mm-hm, same move again, thanks.", "language": "en", "label": "repeat", "family": "en-repeat-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Right, so do what you just did another time.", "language": "en", "label": "repeat", "family": "en-repeat-spoken-confirmation", "category": "filler", "source": "synthetic", "screens": null}
+{"text": "Give that last move an encore.", "language": "en", "label": "repeat", "family": "en-repeat-colloquial", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Hit me with the same thing again.", "language": "en", "label": "repeat", "family": "en-repeat-colloquial", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Gimme another one like that.", "language": "en", "label": "repeat", "family": "en-repeat-colloquial", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Let's do a rerun of that last move.", "language": "en", "label": "repeat", "family": "en-repeat-colloquial", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Do it again exactly as you did it, same direction and everything.", "language": "en", "label": "repeat", "family": "en-repeat-no-change", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Repeat that with the same settings.", "language": "en", "label": "repeat", "family": "en-repeat-no-change", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Another one identical to the last.", "language": "en", "label": "repeat", "family": "en-repeat-no-change", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Make the next scroll exactly like the previous one.", "language": "en", "label": "repeat", "family": "en-repeat-no-change", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Could you re peat that last scroll?", "language": "en", "label": "repeat", "family": "en-repeat-transcribed-followup", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Do that scroll one more thyme.", "language": "en", "label": "repeat", "family": "en-repeat-transcribed-followup", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "can you do that a gain from here", "language": "en", "label": "repeat", "family": "en-repeat-transcribed-followup", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Can you stroll the same amount again?", "language": "en", "label": "repeat", "family": "en-repeat-transcribed-followup", "category": "speech_model_error", "source": "synthetic", "screens": null}
+{"text": "Carry on with another scroll just like that.", "language": "en", "label": "repeat", "family": "en-repeat-keep-progressing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Do that same motion again from this new spot.", "language": "en", "label": "repeat", "family": "en-repeat-keep-progressing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Continue with one more identical scroll.", "language": "en", "label": "repeat", "family": "en-repeat-keep-progressing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Follow that with another of the same scroll.", "language": "en", "label": "repeat", "family": "en-repeat-keep-progressing", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "That worked, give me another of those.", "language": "en", "label": "repeat", "family": "en-repeat-that-worked", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "That's the move I want again.", "language": "en", "label": "repeat", "family": "en-repeat-that-worked", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Nice, give that same scroll another go.", "language": "en", "label": "repeat", "family": "en-repeat-that-worked", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Great, let's have one more just like it.", "language": "en", "label": "repeat", "family": "en-repeat-that-worked", "category": "paraphrase", "source": "synthetic", "screens": null}
+{"text": "Repeat the action immediately before this.", "language": "en", "label": "repeat", "family": "en-repeat-echo-last-action", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Run the last action a second time.", "language": "en", "label": "repeat", "family": "en-repeat-echo-last-action", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Perform that previous move one more time.", "language": "en", "label": "repeat", "family": "en-repeat-echo-last-action", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Do whatever you just did to move the page again.", "language": "en", "label": "repeat", "family": "en-repeat-echo-last-action", "category": "followup", "source": "synthetic", "screens": null}
+{"text": "Could you scroll one more time?", "language": "en", "label": "repeat", "family": "en-repeat-scroll-verb", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Give the page another scroll from here.", "language": "en", "label": "repeat", "family": "en-repeat-scroll-verb", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Go ahead and give it one more scroll.", "language": "en", "label": "repeat", "family": "en-repeat-scroll-verb", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Scroll that way again for me.", "language": "en", "label": "repeat", "family": "en-repeat-scroll-verb", "category": "direct", "source": "synthetic", "screens": null}
+{"text": "Please do not move down the page.", "language": "en", "label": "defer", "family": "en-negation-down", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Whatever you do, don't go any farther down.", "language": "en", "label": "defer", "family": "en-negation-down", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I don't want you to scroll lower.", "language": "en", "label": "defer", "family": "en-negation-down", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Don't take the view down from here.", "language": "en", "label": "defer", "family": "en-negation-down", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Can you make sure you don't scroll down?", "language": "en", "label": "defer", "family": "en-negation-down", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Don't move back up this page.", "language": "en", "label": "defer", "family": "en-negation-up", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Could you please not scrawl upward?", "language": "en", "label": "defer", "family": "en-negation-up", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "No need to go any higher in the document.", "language": "en", "label": "defer", "family": "en-negation-up", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I said not to scroll toward the top.", "language": "en", "label": "defer", "family": "en-negation-up", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Don't shift the view upwards, okay?", "language": "en", "label": "defer", "family": "en-negation-up", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Whatever happens, stay away from the top of the page.", "language": "en", "label": "defer", "family": "en-negation-destination", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I don't want to go to the end of the document.", "language": "en", "label": "defer", "family": "en-negation-destination", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Please don't jump to the page's midpoint.", "language": "en", "label": "defer", "family": "en-negation-destination", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Let's not go to the very bottom right now.", "language": "en", "label": "defer", "family": "en-negation-destination", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Keep it here, don't go back to the beginning.", "language": "en", "label": "defer", "family": "en-negation-destination", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "That's plenty, I don't need any more scrolling.", "language": "en", "label": "defer", "family": "en-negation-more", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Don't go even a tiny bit further.", "language": "en", "label": "defer", "family": "en-negation-more", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "No more downward movement, please.", "language": "en", "label": "defer", "family": "en-negation-more", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Please don't move the page any further that way.", "language": "en", "label": "defer", "family": "en-negation-more", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "No, that's far enough on the scroll.", "language": "en", "label": "defer", "family": "en-negation-more", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Please don't repeat that last scroll.", "language": "en", "label": "defer", "family": "en-negation-repeat", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Don't do that same thing again.", "language": "en", "label": "defer", "family": "en-negation-repeat", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Let's leave it as it is and not do another one of those.", "language": "en", "label": "defer", "family": "en-negation-repeat", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I don't want another scroll like that.", "language": "en", "label": "defer", "family": "en-negation-repeat", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Leave the page where it is for now.", "language": "en", "label": "defer", "family": "en-negation-leave-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Keep the scroll position exactly here.", "language": "en", "label": "defer", "family": "en-negation-leave-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Can we stay at this spot without scrolling?", "language": "en", "label": "defer", "family": "en-negation-leave-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Hold the view steady on the current page.", "language": "en", "label": "defer", "family": "en-negation-leave-still", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "Nobody asked you to move the page down.", "language": "en", "label": "defer", "family": "en-negation-other-speaker", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I didn't say to scroll up a screen.", "language": "en", "label": "defer", "family": "en-negation-other-speaker", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I wasn't asking for another scroll.", "language": "en", "label": "defer", "family": "en-negation-other-speaker", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "I never told you to jump to the end of the page.", "language": "en", "label": "defer", "family": "en-negation-other-speaker", "category": "negation", "source": "synthetic", "screens": null}
+{"text": "move down a scream actually never mind", "language": "en", "label": "defer", "family": "en-correction-cancel", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go back to the top, no, forget it.", "language": "en", "label": "defer", "family": "en-correction-cancel", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Could you scroll a little farther, wait, don't.", "language": "en", "label": "defer", "family": "en-correction-cancel", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Take me halfway down the page, or, uh, scratch that.", "language": "en", "label": "defer", "family": "en-correction-cancel", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go near the bottom, actually leave it where it is.", "language": "en", "label": "defer", "family": "en-correction-cancel", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go down a screen, sorry, I meant up.", "language": "en", "label": "defer", "family": "en-correction-reverse", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Scroll upward a bit, no, downward.", "language": "en", "label": "defer", "family": "en-correction-reverse", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Can you go lower, actually, go back the other way.", "language": "en", "label": "defer", "family": "en-correction-reverse", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Move us up two screens, wait, down two.", "language": "en", "label": "defer", "family": "en-correction-reverse", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Scroll back up, hang on, forward down the page.", "language": "en", "label": "defer", "family": "en-correction-reverse", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go down one screen, make that half.", "language": "en", "label": "defer", "family": "en-correction-change-amount", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Back up a bit, actually a full screen.", "language": "en", "label": "defer", "family": "en-correction-change-amount", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Scroll two screens down, wait, only one and a half.", "language": "en", "label": "defer", "family": "en-correction-change-amount", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Move a tiny bit farther, no, the same amount as before.", "language": "en", "label": "defer", "family": "en-correction-change-amount", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Could you go half a screen up, sorry, a quarter.", "language": "en", "label": "defer", "family": "en-correction-change-amount", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Take me to the beginning, sorry, to the middle.", "language": "en", "label": "defer", "family": "en-correction-change-destination", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go to the bottom, I mean the top of the page.", "language": "en", "label": "defer", "family": "en-correction-change-destination", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Put me halfway down, no, I need the very end.", "language": "en", "label": "defer", "family": "en-correction-change-destination", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Get me to the middle, actually let's start at the top.", "language": "en", "label": "defer", "family": "en-correction-change-destination", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Jump to the end of this page, no, go to the halfway mark.", "language": "en", "label": "defer", "family": "en-correction-change-destination", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Scroll down a little, no, open the next tab.", "language": "en", "label": "defer", "family": "en-correction-replace-action", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go to the top, actually just reload this page.", "language": "en", "label": "defer", "family": "en-correction-replace-action", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Can you go farther up, wait, just zoom out instead.", "language": "en", "label": "defer", "family": "en-correction-replace-action", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Do that again, no, use the Back button.", "language": "en", "label": "defer", "family": "en-correction-replace-action", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "That wasn't what I meant by scroll down.", "language": "en", "label": "defer", "family": "en-correction-disputed-earlier-move", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "No, I meant the page behind this one when I said go up.", "language": "en", "label": "defer", "family": "en-correction-disputed-earlier-move", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "I said bottom of the list, not bottom of the page.", "language": "en", "label": "defer", "family": "en-correction-disputed-earlier-move", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "That's not the scroll I wanted you to repeat.", "language": "en", "label": "defer", "family": "en-correction-disputed-earlier-move", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Go up, actually, uh, hold on a second.", "language": "en", "label": "defer", "family": "en-correction-unfinished-repair", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Scroll it down, or wait, let me think.", "language": "en", "label": "defer", "family": "en-correction-unfinished-repair", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "Repeat that, no, what I wanted was, uh…", "language": "en", "label": "defer", "family": "en-correction-unfinished-repair", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "To the top, actually I need to check something first.", "language": "en", "label": "defer", "family": "en-correction-unfinished-repair", "category": "correction", "source": "synthetic", "screens": null}
+{"text": "How am I supposed to move up the page?", "language": "en", "label": "defer", "family": "en-question-instructions", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What's the easiest way to stroll farther down the page?", "language": "en", "label": "defer", "family": "en-question-instructions", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How would I go straight to the bottom myself?", "language": "en", "label": "defer", "family": "en-question-instructions", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Can you tell me how scrolling up works?", "language": "en", "label": "defer", "family": "en-question-instructions", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What do I do to get to the top of a long page?", "language": "en", "label": "defer", "family": "en-question-instructions", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What does it mean when I say scroll a screen down?", "language": "en", "label": "defer", "family": "en-question-phrase-meaning", "category": "question", "source": "synthetic", "screens": null}
+{"text": "If I ask you to scroll more, what counts as more?", "language": "en", "label": "defer", "family": "en-question-phrase-meaning", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What exactly does go to the middle mean here?", "language": "en", "label": "defer", "family": "en-question-phrase-meaning", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How do you interpret the words do that again?", "language": "en", "label": "defer", "family": "en-question-phrase-meaning", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Does halfway down mean half the page or half the screen?", "language": "en", "label": "defer", "family": "en-question-phrase-meaning", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Which key scrolls to the top of a page?", "language": "en", "label": "defer", "family": "en-question-shortcut", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Is there a shortcut to go directly to the bottom?", "language": "en", "label": "defer", "family": "en-question-shortcut", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What keys do I press to go up one screen?", "language": "en", "label": "defer", "family": "en-question-shortcut", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How do I scroll down without a mouse?", "language": "en", "label": "defer", "family": "en-question-shortcut", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Can I use a keyboard shortcut to move down half a screen?", "language": "en", "label": "defer", "family": "en-question-shortcut", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Are you able to scroll half a screen at a time in general?", "language": "en", "label": "defer", "family": "en-question-capability", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Can Jumpseat recognize a Request to go to the bottom of a page?", "language": "en", "label": "defer", "family": "en-question-capability", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Do you support requests like go down one screen?", "language": "en", "label": "defer", "family": "en-question-capability", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Is repeating a scroll something you can do?", "language": "en", "label": "defer", "family": "en-question-capability", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Would this app even let you scroll back up, theoretically?", "language": "en", "label": "defer", "family": "en-question-capability", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Did you scroll down just then?", "language": "en", "label": "defer", "family": "en-question-confirm-past", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Was that one full screen you moved up?", "language": "en", "label": "defer", "family": "en-question-confirm-past", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Are we already at the bottom of the page?", "language": "en", "label": "defer", "family": "en-question-confirm-past", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Did you actually repeat the previous scroll?", "language": "en", "label": "defer", "family": "en-question-confirm-past", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How much further down can the page go?", "language": "en", "label": "defer", "family": "en-question-position-or-distance", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How far from the top are we?", "language": "en", "label": "defer", "family": "en-question-position-or-distance", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Is this about halfway through the page?", "language": "en", "label": "defer", "family": "en-question-position-or-distance", "category": "question", "source": "synthetic", "screens": null}
+{"text": "How many screenfuls is it from here to the bottom?", "language": "en", "label": "defer", "family": "en-question-position-or-distance", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Would saying go a smidge lower make sense to you?", "language": "en", "label": "defer", "family": "en-question-quoted-example", "category": "question", "source": "synthetic", "screens": null}
+{"text": "If I said move up a notch, would you understand the phrase?", "language": "en", "label": "defer", "family": "en-question-quoted-example", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Is scroll a little farther an example of a Request?", "language": "en", "label": "defer", "family": "en-question-quoted-example", "category": "question", "source": "synthetic", "screens": null}
+{"text": "What could I say instead of scroll right to the top?", "language": "en", "label": "defer", "family": "en-question-quoted-example", "category": "question", "source": "synthetic", "screens": null}
+{"text": "Scroll down a screen and open the first result.", "language": "en", "label": "defer", "family": "en-compound-scroll-and-click", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go up a bit and click the link that's there.", "language": "en", "label": "defer", "family": "en-compound-scroll-and-click", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Take me to the bottom, then hit Subscribe.", "language": "en", "label": "defer", "family": "en-compound-scroll-and-click", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll to the page middle and click the biggest image.", "language": "en", "label": "defer", "family": "en-compound-scroll-and-click", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Move down a touch and select the next checkbox.", "language": "en", "label": "defer", "family": "en-compound-scroll-and-click", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go up one screen, then move back down half a screen.", "language": "en", "label": "defer", "family": "en-compound-two-scrolls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll to the top and then to the very end.", "language": "en", "label": "defer", "family": "en-compound-two-scrolls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Move down a bit, stop, then do it again.", "language": "en", "label": "defer", "family": "en-compound-two-scrolls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go halfway through the page, then come back up one screen.", "language": "en", "label": "defer", "family": "en-compound-two-scrolls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll up two screens before going down three.", "language": "en", "label": "defer", "family": "en-compound-two-scrolls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go to the bottom and read the last line to me.", "language": "en", "label": "defer", "family": "en-compound-read-or-copy", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll down a bit and copy the text you uncover.", "language": "en", "label": "defer", "family": "en-compound-read-or-copy", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Move up a screen and tell me what it says.", "language": "en", "label": "defer", "family": "en-compound-read-or-copy", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Jump to the top and summarize the first paragraph.", "language": "en", "label": "defer", "family": "en-compound-read-or-copy", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll a little further, then spell out the heading.", "language": "en", "label": "defer", "family": "en-compound-read-or-copy", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll up, then switch to the next tab.", "language": "en", "label": "defer", "family": "en-compound-tab-or-window", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go to the page bottom and close the tab.", "language": "en", "label": "defer", "family": "en-compound-tab-or-window", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Open the previous tab and scroll a little farther on it.", "language": "en", "label": "defer", "family": "en-compound-tab-or-window", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll one screen down and minimize this window.", "language": "en", "label": "defer", "family": "en-compound-tab-or-window", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Switch to the browser and go to the middle of the page.", "language": "en", "label": "defer", "family": "en-compound-tab-or-window", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll down and turn on dark mode.", "language": "en", "label": "defer", "family": "en-compound-other-controls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Go a screen up and zoom in twice.", "language": "en", "label": "defer", "family": "en-compound-other-controls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Take me to the top and refresh the page.", "language": "en", "label": "defer", "family": "en-compound-other-controls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Scroll to the middle of the page, then make the window wider.", "language": "en", "label": "defer", "family": "en-compound-other-controls", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Do what you just did, then take a screenshot.", "language": "en", "label": "defer", "family": "en-compound-followup-plus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "A little farther that way, then hide the toolbar.", "language": "en", "label": "defer", "family": "en-compound-followup-plus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Repeat the last scroll and open the menu.", "language": "en", "label": "defer", "family": "en-compound-followup-plus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Do that same scroll again and bookmark the page.", "language": "en", "label": "defer", "family": "en-compound-followup-plus", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Find the invoice and then scroll to the end of it.", "language": "en", "label": "defer", "family": "en-compound-find-before-scrolling", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Open the transcript and go halfway through it.", "language": "en", "label": "defer", "family": "en-compound-find-before-scrolling", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Show me the help page and move down by one screen.", "language": "en", "label": "defer", "family": "en-compound-find-before-scrolling", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Search for the word totals and scroll up from there.", "language": "en", "label": "defer", "family": "en-compound-find-before-scrolling", "category": "compound", "source": "synthetic", "screens": null}
+{"text": "Take me down to the comment thread.", "language": "en", "label": "defer", "family": "en-semantic-discussion", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll until the discussion below the article is visible.", "language": "en", "label": "defer", "family": "en-semantic-discussion", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Can you move down to the reader replies?", "language": "en", "label": "defer", "family": "en-semantic-discussion", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Get me to the conversation underneath the post.", "language": "en", "label": "defer", "family": "en-semantic-discussion", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "can you stroll down to the replies", "language": "en", "label": "defer", "family": "en-semantic-discussion", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll to the paragraph about delivery times.", "language": "en", "label": "defer", "family": "en-semantic-text-anchor", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Take me back up to the sentence with the date.", "language": "en", "label": "defer", "family": "en-semantic-text-anchor", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Can you go down to the line that says payment due?", "language": "en", "label": "defer", "family": "en-semantic-text-anchor", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Bring the bit about the warranty onto the screen.", "language": "en", "label": "defer", "family": "en-semantic-text-anchor", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Go to the place where it mentions the cancellation fee.", "language": "en", "label": "defer", "family": "en-semantic-text-anchor", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Go down to the next chapter heading.", "language": "en", "label": "defer", "family": "en-semantic-heading", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Take me to the first heading on this page.", "language": "en", "label": "defer", "family": "en-semantic-heading", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll to the section titled Getting Started.", "language": "en", "label": "defer", "family": "en-semantic-heading", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Bring the pricing header into view.", "language": "en", "label": "defer", "family": "en-semantic-heading", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Jump to the heading just before the references.", "language": "en", "label": "defer", "family": "en-semantic-heading", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Go down until I can see the map.", "language": "en", "label": "defer", "family": "en-semantic-visible-object", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Can you scroll up to the photo of the bridge?", "language": "en", "label": "defer", "family": "en-semantic-visible-object", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Bring the blue download button into view.", "language": "en", "label": "defer", "family": "en-semantic-visible-object", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll down to the chart with monthly revenue.", "language": "en", "label": "defer", "family": "en-semantic-visible-object", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Stop scrolling when the embedded video is on screen.", "language": "en", "label": "defer", "family": "en-semantic-visible-object", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll just enough to put that table in the middle.", "language": "en", "label": "defer", "family": "en-semantic-relative-to-item", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Move down until the previous heading is offscreen.", "language": "en", "label": "defer", "family": "en-semantic-relative-to-item", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Bring the first image to the top of the view.", "language": "en", "label": "defer", "family": "en-semantic-relative-to-item", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll so the coupon code is right at the bottom of my screen.", "language": "en", "label": "defer", "family": "en-semantic-relative-to-item", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Take me to the last row of the table.", "language": "en", "label": "defer", "family": "en-semantic-list-boundaries", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Go up to the first message in this thread.", "language": "en", "label": "defer", "family": "en-semantic-list-boundaries", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Jump to midway through the list of attendees.", "language": "en", "label": "defer", "family": "en-semantic-list-boundaries", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll to the second result from the bottom.", "language": "en", "label": "defer", "family": "en-semantic-list-boundaries", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Go to the footer links.", "language": "en", "label": "defer", "family": "en-semantic-named-sections", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Could you take me back to the search box?", "language": "en", "label": "defer", "family": "en-semantic-named-sections", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll to the related products section.", "language": "en", "label": "defer", "family": "en-semantic-named-sections", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Get me down to the checkout form.", "language": "en", "label": "defer", "family": "en-semantic-named-sections", "category": "semantic_target", "source": "synthetic", "screens": null}
+{"text": "Scroll write across the page by half a screen.", "language": "en", "label": "defer", "family": "en-unsupported-horizontal", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Move the page view sideways to the left.", "language": "en", "label": "defer", "family": "en-unsupported-horizontal", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Go as far right as the spreadsheet scrolls.", "language": "en", "label": "defer", "family": "en-unsupported-horizontal", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Could you give it a little horizontal scroll?", "language": "en", "label": "defer", "family": "en-unsupported-horizontal", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll sideways until you hit the left edge.", "language": "en", "label": "defer", "family": "en-unsupported-horizontal", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll up in the file list on the left.", "language": "en", "label": "defer", "family": "en-unsupported-specific-pane", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Move the chat pane down a screen.", "language": "en", "label": "defer", "family": "en-unsupported-specific-pane", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Take the sidebar's scroll position to its top.", "language": "en", "label": "defer", "family": "en-unsupported-specific-pane", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Only scroll the lower-right panel a little farther.", "language": "en", "label": "defer", "family": "en-unsupported-specific-pane", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll the document preview down without moving the main page.", "language": "en", "label": "defer", "family": "en-unsupported-specific-pane", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll down by ninety screens.", "language": "en", "label": "defer", "family": "en-unsupported-over-limit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Move me seventy-five screenfuls up the page.", "language": "en", "label": "defer", "family": "en-unsupported-over-limit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Go down sixty-four screens from here.", "language": "en", "label": "defer", "family": "en-unsupported-over-limit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Can you scroll one hundred screens upward?", "language": "en", "label": "defer", "family": "en-unsupported-over-limit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "I'd like to move down by a thousand screens.", "language": "en", "label": "defer", "family": "en-unsupported-over-limit", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll down by 0.02 screens.", "language": "en", "label": "defer", "family": "en-unsupported-tiny-or-negative", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Move the current view up by zero screens.", "language": "en", "label": "defer", "family": "en-unsupported-tiny-or-negative", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll upward negative three screens.", "language": "en", "label": "defer", "family": "en-unsupported-tiny-or-negative", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Go down just 0.05 of one screen.", "language": "en", "label": "defer", "family": "en-unsupported-tiny-or-negative", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Go up by a hundredth of a screen.", "language": "en", "label": "defer", "family": "en-unsupported-tiny-or-negative", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll up exactly 36 pixels.", "language": "en", "label": "defer", "family": "en-unsupported-pixel-or-time", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Move down for five seconds at a steady speed.", "language": "en", "label": "defer", "family": "en-unsupported-pixel-or-time", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll down by three mouse wheel ticks.", "language": "en", "label": "defer", "family": "en-unsupported-pixel-or-time", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Drag the scrollbar down by about an inch.", "language": "en", "label": "defer", "family": "en-unsupported-pixel-or-time", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Only scroll down if this is the summary page.", "language": "en", "label": "defer", "family": "en-unsupported-conditional", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Wait until I say go, then move up one screen.", "language": "en", "label": "defer", "family": "en-unsupported-conditional", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Could you repeat that scroll when the page finishes loading?", "language": "en", "label": "defer", "family": "en-unsupported-conditional", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "If there are no popups, take me to the bottom.", "language": "en", "label": "defer", "family": "en-unsupported-conditional", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Go twenty percent of the way down this page.", "language": "en", "label": "defer", "family": "en-unsupported-intermediate-percent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Set the scroll position to eighty percent.", "language": "en", "label": "defer", "family": "en-unsupported-intermediate-percent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Put me precisely three quarters of the way through the document.", "language": "en", "label": "defer", "family": "en-unsupported-intermediate-percent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Scroll to the first quarter of the page.", "language": "en", "label": "defer", "family": "en-unsupported-intermediate-percent", "category": "unsupported", "source": "synthetic", "screens": null}
+{"text": "Can you go back to the previous website?", "language": "en", "label": "defer", "family": "en-unrelated-navigation", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Move to the next browser tab.", "language": "en", "label": "defer", "family": "en-unrelated-navigation", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Bring up the settings for this tab.", "language": "en", "label": "defer", "family": "en-unrelated-navigation", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Open my history in a new tab.", "language": "en", "label": "defer", "family": "en-unrelated-navigation", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Reload this tab after the download finishes.", "language": "en", "label": "defer", "family": "en-unrelated-navigation", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Put the browser window in the middle of the display.", "language": "en", "label": "defer", "family": "en-unrelated-interface-layout", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Drop the picture down lower on the slide.", "language": "en", "label": "defer", "family": "en-unrelated-interface-layout", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Move the last app icon all the way up the dock.", "language": "en", "label": "defer", "family": "en-unrelated-interface-layout", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Nudge the toolbar to the bottom of the window.", "language": "en", "label": "defer", "family": "en-unrelated-interface-layout", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Shift these cells up one row.", "language": "en", "label": "defer", "family": "en-unrelated-interface-layout", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Put a line break just above the title.", "language": "en", "label": "defer", "family": "en-unrelated-editing", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Make the top line lowercase.", "language": "en", "label": "defer", "family": "en-unrelated-editing", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Add another sentence in the same style.", "language": "en", "label": "defer", "family": "en-unrelated-editing", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Repeat the last word twice in the text box.", "language": "en", "label": "defer", "family": "en-unrelated-editing", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Paste this at the bottom of the email draft.", "language": "en", "label": "defer", "family": "en-unrelated-editing", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Turn it up a little, I can barely hear it.", "language": "en", "label": "defer", "family": "en-unrelated-media", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Go back to the beginning of the song.", "language": "en", "label": "defer", "family": "en-unrelated-media", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Resume the video from halfway through.", "language": "en", "label": "defer", "family": "en-unrelated-media", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Go to the bottom of the playlist and play the last track.", "language": "en", "label": "defer", "family": "en-unrelated-media", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Play that last bit again.", "language": "en", "label": "defer", "family": "en-unrelated-media", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Could you show me the Downloads folder?", "language": "en", "label": "defer", "family": "en-unrelated-desktop", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Make the clock display a little bigger.", "language": "en", "label": "defer", "family": "en-unrelated-desktop", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Put this call on mute for a second.", "language": "en", "label": "defer", "family": "en-unrelated-desktop", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "What's the name of the Wi-Fi network we're on?", "language": "en", "label": "defer", "family": "en-unrelated-desktop", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Can you give me an idea for dinner?", "language": "en", "label": "defer", "family": "en-unrelated-ordinary-requests", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "What's another word for halfway?", "language": "en", "label": "defer", "family": "en-unrelated-ordinary-requests", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Tell me a short joke before I leave.", "language": "en", "label": "defer", "family": "en-unrelated-ordinary-requests", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "How long does coffee stay hot in a thermos?", "language": "en", "label": "defer", "family": "en-unrelated-ordinary-requests", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Type the words scroll down into the search box.", "language": "en", "label": "defer", "family": "en-unrelated-page-copy", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Can you rewrite the phrase jump to the bottom in a friendlier way?", "language": "en", "label": "defer", "family": "en-unrelated-page-copy", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Make scroll up bold in my draft.", "language": "en", "label": "defer", "family": "en-unrelated-page-copy", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Add a period after the line that says scroll a bit farther.", "language": "en", "label": "defer", "family": "en-unrelated-page-copy", "category": "unrelated", "source": "synthetic", "screens": null}
+{"text": "Over that way.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-direction", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Other direction.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-direction", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Down there.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-direction", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "The one up above.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-direction", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "A bit higher on that one.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-direction", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Move that down a little.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-reference", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you take it up a notch?", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-reference", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Could you put that back where it was?", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-reference", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Same again for the other one.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-reference", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Make that one go a touch farther.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-reference", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Scroll down loads.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-amount", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you go up quite a few screens?", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-amount", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Move down a screen or three.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-amount", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Scroll farther by as much as makes sense.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-amount", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Take me down half, whatever that is here.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-amount", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Jump to the good part.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-destination", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "The middle one, can you bring that up?", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-destination", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Take me nearer that thing at the bottom.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-destination", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you get me to around there?", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-destination", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Go where I left off before.", "language": "en", "label": "defer", "family": "en-ambiguous-undefined-destination", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Take me back.", "language": "en", "label": "defer", "family": "en-ambiguous-history-or-scroll", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you go forward a bit from here?", "language": "en", "label": "defer", "family": "en-ambiguous-history-or-scroll", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Move on to the next page.", "language": "en", "label": "defer", "family": "en-ambiguous-history-or-scroll", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Let's go back to the one before.", "language": "en", "label": "defer", "family": "en-ambiguous-history-or-scroll", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Go one page back for me.", "language": "en", "label": "defer", "family": "en-ambiguous-history-or-scroll", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can I have more?", "language": "en", "label": "defer", "family": "en-ambiguous-bare-more", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Give me whatever comes next.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-more", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Something more like that.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-more", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you show more options for it?", "language": "en", "label": "defer", "family": "en-ambiguous-bare-more", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "More of those ones.", "language": "en", "label": "defer", "family": "en-ambiguous-bare-more", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Can you get this out of the way so I can see?", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-movement", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Move the screen a little so it fits.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-movement", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Do that thing that makes it go lower.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-movement", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Could you shift the view instead?", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-movement", "category": "ambiguous", "source": "synthetic", "screens": null}
+{"text": "Bring that area over into the window.", "language": "en", "label": "defer", "family": "en-ambiguous-unclear-movement", "category": "ambiguous", "source": "synthetic", "screens": null}

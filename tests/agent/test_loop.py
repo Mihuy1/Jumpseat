@@ -122,7 +122,7 @@ def test_looks_again_when_the_last_action_may_not_have_been_enough(action, sent,
 
 
 @pytest.mark.parametrize("request_text, looks", [
-    ("Can you open up Reddit, please?", 1), ("open the first post on Reddit", 2),
+    ("Open up my Reddit, please.", 1), ("open the first post on Reddit", 2),
 ])
 def test_opening_a_site_completes_only_a_request_for_that(request_text, looks):
     reddit = screen(el(1, "link", "First post"), window="Reddit", url="https://www.reddit.com/", address=Address.WEBSITE)

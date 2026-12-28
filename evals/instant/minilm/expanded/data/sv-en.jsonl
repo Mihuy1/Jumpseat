@@ -1,0 +1,706 @@
+{"text": "Scroll upp.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-plain", "category": "direct"}
+{"text": "scrolla up lite", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-plain", "category": "direct"}
+{"text": "Upp med page:n lite", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-plain", "category": "direct"}
+{"text": "wait jag missade nåt, scrolla upp", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-missed", "category": "context"}
+{"text": "Gick för fort där, go up lite grann.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-missed", "category": "context"}
+{"text": "Det jag läste var higher up, ta mig uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-missed", "category": "context"}
+{"text": "halv screen upp", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-half", "category": "direct"}
+{"text": "Scrolla upp en half page.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-half", "category": "direct"}
+{"text": "page up, en gång", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-screen", "category": "direct"}
+{"text": "Hoppa upp en hel screen.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-screen", "category": "direct"}
+{"text": "one screen uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-screen", "category": "direct"}
+{"text": "bara a tiny bit uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-small", "category": "colloquial"}
+{"text": "Upp typ a smidge.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-small", "category": "colloquial"}
+{"text": "Skulle du kunna scrolla up lite, please?", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-polite", "category": "polite"}
+{"text": "kan du go up lite på sidan", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-polite", "category": "polite"}
+{"text": "upp upp, come on", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-impatient", "category": "colloquial"}
+{"text": "Bro scrolla upp.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-impatient", "category": "colloquial"}
+{"text": "scrolla back up", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-back-up", "category": "context"}
+{"text": "Jag vill se that part igen, uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-back-up", "category": "context"}
+{"text": "Flytta viewn uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-view", "category": "direct"}
+{"text": "move upp på sidan", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-view", "category": "direct"}
+{"text": "upp lite i feeden", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-feed", "category": "context"}
+{"text": "Scrolla uppåt i chatten, just a bit.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-feed", "category": "context"}
+{"text": "öh, scrolla like lite uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-filler", "category": "filler"}
+{"text": "alltså can you typ gå uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-filler", "category": "filler"}
+{"text": "skroll app lite", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-speech", "category": "speech_error"}
+{"text": "Scroll opp a bit.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-speech", "category": "speech_error"}
+{"text": "swipea uppåt så jag ser mer above", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-swipe", "category": "colloquial"}
+{"text": "Need to läsa det ovanför, upp lite.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-need", "category": "context"}
+{"text": "lite more uppåt", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-more-dir", "category": "direct"}
+{"text": "Ännu higher, scrolla upp mer.", "language": "sv-en", "label": "scroll_up", "family": "sv-en-x-up-more-dir", "category": "direct"}
+{"text": "Scroll ner.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-plain", "category": "direct"}
+{"text": "scrolla down lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-plain", "category": "direct"}
+{"text": "Ner med page:n lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-plain", "category": "direct"}
+{"text": "klar med det här, scrolla ner", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-done", "category": "context"}
+{"text": "Okej jag har läst allt på screenen, neråt.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-done", "category": "context"}
+{"text": "Done reading, ner lite.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-done", "category": "context"}
+{"text": "half a screen neråt", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-half", "category": "direct"}
+{"text": "Scrolla ner en halv page.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-half", "category": "direct"}
+{"text": "page down, nu", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-screen", "category": "direct"}
+{"text": "En full screen neråt.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-screen", "category": "direct"}
+{"text": "hoppa ner one screen", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-screen", "category": "direct"}
+{"text": "bara lite lite downwards", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-small", "category": "colloquial"}
+{"text": "Ner a tiny bit bara.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-small", "category": "colloquial"}
+{"text": "Kan du please scrolla neråt?", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-polite", "category": "polite"}
+{"text": "would you mind att gå ner lite på sidan", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-polite", "category": "polite"}
+{"text": "ner ner, keep it moving", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-impatient", "category": "colloquial"}
+{"text": "scrolla ner bro", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-impatient", "category": "colloquial"}
+{"text": "Show me vad som står längre ner", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-see", "category": "context"}
+{"text": "jag vill se what's underneath, neråt", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-see", "category": "context"}
+{"text": "Flytta viewn neråt.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-view", "category": "direct"}
+{"text": "move ner på sidan lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-view", "category": "direct"}
+{"text": "ner i feeden lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-feed", "category": "context"}
+{"text": "Scrolla vidare down i tråden", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-feed", "category": "context"}
+{"text": "eh like scrolla ner lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-filler", "category": "filler"}
+{"text": "typ go neråt lite asså", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-filler", "category": "filler"}
+{"text": "skrolla dawn lite", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-speech", "category": "speech_error"}
+{"text": "Scroll nerd a bit.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-speech", "category": "speech_error"}
+{"text": "swipea ner, resten är below", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-swipe", "category": "colloquial"}
+{"text": "Lite more neråt.", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-more-dir", "category": "direct"}
+{"text": "scrolla further ner", "language": "sv-en", "label": "scroll_down", "family": "sv-en-x-down-more-dir", "category": "direct"}
+{"text": "Scrolla till toppen of this.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-plain", "category": "direct"}
+{"text": "go längst upp", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-plain", "category": "direct"}
+{"text": "Till top of the page.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-plain", "category": "direct"}
+{"text": "all the way upp", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-allway", "category": "direct"}
+{"text": "Scrolla all the way till början av sidan.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-allway", "category": "direct"}
+{"text": "ända upp, like helt", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-allway", "category": "direct"}
+{"text": "Jag vill läsa from the start, upp till början.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-start", "category": "context"}
+{"text": "ta mig till the very beginning av sidan", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-start", "category": "context"}
+{"text": "back till toppen", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-header", "category": "context"}
+{"text": "Hoppa upp till the absolute top.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-header", "category": "context"}
+{"text": "let's börja om uppifrån, scrolla högst upp", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-again", "category": "context"}
+{"text": "Längst upp igen, I lost track.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-again", "category": "context"}
+{"text": "page top, toppen", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-short", "category": "fragment"}
+{"text": "Sidans top.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-short", "category": "fragment"}
+{"text": "högst upp now", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-short", "category": "fragment"}
+{"text": "raka vägen till toppen, no stops", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-jump", "category": "colloquial"}
+{"text": "Yeet mig till toppen.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-jump", "category": "colloquial"}
+{"text": "skippa allt och go to the top", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-jump", "category": "colloquial"}
+{"text": "Could you ta mig längst upp på sidan?", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-polite", "category": "polite"}
+{"text": "snälla scrolla helt up", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-polite", "category": "polite"}
+{"text": "eh okej so längst upp", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-filler", "category": "filler"}
+{"text": "alltså typ all the way till toppen", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-filler", "category": "filler"}
+{"text": "skrolla two toppen, thanks", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-speech", "category": "speech_error"}
+{"text": "langst up på pejgen", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-speech", "category": "speech_error"}
+{"text": "Visa första delen av sidan, the very top.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-first", "category": "direct"}
+{"text": "go to sidans absoluta början", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-first", "category": "direct"}
+{"text": "Scroll to top direkt.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-verb", "category": "direct"}
+{"text": "sidans början, take me there", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-verb", "category": "direct"}
+{"text": "högst upp, I wanna se början igen", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-reason", "category": "context"}
+{"text": "Ta mig till page start, jag tappade tråden.", "language": "sv-en", "label": "scroll_top", "family": "sv-en-x-top-reason", "category": "context"}
+{"text": "Scrolla till mitten, right there.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-plain", "category": "direct"}
+{"text": "go till mitten av sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-plain", "category": "direct"}
+{"text": "Middle of the page, dit.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-plain", "category": "direct"}
+{"text": "halfway point på hela sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-halfway", "category": "direct"}
+{"text": "Hoppa till halvvägs på pagen.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-halfway", "category": "direct"}
+{"text": "mitt på pagen", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-halfway", "category": "direct"}
+{"text": "Till 50 percent av sidan.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-percent", "category": "direct"}
+{"text": "femtio procent ner på the page", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-percent", "category": "direct"}
+{"text": "bara hoppa till the middle", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-jump", "category": "colloquial"}
+{"text": "rakt in i mitten, no detours", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-jump", "category": "colloquial"}
+{"text": "dumpa mig mitt i page:n", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-jump", "category": "colloquial"}
+{"text": "Jag tror det var runt the middle, scrolla dit.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-section", "category": "context"}
+{"text": "halva artikeln is enough, ta mig till mitten", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-section", "category": "context"}
+{"text": "go mitten", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-short", "category": "fragment"}
+{"text": "Middle, alltså mitten.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-short", "category": "fragment"}
+{"text": "sidans middle", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-short", "category": "fragment"}
+{"text": "Kan du scrolla to the middle av sidan?", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-polite", "category": "polite"}
+{"text": "could you snälla ta mig till mittpunkten", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-polite", "category": "polite"}
+{"text": "öh typ the middle nånstans, mitten", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-filler", "category": "filler"}
+{"text": "liksom scrolla till like halva sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-filler", "category": "filler"}
+{"text": "scroll to mitt en", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-speech", "category": "speech_error"}
+{"text": "Skrolla till middel.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-speech", "category": "speech_error"}
+{"text": "centrera scrollen på sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-center", "category": "direct"}
+{"text": "Scroll to center, alltså halvvägs genom sidan.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-center", "category": "direct"}
+{"text": "varken top eller bottom, mitt emellan på sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-between", "category": "context"}
+{"text": "Halfway mellan början och slutet av sidan.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-between", "category": "context"}
+{"text": "scroll halfway genom hela sidan", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-verb", "category": "direct"}
+{"text": "Gå till page middle.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-verb", "category": "direct"}
+{"text": "hela texten är lång, hoppa till the midpoint", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-doc", "category": "context"}
+{"text": "Let's hoppa in halfway ner på sidan.", "language": "sv-en", "label": "scroll_middle", "family": "sv-en-x-middle-doc", "category": "context"}
+{"text": "Scrolla till botten of this.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-plain", "category": "direct"}
+{"text": "go längst ner", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-plain", "category": "direct"}
+{"text": "Till the bottom av sidan.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-plain", "category": "direct"}
+{"text": "all the way ner", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-allway", "category": "direct"}
+{"text": "Scrolla all the way till slutet av pagen.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-allway", "category": "direct"}
+{"text": "ända ner, like helt", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-allway", "category": "direct"}
+{"text": "jag vill se how it ends, till slutet av sidan", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-end", "category": "context"}
+{"text": "Skip to the end, längst ner på pagen.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-end", "category": "context"}
+{"text": "Footern, alltså sidans very bottom.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-comments", "category": "context"}
+{"text": "kontaktinfo brukar vara i botten, scroll all down", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-comments", "category": "context"}
+{"text": "botten of page", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-short", "category": "fragment"}
+{"text": "Sidans end.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-short", "category": "fragment"}
+{"text": "längst ner now", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-short", "category": "fragment"}
+{"text": "skicka mig straight till botten", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-jump", "category": "colloquial"}
+{"text": "Yeet mig längst ner.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-jump", "category": "colloquial"}
+{"text": "skippa rubbet, go to the bottom", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-jump", "category": "colloquial"}
+{"text": "Could you ta mig längst ner på sidan?", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-polite", "category": "polite"}
+{"text": "snälla scrolla helt down", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-polite", "category": "polite"}
+{"text": "öh yeah, hela vägen ner", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-filler", "category": "filler"}
+{"text": "typ like all the way till botten asså", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-filler", "category": "filler"}
+{"text": "skrolla till bought him please", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-speech", "category": "speech_error"}
+{"text": "langst ner på pejden", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-speech", "category": "speech_error"}
+{"text": "Visa det sista on the page.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-last", "category": "direct"}
+{"text": "go to sidans absoluta slut", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-last", "category": "direct"}
+{"text": "Terms and conditions, bara ner till botten så jag kan accept.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-tc", "category": "context"}
+{"text": "no time att läsa, hoppa till slutet", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-tc", "category": "context"}
+{"text": "Scroll to bottom, direkt.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-verb", "category": "direct"}
+{"text": "botta sidan, scroll all down", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-verb", "category": "direct"}
+{"text": "Kör ner hela pagen to the end.", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-until-end", "category": "direct"}
+{"text": "page end, längst ner", "language": "sv-en", "label": "scroll_bottom", "family": "sv-en-x-bottom-until-end", "category": "direct"}
+{"text": "lite more", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-plain", "category": "direct"}
+{"text": "Lite mer, yeah.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-plain", "category": "direct"}
+{"text": "a bit mer", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-plain", "category": "direct"}
+{"text": "Bit further, lite till.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-further", "category": "direct"}
+{"text": "just lite längre", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-further", "category": "direct"}
+{"text": "Fortsätt a little.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-further", "category": "direct"}
+{"text": "nästan där, just a tad till", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-almost", "category": "context"}
+{"text": "Inte riktigt framme, keep going lite.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-almost", "category": "context"}
+{"text": "almost, bara en smula till", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-almost", "category": "context"}
+{"text": "keep going, lite till", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-keep", "category": "colloquial"}
+{"text": "scrolla lite more", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-scroll", "category": "direct"}
+{"text": "Scroll lite till.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-scroll", "category": "direct"}
+{"text": "continue scrolla en aning", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-scroll", "category": "direct"}
+{"text": "Pyttelite more.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-tiny", "category": "colloquial"}
+{"text": "en hair till bara", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-tiny", "category": "colloquial"}
+{"text": "Kan du fortsätta a little bit?", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-polite", "category": "polite"}
+{"text": "snälla just lite till, thanks", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-polite", "category": "polite"}
+{"text": "öh yeah lite mer like", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-filler", "category": "filler"}
+{"text": "typ a bit till asså", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-filler", "category": "filler"}
+{"text": "lite moor", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-speech", "category": "speech_error"}
+{"text": "a bit merr", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-speech", "category": "speech_error"}
+{"text": "Same direction, lite längre.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-same-way", "category": "context"}
+{"text": "fortsätt the way du scrollade", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-same-way", "category": "context"}
+{"text": "one more nudge, lite bara", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-nudge", "category": "direct"}
+{"text": "Ge mig en liten extra scroll.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-nudge", "category": "direct"}
+{"text": "det där var not enough, mer", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-not-enough", "category": "context"}
+{"text": "Lite för short scroll, ta lite till.", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-not-enough", "category": "context"}
+{"text": "bit till, yes", "language": "sv-en", "label": "scroll_more", "family": "sv-en-x-more-ok", "category": "fragment"}
+{"text": "en gång till, same thing", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-again", "category": "direct"}
+{"text": "Gör det again.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-again", "category": "direct"}
+{"text": "again, ja", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-again", "category": "direct"}
+{"text": "Samma sak again.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-same", "category": "direct"}
+{"text": "same igen", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-same", "category": "direct"}
+{"text": "Repeat det du just gjorde.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-same", "category": "direct"}
+{"text": "gör om the last thing", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-last", "category": "direct"}
+{"text": "Kör senaste action en gång till.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-last", "category": "direct"}
+{"text": "upprepa last command", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-last", "category": "direct"}
+{"text": "repeata det", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-verb", "category": "colloquial"}
+{"text": "Repeata sista grejen bara.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-verb", "category": "colloquial"}
+{"text": "once more, kör", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-short", "category": "fragment"}
+{"text": "Igen please.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-short", "category": "fragment"}
+{"text": "one more gång", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-short", "category": "fragment"}
+{"text": "Exakt what you did nyss.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-exact", "category": "direct"}
+{"text": "do precis samma grej", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-exact", "category": "direct"}
+{"text": "bro igen, same shit", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-impatient", "category": "colloquial"}
+{"text": "Kom igen, do it again!", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-impatient", "category": "colloquial"}
+{"text": "Kan du göra samma again, please?", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-polite", "category": "polite"}
+{"text": "could you upprepa det där", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-polite", "category": "polite"}
+{"text": "öh, like en gång till", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-filler", "category": "filler"}
+{"text": "typ same igen asså", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-filler", "category": "filler"}
+{"text": "ri peat det", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-speech", "category": "speech_error"}
+{"text": "same ijen", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-speech", "category": "speech_error"}
+{"text": "Det funkade bra, do that en gång till.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-context", "category": "context"}
+{"text": "nice, en repris på the last one", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-context", "category": "context"}
+{"text": "Encore, samma igen.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-encore", "category": "colloquial"}
+{"text": "rerun den senaste", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-encore", "category": "colloquial"}
+{"text": "Jag behöver det twice, so gör om det.", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-double", "category": "context"}
+{"text": "en till av that move", "language": "sv-en", "label": "repeat", "family": "sv-en-x-repeat-double", "category": "context"}
+{"text": "gå back", "language": "sv-en", "label": "back", "family": "sv-en-x-back-plain", "category": "direct"}
+{"text": "Back ett steg.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-plain", "category": "direct"}
+{"text": "go tillbaka en page", "language": "sv-en", "label": "back", "family": "sv-en-x-back-plain", "category": "direct"}
+{"text": "Previous page, alltså förra.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-previous", "category": "direct"}
+{"text": "gå till previous sidan", "language": "sv-en", "label": "back", "family": "sv-en-x-back-previous", "category": "direct"}
+{"text": "Ta mig till föregående page.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-previous", "category": "direct"}
+{"text": "oops wrong link, gå tillbaka", "language": "sv-en", "label": "back", "family": "sv-en-x-back-wrong", "category": "context"}
+{"text": "Fel sida, go back.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-wrong", "category": "context"}
+{"text": "det där was a mistake, backa", "language": "sv-en", "label": "back", "family": "sv-en-x-back-wrong", "category": "context"}
+{"text": "backa i browsern", "language": "sv-en", "label": "back", "family": "sv-en-x-back-browser", "category": "direct"}
+{"text": "Tryck på back-knappen i browsern.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-browser", "category": "direct"}
+{"text": "backa one step", "language": "sv-en", "label": "back", "family": "sv-en-x-back-verb", "category": "colloquial"}
+{"text": "Bara backa, please.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-verb", "category": "colloquial"}
+{"text": "tillbaka dit jag was just innan", "language": "sv-en", "label": "back", "family": "sv-en-x-back-came", "category": "context"}
+{"text": "Return till sidan jag kom from.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-came", "category": "context"}
+{"text": "back back, snabbt", "language": "sv-en", "label": "back", "family": "sv-en-x-back-impatient", "category": "colloquial"}
+{"text": "Nej men go back då!", "language": "sv-en", "label": "back", "family": "sv-en-x-back-impatient", "category": "colloquial"}
+{"text": "Kan du gå back en sida?", "language": "sv-en", "label": "back", "family": "sv-en-x-back-polite", "category": "polite"}
+{"text": "could you snälla backa ett steg", "language": "sv-en", "label": "back", "family": "sv-en-x-back-polite", "category": "polite"}
+{"text": "öh go like tillbaka", "language": "sv-en", "label": "back", "family": "sv-en-x-back-filler", "category": "filler"}
+{"text": "alltså typ back, asså", "language": "sv-en", "label": "back", "family": "sv-en-x-back-filler", "category": "filler"}
+{"text": "go bak en sida", "language": "sv-en", "label": "back", "family": "sv-en-x-back-speech", "category": "speech_error"}
+{"text": "Gå beck.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-speech", "category": "speech_error"}
+{"text": "one step bakåt i historiken", "language": "sv-en", "label": "back", "family": "sv-en-x-back-history", "category": "direct"}
+{"text": "Navigate bakåt en gång.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-history", "category": "direct"}
+{"text": "nah den här var trash, tillbaka", "language": "sv-en", "label": "back", "family": "sv-en-x-back-nah", "category": "context"}
+{"text": "Inget intressant here, backa ur.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-nah", "category": "context"}
+{"text": "go bakåt", "language": "sv-en", "label": "back", "family": "sv-en-x-back-undo-nav", "category": "direct"}
+{"text": "Pilen back, klicka bakåt en gång.", "language": "sv-en", "label": "back", "family": "sv-en-x-back-arrow", "category": "direct"}
+{"text": "en page back", "language": "sv-en", "label": "back", "family": "sv-en-x-back-page", "category": "fragment"}
+{"text": "gå forward", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-plain", "category": "direct"}
+{"text": "Forward ett steg.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-plain", "category": "direct"}
+{"text": "go framåt en gång", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-plain", "category": "direct"}
+{"text": "no wait jag var rätt, gå framåt igen", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-regret", "category": "context"}
+{"text": "Jag backade too far, ett steg forward.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-regret", "category": "context"}
+{"text": "return framåt, jag menade inte att backa", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-regret", "category": "context"}
+{"text": "framåt i browsern, go", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-browser", "category": "direct"}
+{"text": "Tryck på forward-knappen i browsern.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-browser", "category": "direct"}
+{"text": "browser forward, alltså framåtpilen", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-browser", "category": "direct"}
+{"text": "one step framåt i historiken", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-history", "category": "direct"}
+{"text": "Navigate framåt en page i history.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-history", "category": "direct"}
+{"text": "forwarda en sida i browsern", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-verb", "category": "colloquial"}
+{"text": "Kör forward, bara ett hopp.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-verb", "category": "colloquial"}
+{"text": "en page forward", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-short", "category": "fragment"}
+{"text": "Framåt, please.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-short", "category": "fragment"}
+{"text": "forward igen", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-short", "category": "fragment"}
+{"text": "nej jag var not done där, forward again", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-undo-back", "category": "context"}
+{"text": "Tillbaka till where I was innan jag tryckte back, alltså forward.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-came", "category": "context"}
+{"text": "Kan du gå forward ett steg?", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-polite", "category": "polite"}
+{"text": "could you snälla ta mig framåt en sida i historiken", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-polite", "category": "polite"}
+{"text": "öh like framåt liksom", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-filler", "category": "filler"}
+{"text": "typ go framåt asså", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-filler", "category": "filler"}
+{"text": "go for word en sida", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-speech", "category": "speech_error"}
+{"text": "Gå forvard.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-speech", "category": "speech_error"}
+{"text": "bro forward, kom igen", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-impatient", "category": "colloquial"}
+{"text": "Framåt då, come on!", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-impatient", "category": "colloquial"}
+{"text": "ett klick forward i webbläsaren", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-redo-nav", "category": "direct"}
+{"text": "Hoppa framåt en step.", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-redo-nav", "category": "direct"}
+{"text": "den där forward-pilen, klicka den en gång", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-arrow", "category": "context"}
+{"text": "move ahead ett steg i browsern", "language": "sv-en", "label": "forward", "family": "sv-en-x-forward-ahead", "category": "direct"}
+{"text": "öppna Chrome real quick", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-chrome", "category": "direct"}
+{"text": "Fire up Chrome åt mig.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-chrome", "category": "colloquial"}
+{"text": "starta Safari, please", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-safari", "category": "direct"}
+{"text": "Jag behöver surfa, get mig Safari.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-safari", "category": "context"}
+{"text": "hoppa in på Slack real quick", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-slack", "category": "colloquial"}
+{"text": "Boss pingade mig, öppna Slack now.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-slack", "category": "context"}
+{"text": "need some music, dra igång Spotify", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-spotify", "category": "context"}
+{"text": "Launcha Spotify.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-spotify", "category": "direct"}
+{"text": "switcha över till Discord", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-discord", "category": "colloquial"}
+{"text": "Boysen väntar, open Discord.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-discord", "category": "context"}
+{"text": "öppna up Terminal", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-terminal", "category": "direct"}
+{"text": "Måste köra ett command, visa Terminal.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-terminal", "category": "context"}
+{"text": "I need to skriva ner det här, öppna Notes", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-notes", "category": "context"}
+{"text": "Byt till Notes, quick.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-notes", "category": "direct"}
+{"text": "meetingen börjar nu, starta Zoom", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-zoom", "category": "context"}
+{"text": "Boota upp Zoom.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-zoom", "category": "colloquial"}
+{"text": "öppna Visual Studio Code, let's code", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-vscode", "category": "direct"}
+{"text": "Time att koda, fram med Visual Studio Code.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-vscode", "category": "colloquial"}
+{"text": "jag orkar inte räkna, open the Calculator", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-calculator", "category": "context"}
+{"text": "Kan du öppna Calculator, please?", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-calculator", "category": "direct"}
+{"text": "launch Firefox nu", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-firefox", "category": "direct"}
+{"text": "Kicka igång Firefox för mig, yo.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-firefox", "category": "colloquial"}
+{"text": "kolla om jag fått nåt, open Mail", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-mail", "category": "context"}
+{"text": "Switch till Mail.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-mail", "category": "direct"}
+{"text": "starta Photoshop, I need it", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-creative", "category": "direct"}
+{"text": "Vi ska game:a, fire up Steam.", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-creative", "category": "context"}
+{"text": "öppna Excel, jag har en deadline", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-office", "category": "direct"}
+{"text": "Could you starta Teams, snälla?", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-office", "category": "polite"}
+{"text": "yo dra upp Obsidian", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-misc", "category": "colloquial"}
+{"text": "öh typ öppna like Finder", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-misc", "category": "filler"}
+{"text": "open Spotty fy, tack", "language": "sv-en", "label": "open_app", "family": "sv-en-x-open-speech", "category": "speech_error"}
+{"text": "stäng Chrome, please", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-chrome", "category": "direct"}
+{"text": "Chrome hoggar all RAM, stäng ner skiten.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-chrome", "category": "colloquial"}
+{"text": "quitta Safari", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-safari", "category": "direct"}
+{"text": "Done med browsandet, stäng Safari.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-safari", "category": "context"}
+{"text": "jag är off för dagen, stäng Slack", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-slack", "category": "context"}
+{"text": "Stäng ner Slack, I'm done.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-slack", "category": "colloquial"}
+{"text": "quit Spotify åt mig", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-spotify", "category": "direct"}
+{"text": "shutta ner Spotify", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-spotify", "category": "colloquial"}
+{"text": "Måste plugga, close Discord.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-discord", "category": "context"}
+{"text": "avsluta Discord, I'm out", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-discord", "category": "direct"}
+{"text": "Stäng Terminal appen, please.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-terminal", "category": "direct"}
+{"text": "öh like quitta Terminal", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-terminal", "category": "filler"}
+{"text": "close Notes, klart", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-notes", "category": "direct"}
+{"text": "Skulle du kunna stänga Notes, please?", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-notes", "category": "polite"}
+{"text": "meetingen är over, stäng Zoom", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-zoom", "category": "context"}
+{"text": "Ut ur Zoom, quitta appen.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-zoom", "category": "colloquial"}
+{"text": "stäng ner Visual Studio Code for now", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-vscode", "category": "direct"}
+{"text": "Nog kodat idag, quit Visual Studio Code.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-vscode", "category": "context"}
+{"text": "close kalkylatorn, alltså Calculator", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-calculator", "category": "direct"}
+{"text": "jag är klar med räknandet, shut Calculator", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-calculator", "category": "context"}
+{"text": "Avsluta Firefox, we're done här.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-firefox", "category": "direct"}
+{"text": "Firefox kan go, stäng den appen", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-firefox", "category": "colloquial"}
+{"text": "No more mejl tonight, stäng Mail.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-mail", "category": "context"}
+{"text": "quitta Mail nu", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-mail", "category": "direct"}
+{"text": "stäng PowerPoint, we're done", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-office", "category": "direct"}
+{"text": "Vi spelar inte längre, quit Steam.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-office", "category": "context"}
+{"text": "close down Excel åt mig", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-misc", "category": "direct"}
+{"text": "Bye bye Teams, stäng.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-misc", "category": "colloquial"}
+{"text": "kan du please avsluta Photoshop", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-misc", "category": "polite"}
+{"text": "qvitta Slack", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-speech", "category": "speech_error"}
+{"text": "Stäng Diss cord now.", "language": "sv-en", "label": "close_app", "family": "sv-en-x-close-speech", "category": "speech_error"}
+{"text": "scrolla ner till pricing section", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-pricing", "category": "scroll_target"}
+{"text": "Upp till där det står reviews.", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-pricing", "category": "scroll_target"}
+{"text": "Go down till min egen kommentar i tråden.", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-comment", "category": "scroll_target"}
+{"text": "hitta nästa heading och scrolla dit", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-comment", "category": "scroll_target"}
+{"text": "Scrolla upp till bilden with the dog.", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-image", "category": "scroll_target"}
+{"text": "hoppa till first unread message", "language": "sv-en", "label": "defer", "family": "sv-en-x-to-thing-unread", "category": "scroll_target"}
+{"text": "scrolla ner tills du ser a price", "language": "sv-en", "label": "defer", "family": "sv-en-x-until-price", "category": "scroll_until"}
+{"text": "Keep scrolling tills jag säger stop.", "language": "sv-en", "label": "defer", "family": "sv-en-x-until-price", "category": "scroll_until"}
+{"text": "Scroll upp until du hittar mitt namn.", "language": "sv-en", "label": "defer", "family": "sv-en-x-until-load", "category": "scroll_until"}
+{"text": "ner till dess att nya posts loadar", "language": "sv-en", "label": "defer", "family": "sv-en-x-until-load", "category": "scroll_until"}
+{"text": "scrolla right i tabellen", "language": "sv-en", "label": "defer", "family": "sv-en-x-sideways-table", "category": "scroll_sideways"}
+{"text": "Gå lite till vänster, scroll left.", "language": "sv-en", "label": "defer", "family": "sv-en-x-sideways-table", "category": "scroll_sideways"}
+{"text": "swipea sideways på bilderna", "language": "sv-en", "label": "defer", "family": "sv-en-x-sideways-timeline", "category": "scroll_sideways"}
+{"text": "starta auto scroll, långsamt", "language": "sv-en", "label": "defer", "family": "sv-en-x-auto-scroll", "category": "scroll_auto"}
+{"text": "Scrolla automatiskt while I eat.", "language": "sv-en", "label": "defer", "family": "sv-en-x-auto-scroll", "category": "scroll_auto"}
+{"text": "slå på autoscroll i appen", "language": "sv-en", "label": "defer", "family": "sv-en-x-auto-scroll", "category": "scroll_auto"}
+{"text": "scrolla ner i sidebar:en", "language": "sv-en", "label": "defer", "family": "sv-en-x-pane-sidebar", "category": "scroll_pane"}
+{"text": "Upp i vänstra panelen, not the main one.", "language": "sv-en", "label": "defer", "family": "sv-en-x-pane-sidebar", "category": "scroll_pane"}
+{"text": "Scroll down i listan med channels.", "language": "sv-en", "label": "defer", "family": "sv-en-x-pane-chatlist", "category": "scroll_pane"}
+{"text": "scrolla bara i kod-fönstret till höger", "language": "sv-en", "label": "defer", "family": "sv-en-x-pane-chatlist", "category": "scroll_pane"}
+{"text": "tre lines ner", "language": "sv-en", "label": "defer", "family": "sv-en-x-units-lines", "category": "scroll_units"}
+{"text": "Scrolla upp 200 pixels.", "language": "sv-en", "label": "defer", "family": "sv-en-x-units-lines", "category": "scroll_units"}
+{"text": "move down two centimeter på skärmen", "language": "sv-en", "label": "defer", "family": "sv-en-x-units-cm", "category": "scroll_units"}
+{"text": "en rad up bara i editorn", "language": "sv-en", "label": "defer", "family": "sv-en-x-units-cm", "category": "scroll_units"}
+{"text": "höj volume lite", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-volume-up", "category": "volume"}
+{"text": "Volume down, det är för loud.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-volume-up", "category": "volume"}
+{"text": "skruva upp the sound a bit", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-volume-up", "category": "volume"}
+{"text": "Sätt volymen på fifty percent.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-volume-num", "category": "volume"}
+{"text": "screenen är för dim, upp med brightness", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-brightness", "category": "level"}
+{"text": "Ner med ljusstyrkan please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-brightness", "category": "level"}
+{"text": "zooma in a bit", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-zoom", "category": "zoom"}
+{"text": "Zoom out till 80 percent.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-zoom", "category": "zoom"}
+{"text": "större, gör pagen lite bigger", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-zoom", "category": "zoom"}
+{"text": "öka font size en notch", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-textsize", "category": "level"}
+{"text": "Texten är tiny, gör den större.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-textsize", "category": "level"}
+{"text": "upp med playback speed", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-speed", "category": "level"}
+{"text": "Sänk hastigheten på videon to 0.75.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-speed", "category": "level"}
+{"text": "turn down värmen two degrees", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-temp", "category": "level"}
+{"text": "dra down maxpriset till 500 kronor i filtret", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-price", "category": "level"}
+{"text": "Höj the minimum price i sökningen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-price", "category": "level"}
+{"text": "öka quantity till tre", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-number", "category": "level"}
+{"text": "Ett steg upp på that siffran i fältet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-number", "category": "level"}
+{"text": "lite more bass", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-more-small", "category": "level"}
+{"text": "A tiny bit mörkare screen, tack.", "language": "sv-en", "label": "defer", "family": "sv-en-x-level-more-small", "category": "level"}
+{"text": "spola forward 10 sekunder", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-video", "category": "media_seek"}
+{"text": "Gå back lite i videon.", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-video", "category": "media_seek"}
+{"text": "skippa introt, please", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-video", "category": "media_seek"}
+{"text": "nästa låt, skip this one", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-music", "category": "media_seek"}
+{"text": "Previous song, den förra.", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-music", "category": "media_seek"}
+{"text": "hoppa back 30 sec i podden", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-podcast", "category": "media_seek"}
+{"text": "Scrubba till mitten of the episode.", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-podcast", "category": "media_seek"}
+{"text": "next slide nu", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-slides", "category": "media_seek"}
+{"text": "Gå tillbaka en slide i presentationen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-slides", "category": "media_seek"}
+{"text": "börja videon från the start", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-restart", "category": "media_seek"}
+{"text": "Hoppa till slutet av the movie.", "language": "sv-en", "label": "defer", "family": "sv-en-x-seek-restart", "category": "media_seek"}
+{"text": "flytta meetingen framåt en timme", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-meeting", "category": "move_item"}
+{"text": "Push back standupen till Friday.", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-meeting", "category": "move_item"}
+{"text": "dra upp den filen till the top of the folder", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-file", "category": "move_item"}
+{"text": "Move reportet längst ner i listan.", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-file", "category": "move_item"}
+{"text": "flytta layern bakåt ett steg", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-layer", "category": "move_item"}
+{"text": "Bring the image framåt i designen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-layer", "category": "move_item"}
+{"text": "Move that rad up, ovanför headern.", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-item-up", "category": "move_item"}
+{"text": "lägg tasken högst upp i boarden", "language": "sv-en", "label": "defer", "family": "sv-en-x-move-item-up", "category": "move_item"}
+{"text": "forwarda mejlet till Johan", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-forward", "category": "message"}
+{"text": "Vidarebefordra den här to my boss.", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-forward", "category": "message"}
+{"text": "reply att jag är on my way", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-reply", "category": "message"}
+{"text": "Svara back att det är fine.", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-reply", "category": "message"}
+{"text": "skriv tillbaka till mamma, say yes", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-back", "category": "message"}
+{"text": "skicka en DM to Elin på Discord", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-send", "category": "message"}
+{"text": "Kolla om Sara har replyat på Slack.", "language": "sv-en", "label": "defer", "family": "sv-en-x-msg-send", "category": "message"}
+{"text": "undo det där", "language": "sv-en", "label": "defer", "family": "sv-en-x-undo-redo", "category": "undo_redo"}
+{"text": "Ångra, I didnt mean to delete.", "language": "sv-en", "label": "defer", "family": "sv-en-x-undo-redo", "category": "undo_redo"}
+{"text": "redo sista ändringen", "language": "sv-en", "label": "defer", "family": "sv-en-x-undo-redo", "category": "undo_redo"}
+{"text": "ta back texten jag just raderade", "language": "sv-en", "label": "defer", "family": "sv-en-x-undo-back", "category": "undo_redo"}
+{"text": "Gå back till previous version av dokumentet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-undo-back", "category": "undo_redo"}
+{"text": "go back till home page", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-home", "category": "named_destination"}
+{"text": "Tillbaka till startsidan, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-home", "category": "named_destination"}
+{"text": "backa hela vägen till front page", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-home", "category": "named_destination"}
+{"text": "back to inbox, tack", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-inbox", "category": "named_destination"}
+{"text": "Gå till min inbox igen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-inbox", "category": "named_destination"}
+{"text": "backa till shopping cart", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-cart", "category": "named_destination"}
+{"text": "Forward till kassan, checkout.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-cart", "category": "named_destination"}
+{"text": "tillbaka till search results", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-results", "category": "named_destination"}
+{"text": "Take me back till sökträffarna.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-results", "category": "named_destination"}
+{"text": "gå back till artikeln om räntan", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-article", "category": "named_destination"}
+{"text": "Forward till the recipe jag läste.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-article", "category": "named_destination"}
+{"text": "back till YouTube", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-site", "category": "named_destination"}
+{"text": "Gå till wikipedia-sidan again.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-site", "category": "named_destination"}
+{"text": "hoppa till next chapter", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-chapter", "category": "named_destination"}
+{"text": "Tillbaka till kapitel två, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-chapter", "category": "named_destination"}
+{"text": "go to page 7", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-pageno", "category": "named_destination"}
+{"text": "Sida tre i the results.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-pageno", "category": "named_destination"}
+{"text": "nästa page av listan", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-nextlist", "category": "named_destination"}
+{"text": "Next page med lediga jobb.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-nextlist", "category": "named_destination"}
+{"text": "backa till login screenen", "language": "sv-en", "label": "defer", "family": "sv-en-x-nav-login", "category": "named_destination"}
+{"text": "gå back three pages", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-several", "category": "history_steps"}
+{"text": "Backa två steg, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-several", "category": "history_steps"}
+{"text": "forward några sidor i historiken", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-several", "category": "history_steps"}
+{"text": "go all the way tillbaka i historiken", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-all", "category": "history_steps"}
+{"text": "Rensa hela browsing history.", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-all", "category": "history_steps"}
+{"text": "öppna history-listan", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-list", "category": "history_steps"}
+{"text": "Show me vad jag surfade på igår.", "language": "sv-en", "label": "defer", "family": "sv-en-x-hist-list", "category": "history_steps"}
+{"text": "reloada sidan", "language": "sv-en", "label": "defer", "family": "sv-en-x-reload-page", "category": "reload"}
+{"text": "Ladda om pagen, den hänger sig.", "language": "sv-en", "label": "defer", "family": "sv-en-x-reload-page", "category": "reload"}
+{"text": "refresh och kolla igen", "language": "sv-en", "label": "defer", "family": "sv-en-x-reload-page", "category": "reload"}
+{"text": "F5 tack, det är stuck.", "language": "sv-en", "label": "defer", "family": "sv-en-x-reload-page", "category": "reload"}
+{"text": "nästa tab", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-next", "category": "tab"}
+{"text": "Previous tab, den förra.", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-next", "category": "tab"}
+{"text": "gå back till förra tabben", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-next", "category": "tab"}
+{"text": "close den här tabben", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-close", "category": "tab"}
+{"text": "Stäng alla tabs utom the first one.", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-close", "category": "tab"}
+{"text": "öppna closed tab again", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-reopen", "category": "tab"}
+{"text": "Få tillbaka fliken I just closed.", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-reopen", "category": "tab"}
+{"text": "öppna en new tab i Firefox", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-new", "category": "tab"}
+{"text": "New tabb i Chrome.", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-new", "category": "tab"}
+{"text": "flytta tabben längst till the left", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-move", "category": "tab"}
+{"text": "Pinna den här tabben högst up.", "language": "sv-en", "label": "defer", "family": "sv-en-x-tab-move", "category": "tab"}
+{"text": "close the window", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-close", "category": "window"}
+{"text": "Stäng det här Safari window:et.", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-close", "category": "window"}
+{"text": "nytt incognito fönster, please", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-new", "category": "window"}
+{"text": "Open ett till Terminal-fönster.", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-new", "category": "window"}
+{"text": "byt till andra fönstret i Visual Studio Code", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-switch", "category": "window"}
+{"text": "Next window, tabba inte.", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-switch", "category": "window"}
+{"text": "lägg Slack-fönstret på left half", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-arrange", "category": "window"}
+{"text": "Full screen på Zoom, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-win-arrange", "category": "window"}
+{"text": "stäng den thing jag är i", "language": "sv-en", "label": "defer", "family": "sv-en-x-pronoun-close", "category": "pronoun"}
+{"text": "Close it.", "language": "sv-en", "label": "defer", "family": "sv-en-x-pronoun-close", "category": "pronoun"}
+{"text": "kan du quitta that one", "language": "sv-en", "label": "defer", "family": "sv-en-x-pronoun-close", "category": "pronoun"}
+{"text": "open den igen", "language": "sv-en", "label": "defer", "family": "sv-en-x-pronoun-open", "category": "pronoun"}
+{"text": "Öppna that thing hon skickade.", "language": "sv-en", "label": "defer", "family": "sv-en-x-pronoun-open", "category": "pronoun"}
+{"text": "stäng alla appar, I am done", "language": "sv-en", "label": "defer", "family": "sv-en-x-all-close", "category": "all_apps"}
+{"text": "Quit everything nu.", "language": "sv-en", "label": "defer", "family": "sv-en-x-all-close", "category": "all_apps"}
+{"text": "close allt utom musiken", "language": "sv-en", "label": "defer", "family": "sv-en-x-all-close", "category": "all_apps"}
+{"text": "öppna min browser", "language": "sv-en", "label": "defer", "family": "sv-en-x-unnamed-app", "category": "unnamed_app"}
+{"text": "Starta mail-programmet I usually use.", "language": "sv-en", "label": "defer", "family": "sv-en-x-unnamed-app", "category": "unnamed_app"}
+{"text": "close appen som spelar music", "language": "sv-en", "label": "defer", "family": "sv-en-x-unnamed-app", "category": "unnamed_app"}
+{"text": "nåt för att edita video, open sånt", "language": "sv-en", "label": "defer", "family": "sv-en-x-unnamed-app", "category": "unnamed_app"}
+{"text": "öppna Slack and Zoom", "language": "sv-en", "label": "defer", "family": "sv-en-x-several", "category": "several_apps"}
+{"text": "Stäng both Chrome och Firefox.", "language": "sv-en", "label": "defer", "family": "sv-en-x-several", "category": "several_apps"}
+{"text": "starta Spotify, Discord och Notes please", "language": "sv-en", "label": "defer", "family": "sv-en-x-several", "category": "several_apps"}
+{"text": "Quit Mail plus Calculator, båda två.", "language": "sv-en", "label": "defer", "family": "sv-en-x-several", "category": "several_apps"}
+{"text": "force quit Chrome", "language": "sv-en", "label": "defer", "family": "sv-en-x-force", "category": "force_quit"}
+{"text": "Tvinga stäng Zoom, den responds inte.", "language": "sv-en", "label": "defer", "family": "sv-en-x-force", "category": "force_quit"}
+{"text": "kill the Visual Studio Code process", "language": "sv-en", "label": "defer", "family": "sv-en-x-force", "category": "force_quit"}
+{"text": "minimera Spotify, thanks", "language": "sv-en", "label": "defer", "family": "sv-en-x-hide-min", "category": "hide_minimise"}
+{"text": "Hide Discord innan chefen kommer.", "language": "sv-en", "label": "defer", "family": "sv-en-x-hide-min", "category": "hide_minimise"}
+{"text": "göm Slack for now", "language": "sv-en", "label": "defer", "family": "sv-en-x-hide-min", "category": "hide_minimise"}
+{"text": "Minimize allt on the desktop.", "language": "sv-en", "label": "defer", "family": "sv-en-x-hide-min", "category": "hide_minimise"}
+{"text": "restarta Safari", "language": "sv-en", "label": "defer", "family": "sv-en-x-restart", "category": "restart_install_update"}
+{"text": "Starta om hela datorn, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-restart", "category": "restart_install_update"}
+{"text": "installera Firefox på den här Macen", "language": "sv-en", "label": "defer", "family": "sv-en-x-install", "category": "restart_install_update"}
+{"text": "Uninstall Zoom, jag använder den aldrig.", "language": "sv-en", "label": "defer", "family": "sv-en-x-install", "category": "restart_install_update"}
+{"text": "uppdatera Chrome to the latest version", "language": "sv-en", "label": "defer", "family": "sv-en-x-update", "category": "restart_install_update"}
+{"text": "Finns det en update för Visual Studio Code?", "language": "sv-en", "label": "defer", "family": "sv-en-x-update", "category": "restart_install_update"}
+{"text": "öppna Gmail, please", "language": "sv-en", "label": "defer", "family": "sv-en-x-site-open", "category": "website"}
+{"text": "Go to blocket.se och kolla soffor.", "language": "sv-en", "label": "defer", "family": "sv-en-x-site-open", "category": "website"}
+{"text": "starta Netflix åt mig", "language": "sv-en", "label": "defer", "family": "sv-en-x-site-open", "category": "website"}
+{"text": "Ta upp Google Maps, we are lost.", "language": "sv-en", "label": "defer", "family": "sv-en-x-site-open", "category": "website"}
+{"text": "öppna budgetfilen from last week", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-open", "category": "file_folder"}
+{"text": "Open mappen Downloads.", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-open", "category": "file_folder"}
+{"text": "visa my screenshots folder", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-open", "category": "file_folder"}
+{"text": "Stäng dokumentet utan att save.", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-open", "category": "file_folder"}
+{"text": "döp om filen till final version", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-manage", "category": "file_folder"}
+{"text": "Delete allt i trash.", "language": "sv-en", "label": "defer", "family": "sv-en-x-file-manage", "category": "file_folder"}
+{"text": "öppna settings", "language": "sv-en", "label": "defer", "family": "sv-en-x-settings", "category": "settings"}
+{"text": "Turn on dark mode, tack.", "language": "sv-en", "label": "defer", "family": "sv-en-x-settings", "category": "settings"}
+{"text": "stäng av wifi på datorn", "language": "sv-en", "label": "defer", "family": "sv-en-x-settings", "category": "settings"}
+{"text": "Koppla mina AirPods, the Bluetooth.", "language": "sv-en", "label": "defer", "family": "sv-en-x-settings", "category": "settings"}
+{"text": "byt wallpaper till nåt calm", "language": "sv-en", "label": "defer", "family": "sv-en-x-settings-look", "category": "settings"}
+{"text": "sätt min Slack status till lunch", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-slack", "category": "in_app"}
+{"text": "Mute general-kanalen i Slack.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-slack", "category": "in_app"}
+{"text": "play min chill playlist på Spotify", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-spotify", "category": "in_app"}
+{"text": "Lägg till låten i my favorites.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-spotify", "category": "in_app"}
+{"text": "hoppa in i voice channel på Discord", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-discord", "category": "in_app"}
+{"text": "Leave servern, I am over it.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-discord", "category": "in_app"}
+{"text": "kör git pull i Terminal", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-terminal", "category": "in_app"}
+{"text": "Clear skärmen i Terminal.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-terminal", "category": "in_app"}
+{"text": "skriv en note: köp milk", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-notes", "category": "in_app"}
+{"text": "Sök efter recept in Notes.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-notes", "category": "in_app"}
+{"text": "mute me på Zoom", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-zoom", "category": "in_app"}
+{"text": "Starta recording på mötet, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-zoom", "category": "in_app"}
+{"text": "share screen nu", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-zoom", "category": "in_app"}
+{"text": "formattera filen i Visual Studio Code", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-vscode", "category": "in_app"}
+{"text": "Run testerna igen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-vscode", "category": "in_app"}
+{"text": "räkna ut 15 percent av 840", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-calc", "category": "in_app"}
+{"text": "Skriv 3 times 47 i Calculator.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-calc", "category": "in_app"}
+{"text": "bokmärk den här pagen i Firefox", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-firefox", "category": "in_app"}
+{"text": "Sök på flights i Firefox.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-firefox", "category": "in_app"}
+{"text": "arkivera alla newsletters i Mail", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-mail", "category": "in_app"}
+{"text": "Skriv ett nytt mejl to the team.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-mail", "category": "in_app"}
+{"text": "logga ut from my account i Chrome", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-chrome", "category": "in_app"}
+{"text": "Clear cookies i Chrome.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-chrome", "category": "in_app"}
+{"text": "spara lösenordet i Safari, yes", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-safari", "category": "in_app"}
+{"text": "Lägg pagen i reading list.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-safari", "category": "in_app"}
+{"text": "klicka på subscribe button", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-click", "category": "in_app"}
+{"text": "Tryck på Accept all cookies.", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-click", "category": "in_app"}
+{"text": "select allt och copy", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-click", "category": "in_app"}
+{"text": "fyll i my address i formuläret", "language": "sv-en", "label": "defer", "family": "sv-en-x-inapp-type", "category": "in_app"}
+{"text": "scrolla ner and then go back", "language": "sv-en", "label": "defer", "family": "sv-en-x-two-actions", "category": "two_actions"}
+{"text": "Close Slack och öppna Spotify.", "language": "sv-en", "label": "defer", "family": "sv-en-x-two-actions", "category": "two_actions"}
+{"text": "gå till toppen, sen refresh", "language": "sv-en", "label": "defer", "family": "sv-en-x-two-actions", "category": "two_actions"}
+{"text": "Back en sida och scroll down.", "language": "sv-en", "label": "defer", "family": "sv-en-x-two-actions", "category": "two_actions"}
+{"text": "öppna Notes and write shopping list", "language": "sv-en", "label": "defer", "family": "sv-en-x-two-actions-write", "category": "two_actions"}
+{"text": "upp, no wait, ner", "language": "sv-en", "label": "defer", "family": "sv-en-x-corr", "category": "correction"}
+{"text": "Open Chrome, nej Safari menade jag.", "language": "sv-en", "label": "defer", "family": "sv-en-x-corr", "category": "correction"}
+{"text": "scrolla to the top, eller actually botten", "language": "sv-en", "label": "defer", "family": "sv-en-x-corr", "category": "correction"}
+{"text": "Go back, sorry, forward.", "language": "sv-en", "label": "defer", "family": "sv-en-x-corr", "category": "correction"}
+{"text": "scrolla ner... nah never mind", "language": "sv-en", "label": "defer", "family": "sv-en-x-cancel", "category": "cancellation"}
+{"text": "Vänta, cancel that.", "language": "sv-en", "label": "defer", "family": "sv-en-x-cancel", "category": "cancellation"}
+{"text": "öppna Zoom, äh, forget it", "language": "sv-en", "label": "defer", "family": "sv-en-x-cancel", "category": "cancellation"}
+{"text": "Stopp, abort, inget mer.", "language": "sv-en", "label": "defer", "family": "sv-en-x-cancel", "category": "cancellation"}
+{"text": "scrolla inte down", "language": "sv-en", "label": "defer", "family": "sv-en-x-negation", "category": "negation"}
+{"text": "Dont stäng Spotify!", "language": "sv-en", "label": "defer", "family": "sv-en-x-negation", "category": "negation"}
+{"text": "gå absolut inte back nu", "language": "sv-en", "label": "defer", "family": "sv-en-x-negation", "category": "negation"}
+{"text": "Öppna inte Discord, I need focus.", "language": "sv-en", "label": "defer", "family": "sv-en-x-negation", "category": "negation"}
+{"text": "inte again, please", "language": "sv-en", "label": "defer", "family": "sv-en-x-negation-again", "category": "negation"}
+{"text": "om det laddar slow, reloada", "language": "sv-en", "label": "defer", "family": "sv-en-x-condition", "category": "condition"}
+{"text": "Stäng Slack if nobody has written.", "language": "sv-en", "label": "defer", "family": "sv-en-x-condition", "category": "condition"}
+{"text": "scrolla ner once the video är klar", "language": "sv-en", "label": "defer", "family": "sv-en-x-condition", "category": "condition"}
+{"text": "öppna Mail klockan nine", "language": "sv-en", "label": "defer", "family": "sv-en-x-later", "category": "later"}
+{"text": "Close Zoom efter mötet, inte now.", "language": "sv-en", "label": "defer", "family": "sv-en-x-later", "category": "later"}
+{"text": "remind me to quit Steam vid midnight", "language": "sv-en", "label": "defer", "family": "sv-en-x-later", "category": "later"}
+{"text": "Scrolla upp sen, not yet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-later", "category": "later"}
+{"text": "how do you scrolla till toppen?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-how", "category": "question"}
+{"text": "Varför går det inte att go back här?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-how", "category": "question"}
+{"text": "finns det en shortcut för att quitta appar?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-how", "category": "question"}
+{"text": "Vad händer om jag stänger Safari, will I lose tabs?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-what", "category": "question"}
+{"text": "är Spotify open just nu?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-what", "category": "question"}
+{"text": "Vilken version av Firefox har jag, do you know?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-what", "category": "question"}
+{"text": "hur mycket RAM tar Chrome", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-ram", "category": "question"}
+{"text": "Why is Visual Studio Code så slow idag?", "language": "sv-en", "label": "defer", "family": "sv-en-x-q-ram", "category": "question"}
+{"text": "han sa typ scroll down hela tiden", "language": "sv-en", "label": "defer", "family": "sv-en-x-quoted", "category": "quoted"}
+{"text": "Kommandot är scrolla upp, remember that.", "language": "sv-en", "label": "defer", "family": "sv-en-x-quoted", "category": "quoted"}
+{"text": "skriv orden close Discord i chatten", "language": "sv-en", "label": "defer", "family": "sv-en-x-quoted", "category": "quoted"}
+{"text": "Om jag säger go back så menar jag tillbaka.", "language": "sv-en", "label": "defer", "family": "sv-en-x-quoted", "category": "quoted"}
+{"text": "The button heter Forward på svenska också?", "language": "sv-en", "label": "defer", "family": "sv-en-x-quoted-label", "category": "quoted"}
+{"text": "skriv: jag kommer lite late idag", "language": "sv-en", "label": "defer", "family": "sv-en-x-dictate", "category": "dictation"}
+{"text": "Dictate, hej team, standup is moved.", "language": "sv-en", "label": "defer", "family": "sv-en-x-dictate", "category": "dictation"}
+{"text": "lägg till en rad, ses in the morning", "language": "sv-en", "label": "defer", "family": "sv-en-x-dictate", "category": "dictation"}
+{"text": "Type out open the door, hälsningar Kim.", "language": "sv-en", "label": "defer", "family": "sv-en-x-dictate", "category": "dictation"}
+{"text": "den här pagen är så lång", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement", "category": "statement"}
+{"text": "Zoom kraschade igen, so annoying.", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement", "category": "statement"}
+{"text": "jag älskar den nya Spotify designen", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement", "category": "statement"}
+{"text": "My scroll wheel är trasig.", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement", "category": "statement"}
+{"text": "Slack har fett många notifications idag.", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement-idiom", "category": "statement"}
+{"text": "det går upp och ner med the stock market", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement-idiom", "category": "statement"}
+{"text": "Jag gick back till kontoret after lunch.", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement-idiom", "category": "statement"}
+{"text": "Vi är back on track med projektet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-statement-idiom", "category": "statement"}
+{"text": "tja, how are you doing?", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk", "category": "small_talk"}
+{"text": "Tack so much, you are a legend.", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk", "category": "small_talk"}
+{"text": "god morgon, happy Friday", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk", "category": "small_talk"}
+{"text": "nice, det var smooth", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk", "category": "small_talk"}
+{"text": "LOL vad random.", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk-fun", "category": "small_talk"}
+{"text": "berätta a joke", "language": "sv-en", "label": "defer", "family": "sv-en-x-smalltalk-fun", "category": "small_talk"}
+{"text": "spela den låten again", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-other", "category": "again_other"}
+{"text": "Ring henne one more time.", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-other", "category": "again_other"}
+{"text": "skicka mejlet igen, it bounced", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-other", "category": "again_other"}
+{"text": "Say that again, jag hörde inte.", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-other", "category": "again_other"}
+{"text": "försök logga in once more", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-task", "category": "again_other"}
+{"text": "Sök again efter billiga flights.", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-task", "category": "again_other"}
+{"text": "starta om timern from the beginning again", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-task", "category": "again_other"}
+{"text": "boka samma table som last time", "language": "sv-en", "label": "defer", "family": "sv-en-x-again-task", "category": "again_other"}
+{"text": "show me more results", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-other", "category": "more_other"}
+{"text": "Fler videos like this, please.", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-other", "category": "more_other"}
+{"text": "läs more om that event", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-other", "category": "more_other"}
+{"text": "Berätta mer, I am curious.", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-other", "category": "more_other"}
+{"text": "beställ en till of those", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-task", "category": "more_other"}
+{"text": "Load more kommentarer.", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-task", "category": "more_other"}
+{"text": "mer info om the sender", "language": "sv-en", "label": "defer", "family": "sv-en-x-more-task", "category": "more_other"}
+{"text": "expandera hela the thread", "language": "sv-en", "label": "defer", "family": "sv-en-x-expand", "category": "in_app"}
+{"text": "Click på Read more.", "language": "sv-en", "label": "defer", "family": "sv-en-x-expand", "category": "in_app"}
+{"text": "vad blir det för weather i morgon", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-weather", "category": "unrelated"}
+{"text": "Is it gonna regna i Göteborg?", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-weather", "category": "unrelated"}
+{"text": "sätt en timer på five minutes", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-timer", "category": "unrelated"}
+{"text": "Väck mig at seven.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-timer", "category": "unrelated"}
+{"text": "vad har jag i calendar idag", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-calendar", "category": "unrelated"}
+{"text": "Boka in lunch med Ali next Tuesday.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-calendar", "category": "unrelated"}
+{"text": "ring pappa on speaker", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-call", "category": "unrelated"}
+{"text": "FaceTima Moa åt mig.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-call", "category": "unrelated"}
+{"text": "googla billiga sneakers", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-search", "category": "unrelated"}
+{"text": "Sök upp vegan recept near me.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-search", "category": "unrelated"}
+{"text": "översätt den här texten to English", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-translate", "category": "unrelated"}
+{"text": "Vad betyder leverage på svenska?", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-translate", "category": "unrelated"}
+{"text": "summera den här artikeln, kort version", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-summar", "category": "unrelated"}
+{"text": "Ge mig en TLDR av mejlet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-summar", "category": "unrelated"}
+{"text": "läs upp the latest message", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-read", "category": "unrelated"}
+{"text": "Read sidan högt för mig.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-read", "category": "unrelated"}
+{"text": "ta en screenshot", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-screenshot", "category": "unrelated"}
+{"text": "Spela in skärmen, start now.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-screenshot", "category": "unrelated"}
+{"text": "printa den här pagen, two copies", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-print", "category": "unrelated"}
+{"text": "Spara som PDF på desktop.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-print", "category": "unrelated"}
+{"text": "lägg till milk och bröd på shopping list", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-shop", "category": "unrelated"}
+{"text": "Buy den här i storlek medium.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-shop", "category": "unrelated"}
+{"text": "hur mycket är 40 dollar i kronor", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-math", "category": "unrelated"}
+{"text": "What is tolv gånger arton?", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-math", "category": "unrelated"}
+{"text": "var är the export button", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-point", "category": "unrelated"}
+{"text": "Visa mig hur man ändrar my password.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-point", "category": "unrelated"}
+{"text": "lås screenen", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-lock", "category": "unrelated"}
+{"text": "Sätt datorn i sleep mode.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-lock", "category": "unrelated"}
+{"text": "kan du kolla my grammar här", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-work", "category": "unrelated"}
+{"text": "Skriv ett förslag på subject line.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-work", "category": "unrelated"}
+{"text": "det var toppen, thanks", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-toppen", "category": "statement"}
+{"text": "Toppen jobbat team!", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-toppen", "category": "statement"}
+{"text": "vad är top news idag", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-topitem", "category": "unrelated"}
+{"text": "Ge mig topp fem laptops under budget.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-topitem", "category": "unrelated"}
+{"text": "sortera by price, lowest längst ner", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-sort", "category": "in_app"}
+{"text": "Lägg newest emails högst upp i Mail.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-sort", "category": "in_app"}
+{"text": "centrera rubriken i the document", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-center", "category": "in_app"}
+{"text": "Center bilden på sliden.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-center", "category": "in_app"}
+{"text": "pausa i middle of the movie", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-midmedia", "category": "media_seek"}
+{"text": "Spela från mitten av the song.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-midmedia", "category": "media_seek"}
+{"text": "lägg mötet mitt på dagen, around lunch", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-midmeet", "category": "move_item"}
+{"text": "vad är the bottom line i rapporten", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-bottomline", "category": "unrelated"}
+{"text": "Sammanfatta slutet av the chapter.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-bottomline", "category": "unrelated"}
+{"text": "servern är down igen", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-down", "category": "statement"}
+{"text": "Jag känner mig lite down idag.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-down", "category": "statement"}
+{"text": "whats up med buildet, gick det igenom?", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-up", "category": "unrelated"}
+{"text": "Följ up med Anna om fakturan.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-up", "category": "unrelated"}
+{"text": "ladda upp bilden to the drive", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-upload", "category": "in_app"}
+{"text": "Download filen och lägg den på desktop.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-upload", "category": "in_app"}
+{"text": "scrolla igenom mina mejl and summarize them", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-scroll-through", "category": "in_app"}
+{"text": "ta en backup av the computer", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-back-up", "category": "unrelated"}
+{"text": "Backa upp fotona to the cloud.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-back-up", "category": "unrelated"}
+{"text": "påminn mig att ringa back Oskar", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-back-ask", "category": "later"}
+{"text": "är det öppet i butiken today?", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-open-q", "category": "question"}
+{"text": "Vilka apps är running i bakgrunden?", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-open-q", "category": "question"}
+{"text": "starta en stopwatch, tack", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-start", "category": "unrelated"}
+{"text": "Start ett nytt meeting invite till Jonas.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-start", "category": "unrelated"}
+{"text": "vi closade dealen, så jävla skönt", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-close-deal", "category": "statement"}
+{"text": "Det var en close match igår.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-close-deal", "category": "statement"}
+{"text": "sätt låten on repeat", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-repeat-mode", "category": "in_app"}
+{"text": "Gör eventet recurring, repeat every Monday.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-repeat-mode", "category": "in_app"}
+{"text": "stäng av repeat i Spotify", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-repeat-mode", "category": "in_app"}
+{"text": "looking forward till helgen asså", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-forward-time", "category": "statement"}
+{"text": "Vidarekoppla my calls till jobbtelefonen.", "language": "sv-en", "label": "defer", "family": "sv-en-x-nm-call-forward", "category": "settings"}
+{"text": "rensa downloads i Chrome", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-chrome", "category": "in_app"}
+{"text": "Har Chrome sparat mitt password?", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-chrome", "category": "question"}
+{"text": "gör Safari till default browser", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-safari", "category": "settings"}
+{"text": "Safari är så jävla buggy today.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-safari", "category": "statement"}
+{"text": "starta en huddle på Slack", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-slack", "category": "in_app"}
+{"text": "Slack pingar non stop, help.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-slack", "category": "statement"}
+{"text": "uppdatera Spotify, please", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-spotify", "category": "restart_install_update"}
+{"text": "Har Spotify en sleep timer?", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-spotify", "category": "question"}
+{"text": "deafen mig på Discord", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-discord", "category": "in_app"}
+{"text": "Discord laggar so hard ikväll.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-discord", "category": "statement"}
+{"text": "splitta Terminal fönstret i two", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-terminal", "category": "window"}
+{"text": "avbryt processen i Terminal, control C", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-terminal", "category": "in_app"}
+{"text": "Terminal spottar ut errors everywhere.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-terminal", "category": "statement"}
+{"text": "radera anteckningen about taxes in Notes", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-notes", "category": "in_app"}
+{"text": "Mina Notes har inte synkat since Friday.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-notes", "category": "statement"}
+{"text": "kan man låsa en note i Notes", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-notes", "category": "question"}
+{"text": "jag hatar Zoom calls på fredagar, honestly", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-zoom", "category": "statement"}
+{"text": "räck upp handen i Zoom, raise hand", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-zoom", "category": "in_app"}
+{"text": "installera en extension i Visual Studio Code", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-vscode", "category": "in_app"}
+{"text": "Sök igenom projektet i Visual Studio Code for TODO.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-vscode", "category": "in_app"}
+{"text": "finns det scientific mode i Calculator", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-calc", "category": "question"}
+{"text": "clear Calculator, börja om from zero", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-calc", "category": "in_app"}
+{"text": "Kopiera result från Calculator.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-calc", "category": "in_app"}
+{"text": "Calculator visar fel, I swear.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-calc", "category": "statement"}
+{"text": "byt search engine i Firefox", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-firefox", "category": "settings"}
+{"text": "markera alla som read i Mail", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-mail", "category": "in_app"}
+{"text": "Mail synkar inte my inbox.", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-mail", "category": "statement"}
+{"text": "lägg in en out of office i Mail", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-mail", "category": "in_app"}
+{"text": "minimera Terminal, den är in the way", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-other", "category": "hide_minimise"}
+{"text": "quitta Calculator when you are done räkna", "language": "sv-en", "label": "defer", "family": "sv-en-x-apps-other", "category": "condition"}
+{"text": "beställ en Uber hem", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-misc", "category": "unrelated"}
+{"text": "Tänd the lights i vardagsrummet.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-misc", "category": "unrelated"}
+{"text": "hur lång tid tar det att commute till jobbet", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-misc", "category": "unrelated"}
+{"text": "spara en reminder: köp present for mum", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-note", "category": "unrelated"}
+{"text": "Lägg till Sara i my contacts.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-note", "category": "unrelated"}
+{"text": "committa ändringarna med message fix typo", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-code", "category": "unrelated"}
+{"text": "Varför failar pipelinen? Check the logs.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-code", "category": "unrelated"}
+{"text": "skapa en ny branch för the bugfix", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-code", "category": "unrelated"}
+{"text": "markera första stycket och make it bold", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-doc", "category": "unrelated"}
+{"text": "Byt ut alla commas mot semikolon.", "language": "sv-en", "label": "defer", "family": "sv-en-x-u-doc", "category": "unrelated"}

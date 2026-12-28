@@ -1,0 +1,240 @@
+{"text": "Mene takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry edelliseen sivuun.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-page", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Edellinen sivu.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin edelliseen.", "language": "fi", "label": "back", "family": "fi-nav-back-previous-short", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Yksi sivu taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene yksi askel taaksepäin historiassa.", "language": "fi", "label": "back", "family": "fi-nav-back-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaimessa pykälä taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina selaimen takaisin-nappia.", "language": "fi", "label": "back", "family": "fi-nav-back-back-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klikkaa selaimen paluunuolta.", "language": "fi", "label": "back", "family": "fi-nav-back-back-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Napauta takaisin-painiketta selaimessa.", "language": "fi", "label": "back", "family": "fi-nav-back-back-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina sitä vasemmalle osoittavaa nuolta selaimen yläkulmassa.", "language": "fi", "label": "back", "family": "fi-nav-back-left-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klikkaa nuolta vasemmalle osoitepalkin vierestä.", "language": "fi", "label": "back", "family": "fi-nav-back-left-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina osoitepalkin vasenta nuolta, kiitos.", "language": "fi", "label": "back", "family": "fi-nav-back-left-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voisitko palata edelliselle sivulle, kiitos?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voitko mennä takaisin, ole kiltti?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pystyisitkö siirtymään sivun verran taaksepäin?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Saisinko edellisen sivun takaisin?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Viitsisitkö viedä minut edelliselle sivulle?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Olisitko kiltti ja palaisit yhden sivun?", "language": "fi", "label": "back", "family": "fi-nav-back-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mee takas.", "language": "fi", "label": "back", "family": "fi-nav-back-colloquial-takas", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takas vaan.", "language": "fi", "label": "back", "family": "fi-nav-back-colloquial-takas", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Meepäs takaspäin.", "language": "fi", "label": "back", "family": "fi-nav-back-colloquial-takas", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pakita yks sivu.", "language": "fi", "label": "back", "family": "fi-nav-back-reverse-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peruutetaan yksi sivu.", "language": "fi", "label": "back", "family": "fi-nav-back-reverse-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Otetaan pakkia selaimessa.", "language": "fi", "label": "back", "family": "fi-nav-back-reverse-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa sille sivulle, jolta just tulin.", "language": "fi", "label": "back", "family": "fi-nav-back-came-from", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vie mut sinne, mistä tulin tälle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-came-from", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin siihen, missä olin ennen tätä sivua.", "language": "fi", "label": "back", "family": "fi-nav-back-came-from", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klikkasin väärää linkkiä, mennään takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-wrong-link", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Väärä linkki, palaa sivu taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-wrong-link", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hups, painoin väärää juttua, takas edelliseen.", "language": "fi", "label": "back", "family": "fi-nav-back-wrong-link", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tämä ei ollut oikea sivu, vie minut takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-not-this", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ei tää ollu se mitä hain, takas vaan.", "language": "fi", "label": "back", "family": "fi-nav-back-not-this", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tää on ihan väärä sivu, palataan.", "language": "fi", "label": "back", "family": "fi-nav-back-not-this", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öö, niinku, takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, joo, palataanpa.", "language": "fi", "label": "back", "family": "fi-nav-back-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tota, mennäänks takas?", "language": "fi", "label": "back", "family": "fi-nav-back-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tota noin, mee edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "No niin, elikkä, edellinen sivu takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ööm, voisiks sä niinku palata sivun?", "language": "fi", "label": "back", "family": "fi-nav-back-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takasin.", "language": "fi", "label": "back", "family": "fi-nav-back-error-takaisin", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene ta kaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-error-takaisin", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Me ne takaisin.", "language": "fi", "label": "back", "family": "fi-nav-back-error-takaisin", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa edeliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-error-previous", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mee edellisellä sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-error-previous", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Edelinen sivu kiits.", "language": "fi", "label": "back", "family": "fi-nav-back-error-previous", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Näytä edellinen sivu uudestaan.", "language": "fi", "label": "back", "family": "fi-nav-back-show-previous", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Haluan nähdä sen äskeisen sivun taas.", "language": "fi", "label": "back", "family": "fi-nav-back-show-previous", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tuo edellinen sivu takaisin näkyviin.", "language": "fi", "label": "back", "family": "fi-nav-back-show-previous", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigoi taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigoidaan sivu taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Suorita paluu edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaimessa taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu taakse.", "language": "fi", "label": "back", "family": "fi-nav-back-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Askel taakse selaimessa.", "language": "fi", "label": "back", "family": "fi-nav-back-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry selaushistoriassa yksi taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene historiassa edelliseen kohtaan.", "language": "fi", "label": "back", "family": "fi-nav-back-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hyppää yhden merkinnän verran taakse selaushistoriassa.", "language": "fi", "label": "back", "family": "fi-nav-back-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mennäänkö takaisin?", "language": "fi", "label": "back", "family": "fi-nav-back-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voitaisko palata edelliselle?", "language": "fi", "label": "back", "family": "fi-nav-back-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jos mentäis sivu taaksepäin.", "language": "fi", "label": "back", "family": "fi-nav-back-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peru tuo uudelle sivulle siirtyminen.", "language": "fi", "label": "back", "family": "fi-nav-back-undo-navigation", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peruuta äskeinen linkin avaus ja näytä edellinen sivu.", "language": "fi", "label": "back", "family": "fi-nav-back-undo-navigation", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "En halunnutkaan tälle sivulle, palauta edellinen.", "language": "fi", "label": "back", "family": "fi-nav-back-undo-navigation", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tee selaimen takaisin-toiminto.", "language": "fi", "label": "back", "family": "fi-nav-back-back-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Käytä selaimen paluutoimintoa kerran.", "language": "fi", "label": "back", "family": "fi-nav-back-back-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin-komento selaimelle, kiitos.", "language": "fi", "label": "back", "family": "fi-nav-back-back-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin, kiitti.", "language": "fi", "label": "back", "family": "fi-nav-back-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palataas sivu, jooko?", "language": "fi", "label": "back", "family": "fi-nav-back-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Heitä mut takas edelliselle sivulle.", "language": "fi", "label": "back", "family": "fi-nav-back-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jatka eteenpäin selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-basic", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene selaimessa eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaimessa eteen, kiitos.", "language": "fi", "label": "forward", "family": "fi-nav-forward-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry selaimella seuraavaan sivuun historiassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-browser", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Yksi sivu eteenpäin historiassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene yksi askel eteenpäin historiassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaimessa pykälä eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-one-step", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina selaimen eteenpäin-nappia.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klikkaa selaimen eteenpäin-nuolta.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Napauta eteenpäin-painiketta selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-button", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina sitä oikealle osoittavaa nuolta selaimen yläkulmassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-right-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Klikkaa nuolta oikealle osoitepalkin vierestä.", "language": "fi", "label": "forward", "family": "fi-nav-forward-right-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina osoitepalkin oikeaa nuolta, kiitos.", "language": "fi", "label": "forward", "family": "fi-nav-forward-right-arrow", "category": "button", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voisitko mennä eteenpäin, kiitos?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voitko siirtyä selaimessa eteenpäin, ole kiltti?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pystyisitkö siirtymään sivun verran eteenpäin?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-can", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Saisinko historian seuraavan sivun näkyviin?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Viitsisitkö viedä minut yhden sivun eteenpäin?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Olisitko kiltti ja veisit eteenpäin historiassa?", "language": "fi", "label": "forward", "family": "fi-nav-forward-polite-may", "category": "polite", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mee etee päi.", "language": "fi", "label": "forward", "family": "fi-nav-forward-colloquial-etee", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eteenpäi vaan selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-colloquial-etee", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Meepäs eteepäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-colloquial-etee", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hypätään yks sivu eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Heitä mut sivu eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kelaa selainta yks sivu eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-slang", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa sille sivulle, jolta just peruutin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-reverse-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vie mut takaisin eteenpäin sinne, mistä palasin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-reverse-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Näytä taas se sivu, jolta tulin takaisin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-reverse-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Menin liian kauas taakse, yksi eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-too-far-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peruutin vahingossa, siirry sivu eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-too-far-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hups, liikaa taaksepäin, meepä yks eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-too-far-back", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "En halunnutkaan palata, vie eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-not-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Se äskeinen sivu olikin oikea, mene sinne eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-not-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Se toinen olikin hyvä, siirry historiassa eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-not-back", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öö, niinku, selaimessa eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hmm, joo, mennäänpä selaimessa eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tota, mennäänks sivu etiäpäin?", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-bare", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tota noin, mee selaimessa eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "No niin, elikkä, sivu eteenpäin siitä.", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ööm, voisiks sä niinku mennä sivun eteen?", "language": "fi", "label": "forward", "family": "fi-nav-forward-filler-page", "category": "filler", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene etteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-eteen", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene eteen päin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-eteen", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Me ne eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-eteen", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siiry eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-button", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina eten päin nappia.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-button", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu eteenbäin kiits.", "language": "fi", "label": "forward", "family": "fi-nav-forward-error-button", "category": "speech_error", "source": "synthetic", "screens": null, "target": null}
+{"text": "Näytä historian seuraava sivu.", "language": "fi", "label": "forward", "family": "fi-nav-forward-show-later", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Haluan nähdä sen myöhemmän sivun taas.", "language": "fi", "label": "forward", "family": "fi-nav-forward-show-later", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tuo se uudempi sivu historiasta näkyviin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-show-later", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigoi eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Navigoidaan sivu eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Suorita siirtymä eteenpäin selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-navigate", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Historiassa eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu eteen.", "language": "fi", "label": "forward", "family": "fi-nav-forward-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Askel eteen selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-bare-direction", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry selaushistoriassa yksi eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene historiassa seuraavaan kohtaan.", "language": "fi", "label": "forward", "family": "fi-nav-forward-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hyppää yhden merkinnän verran eteen selaushistoriassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-history", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mennäänkö selaimessa eteenpäin?", "language": "fi", "label": "forward", "family": "fi-nav-forward-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voitaisko siirtyä sivu eteen?", "language": "fi", "label": "forward", "family": "fi-nav-forward-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jos mentäis sivu eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-suggest", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peru tuo taaksepäin meno.", "language": "fi", "label": "forward", "family": "fi-nav-forward-undo-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kumoa äskeinen paluu selaimessa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-undo-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peruuta se, että mentiin sivu takaisin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-undo-back", "category": "context", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tee selaimen eteenpäin-toiminto.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Käytä selaimen etenemistoimintoa kerran.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eteenpäin-komento selaimelle, kiitos.", "language": "fi", "label": "forward", "family": "fi-nav-forward-forward-action", "category": "direct", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu eteenpäin, kiitti.", "language": "fi", "label": "forward", "family": "fi-nav-forward-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu eteen, jooko?", "language": "fi", "label": "forward", "family": "fi-nav-forward-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "No niin, sitten vaan selaimessa eteenpäin.", "language": "fi", "label": "forward", "family": "fi-nav-forward-thanks", "category": "colloquial", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vaihda edelliseen välilehteen.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-previous", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin edelliselle välilehdelle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-previous", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hyppää taaksepäin yks tabi.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-previous", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry seuraavaan välilehteen.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-next", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene yksi välilehti eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-next", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tabi eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-next", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avaa suljettu välilehti takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-reopen", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tuo se äsken suljettu välilehti takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-reopen", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palauta viimeksi suljettu välilehti.", "language": "fi", "label": "defer", "family": "fi-nav-defer-tab-reopen", "category": "tabs", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vieritä takaisin ylös johdantoon.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-back", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rullaa sivua taaksepäin siihen kuvaan.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-back", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaa tekstiä takaisin edelliseen kappaleeseen.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-back", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vieritä sivua eteenpäin lähdeluetteloon asti.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-forward", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Selaa eteenpäin seuraavaan väliotsikkoon.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-forward", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Rullaa eteenpäin kunnes taulukko näkyy.", "language": "fi", "label": "defer", "family": "fi-nav-defer-scroll-forward", "category": "scrolling", "source": "synthetic", "screens": null, "target": null}
+{"text": "Välitä tämä viesti eteenpäin Matille.", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Laita toi viesti eteenpäin Liisalle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voisitko lähettää viestin eteenpäin Jussille?", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-message", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lähetä tuo sähköposti eteenpäin tiimille.", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-email", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Välitä lasku eteenpäin kirjanpitäjälle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-email", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ohjaa tämä maili eteenpäin pomolle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-forward-email", "category": "message_forwarding", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene kaksi sivua taaksepäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-two-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa pari sivua takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-two-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina takaisin-nappia kaksi kertaa.", "language": "fi", "label": "defer", "family": "fi-nav-defer-two-back", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene kolme sivua eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-many-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry monta sivua eteenpäin historiassa.", "language": "fi", "label": "defer", "family": "fi-nav-defer-many-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Paina eteenpäin-nuolta pari kertaa.", "language": "fi", "label": "defer", "family": "fi-nav-defer-many-forward", "category": "multi_step", "source": "synthetic", "screens": null, "target": null}
+{"text": "Älä mene takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "En halua palata edelliselle sivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ei mennä takaisin vielä.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-back", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Älä mene eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ei saa siirtyä eteenpäin nyt.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pysytään tässä, ei eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-negate-forward", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kirjoita kenttään \"mene takaisin\".", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-back", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hän sanoi vain että palaa edelliselle sivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-back", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Etsi sivulta sana takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-back", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kirjoita viestiin \"mennään eteenpäin\".", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-forward", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mitä sana eteenpäin tarkoittaa tässä valikossa?", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-forward", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lue ääneen painike, jossa lukee eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-quoted-forward", "category": "quoted", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin, eikun anna olla.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa edelliselle, ei sittenkään.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eteenpäin, tai no, älä tee mitään.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene eteenpäin, eikun sulje koko sivu.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-swap", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin, tai siis päivitä tämä sivu.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-swap", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sivu taakse, eiku avaa uus välilehti.", "language": "fi", "label": "defer", "family": "fi-nav-defer-correct-swap", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin ja avaa ensimmäinen linkki.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa edelliselle sivulle ja kopioi otsikko.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Takaisin ja sitten tallenna kirjanmerkki.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-back", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene eteenpäin ja lataa sivu uudelleen.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry eteenpäin ja täytä lomake.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Eteenpäin ja sen jälkeen klikkaa kirjaudu.", "language": "fi", "label": "defer", "family": "fi-nav-defer-compound-forward", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin etusivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-home", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa kotisivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-home", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vie minut takaisin pääsivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-home", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa takaisin hakutuloksiin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-search-results", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin Googlen tuloslistaan.", "language": "fi", "label": "defer", "family": "fi-nav-defer-search-results", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry takaisin siihen hakusivuun.", "language": "fi", "label": "defer", "family": "fi-nav-defer-search-results", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene takaisin Gmailiin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-named-site", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa YouTuben puolelle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-named-site", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry takaisin verkkopankkiin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-named-site", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry hakutulosten seuraavalle sivulle.", "language": "fi", "label": "defer", "family": "fi-nav-defer-pagination", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene tuotelistan sivulle kolme.", "language": "fi", "label": "defer", "family": "fi-nav-defer-pagination", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avaa artikkelin seuraava osa.", "language": "fi", "label": "defer", "family": "fi-nav-defer-pagination", "category": "destination", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kelaa videota kymmenen sekuntia taaksepäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-media", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kelaa podcastia vähän eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-media", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Seuraava biisi, kiitos.", "language": "fi", "label": "defer", "family": "fi-nav-defer-media", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kumoa viimeisin muutos tekstissä.", "language": "fi", "label": "defer", "family": "fi-nav-defer-edit-undo", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tee uudelleen se poistettu rivi.", "language": "fi", "label": "defer", "family": "fi-nav-defer-edit-undo", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Peruuta viestin lähetys.", "language": "fi", "label": "defer", "family": "fi-nav-defer-edit-undo", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Miten selaimessa pääsee takaisin?", "language": "fi", "label": "defer", "family": "fi-nav-defer-question", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mikä pikanäppäin vie eteenpäin?", "language": "fi", "label": "defer", "family": "fi-nav-defer-question", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voiko tältä sivulta edes palata takaisin?", "language": "fi", "label": "defer", "family": "fi-nav-defer-question", "category": "question", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jos sivu ei lataudu, palaa takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-conditional", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kun lataus on valmis, mene eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-conditional", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Odota hetki ja mene sitten takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-conditional", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Soita Annalle takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-reply-back", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vastaa hänelle takaisin että sopii.", "language": "fi", "label": "defer", "family": "fi-nav-defer-reply-back", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Maksa kaverille rahat takaisin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-reply-back", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirrä kokousta tunnilla eteenpäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-move-forward", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Aikaista herätystä, siirrä sitä taaksepäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-move-forward", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirrä kuva tekstin taakse.", "language": "fi", "label": "defer", "family": "fi-nav-defer-move-forward", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry edelliseen kenttään lomakkeella.", "language": "fi", "label": "defer", "family": "fi-nav-defer-field-step", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene kalenterissa seuraavaan viikkoon.", "language": "fi", "label": "defer", "family": "fi-nav-defer-field-step", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vie kursori yksi merkki taaksepäin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-field-step", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Siirry uudempaan sivuun historiassa.", "language": "fi", "label": "forward", "family": "fi-nav-forward-later-page", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Mene sille myöhemmälle sivulle uudestaan.", "language": "fi", "label": "forward", "family": "fi-nav-forward-later-page", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Palaa historiassa uudempaan kohtaan.", "language": "fi", "label": "forward", "family": "fi-nav-forward-later-page", "category": "history", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avaa selaushistoria.", "language": "fi", "label": "defer", "family": "fi-nav-defer-history-view", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Näytä selaimen historia.", "language": "fi", "label": "defer", "family": "fi-nav-defer-history-view", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Voisitko näyttää, millä sivuilla olen käynyt?", "language": "fi", "label": "defer", "family": "fi-nav-defer-history-view", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Päivitä tämä sivu.", "language": "fi", "label": "defer", "family": "fi-nav-defer-page-controls", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sulje tämä sivu.", "language": "fi", "label": "defer", "family": "fi-nav-defer-page-controls", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}
+{"text": "Lisää tämä sivu kirjanmerkkeihin.", "language": "fi", "label": "defer", "family": "fi-nav-defer-page-controls", "category": "unrelated", "source": "synthetic", "screens": null, "target": null}

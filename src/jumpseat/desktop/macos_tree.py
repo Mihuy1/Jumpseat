@@ -92,7 +92,7 @@ class Node:
     low: float | None = None  # sliders, see `Element`
     high: float | None = None
     said: str = ""
-    pressable: bool = False  # a group, image or text that has its own press action
+    pressable: bool = False  # a group, image, text or generic element that has its own press action
     web: bool = False
     tab_list: bool = False  # in the browser's own list of tabs, which is made like a web page
     selected_count: int | None = None  # lists: selected rows in all, None when the app won't say
@@ -157,8 +157,13 @@ def in_page(node: Node) -> bool:
     return node.web and not node.tab_list
 
 
+def _is_described(node: Node) -> bool:
+    """A view an app drew itself, with nothing in it: only its own name says what it shows."""
+    return node.role == "AXGenericElement" and not node.kids and bool(node.title or node.desc)
+
+
 def is_text(node: Node) -> bool:
-    return node.role in TEXT_ROLES and not node.pressable
+    return (node.role in TEXT_ROLES or _is_described(node)) and not node.pressable
 
 
 def own_text(node: Node, limit: int = 300) -> str:
@@ -181,7 +186,8 @@ def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
             return
         if skip_controls and role in ("button", "checkbox", "radio", "slider", "combobox"):
             return
-        text = own_text(n, limit) if (n.role in TEXT_ROLES or n.role in ("AXImage", "AXLink")) else ""
+        says = n.role in TEXT_ROLES or n.role in ("AXImage", "AXLink") or _is_described(n)
+        text = own_text(n, limit) if says else ""
         if role == "textfield" and isinstance(n.value, str):
             text = clean(n.value)
         if role in ("button", "checkbox", "radio"):
@@ -483,6 +489,8 @@ class _Builder:
             row_ref=row.ref if row else None, row_name=name_of(row, "row") if row else "",
             row_text=row_text(node if role == "row" else row) if role == "row" or row else "",
         )
+        # Not on a page: there the frame can be the headline only, or go around lines that wrap.
+        element.cut = element.handle.press and not node.web and not seen.contains(*element.handle.rect.center)
         self.elements.append(element)
         self.paths[id(element)] = path
         self.nodes[id(element)] = node

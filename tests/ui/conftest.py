@@ -104,7 +104,7 @@ class World:
         self.model = model
         self.modes.append(mode)
 
-        def run(goal):
+        def run(goal, *, instant_actions=True):
             self.goals.append(goal)
             return self.script(desktop, on_event, confirm)
 

@@ -40,6 +40,7 @@ DARK = _theme("#1d1d1c", "#30302e", "#3b3b38", "#454542", "#f4f3ef", "#aeaca5", 
 LIGHT = _theme("#fcfbf9", "#efede8", "#e5e2db", "#d5d2ca", "#1c1b19", "#65625b", "#b84a00", "#ffffff")
 
 FADE_MS = 170
+BOLT = QColor("#ffd60a")  # the lightning of an Instant Action, the same in both looks
 
 
 def current() -> Theme:

@@ -285,3 +285,11 @@ def test_cloud_models_subtable_parses_validates_and_round_trips(config):
         parse('[cloud.models]\nbogus = "gpt-6-luna"\n')
     with pytest.raises(SettingsError, match=r"Line 2 .*openai_chatgpt must be the name of a model"):
         parse('[cloud.models]\nopenai_chatgpt = "has spaces"\n')
+
+
+def test_how_long_a_request_is_remembered(config):
+    assert settings.parse('').remember_seconds == 120
+    changed = settings.parse('remember_seconds = 30')
+    assert settings.parse(format_toml(changed)).remember_seconds == 30
+    with pytest.raises(settings.SettingsError, match="0 to 3600"):
+        settings.parse('remember_seconds = "long"')

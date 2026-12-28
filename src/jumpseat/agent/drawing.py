@@ -53,6 +53,7 @@ class Place:
     lines: list[Rect] = field(default_factory=list)
     shown: bool = False
     folded: bool = False
+    start: Rect | None = None  # before a tall passage is trimmed to the visible lines
 
     @property
     def rect(self) -> Rect:
@@ -147,6 +148,7 @@ def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
     if shown and any(part.element.page for part in place.parts):
         first = place.parts[0].element
         shown = not desktop.covered(first, *lines[0].center)
+    place.start = lines[0]
     place.lines, place.shown = lines, shown
     place.folded = not shown and column is not None and any(
         (p.tucked or "folded" in (p.where, p.cut)) and written_in(p, part.element) for part in place.parts for p in column.passages)

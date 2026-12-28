@@ -24,12 +24,14 @@ class Never:
 def hide(obs: Observation, never: Never) -> Observation: ...    # a copy without tabs of blocked sites
 
 # app.py
-def make_agent(..., *, never: Never, memory=None): ...   # never must be given, so that it can't be forgotten
+def make_agent(..., *, never: Never, memory=None, draws=False, host=None): ...   # never must be given, so that it can't be forgotten
 class ChosenModel:                      # what the controller and `do` start and stop
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
     def reload_never(self) -> Never: ...  # updates rules independently of model startup
     never: Never
+    host: str
+    remember_seconds: int
 
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
@@ -62,21 +64,22 @@ class Model:
 
 # agent/loop.py
 class Agent:
-    def __init__(self, desktop: Desktop, model: Model, *,
+    def __init__(self, desktop: Desktop, model: Model | None, *,
                  on_event: Callable[[Event], None],
                  confirm: Callable[[str], bool],        # blocks; False on timeout
                  dry_run: bool = False, mode: str = "some",    # or "nothing"; may change while running
                  max_actions: int = 40, max_seconds: float = 300,
                  never: Never = Never(),
                  memory: Memory | None = None,          # the same one for every agent; None: remembers nothing
-                 draws: bool = False): ...              # somebody puts Outcome.drawing on the screen
-    def run(self, request: str) -> Outcome: ...         # blocking; stops through desktop.stop
+                 draws: bool = False, host: str | None = None): ...  # host identifies the service while offline
+    def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
-# agent/memory.py                       # the last request, for 2 minutes, never on disk
+# agent/memory.py                       # the last Request, for 2 minutes by default
 class Memory:
+    def __init__(self, seconds: float = 120) -> None: ...  # remember_seconds in config.toml
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
-    def take(self, host: str, never: Never) -> Last | None: ...        # None unless both are the same; empties it
+    def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None: ...  # peek keeps eligible context
 
 # voice/speech.py
 def open_speech_model(speech: Speech, *, inferred_languages=None) -> LocalSpeechModel | GeminiSpeechModel: ...
@@ -112,8 +115,12 @@ class InputWatcher:
     def stop(self) -> None: ...
 ```
 
-## Letters and sliders
+## Input
 
+- `double_click(element, id)` parses to `Kind.DOUBLE_CLICK`. `Action.text` holds the target name. A numbered target is
+  dispatched as `Desktop.click(element, count=2)`. With `id=0`, `Action.id` is `None` and the checked point is dispatched
+  as `Desktop.click_at(x, y, count=2, window_key=..., target=element)`. In either case the backend receives one call for the gesture.
+  The ordinary `click` and `look` Actions use the default count of one.
 - `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
   `Uncertain` once a key was sent.
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
@@ -129,6 +136,7 @@ class InputWatcher:
   offered links. A link without a name is never offered, only `click`.
 - `Element.nameless` marks a button or link without a name. `MacDesktop.include_unnamed` says whether to read them; the agent
   turns it off for a local model.
+- `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
@@ -163,6 +171,10 @@ class InputWatcher:
 - `Observation.position`: of the main part, filled in by the agent before every question to a cloud model.
 - `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.
   Both are `Kind.SCROLL`; `id` is the part, `None` for the main part.
+- `Kind.SCROLL_TO_TEXT`: a named place of a page into view. `text` is its words, `marks` the one place, in the form of a
+  mark's `on`. Its number is not in `Action.id`, so that one not on the list is a place not found rather than a refused answer.
+  `Action.highlight`: mark the place too. It is drawn when the Request ends, as `Outcome.drawing`, and ignored by an agent
+  without drawing.
 - `Action.show`: the user asked to be shown something. Only then, or without an answer, may the agent scroll to a mark.
 - `Mark.lines`: the lines of an underline.
 
@@ -178,6 +190,9 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   entry.
 
 ## Which page is open
+
+- `Desktop.resolve_app` raises `DesktopError` when no app fits, and its subclass `SeveralApps` when more than one does. An Instant
+  Action then opens neither an app nor a website of that name.
 
 - `Observation.address` says what is known: `WEBSITE` (`url` has it), `OTHER` (a new tab, settings, a file), `UNREADABLE` (a browser with a
   page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
@@ -204,10 +219,11 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 `agent/trace.py` writes one JSON object per line to `~/Library/Application Support/Jumpseat/runs/<timestamp>.jsonl` on macOS (or
 `$JUMPSEAT_RUNS` when set, and `runs/` on other platforms): `request` (the user's words, and whether an earlier request was known), then per action
-`decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
+`instant` (the kind of Action and the seconds recognition took, instead of `decision`), `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
-and `outcome`. When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
+and `outcome` (with `instant`; the status `needs_planner` means nothing was done for want of a model, and such a run is left
+out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
@@ -234,6 +250,8 @@ The remaining details depend on the check:
   `invalid_geometry`, `context_changed`, `target_state_changed`, `window_title_changed`, `fields_changed`, `blocked`,
   `question_changed`, `place_changed`, `location_unstable`, `recheck_incomplete`, `recheck_secure`, or
   `observation_failed`), and available relative drift offsets.
+- `instant_target_changed` means the same Request no longer yields the same Instant Action at the same place.
+  `instant_destination_changed` and `instant_control_changed` identify a changed destination or control before input.
 - `approved_context_changed` records editable non-secure field counts, whether the ordered field names or values
   differed, and whether the window title changed. `question_changed` records whether approval was needed before and after the check.
 - `observation_failed` records a desktop error while reading the fresh screen. `blocked` records a refusal by the safety check.
@@ -261,6 +279,7 @@ for each verification wait. The trace also records each dispatched click and any
   `{"point": (x, y), "action": ...}` (with optional `"direction"` for scrolls). The UI blocks that callback for 0.25 s,
   glides the Assistant pointer to the target, and moves the panel if it covers the target, so a click can't land on the
   panel. After it, the agent re-checks the target as usual.
+- `instant` says that the Request is an Instant Action; its `highlight` events carry `"instant": true`, and the pause is 0.05 s.
 - `status` and `action` carry plain-language `text`, shown as written. `paused` has none; the next event ends it.
 - `Agent.run` never replaces `desktop.stop`. The app does that just before calling it.
 

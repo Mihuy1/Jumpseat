@@ -1,0 +1,713 @@
+{"text": "Scroll up.", "language": "en", "label": "scroll_up", "family": "en-x-up-plain", "category": "direct"}
+{"text": "scroll upwards a little", "language": "en", "label": "scroll_up", "family": "en-x-up-plain", "category": "direct"}
+{"text": "I missed something up there.", "language": "en", "label": "scroll_up", "family": "en-x-up-missed", "category": "context"}
+{"text": "Wait, I skipped a paragraph, go up a bit", "language": "en", "label": "scroll_up", "family": "en-x-up-missed", "category": "context"}
+{"text": "You went too far down, come up a little.", "language": "en", "label": "scroll_up", "family": "en-x-up-fast", "category": "context"}
+{"text": "that's past it, up a bit", "language": "en", "label": "scroll_up", "family": "en-x-up-fast", "category": "context"}
+{"text": "Page up", "language": "en", "label": "scroll_up", "family": "en-x-up-pageup", "category": "direct"}
+{"text": "Up one screen, please.", "language": "en", "label": "scroll_up", "family": "en-x-up-pageup", "category": "direct"}
+{"text": "half a screen up", "language": "en", "label": "scroll_up", "family": "en-x-up-half", "category": "direct"}
+{"text": "Can you move up by half a page?", "language": "en", "label": "scroll_up", "family": "en-x-up-half", "category": "direct"}
+{"text": "Just a touch higher.", "language": "en", "label": "scroll_up", "family": "en-x-up-slightly", "category": "direct"}
+{"text": "nudge it up a smidge", "language": "en", "label": "scroll_up", "family": "en-x-up-slightly", "category": "colloquial"}
+{"text": "Let me read that last bit again, scroll up.", "language": "en", "label": "scroll_up", "family": "en-x-up-reread", "category": "context"}
+{"text": "Higher up.", "language": "en", "label": "scroll_up", "family": "en-x-up-higher", "category": "direct"}
+{"text": "show me what's further up", "language": "en", "label": "scroll_up", "family": "en-x-up-higher", "category": "direct"}
+{"text": "Move the view upward.", "language": "en", "label": "scroll_up", "family": "en-x-up-view", "category": "direct"}
+{"text": "shift the page up a notch", "language": "en", "label": "scroll_up", "family": "en-x-up-view", "category": "direct"}
+{"text": "Please go more to up.", "language": "en", "label": "scroll_up", "family": "en-x-up-nonnative", "category": "direct"}
+{"text": "Make the page go up.", "language": "en", "label": "scroll_up", "family": "en-x-up-nonnative", "category": "direct"}
+{"text": "Scroll up a whole screen", "language": "en", "label": "scroll_up", "family": "en-x-up-full", "category": "direct"}
+{"text": "Could you scroll up for me?", "language": "en", "label": "scroll_up", "family": "en-x-up-polite", "category": "polite"}
+{"text": "um, scroll up a little bit", "language": "en", "label": "scroll_up", "family": "en-x-up-filler", "category": "filler"}
+{"text": "okay so, like, go up", "language": "en", "label": "scroll_up", "family": "en-x-up-filler", "category": "filler"}
+{"text": "Scroll app a bit.", "language": "en", "label": "scroll_up", "family": "en-x-up-speech", "category": "speech_error"}
+{"text": "scrollup", "language": "en", "label": "scroll_up", "family": "en-x-up-speech", "category": "speech_error"}
+{"text": "Pop back up a bit, would you.", "language": "en", "label": "scroll_up", "family": "en-x-up-brit", "category": "colloquial"}
+{"text": "Up, up.", "language": "en", "label": "scroll_up", "family": "en-x-up-impatient", "category": "colloquial"}
+{"text": "roll the wheel up", "language": "en", "label": "scroll_up", "family": "en-x-up-wheel", "category": "direct"}
+{"text": "I want to see the bit above this.", "language": "en", "label": "scroll_up", "family": "en-x-up-earlier", "category": "context"}
+{"text": "Up just a little way.", "language": "en", "label": "scroll_up", "family": "en-x-up-quarter", "category": "direct"}
+{"text": "Upwards, please.", "language": "en", "label": "scroll_up", "family": "en-x-up-bare", "category": "direct"}
+{"text": "Scroll down.", "language": "en", "label": "scroll_down", "family": "en-x-down-plain", "category": "direct"}
+{"text": "scroll downward a bit", "language": "en", "label": "scroll_down", "family": "en-x-down-plain", "category": "direct"}
+{"text": "Okay, I've read this, move down.", "language": "en", "label": "scroll_down", "family": "en-x-down-read", "category": "context"}
+{"text": "Done with this part, show me what's underneath.", "language": "en", "label": "scroll_down", "family": "en-x-down-read", "category": "context"}
+{"text": "Page down.", "language": "en", "label": "scroll_down", "family": "en-x-down-pagedown", "category": "direct"}
+{"text": "down one screenful", "language": "en", "label": "scroll_down", "family": "en-x-down-pagedown", "category": "direct"}
+{"text": "Half a page down.", "language": "en", "label": "scroll_down", "family": "en-x-down-half", "category": "direct"}
+{"text": "take it down about half a screen", "language": "en", "label": "scroll_down", "family": "en-x-down-half", "category": "direct"}
+{"text": "A little lower.", "language": "en", "label": "scroll_down", "family": "en-x-down-slightly", "category": "direct"}
+{"text": "down a tad", "language": "en", "label": "scroll_down", "family": "en-x-down-slightly", "category": "colloquial"}
+{"text": "What's below this? Scroll and show me.", "language": "en", "label": "scroll_down", "family": "en-x-down-below", "category": "context"}
+{"text": "I wanna see the stuff further down", "language": "en", "label": "scroll_down", "family": "en-x-down-below", "category": "context"}
+{"text": "The picture is cut off, go down a bit.", "language": "en", "label": "scroll_down", "family": "en-x-down-hidden", "category": "context"}
+{"text": "Move the page downwards.", "language": "en", "label": "scroll_down", "family": "en-x-down-view", "category": "direct"}
+{"text": "bring the view lower", "language": "en", "label": "scroll_down", "family": "en-x-down-view", "category": "direct"}
+{"text": "Go a little to the down.", "language": "en", "label": "scroll_down", "family": "en-x-down-nonnative", "category": "direct"}
+{"text": "Roll the page down, please", "language": "en", "label": "scroll_down", "family": "en-x-down-nonnative", "category": "direct"}
+{"text": "More down.", "language": "en", "label": "scroll_down", "family": "en-x-down-more-dir", "category": "direct"}
+{"text": "keep going down a bit", "language": "en", "label": "scroll_down", "family": "en-x-down-more-dir", "category": "direct"}
+{"text": "Further down.", "language": "en", "label": "scroll_down", "family": "en-x-down-further", "category": "direct"}
+{"text": "Would you mind scrolling down?", "language": "en", "label": "scroll_down", "family": "en-x-down-polite", "category": "polite"}
+{"text": "can you go down a screen for me please", "language": "en", "label": "scroll_down", "family": "en-x-down-polite", "category": "polite"}
+{"text": "uh, down a bit", "language": "en", "label": "scroll_down", "family": "en-x-down-filler", "category": "filler"}
+{"text": "yeah so just, erm, scroll down", "language": "en", "label": "scroll_down", "family": "en-x-down-filler", "category": "filler"}
+{"text": "Scroll town.", "language": "en", "label": "scroll_down", "family": "en-x-down-speech", "category": "speech_error"}
+{"text": "scrawl down a little", "language": "en", "label": "scroll_down", "family": "en-x-down-speech", "category": "speech_error"}
+{"text": "Carry on down the page a bit.", "language": "en", "label": "scroll_down", "family": "en-x-down-brit", "category": "colloquial"}
+{"text": "Come on, down!", "language": "en", "label": "scroll_down", "family": "en-x-down-impatient", "category": "colloquial"}
+{"text": "give the wheel a spin downwards", "language": "en", "label": "scroll_down", "family": "en-x-down-wheel", "category": "direct"}
+{"text": "Show me the next screen down.", "language": "en", "label": "scroll_down", "family": "en-x-down-next-screen", "category": "direct"}
+{"text": "Scroll to the top.", "language": "en", "label": "scroll_top", "family": "en-x-top-plain", "category": "direct"}
+{"text": "top of the page", "language": "en", "label": "scroll_top", "family": "en-x-top-plain", "category": "direct"}
+{"text": "All the way up.", "language": "en", "label": "scroll_top", "family": "en-x-top-allway", "category": "direct"}
+{"text": "scroll right up to the very top", "language": "en", "label": "scroll_top", "family": "en-x-top-allway", "category": "direct"}
+{"text": "Take me to the start of the page.", "language": "en", "label": "scroll_top", "family": "en-x-top-start", "category": "direct"}
+{"text": "jump to the beginning of this page", "language": "en", "label": "scroll_top", "family": "en-x-top-start", "category": "direct"}
+{"text": "Right, back up to the top.", "language": "en", "label": "scroll_top", "family": "en-x-top-back", "category": "context"}
+{"text": "I want to start over from the first line of the page.", "language": "en", "label": "scroll_top", "family": "en-x-top-back", "category": "context"}
+{"text": "To the top!", "language": "en", "label": "scroll_top", "family": "en-x-top-bare", "category": "direct"}
+{"text": "Go to the very top, I need to check the headline.", "language": "en", "label": "scroll_top", "family": "en-x-top-headline", "category": "context"}
+{"text": "The menu's at the top, take me all the way up there.", "language": "en", "label": "scroll_top", "family": "en-x-top-menu", "category": "context"}
+{"text": "get me to the top so I can see the search bar", "language": "en", "label": "scroll_top", "family": "en-x-top-menu", "category": "context"}
+{"text": "Jump to the page's top", "language": "en", "label": "scroll_top", "family": "en-x-top-home-key", "category": "direct"}
+{"text": "Go to the most up.", "language": "en", "label": "scroll_top", "family": "en-x-top-nonnative", "category": "direct"}
+{"text": "Bring me on the beginning of page.", "language": "en", "label": "scroll_top", "family": "en-x-top-nonnative", "category": "direct"}
+{"text": "Could you take me back to the top, please?", "language": "en", "label": "scroll_top", "family": "en-x-top-polite", "category": "polite"}
+{"text": "um, all the way to the top", "language": "en", "label": "scroll_top", "family": "en-x-top-filler", "category": "filler"}
+{"text": "okay, like, go to the top", "language": "en", "label": "scroll_top", "family": "en-x-top-filler", "category": "filler"}
+{"text": "scrolled to the top of the page", "language": "en", "label": "scroll_top", "family": "en-x-top-speech", "category": "speech_error"}
+{"text": "go to the stop of the page", "language": "en", "label": "scroll_top", "family": "en-x-top-speech", "category": "speech_error"}
+{"text": "fly right up to the top", "language": "en", "label": "scroll_top", "family": "en-x-top-fast", "category": "colloquial"}
+{"text": "Whizz me back up to the very top.", "language": "en", "label": "scroll_top", "family": "en-x-top-fast", "category": "colloquial"}
+{"text": "As high as the page goes.", "language": "en", "label": "scroll_top", "family": "en-x-top-highest", "category": "direct"}
+{"text": "Show me the very first part of the page.", "language": "en", "label": "scroll_top", "family": "en-x-top-first", "category": "direct"}
+{"text": "Return to page top.", "language": "en", "label": "scroll_top", "family": "en-x-top-rewind", "category": "direct"}
+{"text": "I'll read the whole thing again, so go right to the top.", "language": "en", "label": "scroll_top", "family": "en-x-top-reread", "category": "context"}
+{"text": "top please", "language": "en", "label": "scroll_top", "family": "en-x-top-quick", "category": "direct"}
+{"text": "Scroll up as far as it'll go.", "language": "en", "label": "scroll_top", "family": "en-x-top-absolute", "category": "direct"}
+{"text": "Where was the introduction? Just go to the start of the page.", "language": "en", "label": "scroll_top", "family": "en-x-top-intro", "category": "context"}
+{"text": "the very top", "language": "en", "label": "scroll_top", "family": "en-x-top-verytop", "category": "direct"}
+{"text": "Scroll to the middle.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-plain", "category": "direct"}
+{"text": "middle of the page", "language": "en", "label": "scroll_middle", "family": "en-x-mid-plain", "category": "direct"}
+{"text": "Jump to the halfway point of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-halfway-point", "category": "direct"}
+{"text": "take me to the page's halfway mark", "language": "en", "label": "scroll_middle", "family": "en-x-mid-halfway-point", "category": "direct"}
+{"text": "Go to the centre of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-centre", "category": "direct"}
+{"text": "center of the page, please", "language": "en", "label": "scroll_middle", "family": "en-x-mid-centre", "category": "direct"}
+{"text": "To the middle.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-bare", "category": "direct"}
+{"text": "Go fifty percent down the whole page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-fifty", "category": "direct"}
+{"text": "put me at fifty percent of the page", "language": "en", "label": "scroll_middle", "family": "en-x-mid-fifty", "category": "direct"}
+{"text": "The part I want is mid-page, take me there.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-somewhere", "category": "context"}
+{"text": "I think it was around the middle, go there", "language": "en", "label": "scroll_middle", "family": "en-x-mid-somewhere", "category": "context"}
+{"text": "Halfway between top and bottom.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-between", "category": "direct"}
+{"text": "land me right between the start and end of the page", "language": "en", "label": "scroll_middle", "family": "en-x-mid-between", "category": "direct"}
+{"text": "Stick me in the middle of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-brit", "category": "colloquial"}
+{"text": "smack bang in the middle of the page", "language": "en", "label": "scroll_middle", "family": "en-x-mid-brit", "category": "colloquial"}
+{"text": "Go to middle part of page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-nonnative", "category": "direct"}
+{"text": "Please to the half of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-nonnative", "category": "direct"}
+{"text": "Could you bring me to the middle of the page?", "language": "en", "label": "scroll_middle", "family": "en-x-mid-polite", "category": "polite"}
+{"text": "um, like, the middle bit of the page", "language": "en", "label": "scroll_middle", "family": "en-x-mid-filler", "category": "filler"}
+{"text": "so, uh, go to the middle", "language": "en", "label": "scroll_middle", "family": "en-x-mid-filler", "category": "filler"}
+{"text": "Scroll to the medal of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-speech", "category": "speech_error"}
+{"text": "go to the mid point", "language": "en", "label": "scroll_middle", "family": "en-x-mid-speech", "category": "speech_error"}
+{"text": "Right to the centre.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-exact", "category": "direct"}
+{"text": "Scroll so I'm exactly halfway through the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-exact", "category": "direct"}
+{"text": "page midpoint", "language": "en", "label": "scroll_middle", "family": "en-x-mid-short", "category": "direct"}
+{"text": "Skip to halfway through this page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-half-through", "category": "direct"}
+{"text": "Not the top, not the bottom, the middle.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-neither", "category": "context"}
+{"text": "I'd read up to about half, so jump to the middle.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-read", "category": "context"}
+{"text": "Show me the middle section of the page.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-show", "category": "direct"}
+{"text": "Midway down the whole page, thanks.", "language": "en", "label": "scroll_middle", "family": "en-x-mid-midway", "category": "direct"}
+{"text": "Scroll to the bottom.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-plain", "category": "direct"}
+{"text": "bottom of the page", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-plain", "category": "direct"}
+{"text": "All the way down.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-allway", "category": "direct"}
+{"text": "scroll right down to the very bottom", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-allway", "category": "direct"}
+{"text": "Take me to the end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-end", "category": "direct"}
+{"text": "jump to where the page ends", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-end", "category": "direct"}
+{"text": "The contact details are in the footer, go right down.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-footer", "category": "context"}
+{"text": "I need the small print at the very bottom.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-footer", "category": "context"}
+{"text": "To the bottom!", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-bare", "category": "direct"}
+{"text": "Show me the very last part of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-last", "category": "direct"}
+{"text": "As far down as it goes.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-far", "category": "direct"}
+{"text": "lower, all the way to the end", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-far", "category": "direct"}
+{"text": "Skip all this, just go to the end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-skip", "category": "context"}
+{"text": "Go to the most down.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-nonnative", "category": "direct"}
+{"text": "Bring me in the ending of page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-nonnative", "category": "direct"}
+{"text": "Would you take me to the bottom, please?", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-polite", "category": "polite"}
+{"text": "uh, just go all the way down", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-filler", "category": "filler"}
+{"text": "right, um, bottom of the page", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-filler", "category": "filler"}
+{"text": "Scroll to the button of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-speech", "category": "speech_error"}
+{"text": "go to the bottem", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-speech", "category": "speech_error"}
+{"text": "Whack it down to the very bottom.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-brit", "category": "colloquial"}
+{"text": "shoot straight to the bottom", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-brit", "category": "colloquial"}
+{"text": "the very bottom", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-short", "category": "direct"}
+{"text": "page end", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-short", "category": "direct"}
+{"text": "I'm after the last thing on the page, so bottom please.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-comments", "category": "context"}
+{"text": "I've got to tick the box under all these terms, take me to the end of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-terms", "category": "context"}
+{"text": "Right down to the foot of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-rock", "category": "direct"}
+{"text": "Jump to the final line of the page.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-final", "category": "direct"}
+{"text": "Go a hundred percent of the way down.", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-hundred", "category": "direct"}
+{"text": "drop to the bottom", "language": "en", "label": "scroll_bottom", "family": "en-x-bot-drop", "category": "colloquial"}
+{"text": "A bit more.", "language": "en", "label": "scroll_more", "family": "en-x-more-bit", "category": "direct"}
+{"text": "a little bit more please", "language": "en", "label": "scroll_more", "family": "en-x-more-bit", "category": "direct"}
+{"text": "Keep going a little.", "language": "en", "label": "scroll_more", "family": "en-x-more-keepgoing", "category": "direct"}
+{"text": "carry on a tiny bit", "language": "en", "label": "scroll_more", "family": "en-x-more-keepgoing", "category": "direct"}
+{"text": "More.", "language": "en", "label": "scroll_more", "family": "en-x-more-bare", "category": "direct"}
+{"text": "Little further.", "language": "en", "label": "scroll_more", "family": "en-x-more-further", "category": "direct"}
+{"text": "just a bit further", "language": "en", "label": "scroll_more", "family": "en-x-more-further", "category": "direct"}
+{"text": "Not quite there, a touch more.", "language": "en", "label": "scroll_more", "family": "en-x-more-notquite", "category": "context"}
+{"text": "almost, give me a smidge more", "language": "en", "label": "scroll_more", "family": "en-x-more-notquite", "category": "context"}
+{"text": "That wasn't enough, go a bit farther.", "language": "en", "label": "scroll_more", "family": "en-x-more-notenough", "category": "context"}
+{"text": "tad more", "language": "en", "label": "scroll_more", "family": "en-x-more-tad", "category": "colloquial"}
+{"text": "Smidgen further.", "language": "en", "label": "scroll_more", "family": "en-x-more-tad", "category": "colloquial"}
+{"text": "Continue a little.", "language": "en", "label": "scroll_more", "family": "en-x-more-continue", "category": "direct"}
+{"text": "Some more.", "language": "en", "label": "scroll_more", "family": "en-x-more-some", "category": "direct"}
+{"text": "gimme some more of that", "language": "en", "label": "scroll_more", "family": "en-x-more-some", "category": "direct"}
+{"text": "Slightly more.", "language": "en", "label": "scroll_more", "family": "en-x-more-slightly", "category": "direct"}
+{"text": "one more little nudge", "language": "en", "label": "scroll_more", "family": "en-x-more-nudge", "category": "direct"}
+{"text": "Yeah, that direction, a bit more.", "language": "en", "label": "scroll_more", "family": "en-x-more-yes", "category": "context"}
+{"text": "Good, now just a little bit extra.", "language": "en", "label": "scroll_more", "family": "en-x-more-yes", "category": "context"}
+{"text": "Little bit still more.", "language": "en", "label": "scroll_more", "family": "en-x-more-nonnative", "category": "direct"}
+{"text": "Yet a bit, please.", "language": "en", "label": "scroll_more", "family": "en-x-more-nonnative", "category": "direct"}
+{"text": "Could you go a bit further, please?", "language": "en", "label": "scroll_more", "family": "en-x-more-polite", "category": "polite"}
+{"text": "A touch more, if you don't mind.", "language": "en", "label": "scroll_more", "family": "en-x-more-polite", "category": "polite"}
+{"text": "um, bit more", "language": "en", "label": "scroll_more", "family": "en-x-more-filler", "category": "filler"}
+{"text": "mm, yeah, keep going a bit", "language": "en", "label": "scroll_more", "family": "en-x-more-filler", "category": "filler"}
+{"text": "A bit moor.", "language": "en", "label": "scroll_more", "family": "en-x-more-speech", "category": "speech_error"}
+{"text": "a little father than that", "language": "en", "label": "scroll_more", "family": "en-x-more-speech", "category": "speech_error"}
+{"text": "You're nearly there, keep going.", "language": "en", "label": "scroll_more", "family": "en-x-more-near", "category": "context"}
+{"text": "More, more.", "language": "en", "label": "scroll_more", "family": "en-x-more-impatient", "category": "colloquial"}
+{"text": "come on, a bit further than that", "language": "en", "label": "scroll_more", "family": "en-x-more-impatient", "category": "colloquial"}
+{"text": "Again.", "language": "en", "label": "repeat", "family": "en-x-rep-again", "category": "direct"}
+{"text": "and again", "language": "en", "label": "repeat", "family": "en-x-rep-again", "category": "direct"}
+{"text": "Do that again.", "language": "en", "label": "repeat", "family": "en-x-rep-do-again", "category": "direct"}
+{"text": "can you just do the same thing again", "language": "en", "label": "repeat", "family": "en-x-rep-do-again", "category": "direct"}
+{"text": "Same again.", "language": "en", "label": "repeat", "family": "en-x-rep-same", "category": "direct"}
+{"text": "same as before, please", "language": "en", "label": "repeat", "family": "en-x-rep-same", "category": "direct"}
+{"text": "One more time.", "language": "en", "label": "repeat", "family": "en-x-rep-once", "category": "direct"}
+{"text": "Once more.", "language": "en", "label": "repeat", "family": "en-x-rep-once", "category": "direct"}
+{"text": "Repeat that.", "language": "en", "label": "repeat", "family": "en-x-rep-repeat", "category": "direct"}
+{"text": "repeat the last action", "language": "en", "label": "repeat", "family": "en-x-rep-repeat", "category": "direct"}
+{"text": "Do what you just did one more time.", "language": "en", "label": "repeat", "family": "en-x-rep-redo-last", "category": "direct"}
+{"text": "run that last move again", "language": "en", "label": "repeat", "family": "en-x-rep-redo-last", "category": "direct"}
+{"text": "That worked, do it again.", "language": "en", "label": "repeat", "family": "en-x-rep-twice", "category": "context"}
+{"text": "Perfect, exactly that once more.", "language": "en", "label": "repeat", "family": "en-x-rep-twice", "category": "context"}
+{"text": "Same trick again.", "language": "en", "label": "repeat", "family": "en-x-rep-encore", "category": "colloquial"}
+{"text": "ditto, do it again", "language": "en", "label": "repeat", "family": "en-x-rep-encore", "category": "colloquial"}
+{"text": "Do us that again, would you.", "language": "en", "label": "repeat", "family": "en-x-rep-brit", "category": "colloquial"}
+{"text": "Make again the same.", "language": "en", "label": "repeat", "family": "en-x-rep-nonnative", "category": "direct"}
+{"text": "One time more do this.", "language": "en", "label": "repeat", "family": "en-x-rep-nonnative", "category": "direct"}
+{"text": "Could you do that again, please?", "language": "en", "label": "repeat", "family": "en-x-rep-polite", "category": "polite"}
+{"text": "Would you mind repeating what you just did?", "language": "en", "label": "repeat", "family": "en-x-rep-polite", "category": "polite"}
+{"text": "um, again", "language": "en", "label": "repeat", "family": "en-x-rep-filler", "category": "filler"}
+{"text": "yeah, uh, same thing again", "language": "en", "label": "repeat", "family": "en-x-rep-filler", "category": "filler"}
+{"text": "Do that a gain for me.", "language": "en", "label": "repeat", "family": "en-x-rep-speech", "category": "speech_error"}
+{"text": "repeat the last one agen", "language": "en", "label": "repeat", "family": "en-x-rep-speech", "category": "speech_error"}
+{"text": "Again, again!", "language": "en", "label": "repeat", "family": "en-x-rep-impatient", "category": "colloquial"}
+{"text": "Perform the previous command again.", "language": "en", "label": "repeat", "family": "en-x-rep-previous", "category": "direct"}
+{"text": "carry out your last action once more", "language": "en", "label": "repeat", "family": "en-x-rep-previous", "category": "direct"}
+{"text": "Exactly the same, one more go.", "language": "en", "label": "repeat", "family": "en-x-rep-likewise", "category": "direct"}
+{"text": "another go of that", "language": "en", "label": "repeat", "family": "en-x-rep-likewise", "category": "direct"}
+{"text": "Rerun that last one.", "language": "en", "label": "repeat", "family": "en-x-rep-rerun", "category": "direct"}
+{"text": "Open Chrome.", "language": "en", "label": "open_app", "family": "en-x-open-chrome", "category": "direct"}
+{"text": "Could you start up Google Chrome for me?", "language": "en", "label": "open_app", "family": "en-x-open-chrome", "category": "polite"}
+{"text": "Safari, please.", "language": "en", "label": "open_app", "family": "en-x-open-safari", "category": "direct"}
+{"text": "I need to browse something, fire up Safari.", "language": "en", "label": "open_app", "family": "en-x-open-safari", "category": "context"}
+{"text": "Switch to Slack", "language": "en", "label": "open_app", "family": "en-x-open-slack", "category": "direct"}
+{"text": "Someone just pinged me, bring up Slack.", "language": "en", "label": "open_app", "family": "en-x-open-slack", "category": "context"}
+{"text": "Stick Spotify on.", "language": "en", "label": "open_app", "family": "en-x-open-spotify", "category": "colloquial"}
+{"text": "launch Spotify", "language": "en", "label": "open_app", "family": "en-x-open-spotify", "category": "direct"}
+{"text": "Open up Discord.", "language": "en", "label": "open_app", "family": "en-x-open-discord", "category": "direct"}
+{"text": "um, get me Discord", "language": "en", "label": "open_app", "family": "en-x-open-discord", "category": "filler"}
+{"text": "terminal", "language": "en", "label": "open_app", "family": "en-x-open-terminal", "category": "direct"}
+{"text": "I want to type a command, show me the Terminal.", "language": "en", "label": "open_app", "family": "en-x-open-terminal", "category": "context"}
+{"text": "Start Notes", "language": "en", "label": "open_app", "family": "en-x-open-notes", "category": "direct"}
+{"text": "Quick, I need to jot this down, open the Notes app.", "language": "en", "label": "open_app", "family": "en-x-open-notes", "category": "context"}
+{"text": "My meeting's about to start, launch Zoom.", "language": "en", "label": "open_app", "family": "en-x-open-zoom", "category": "context"}
+{"text": "get Zoom up", "language": "en", "label": "open_app", "family": "en-x-open-zoom", "category": "colloquial"}
+{"text": "Open Visual Studio Code.", "language": "en", "label": "open_app", "family": "en-x-open-vscode", "category": "direct"}
+{"text": "jump into VS Code", "language": "en", "label": "open_app", "family": "en-x-open-vscode", "category": "direct"}
+{"text": "Calculator.", "language": "en", "label": "open_app", "family": "en-x-open-calc", "category": "direct"}
+{"text": "I can't do this sum in my head, bring up the calculator.", "language": "en", "label": "open_app", "family": "en-x-open-calc", "category": "context"}
+{"text": "Go to Firefox.", "language": "en", "label": "open_app", "family": "en-x-open-firefox", "category": "direct"}
+{"text": "Please to open the Firefox.", "language": "en", "label": "open_app", "family": "en-x-open-firefox", "category": "nonnative"}
+{"text": "Bring Mail to the front.", "language": "en", "label": "open_app", "family": "en-x-open-mail", "category": "direct"}
+{"text": "switch over to the Mail app", "language": "en", "label": "open_app", "family": "en-x-open-mail", "category": "direct"}
+{"text": "open Photos", "language": "en", "label": "open_app", "family": "en-x-open-photos", "category": "direct"}
+{"text": "Launch Xcode, I've got a build to fix.", "language": "en", "label": "open_app", "family": "en-x-open-xcode", "category": "direct"}
+{"text": "Boot up Steam", "language": "en", "label": "open_app", "family": "en-x-open-steam", "category": "colloquial"}
+{"text": "Switch to Finder.", "language": "en", "label": "open_app", "family": "en-x-open-finder", "category": "direct"}
+{"text": "Time to stream, start OBS.", "language": "en", "label": "open_app", "family": "en-x-open-obs", "category": "context"}
+{"text": "Get Excel open.", "language": "en", "label": "open_app", "family": "en-x-open-excel", "category": "direct"}
+{"text": "Open blend er", "language": "en", "label": "open_app", "family": "en-x-open-blender", "category": "speech_error"}
+{"text": "pull up Obsidian", "language": "en", "label": "open_app", "family": "en-x-open-obsidian", "category": "direct"}
+{"text": "Close Chrome.", "language": "en", "label": "close_app", "family": "en-x-close-chrome", "category": "direct"}
+{"text": "Chrome's eating all my memory, quit it completely.", "language": "en", "label": "close_app", "family": "en-x-close-chrome", "category": "context"}
+{"text": "quit Safari", "language": "en", "label": "close_app", "family": "en-x-close-safari", "category": "direct"}
+{"text": "Could you close Safari, please?", "language": "en", "label": "close_app", "family": "en-x-close-safari", "category": "polite"}
+{"text": "Work's over, shut down Slack.", "language": "en", "label": "close_app", "family": "en-x-close-slack", "category": "context"}
+{"text": "Exit Slack.", "language": "en", "label": "close_app", "family": "en-x-close-slack", "category": "direct"}
+{"text": "Close Spotify", "language": "en", "label": "close_app", "family": "en-x-close-spotify", "category": "direct"}
+{"text": "I'm done with music for now, quit Spotify.", "language": "en", "label": "close_app", "family": "en-x-close-spotify", "category": "context"}
+{"text": "okay, um, close Discord", "language": "en", "label": "close_app", "family": "en-x-close-discord", "category": "filler"}
+{"text": "Terminal, close it.", "language": "en", "label": "close_app", "family": "en-x-close-terminal", "category": "direct"}
+{"text": "shut the terminal", "language": "en", "label": "close_app", "family": "en-x-close-terminal", "category": "direct"}
+{"text": "Quit the Notes app.", "language": "en", "label": "close_app", "family": "en-x-close-notes", "category": "direct"}
+{"text": "close out of Notes", "language": "en", "label": "close_app", "family": "en-x-close-notes", "category": "colloquial"}
+{"text": "The call's finished, you can close Zoom.", "language": "en", "label": "close_app", "family": "en-x-close-zoom", "category": "context"}
+{"text": "Clothes Zoom.", "language": "en", "label": "close_app", "family": "en-x-close-zoom", "category": "speech_error"}
+{"text": "Exit Visual Studio Code.", "language": "en", "label": "close_app", "family": "en-x-close-vscode", "category": "direct"}
+{"text": "quit VS Code", "language": "en", "label": "close_app", "family": "en-x-close-vscode", "category": "direct"}
+{"text": "Close the calculator.", "language": "en", "label": "close_app", "family": "en-x-close-calc", "category": "direct"}
+{"text": "Please make off the Calculator.", "language": "en", "label": "close_app", "family": "en-x-close-calc", "category": "nonnative"}
+{"text": "Bin Firefox.", "language": "en", "label": "close_app", "family": "en-x-close-firefox", "category": "colloquial"}
+{"text": "shut Firefox down", "language": "en", "label": "close_app", "family": "en-x-close-firefox", "category": "direct"}
+{"text": "Shut Mail now.", "language": "en", "label": "close_app", "family": "en-x-close-mail", "category": "direct"}
+{"text": "I keep getting distracted, close the Mail app.", "language": "en", "label": "close_app", "family": "en-x-close-mail", "category": "context"}
+{"text": "quit Photos", "language": "en", "label": "close_app", "family": "en-x-close-photos", "category": "direct"}
+{"text": "Close Preview.", "language": "en", "label": "close_app", "family": "en-x-close-preview", "category": "direct"}
+{"text": "Get Teams shut.", "language": "en", "label": "close_app", "family": "en-x-close-teams", "category": "colloquial"}
+{"text": "I've saved it, you can quit Word now.", "language": "en", "label": "close_app", "family": "en-x-close-word", "category": "context"}
+{"text": "close the Music app", "language": "en", "label": "close_app", "family": "en-x-close-music", "category": "direct"}
+{"text": "Exit Steam", "language": "en", "label": "close_app", "family": "en-x-close-steam", "category": "direct"}
+{"text": "Would you shut Outlook for me?", "language": "en", "label": "close_app", "family": "en-x-close-outlook", "category": "polite"}
+{"text": "Quit GIMP.", "language": "en", "label": "close_app", "family": "en-x-close-gimp", "category": "direct"}
+{"text": "Go back.", "language": "en", "label": "back", "family": "en-x-back-plain", "category": "direct"}
+{"text": "go back a page", "language": "en", "label": "back", "family": "en-x-back-plain", "category": "direct"}
+{"text": "Back.", "language": "en", "label": "back", "family": "en-x-back-bare", "category": "direct"}
+{"text": "back please", "language": "en", "label": "back", "family": "en-x-back-bare", "category": "direct"}
+{"text": "Previous page.", "language": "en", "label": "back", "family": "en-x-back-previous", "category": "direct"}
+{"text": "return to the previous page", "language": "en", "label": "back", "family": "en-x-back-previous", "category": "direct"}
+{"text": "Hit the back button.", "language": "en", "label": "back", "family": "en-x-back-button", "category": "direct"}
+{"text": "press back in the browser", "language": "en", "label": "back", "family": "en-x-back-button", "category": "direct"}
+{"text": "Oh, wrong link, go back.", "language": "en", "label": "back", "family": "en-x-back-mistake", "category": "context"}
+{"text": "I didn't mean to click that, take me back.", "language": "en", "label": "back", "family": "en-x-back-mistake", "category": "context"}
+{"text": "The page I was just on, please.", "language": "en", "label": "back", "family": "en-x-back-before", "category": "direct"}
+{"text": "take me to where I just was", "language": "en", "label": "back", "family": "en-x-back-before", "category": "direct"}
+{"text": "Back one step in history.", "language": "en", "label": "back", "family": "en-x-back-one-step", "category": "direct"}
+{"text": "go one back", "language": "en", "label": "back", "family": "en-x-back-one-step", "category": "direct"}
+{"text": "Go to behind one page.", "language": "en", "label": "back", "family": "en-x-back-nonnative", "category": "direct"}
+{"text": "Return me one page backward, please.", "language": "en", "label": "back", "family": "en-x-back-nonnative", "category": "direct"}
+{"text": "Could you go back for me?", "language": "en", "label": "back", "family": "en-x-back-polite", "category": "polite"}
+{"text": "Would you mind taking me back a page?", "language": "en", "label": "back", "family": "en-x-back-polite", "category": "polite"}
+{"text": "um, go back", "language": "en", "label": "back", "family": "en-x-back-filler", "category": "filler"}
+{"text": "ah, no, er, take me back", "language": "en", "label": "back", "family": "en-x-back-filler", "category": "filler"}
+{"text": "Goback.", "language": "en", "label": "back", "family": "en-x-back-speech", "category": "speech_error"}
+{"text": "go bag one page", "language": "en", "label": "back", "family": "en-x-back-speech", "category": "speech_error"}
+{"text": "Nip back a page.", "language": "en", "label": "back", "family": "en-x-back-brit", "category": "colloquial"}
+{"text": "Hang on, back we go.", "language": "en", "label": "back", "family": "en-x-back-brit", "category": "colloquial"}
+{"text": "Not what I was after. Back.", "language": "en", "label": "back", "family": "en-x-back-nope", "category": "context"}
+{"text": "This page is useless, go back.", "language": "en", "label": "back", "family": "en-x-back-nope", "category": "context"}
+{"text": "That link was a dud, take me one page back.", "language": "en", "label": "back", "family": "en-x-back-undo-nav", "category": "context"}
+{"text": "Navigate back.", "language": "en", "label": "back", "family": "en-x-back-navigate", "category": "direct"}
+{"text": "browser back", "language": "en", "label": "back", "family": "en-x-back-navigate", "category": "direct"}
+{"text": "Click the back arrow.", "language": "en", "label": "back", "family": "en-x-back-arrow", "category": "direct"}
+{"text": "Go forward.", "language": "en", "label": "forward", "family": "en-x-fwd-plain", "category": "direct"}
+{"text": "go forward one page", "language": "en", "label": "forward", "family": "en-x-fwd-plain", "category": "direct"}
+{"text": "Forward.", "language": "en", "label": "forward", "family": "en-x-fwd-bare", "category": "direct"}
+{"text": "forwards please", "language": "en", "label": "forward", "family": "en-x-fwd-bare", "category": "direct"}
+{"text": "Hit the forward button.", "language": "en", "label": "forward", "family": "en-x-fwd-button", "category": "direct"}
+{"text": "click the forward arrow", "language": "en", "label": "forward", "family": "en-x-fwd-button", "category": "direct"}
+{"text": "One step forward in history.", "language": "en", "label": "forward", "family": "en-x-fwd-history", "category": "direct"}
+{"text": "move forward in my browsing history", "language": "en", "label": "forward", "family": "en-x-fwd-history", "category": "direct"}
+{"text": "Actually I did want that page, go forward.", "language": "en", "label": "forward", "family": "en-x-fwd-undo-back", "category": "context"}
+{"text": "I went back too soon, take me forward.", "language": "en", "label": "forward", "family": "en-x-fwd-undo-back", "category": "context"}
+{"text": "Right, forwards again.", "language": "en", "label": "forward", "family": "en-x-fwd-again", "category": "context"}
+{"text": "Navigate forward.", "language": "en", "label": "forward", "family": "en-x-fwd-navigate", "category": "direct"}
+{"text": "browser forward", "language": "en", "label": "forward", "family": "en-x-fwd-navigate", "category": "direct"}
+{"text": "Return to where I was before I pressed back.", "language": "en", "label": "forward", "family": "en-x-fwd-return", "category": "context"}
+{"text": "undo going back, move forward a page", "language": "en", "label": "forward", "family": "en-x-fwd-return", "category": "context"}
+{"text": "Go one page to forward.", "language": "en", "label": "forward", "family": "en-x-fwd-nonnative", "category": "direct"}
+{"text": "Make one page forward, please.", "language": "en", "label": "forward", "family": "en-x-fwd-nonnative", "category": "direct"}
+{"text": "Could you go forward a page?", "language": "en", "label": "forward", "family": "en-x-fwd-polite", "category": "polite"}
+{"text": "Would you take me forward, please?", "language": "en", "label": "forward", "family": "en-x-fwd-polite", "category": "polite"}
+{"text": "um, forward", "language": "en", "label": "forward", "family": "en-x-fwd-filler", "category": "filler"}
+{"text": "yeah, er, go forward again", "language": "en", "label": "forward", "family": "en-x-fwd-filler", "category": "filler"}
+{"text": "Go for word.", "language": "en", "label": "forward", "family": "en-x-fwd-speech", "category": "speech_error"}
+{"text": "go foreword a page", "language": "en", "label": "forward", "family": "en-x-fwd-speech", "category": "speech_error"}
+{"text": "Pop forward a page.", "language": "en", "label": "forward", "family": "en-x-fwd-brit", "category": "colloquial"}
+{"text": "Right then, ahead a page in the browser.", "language": "en", "label": "forward", "family": "en-x-fwd-brit", "category": "colloquial"}
+{"text": "Return ahead one step in the browser.", "language": "en", "label": "forward", "family": "en-x-fwd-ahead", "category": "direct"}
+{"text": "one page ahead in history", "language": "en", "label": "forward", "family": "en-x-fwd-ahead", "category": "direct"}
+{"text": "Press forward in the browser.", "language": "en", "label": "forward", "family": "en-x-fwd-press", "category": "direct"}
+{"text": "Hmm, the other one was better, go forward.", "language": "en", "label": "forward", "family": "en-x-fwd-nope", "category": "context"}
+{"text": "Step forward a page.", "language": "en", "label": "forward", "family": "en-x-fwd-step", "category": "direct"}
+{"text": "Go back to the home page.", "language": "en", "label": "defer", "family": "en-x-d-home", "category": "named_destination"}
+{"text": "take me to the front page", "language": "en", "label": "defer", "family": "en-x-d-home", "category": "named_destination"}
+{"text": "Back to my inbox.", "language": "en", "label": "defer", "family": "en-x-d-inbox", "category": "named_destination"}
+{"text": "go back to the Mail inbox", "language": "en", "label": "defer", "family": "en-x-d-inbox", "category": "named_destination"}
+{"text": "Back to the search results.", "language": "en", "label": "defer", "family": "en-x-d-results", "category": "named_destination"}
+{"text": "return to the list of results I was looking at", "language": "en", "label": "defer", "family": "en-x-d-results", "category": "named_destination"}
+{"text": "Take me back to my basket.", "language": "en", "label": "defer", "family": "en-x-d-cart", "category": "named_destination"}
+{"text": "go forward to checkout", "language": "en", "label": "defer", "family": "en-x-d-cart", "category": "named_destination"}
+{"text": "Go back to that article about bees.", "language": "en", "label": "defer", "family": "en-x-d-article", "category": "named_destination"}
+{"text": "back to the recipe", "language": "en", "label": "defer", "family": "en-x-d-article", "category": "named_destination"}
+{"text": "Go back to Wikipedia.", "language": "en", "label": "defer", "family": "en-x-d-site", "category": "named_destination"}
+{"text": "Back to chapter two.", "language": "en", "label": "defer", "family": "en-x-d-chapter", "category": "named_destination"}
+{"text": "jump forward to the next chapter", "language": "en", "label": "defer", "family": "en-x-d-chapter", "category": "named_destination"}
+{"text": "Go back to page four.", "language": "en", "label": "defer", "family": "en-x-d-pagenum", "category": "named_destination"}
+{"text": "Next page.", "language": "en", "label": "defer", "family": "en-x-d-nextlist", "category": "named_destination"}
+{"text": "show me the next page of results", "language": "en", "label": "defer", "family": "en-x-d-nextlist", "category": "named_destination"}
+{"text": "Go forward to the sign-in page.", "language": "en", "label": "defer", "family": "en-x-d-signin", "category": "named_destination"}
+{"text": "back to the dashboard please", "language": "en", "label": "defer", "family": "en-x-d-dashboard", "category": "named_destination"}
+{"text": "Go back two pages.", "language": "en", "label": "defer", "family": "en-x-d-multi-back", "category": "history_multi"}
+{"text": "back three times", "language": "en", "label": "defer", "family": "en-x-d-multi-back", "category": "history_multi"}
+{"text": "Go forward a couple of pages.", "language": "en", "label": "defer", "family": "en-x-d-multi-fwd", "category": "history_multi"}
+{"text": "forward twice", "language": "en", "label": "defer", "family": "en-x-d-multi-fwd", "category": "history_multi"}
+{"text": "Go all the way back to where I started browsing.", "language": "en", "label": "defer", "family": "en-x-d-multi-first", "category": "history_multi"}
+{"text": "Show my browsing history.", "language": "en", "label": "defer", "family": "en-x-d-history-list", "category": "history_list"}
+{"text": "open the history in Firefox", "language": "en", "label": "defer", "family": "en-x-d-history-list", "category": "history_list"}
+{"text": "What did I look at yesterday? Bring up history.", "language": "en", "label": "defer", "family": "en-x-d-history-list", "category": "history_list"}
+{"text": "Clear my history.", "language": "en", "label": "defer", "family": "en-x-d-history-wipe", "category": "history_list"}
+{"text": "Reload the page.", "language": "en", "label": "defer", "family": "en-x-d-reload", "category": "reload"}
+{"text": "refresh", "language": "en", "label": "defer", "family": "en-x-d-reload", "category": "reload"}
+{"text": "This didn't load properly, give it another refresh.", "language": "en", "label": "defer", "family": "en-x-d-reload", "category": "reload"}
+{"text": "Next tab.", "language": "en", "label": "defer", "family": "en-x-d-tab-next", "category": "tab"}
+{"text": "go to the previous tab", "language": "en", "label": "defer", "family": "en-x-d-tab-next", "category": "tab"}
+{"text": "Close this tab.", "language": "en", "label": "defer", "family": "en-x-d-tab-close", "category": "tab"}
+{"text": "shut all the other tabs", "language": "en", "label": "defer", "family": "en-x-d-tab-close", "category": "tab"}
+{"text": "Reopen the tab I just closed.", "language": "en", "label": "defer", "family": "en-x-d-tab-reopen", "category": "tab"}
+{"text": "bring that tab back", "language": "en", "label": "defer", "family": "en-x-d-tab-reopen", "category": "tab"}
+{"text": "open a new tab", "language": "en", "label": "defer", "family": "en-x-d-tab-new", "category": "tab"}
+{"text": "New tab in Safari, please.", "language": "en", "label": "defer", "family": "en-x-d-tab-new", "category": "tab"}
+{"text": "Move this tab to the left.", "language": "en", "label": "defer", "family": "en-x-d-tab-move", "category": "tab"}
+{"text": "drag the Spotify tab to the front", "language": "en", "label": "defer", "family": "en-x-d-tab-move", "category": "tab"}
+{"text": "Switch to my Gmail tab.", "language": "en", "label": "defer", "family": "en-x-d-tab-switch", "category": "tab"}
+{"text": "go forward one tab", "language": "en", "label": "defer", "family": "en-x-d-tab-switch", "category": "tab"}
+{"text": "Close this window.", "language": "en", "label": "defer", "family": "en-x-d-win-close", "category": "window"}
+{"text": "close all the Chrome windows", "language": "en", "label": "defer", "family": "en-x-d-win-close", "category": "window"}
+{"text": "Open a new window.", "language": "en", "label": "defer", "family": "en-x-d-win-new", "category": "window"}
+{"text": "new private window in Firefox", "language": "en", "label": "defer", "family": "en-x-d-win-new", "category": "window"}
+{"text": "Put this window on the other screen.", "language": "en", "label": "defer", "family": "en-x-d-win-move", "category": "window"}
+{"text": "move the Terminal window over to the right", "language": "en", "label": "defer", "family": "en-x-d-win-move", "category": "window"}
+{"text": "Show me the previous window.", "language": "en", "label": "defer", "family": "en-x-d-win-switch", "category": "window"}
+{"text": "Make the window full screen.", "language": "en", "label": "defer", "family": "en-x-d-win-size", "category": "window"}
+{"text": "Volume up.", "language": "en", "label": "defer", "family": "en-x-d-vol", "category": "volume"}
+{"text": "turn the sound down a bit", "language": "en", "label": "defer", "family": "en-x-d-vol", "category": "volume"}
+{"text": "Spotify's too loud, lower it.", "language": "en", "label": "defer", "family": "en-x-d-vol-app", "category": "volume"}
+{"text": "bring Discord's volume up a touch", "language": "en", "label": "defer", "family": "en-x-d-vol-app", "category": "volume"}
+{"text": "A bit louder.", "language": "en", "label": "defer", "family": "en-x-d-vol-bit", "category": "volume"}
+{"text": "quieter, please", "language": "en", "label": "defer", "family": "en-x-d-vol-bit", "category": "volume"}
+{"text": "Mute Zoom.", "language": "en", "label": "defer", "family": "en-x-d-vol-mute", "category": "volume"}
+{"text": "Brightness down a little.", "language": "en", "label": "defer", "family": "en-x-d-bright", "category": "brightness"}
+{"text": "my screen's too dim, crank it up", "language": "en", "label": "defer", "family": "en-x-d-bright", "category": "brightness"}
+{"text": "Set the brightness all the way up.", "language": "en", "label": "defer", "family": "en-x-d-bright-max", "category": "brightness"}
+{"text": "Zoom in.", "language": "en", "label": "defer", "family": "en-x-d-zoom", "category": "zoom"}
+{"text": "zoom out a bit more", "language": "en", "label": "defer", "family": "en-x-d-zoom", "category": "zoom"}
+{"text": "Set the zoom back to normal.", "language": "en", "label": "defer", "family": "en-x-d-zoom-reset", "category": "zoom"}
+{"text": "Make the text bigger.", "language": "en", "label": "defer", "family": "en-x-d-text", "category": "text_size"}
+{"text": "font size down one step, I can see it fine", "language": "en", "label": "defer", "family": "en-x-d-text", "category": "text_size"}
+{"text": "Bigger letters in Notes, please.", "language": "en", "label": "defer", "family": "en-x-d-text-notes", "category": "text_size"}
+{"text": "Speed it up to one and a half.", "language": "en", "label": "defer", "family": "en-x-d-speed", "category": "playback_speed"}
+{"text": "slow the video down a little", "language": "en", "label": "defer", "family": "en-x-d-speed", "category": "playback_speed"}
+{"text": "Turn the heating down two degrees.", "language": "en", "label": "defer", "family": "en-x-d-temp", "category": "temperature"}
+{"text": "bit warmer in here", "language": "en", "label": "defer", "family": "en-x-d-temp", "category": "temperature"}
+{"text": "Raise the maximum price to fifty pounds.", "language": "en", "label": "defer", "family": "en-x-d-price", "category": "price_filter"}
+{"text": "move the price slider down a little", "language": "en", "label": "defer", "family": "en-x-d-price", "category": "price_filter"}
+{"text": "Sort by price, low to high.", "language": "en", "label": "defer", "family": "en-x-d-price", "category": "price_filter"}
+{"text": "Bump the quantity up to three.", "language": "en", "label": "defer", "family": "en-x-d-field", "category": "number_field"}
+{"text": "make that number a bit higher", "language": "en", "label": "defer", "family": "en-x-d-field", "category": "number_field"}
+{"text": "Type forty two into the Calculator.", "language": "en", "label": "defer", "family": "en-x-d-field-calc", "category": "number_field"}
+{"text": "go up one on the guest counter", "language": "en", "label": "defer", "family": "en-x-d-field-stepper", "category": "number_field"}
+{"text": "Skip forward thirty seconds.", "language": "en", "label": "defer", "family": "en-x-d-seek-fwd", "category": "media_seek"}
+{"text": "fast forward the movie a bit", "language": "en", "label": "defer", "family": "en-x-d-seek-fwd", "category": "media_seek"}
+{"text": "Go back ten seconds.", "language": "en", "label": "defer", "family": "en-x-d-seek-back", "category": "media_seek"}
+{"text": "rewind, I missed what she said", "language": "en", "label": "defer", "family": "en-x-d-seek-back", "category": "media_seek"}
+{"text": "Next song.", "language": "en", "label": "defer", "family": "en-x-d-seek-song", "category": "media_seek"}
+{"text": "play the previous track on Spotify", "language": "en", "label": "defer", "family": "en-x-d-seek-song", "category": "media_seek"}
+{"text": "Skip the intro.", "language": "en", "label": "defer", "family": "en-x-d-seek-intro", "category": "media_seek"}
+{"text": "jump ahead in the podcast", "language": "en", "label": "defer", "family": "en-x-d-seek-podcast", "category": "media_seek"}
+{"text": "Next slide, please.", "language": "en", "label": "defer", "family": "en-x-d-seek-slide", "category": "media_seek"}
+{"text": "go back one slide", "language": "en", "label": "defer", "family": "en-x-d-seek-slide", "category": "media_seek"}
+{"text": "Start the video from the top again.", "language": "en", "label": "defer", "family": "en-x-d-seek-start", "category": "media_seek"}
+{"text": "Move my three o'clock back an hour.", "language": "en", "label": "defer", "family": "en-x-d-move-meet", "category": "move_item"}
+{"text": "push the Zoom meeting forward to Friday", "language": "en", "label": "defer", "family": "en-x-d-move-meet", "category": "move_item"}
+{"text": "Move this file up a folder.", "language": "en", "label": "defer", "family": "en-x-d-move-file", "category": "move_item"}
+{"text": "drag the report down into the archive", "language": "en", "label": "defer", "family": "en-x-d-move-file", "category": "move_item"}
+{"text": "Bring this layer forward.", "language": "en", "label": "defer", "family": "en-x-d-move-layer", "category": "move_item"}
+{"text": "send the shape to the back", "language": "en", "label": "defer", "family": "en-x-d-move-layer", "category": "move_item"}
+{"text": "Move that row up.", "language": "en", "label": "defer", "family": "en-x-d-move-item", "category": "move_item"}
+{"text": "nudge the image down a little", "language": "en", "label": "defer", "family": "en-x-d-move-item", "category": "move_item"}
+{"text": "Reply to Sam.", "language": "en", "label": "defer", "family": "en-x-d-reply", "category": "message_reply"}
+{"text": "write back saying I'll be late", "language": "en", "label": "defer", "family": "en-x-d-reply", "category": "message_reply"}
+{"text": "Forward this email to my boss.", "language": "en", "label": "defer", "family": "en-x-d-reply-fwd", "category": "message_reply"}
+{"text": "forward it in Mail", "language": "en", "label": "defer", "family": "en-x-d-reply-fwd", "category": "message_reply"}
+{"text": "Get back to the Slack thread and say thanks.", "language": "en", "label": "defer", "family": "en-x-d-reply-slack", "category": "message_reply"}
+{"text": "Undo.", "language": "en", "label": "defer", "family": "en-x-d-undo", "category": "undo_redo"}
+{"text": "take that last edit back", "language": "en", "label": "defer", "family": "en-x-d-undo", "category": "undo_redo"}
+{"text": "Redo that.", "language": "en", "label": "defer", "family": "en-x-d-redo", "category": "undo_redo"}
+{"text": "redo the change in Notes", "language": "en", "label": "defer", "family": "en-x-d-redo", "category": "undo_redo"}
+{"text": "Undo it again.", "language": "en", "label": "defer", "family": "en-x-d-undo-again", "category": "undo_redo"}
+{"text": "Scroll down to the comments.", "language": "en", "label": "defer", "family": "en-x-d-scroll-desc", "category": "scroll_described"}
+{"text": "take me to the pricing section", "language": "en", "label": "defer", "family": "en-x-d-scroll-desc", "category": "scroll_described"}
+{"text": "Go up to the second photo.", "language": "en", "label": "defer", "family": "en-x-d-scroll-desc-top", "category": "scroll_described"}
+{"text": "scroll to where it mentions refunds", "language": "en", "label": "defer", "family": "en-x-d-scroll-desc-top", "category": "scroll_described"}
+{"text": "Jump to the table in the middle of the article.", "language": "en", "label": "defer", "family": "en-x-d-scroll-desc-mid", "category": "scroll_described"}
+{"text": "Go to the first unread message.", "language": "en", "label": "defer", "family": "en-x-d-scroll-end-msg", "category": "scroll_described"}
+{"text": "Scroll until you see a red button.", "language": "en", "label": "defer", "family": "en-x-d-scroll-until", "category": "scroll_until"}
+{"text": "keep going down till I say stop", "language": "en", "label": "defer", "family": "en-x-d-scroll-until", "category": "scroll_until"}
+{"text": "Scroll past the adverts until the recipe starts.", "language": "en", "label": "defer", "family": "en-x-d-scroll-until-ad", "category": "scroll_until"}
+{"text": "Scroll to the right.", "language": "en", "label": "defer", "family": "en-x-d-scroll-side", "category": "scroll_sideways"}
+{"text": "move the page left a bit", "language": "en", "label": "defer", "family": "en-x-d-scroll-side", "category": "scroll_sideways"}
+{"text": "further right in that table", "language": "en", "label": "defer", "family": "en-x-d-scroll-side-table", "category": "scroll_sideways"}
+{"text": "Start auto scrolling.", "language": "en", "label": "defer", "family": "en-x-d-scroll-auto", "category": "scroll_auto"}
+{"text": "scroll down slowly on your own while I read", "language": "en", "label": "defer", "family": "en-x-d-scroll-auto", "category": "scroll_auto"}
+{"text": "Stop scrolling.", "language": "en", "label": "defer", "family": "en-x-d-scroll-auto-stop", "category": "scroll_auto"}
+{"text": "Scroll down in the sidebar.", "language": "en", "label": "defer", "family": "en-x-d-scroll-pane", "category": "scroll_pane"}
+{"text": "only move the chat panel up", "language": "en", "label": "defer", "family": "en-x-d-scroll-pane", "category": "scroll_pane"}
+{"text": "Go to the bottom of the Terminal pane on the right.", "language": "en", "label": "defer", "family": "en-x-d-scroll-pane-code", "category": "scroll_pane"}
+{"text": "scroll the channel list in Discord down", "language": "en", "label": "defer", "family": "en-x-d-scroll-pane-list", "category": "scroll_pane"}
+{"text": "Scroll down three lines.", "language": "en", "label": "defer", "family": "en-x-d-scroll-units", "category": "scroll_units"}
+{"text": "up two hundred pixels", "language": "en", "label": "defer", "family": "en-x-d-scroll-units", "category": "scroll_units"}
+{"text": "Move down about five centimetres.", "language": "en", "label": "defer", "family": "en-x-d-scroll-units-cm", "category": "scroll_units"}
+{"text": "Close it.", "language": "en", "label": "defer", "family": "en-x-d-it-close", "category": "ambiguous_target"}
+{"text": "shut that down", "language": "en", "label": "defer", "family": "en-x-d-it-close", "category": "ambiguous_target"}
+{"text": "Open that.", "language": "en", "label": "defer", "family": "en-x-d-it-open", "category": "ambiguous_target"}
+{"text": "can you open it up", "language": "en", "label": "defer", "family": "en-x-d-it-open", "category": "ambiguous_target"}
+{"text": "Close everything.", "language": "en", "label": "defer", "family": "en-x-d-all", "category": "ambiguous_target"}
+{"text": "quit all my apps", "language": "en", "label": "defer", "family": "en-x-d-all", "category": "ambiguous_target"}
+{"text": "Open a music app.", "language": "en", "label": "defer", "family": "en-x-d-unnamed", "category": "ambiguous_target"}
+{"text": "close whatever's using all the battery", "language": "en", "label": "defer", "family": "en-x-d-unnamed", "category": "ambiguous_target"}
+{"text": "Fire up a browser.", "language": "en", "label": "defer", "family": "en-x-d-unnamed-browser", "category": "ambiguous_target"}
+{"text": "Open Slack and Zoom.", "language": "en", "label": "defer", "family": "en-x-d-several", "category": "several_apps"}
+{"text": "close Chrome, Safari and Firefox", "language": "en", "label": "defer", "family": "en-x-d-several", "category": "several_apps"}
+{"text": "Get rid of Discord and Spotify.", "language": "en", "label": "defer", "family": "en-x-d-several-two", "category": "several_apps"}
+{"text": "launch Notes plus the calculator", "language": "en", "label": "defer", "family": "en-x-d-several-two", "category": "several_apps"}
+{"text": "Force quit Chrome.", "language": "en", "label": "defer", "family": "en-x-d-force", "category": "force_quit"}
+{"text": "Spotify's frozen, force it to close", "language": "en", "label": "defer", "family": "en-x-d-force", "category": "force_quit"}
+{"text": "force close Visual Studio Code, it's hung", "language": "en", "label": "defer", "family": "en-x-d-force-code", "category": "force_quit"}
+{"text": "Minimise Safari.", "language": "en", "label": "defer", "family": "en-x-d-hide", "category": "hide_minimise"}
+{"text": "hide Slack", "language": "en", "label": "defer", "family": "en-x-d-hide", "category": "hide_minimise"}
+{"text": "Get Discord out of the way, but leave it running.", "language": "en", "label": "defer", "family": "en-x-d-hide-discord", "category": "hide_minimise"}
+{"text": "minimize this", "language": "en", "label": "defer", "family": "en-x-d-hide-all", "category": "hide_minimise"}
+{"text": "Restart Firefox.", "language": "en", "label": "defer", "family": "en-x-d-restart", "category": "restart"}
+{"text": "quit and reopen Mail", "language": "en", "label": "defer", "family": "en-x-d-restart", "category": "restart"}
+{"text": "Reboot the computer.", "language": "en", "label": "defer", "family": "en-x-d-restart-mac", "category": "restart"}
+{"text": "Install Zoom.", "language": "en", "label": "defer", "family": "en-x-d-install", "category": "install_update"}
+{"text": "download Discord for me", "language": "en", "label": "defer", "family": "en-x-d-install", "category": "install_update"}
+{"text": "Update Visual Studio Code.", "language": "en", "label": "defer", "family": "en-x-d-update", "category": "install_update"}
+{"text": "is there a new Safari version? Install it", "language": "en", "label": "defer", "family": "en-x-d-update", "category": "install_update"}
+{"text": "Uninstall Steam.", "language": "en", "label": "defer", "family": "en-x-d-uninstall", "category": "install_update"}
+{"text": "Open YouTube.", "language": "en", "label": "defer", "family": "en-x-d-web", "category": "website"}
+{"text": "go to the BBC news site", "language": "en", "label": "defer", "family": "en-x-d-web", "category": "website"}
+{"text": "Open my Gmail.", "language": "en", "label": "defer", "family": "en-x-d-web-gmail", "category": "website"}
+{"text": "pull up Netflix in Chrome", "language": "en", "label": "defer", "family": "en-x-d-web-gmail", "category": "website"}
+{"text": "take me to Google Maps", "language": "en", "label": "defer", "family": "en-x-d-web-map", "category": "website"}
+{"text": "Search for cheap flights to Lisbon.", "language": "en", "label": "defer", "family": "en-x-d-web-search", "category": "website"}
+{"text": "go to github dot com", "language": "en", "label": "defer", "family": "en-x-d-web-url", "category": "website"}
+{"text": "Open the Slack website.", "language": "en", "label": "defer", "family": "en-x-d-web-slackurl", "category": "website"}
+{"text": "show me the Spotify help page", "language": "en", "label": "defer", "family": "en-x-d-web-help", "category": "website"}
+{"text": "Open my resume.", "language": "en", "label": "defer", "family": "en-x-d-file", "category": "files"}
+{"text": "open the budget spreadsheet in Excel", "language": "en", "label": "defer", "family": "en-x-d-file", "category": "files"}
+{"text": "Close the PDF.", "language": "en", "label": "defer", "family": "en-x-d-file-close", "category": "files"}
+{"text": "shut the document I was editing", "language": "en", "label": "defer", "family": "en-x-d-file-close", "category": "files"}
+{"text": "Show me the Downloads folder.", "language": "en", "label": "defer", "family": "en-x-d-file-folder", "category": "files"}
+{"text": "open the photos from last weekend", "language": "en", "label": "defer", "family": "en-x-d-file-folder", "category": "files"}
+{"text": "Make a new note about the dentist.", "language": "en", "label": "defer", "family": "en-x-d-file-new", "category": "files"}
+{"text": "Delete the old screenshots.", "language": "en", "label": "defer", "family": "en-x-d-file-delete", "category": "files"}
+{"text": "Open the Terminal log file.", "language": "en", "label": "defer", "family": "en-x-d-file-terminal", "category": "files"}
+{"text": "Open settings.", "language": "en", "label": "defer", "family": "en-x-d-settings", "category": "settings"}
+{"text": "turn on dark mode", "language": "en", "label": "defer", "family": "en-x-d-settings", "category": "settings"}
+{"text": "Connect to the kitchen Wi-Fi.", "language": "en", "label": "defer", "family": "en-x-d-settings-wifi", "category": "settings"}
+{"text": "switch Bluetooth off", "language": "en", "label": "defer", "family": "en-x-d-settings-wifi", "category": "settings"}
+{"text": "Show me Discord's notification settings.", "language": "en", "label": "defer", "family": "en-x-d-settings-app", "category": "settings"}
+{"text": "change the default browser to Firefox", "language": "en", "label": "defer", "family": "en-x-d-settings-app", "category": "settings"}
+{"text": "switch on do not disturb", "language": "en", "label": "defer", "family": "en-x-d-settings-dnd", "category": "settings"}
+{"text": "Turn my camera off in Zoom.", "language": "en", "label": "defer", "family": "en-x-d-app-zoom-mute", "category": "in_app_action"}
+{"text": "leave the Zoom call", "language": "en", "label": "defer", "family": "en-x-d-app-zoom-mute", "category": "in_app_action"}
+{"text": "Set my Slack status to lunch.", "language": "en", "label": "defer", "family": "en-x-d-app-slack", "category": "in_app_action"}
+{"text": "Play some jazz on Spotify.", "language": "en", "label": "defer", "family": "en-x-d-app-spotify", "category": "in_app_action"}
+{"text": "shuffle my liked songs", "language": "en", "label": "defer", "family": "en-x-d-app-spotify", "category": "in_app_action"}
+{"text": "Join the gaming voice channel on Discord.", "language": "en", "label": "defer", "family": "en-x-d-app-discord", "category": "in_app_action"}
+{"text": "Run the tests in the terminal.", "language": "en", "label": "defer", "family": "en-x-d-app-term", "category": "in_app_action"}
+{"text": "Clear the calculator.", "language": "en", "label": "defer", "family": "en-x-d-app-calc", "category": "in_app_action"}
+{"text": "what's fifteen percent of eighty", "language": "en", "label": "defer", "family": "en-x-d-gen-percent", "category": "unrelated"}
+{"text": "Add milk to my shopping note in Notes.", "language": "en", "label": "defer", "family": "en-x-d-app-notes", "category": "in_app_action"}
+{"text": "Format the code in Visual Studio Code.", "language": "en", "label": "defer", "family": "en-x-d-app-code", "category": "in_app_action"}
+{"text": "open the command palette", "language": "en", "label": "defer", "family": "en-x-d-app-code", "category": "in_app_action"}
+{"text": "Check for new mail.", "language": "en", "label": "defer", "family": "en-x-d-app-mail", "category": "in_app_action"}
+{"text": "archive this message", "language": "en", "label": "defer", "family": "en-x-d-app-mail", "category": "in_app_action"}
+{"text": "bookmark this page in Firefox", "language": "en", "label": "defer", "family": "en-x-d-app-ffx", "category": "in_app_action"}
+{"text": "Turn on incognito in Chrome.", "language": "en", "label": "defer", "family": "en-x-d-app-chrome", "category": "in_app_action"}
+{"text": "Add this to my Safari reading list.", "language": "en", "label": "defer", "family": "en-x-d-app-safari", "category": "in_app_action"}
+{"text": "Click the accept button.", "language": "en", "label": "defer", "family": "en-x-d-app-click", "category": "in_app_action"}
+{"text": "tick the box that says remember me", "language": "en", "label": "defer", "family": "en-x-d-app-click", "category": "in_app_action"}
+{"text": "Type my address in the form.", "language": "en", "label": "defer", "family": "en-x-d-app-type", "category": "in_app_action"}
+{"text": "copy that paragraph", "language": "en", "label": "defer", "family": "en-x-d-app-copy", "category": "in_app_action"}
+{"text": "Print this page.", "language": "en", "label": "defer", "family": "en-x-d-app-print", "category": "in_app_action"}
+{"text": "take a screenshot of the whole screen", "language": "en", "label": "defer", "family": "en-x-d-app-screenshot", "category": "in_app_action"}
+{"text": "Scroll down and then open Notes.", "language": "en", "label": "defer", "family": "en-x-d-two-scroll", "category": "two_actions"}
+{"text": "go to the top and click subscribe", "language": "en", "label": "defer", "family": "en-x-d-two-scroll", "category": "two_actions"}
+{"text": "Go back and close Chrome.", "language": "en", "label": "defer", "family": "en-x-d-two-back", "category": "two_actions"}
+{"text": "open Mail and write to Priya", "language": "en", "label": "defer", "family": "en-x-d-two-open", "category": "two_actions"}
+{"text": "Quit Slack, then start Spotify.", "language": "en", "label": "defer", "family": "en-x-d-two-close", "category": "two_actions"}
+{"text": "Do that again and then scroll to the end.", "language": "en", "label": "defer", "family": "en-x-d-two-repeat", "category": "two_actions"}
+{"text": "a bit more, then copy it", "language": "en", "label": "defer", "family": "en-x-d-two-more", "category": "two_actions"}
+{"text": "forward a page and read it to me", "language": "en", "label": "defer", "family": "en-x-d-two-fwd", "category": "two_actions"}
+{"text": "Up, no, down.", "language": "en", "label": "defer", "family": "en-x-d-corr-dir", "category": "correction"}
+{"text": "scroll down, sorry, I meant up", "language": "en", "label": "defer", "family": "en-x-d-corr-dir", "category": "correction"}
+{"text": "Open Safari, actually make it Firefox.", "language": "en", "label": "defer", "family": "en-x-d-corr-app", "category": "correction"}
+{"text": "close Zoom, wait, not Zoom, Discord", "language": "en", "label": "defer", "family": "en-x-d-corr-app", "category": "correction"}
+{"text": "Go back, I mean forward.", "language": "en", "label": "defer", "family": "en-x-d-corr-nav", "category": "correction"}
+{"text": "To the top, er, bottom, no, middle.", "language": "en", "label": "defer", "family": "en-x-d-corr-pos", "category": "correction"}
+{"text": "Never mind.", "language": "en", "label": "defer", "family": "en-x-d-cancel", "category": "cancellation"}
+{"text": "Cancel that.", "language": "en", "label": "defer", "family": "en-x-d-cancel", "category": "cancellation"}
+{"text": "I was going to say scroll down, but forget it.", "language": "en", "label": "defer", "family": "en-x-d-cancel-scroll", "category": "cancellation"}
+{"text": "stop, leave it where it is", "language": "en", "label": "defer", "family": "en-x-d-cancel-stop", "category": "cancellation"}
+{"text": "open Slack... no, leave it", "language": "en", "label": "defer", "family": "en-x-d-cancel-open", "category": "cancellation"}
+{"text": "Don't scroll.", "language": "en", "label": "defer", "family": "en-x-d-neg-scroll", "category": "negation"}
+{"text": "no more scrolling, thanks", "language": "en", "label": "defer", "family": "en-x-d-neg-scroll", "category": "negation"}
+{"text": "Don't close Spotify.", "language": "en", "label": "defer", "family": "en-x-d-neg-close", "category": "negation"}
+{"text": "whatever you do, don't quit the Terminal", "language": "en", "label": "defer", "family": "en-x-d-neg-close", "category": "negation"}
+{"text": "I don't want Mail open.", "language": "en", "label": "defer", "family": "en-x-d-neg-open", "category": "negation"}
+{"text": "not back, I want to stay here", "language": "en", "label": "defer", "family": "en-x-d-neg-back", "category": "negation"}
+{"text": "Please don't do that again.", "language": "en", "label": "defer", "family": "en-x-d-neg-repeat", "category": "negation"}
+{"text": "You needn't go to the bottom.", "language": "en", "label": "defer", "family": "en-x-d-neg-bottom", "category": "negation"}
+{"text": "If the download's done, close Firefox.", "language": "en", "label": "defer", "family": "en-x-d-cond-close", "category": "condition"}
+{"text": "quit Zoom when the meeting ends", "language": "en", "label": "defer", "family": "en-x-d-cond-close", "category": "condition"}
+{"text": "Scroll down if there's anything else to see.", "language": "en", "label": "defer", "family": "en-x-d-cond-scroll", "category": "condition"}
+{"text": "open Calculator only if it isn't open already", "language": "en", "label": "defer", "family": "en-x-d-cond-open", "category": "condition"}
+{"text": "If this page doesn't load, go back.", "language": "en", "label": "defer", "family": "en-x-d-cond-back", "category": "condition"}
+{"text": "Open Spotify in ten minutes.", "language": "en", "label": "defer", "family": "en-x-d-later-open", "category": "later"}
+{"text": "remind me to check Slack later", "language": "en", "label": "defer", "family": "en-x-d-later-open", "category": "later"}
+{"text": "Close Discord at midnight.", "language": "en", "label": "defer", "family": "en-x-d-later-close", "category": "later"}
+{"text": "we'll scroll to the bottom after lunch", "language": "en", "label": "defer", "family": "en-x-d-later-scroll", "category": "later"}
+{"text": "Do that again tomorrow morning.", "language": "en", "label": "defer", "family": "en-x-d-later-repeat", "category": "later"}
+{"text": "How do I scroll to the top on this thing?", "language": "en", "label": "defer", "family": "en-x-d-q-scroll", "category": "question"}
+{"text": "is there a shortcut for page down", "language": "en", "label": "defer", "family": "en-x-d-q-scroll", "category": "question"}
+{"text": "What does the back button do?", "language": "en", "label": "defer", "family": "en-x-d-q-back", "category": "question"}
+{"text": "why won't it let me go forward", "language": "en", "label": "defer", "family": "en-x-d-q-back", "category": "question"}
+{"text": "Is Zoom open?", "language": "en", "label": "defer", "family": "en-x-d-q-app", "category": "question"}
+{"text": "how do you close Discord properly", "language": "en", "label": "defer", "family": "en-x-d-q-app", "category": "question"}
+{"text": "What's the difference between Safari and Chrome?", "language": "en", "label": "defer", "family": "en-x-d-q-app-two", "category": "question"}
+{"text": "can Firefox save passwords", "language": "en", "label": "defer", "family": "en-x-d-q-app-two", "category": "question"}
+{"text": "Can you repeat actions automatically?", "language": "en", "label": "defer", "family": "en-x-d-q-repeat", "category": "question"}
+{"text": "Did you just scroll up?", "language": "en", "label": "defer", "family": "en-x-d-q-scroll-did", "category": "question"}
+{"text": "What's at the bottom of the page?", "language": "en", "label": "defer", "family": "en-x-d-q-bottom", "category": "question"}
+{"text": "The instructions just say \"scroll down\".", "language": "en", "label": "defer", "family": "en-x-d-quote-scroll", "category": "quoted"}
+{"text": "he kept shouting go back, go back", "language": "en", "label": "defer", "family": "en-x-d-quote-scroll", "category": "quoted"}
+{"text": "She told me to say close Chrome, but I didn't.", "language": "en", "label": "defer", "family": "en-x-d-quote-close", "category": "quoted"}
+{"text": "the word again is spelled a, g, a, i, n", "language": "en", "label": "defer", "family": "en-x-d-quote-again", "category": "quoted"}
+{"text": "When I say open Slack I mean the work one.", "language": "en", "label": "defer", "family": "en-x-d-quote-open", "category": "quoted"}
+{"text": "The sign says \"a bit more\".", "language": "en", "label": "defer", "family": "en-x-d-quote-more", "category": "quoted"}
+{"text": "Type \"go back to the top\".", "language": "en", "label": "defer", "family": "en-x-d-dict-nav", "category": "dictation"}
+{"text": "write down open Spotify at nine", "language": "en", "label": "defer", "family": "en-x-d-dict-nav", "category": "dictation"}
+{"text": "Dear Alex, I look forward to hearing from you.", "language": "en", "label": "defer", "family": "en-x-d-dict-msg", "category": "dictation"}
+{"text": "message Jo saying we're closed on Monday", "language": "en", "label": "defer", "family": "en-x-d-dict-msg", "category": "dictation"}
+{"text": "Note: the middle drawer is broken.", "language": "en", "label": "defer", "family": "en-x-d-dict-note", "category": "dictation"}
+{"text": "put in the subject line, down but not out", "language": "en", "label": "defer", "family": "en-x-d-dict-text", "category": "dictation"}
+{"text": "I've been scrolling for ages.", "language": "en", "label": "defer", "family": "en-x-d-state-scroll", "category": "statement"}
+{"text": "my scroll wheel is broken", "language": "en", "label": "defer", "family": "en-x-d-state-scroll", "category": "statement"}
+{"text": "My back is killing me.", "language": "en", "label": "defer", "family": "en-x-d-state-back", "category": "statement"}
+{"text": "I'll be back in five minutes.", "language": "en", "label": "defer", "family": "en-x-d-state-back", "category": "statement"}
+{"text": "I'm really looking forward to the weekend.", "language": "en", "label": "defer", "family": "en-x-d-state-fwd", "category": "statement"}
+{"text": "You're on top of things today.", "language": "en", "label": "defer", "family": "en-x-d-state-top", "category": "statement"}
+{"text": "We're stuck in the middle of a move.", "language": "en", "label": "defer", "family": "en-x-d-state-middle", "category": "statement"}
+{"text": "I want to get to the bottom of this.", "language": "en", "label": "defer", "family": "en-x-d-state-bottom", "category": "statement"}
+{"text": "Prices keep going up.", "language": "en", "label": "defer", "family": "en-x-d-state-up", "category": "statement"}
+{"text": "The server's been down all morning.", "language": "en", "label": "defer", "family": "en-x-d-state-down", "category": "statement"}
+{"text": "Chrome crashed again this morning.", "language": "en", "label": "defer", "family": "en-x-d-state-app", "category": "statement"}
+{"text": "I never use Safari really.", "language": "en", "label": "defer", "family": "en-x-d-state-app", "category": "statement"}
+{"text": "Slack has been so noisy today.", "language": "en", "label": "defer", "family": "en-x-d-state-app-two", "category": "statement"}
+{"text": "that Zoom call was exhausting", "language": "en", "label": "defer", "family": "en-x-d-state-app-two", "category": "statement"}
+{"text": "I love Visual Studio Code.", "language": "en", "label": "defer", "family": "en-x-d-state-app-vs", "category": "statement"}
+{"text": "my notes are all over the place", "language": "en", "label": "defer", "family": "en-x-d-state-app-vs", "category": "statement"}
+{"text": "The terminal scares me a bit.", "language": "en", "label": "defer", "family": "en-x-d-state-app-term", "category": "statement"}
+{"text": "The mail hasn't arrived yet.", "language": "en", "label": "defer", "family": "en-x-d-state-app-mail", "category": "statement"}
+{"text": "Hello there.", "language": "en", "label": "defer", "family": "en-x-d-small-hi", "category": "small_talk"}
+{"text": "how are you doing today", "language": "en", "label": "defer", "family": "en-x-d-small-hi", "category": "small_talk"}
+{"text": "Thanks, that's lovely.", "language": "en", "label": "defer", "family": "en-x-d-small-thanks", "category": "small_talk"}
+{"text": "cheers mate", "language": "en", "label": "defer", "family": "en-x-d-small-thanks", "category": "small_talk"}
+{"text": "Okay.", "language": "en", "label": "defer", "family": "en-x-d-small-ok", "category": "small_talk"}
+{"text": "hmm, let me think", "language": "en", "label": "defer", "family": "en-x-d-small-ok", "category": "small_talk"}
+{"text": "Goodnight.", "language": "en", "label": "defer", "family": "en-x-d-small-bye", "category": "small_talk"}
+{"text": "That was close!", "language": "en", "label": "defer", "family": "en-x-d-small-close", "category": "small_talk"}
+{"text": "Play that song again.", "language": "en", "label": "defer", "family": "en-x-d-again-song", "category": "again_other"}
+{"text": "start the episode over again", "language": "en", "label": "defer", "family": "en-x-d-again-song", "category": "again_other"}
+{"text": "Call her again.", "language": "en", "label": "defer", "family": "en-x-d-again-call", "category": "again_other"}
+{"text": "try connecting to the printer again", "language": "en", "label": "defer", "family": "en-x-d-again-call", "category": "again_other"}
+{"text": "read me the last message again", "language": "en", "label": "defer", "family": "en-x-d-again-say", "category": "again_other"}
+{"text": "send that email once more", "language": "en", "label": "defer", "family": "en-x-d-again-send", "category": "again_other"}
+{"text": "Search again, but for hotels.", "language": "en", "label": "defer", "family": "en-x-d-again-search", "category": "again_other"}
+{"text": "Remind me again what time the meeting is.", "language": "en", "label": "defer", "family": "en-x-d-again-remind", "category": "again_other"}
+{"text": "More results.", "language": "en", "label": "defer", "family": "en-x-d-more-results", "category": "more_other"}
+{"text": "show more search results", "language": "en", "label": "defer", "family": "en-x-d-more-results", "category": "more_other"}
+{"text": "Tell me more about that.", "language": "en", "label": "defer", "family": "en-x-d-more-info", "category": "more_other"}
+{"text": "I need more details on the second option", "language": "en", "label": "defer", "family": "en-x-d-more-info", "category": "more_other"}
+{"text": "more songs like this one", "language": "en", "label": "defer", "family": "en-x-d-more-music", "category": "more_other"}
+{"text": "Show more replies.", "language": "en", "label": "defer", "family": "en-x-d-more-replies", "category": "more_other"}
+{"text": "Give me five more minutes on the timer.", "language": "en", "label": "defer", "family": "en-x-d-more-time", "category": "more_other"}
+{"text": "a bit more blue in the background", "language": "en", "label": "defer", "family": "en-x-d-more-bright", "category": "more_other"}
+{"text": "Load more.", "language": "en", "label": "defer", "family": "en-x-d-more-load", "category": "more_other"}
+{"text": "Top songs this week.", "language": "en", "label": "defer", "family": "en-x-d-near-top-songs", "category": "unrelated"}
+{"text": "Pin this chat to the top.", "language": "en", "label": "defer", "family": "en-x-d-near-top-pin", "category": "in_app_action"}
+{"text": "Put the newest files at the top of the list.", "language": "en", "label": "defer", "family": "en-x-d-near-top-sort", "category": "in_app_action"}
+{"text": "Centre the heading in the middle of the slide.", "language": "en", "label": "defer", "family": "en-x-d-near-middle", "category": "in_app_action"}
+{"text": "middle click that link", "language": "en", "label": "defer", "family": "en-x-d-near-middle-click", "category": "in_app_action"}
+{"text": "Move this song to the bottom of the playlist.", "language": "en", "label": "defer", "family": "en-x-d-near-bottom-move", "category": "move_item"}
+{"text": "Put the Dock at the bottom of the screen.", "language": "en", "label": "defer", "family": "en-x-d-near-bottom-bar", "category": "settings"}
+{"text": "Back up my photos.", "language": "en", "label": "defer", "family": "en-x-d-near-backup", "category": "files"}
+{"text": "Turn on the keyboard backlight.", "language": "en", "label": "defer", "family": "en-x-d-near-back-light", "category": "settings"}
+{"text": "Forward my calls to my mobile.", "language": "en", "label": "defer", "family": "en-x-d-near-forward-calls", "category": "settings"}
+{"text": "Turn on closed captions.", "language": "en", "label": "defer", "family": "en-x-d-near-close-caption", "category": "settings"}
+{"text": "Look at this close up of my cat.", "language": "en", "label": "defer", "family": "en-x-d-near-close-up", "category": "small_talk"}
+{"text": "Open a support ticket.", "language": "en", "label": "defer", "family": "en-x-d-near-open-ticket", "category": "in_app_action"}
+{"text": "Is Firefox open source?", "language": "en", "label": "defer", "family": "en-x-d-near-open-source", "category": "question"}
+{"text": "Put this song on repeat.", "language": "en", "label": "defer", "family": "en-x-d-near-repeat-song", "category": "in_app_action"}
+{"text": "set the alarm to repeat every weekday", "language": "en", "label": "defer", "family": "en-x-d-near-repeat-alarm", "category": "in_app_action"}
+{"text": "Download the attachment.", "language": "en", "label": "defer", "family": "en-x-d-near-down-load", "category": "files"}
+{"text": "upload that picture to the shared drive", "language": "en", "label": "defer", "family": "en-x-d-near-up-load", "category": "files"}
+{"text": "Any updates on my parcel?", "language": "en", "label": "defer", "family": "en-x-d-near-up-date", "category": "unrelated"}
+{"text": "What's the weather like tomorrow?", "language": "en", "label": "defer", "family": "en-x-d-gen-weather", "category": "unrelated"}
+{"text": "do I need an umbrella today", "language": "en", "label": "defer", "family": "en-x-d-gen-weather", "category": "unrelated"}
+{"text": "What time is it?", "language": "en", "label": "defer", "family": "en-x-d-gen-time", "category": "unrelated"}
+{"text": "what's the date next Friday", "language": "en", "label": "defer", "family": "en-x-d-gen-time", "category": "unrelated"}
+{"text": "Set a timer for twelve minutes.", "language": "en", "label": "defer", "family": "en-x-d-gen-timer", "category": "unrelated"}
+{"text": "wake me at seven", "language": "en", "label": "defer", "family": "en-x-d-gen-timer", "category": "unrelated"}
+{"text": "Remind me to water the plants.", "language": "en", "label": "defer", "family": "en-x-d-gen-remind", "category": "unrelated"}
+{"text": "Am I free on Thursday afternoon?", "language": "en", "label": "defer", "family": "en-x-d-gen-cal", "category": "unrelated"}
+{"text": "book lunch with Dana at one", "language": "en", "label": "defer", "family": "en-x-d-gen-cal", "category": "unrelated"}
+{"text": "Ring my mum.", "language": "en", "label": "defer", "family": "en-x-d-gen-call", "category": "unrelated"}
+{"text": "start a FaceTime with Leo", "language": "en", "label": "defer", "family": "en-x-d-gen-call", "category": "unrelated"}
+{"text": "How much is sixty euros in dollars?", "language": "en", "label": "defer", "family": "en-x-d-gen-math", "category": "unrelated"}
+{"text": "split the bill four ways", "language": "en", "label": "defer", "family": "en-x-d-gen-math", "category": "unrelated"}
+{"text": "Translate this into Spanish.", "language": "en", "label": "defer", "family": "en-x-d-gen-translate", "category": "unrelated"}
+{"text": "how do you say thank you in Japanese", "language": "en", "label": "defer", "family": "en-x-d-gen-translate", "category": "unrelated"}
+{"text": "Summarise this page for me.", "language": "en", "label": "defer", "family": "en-x-d-gen-summary", "category": "unrelated"}
+{"text": "what's this email actually asking", "language": "en", "label": "defer", "family": "en-x-d-gen-summary", "category": "unrelated"}
+{"text": "Read this out loud.", "language": "en", "label": "defer", "family": "en-x-d-gen-read", "category": "unrelated"}
+{"text": "Help me write a birthday message.", "language": "en", "label": "defer", "family": "en-x-d-gen-write", "category": "unrelated"}
+{"text": "make this sound more polite", "language": "en", "label": "defer", "family": "en-x-d-gen-write", "category": "unrelated"}
+{"text": "How do you spell necessary?", "language": "en", "label": "defer", "family": "en-x-d-gen-spell", "category": "unrelated"}
+{"text": "Who won the match last night?", "language": "en", "label": "defer", "family": "en-x-d-gen-fact", "category": "unrelated"}
+{"text": "how tall is Mount Kenya", "language": "en", "label": "defer", "family": "en-x-d-gen-fact", "category": "unrelated"}
+{"text": "Order me a pizza.", "language": "en", "label": "defer", "family": "en-x-d-gen-food", "category": "unrelated"}
+{"text": "Add batteries to the shopping list.", "language": "en", "label": "defer", "family": "en-x-d-gen-buy", "category": "unrelated"}
+{"text": "How much battery have I got left?", "language": "en", "label": "defer", "family": "en-x-d-gen-battery", "category": "unrelated"}
+{"text": "Lock the screen.", "language": "en", "label": "defer", "family": "en-x-d-gen-lock", "category": "unrelated"}
+{"text": "put the Mac to sleep", "language": "en", "label": "defer", "family": "en-x-d-gen-lock", "category": "unrelated"}
+{"text": "Switch off the lamp in the hall.", "language": "en", "label": "defer", "family": "en-x-d-gen-light", "category": "unrelated"}
+{"text": "why is my laptop so hot", "language": "en", "label": "defer", "family": "en-x-d-gen-disk", "category": "unrelated"}
+{"text": "free up some space on the disk", "language": "en", "label": "defer", "family": "en-x-d-gen-disk", "category": "unrelated"}
+{"text": "Paste it here.", "language": "en", "label": "defer", "family": "en-x-d-gen-clip", "category": "unrelated"}
+{"text": "select all", "language": "en", "label": "defer", "family": "en-x-d-gen-select", "category": "unrelated"}
+{"text": "Save that.", "language": "en", "label": "defer", "family": "en-x-d-gen-save", "category": "unrelated"}
+{"text": "Where did I put the tax forms?", "language": "en", "label": "defer", "family": "en-x-d-gen-find", "category": "unrelated"}
+{"text": "Give me the headlines.", "language": "en", "label": "defer", "family": "en-x-d-gen-news", "category": "unrelated"}
+{"text": "Tell me a joke.", "language": "en", "label": "defer", "family": "en-x-d-gen-joke", "category": "unrelated"}
+{"text": "Anything important in my email?", "language": "en", "label": "defer", "family": "en-x-d-gen-email-unread", "category": "unrelated"}
+{"text": "take a picture with the webcam", "language": "en", "label": "defer", "family": "en-x-d-gen-photo", "category": "unrelated"}
+{"text": "Find the word invoice on this page.", "language": "en", "label": "defer", "family": "en-x-d-gen-find-word", "category": "unrelated"}
+{"text": "Is Xcode still building?", "language": "en", "label": "defer", "family": "en-x-d-oth-xcode", "category": "question"}
+{"text": "Empty the bin in Finder.", "language": "en", "label": "defer", "family": "en-x-d-oth-finder", "category": "in_app_action"}
+{"text": "leave OBS running", "language": "en", "label": "defer", "family": "en-x-d-oth-obs", "category": "negation"}
+{"text": "get the latest Blender installed", "language": "en", "label": "defer", "family": "en-x-d-oth-blender", "category": "install_update"}
+{"text": "sync my Obsidian vault", "language": "en", "label": "defer", "family": "en-x-d-oth-obsidian", "category": "in_app_action"}
+{"text": "Sign this PDF in Preview.", "language": "en", "label": "defer", "family": "en-x-d-oth-preview", "category": "in_app_action"}
+{"text": "mute my mic on Teams", "language": "en", "label": "defer", "family": "en-x-d-oth-teams", "category": "in_app_action"}
+{"text": "Make that word bold in Word.", "language": "en", "label": "defer", "family": "en-x-d-oth-word", "category": "in_app_action"}
+{"text": "Outlook keeps asking for my password.", "language": "en", "label": "defer", "family": "en-x-d-oth-outlook", "category": "statement"}
+{"text": "GIMP's stuck, force quit it.", "language": "en", "label": "defer", "family": "en-x-d-oth-gimp", "category": "force_quit"}
+{"text": "hide Steam for now", "language": "en", "label": "defer", "family": "en-x-d-oth-steam", "category": "hide_minimise"}
+{"text": "close Photos and everything else", "language": "en", "label": "defer", "family": "en-x-d-oth-photos", "category": "ambiguous_target"}
