@@ -9,6 +9,7 @@ import json
 from typing import Any
 
 from ..types import Action, Kind, Observation
+from . import search
 
 RULES = """You control the user's Mac. Do what the user asks, one action at a time, starting from what is on \
 screen now. You get the open window as a list; the number in front of a thing is its id.
@@ -96,6 +97,12 @@ DOUBLE_CLICK = (
     'use id 0, and name the visible label so it can be found by sight. Use a single click for buttons that already '
     'act on one press. Two separate click or look calls only select a Finder item twice. If a double-click only '
     'selects the item, it has not opened.'
+)
+
+SEARCH_WEB = (
+    '\n- Use search_web to search the web. Put the search terms in query and set engine to "google" only when the user '
+    'explicitly asks to use Google; otherwise use "default". Keep open for opening a named app or website, not for web '
+    'searches. Set request_complete to false when you still need to inspect results or answer a question.'
 )
 
 # Only for a cloud model, like DRAWING: Holo was never asked to.
@@ -241,13 +248,14 @@ MARKS = {"type": "array", "maxItems": 12, "items": _object(
 def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            sliders: frozenset[int] = frozenset(), draws: bool = False, cloud: bool = False,
            screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None,
-           to_text: bool = True, double_click: bool = True) -> dict:
+           to_text: bool = True, double_click: bool = True, search_web: bool = True) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
     that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window.
     `specialized`: cloud-only tools and their eligible listed IDs for the current observation. `to_text`: a cloud model
-    can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click."""
+    can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click.
+    `search_web`: allow cloud web search."""
     marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if draws and not blocked else {}
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT),
              # What the user wanted to know is kept apart from what the model says it did: nobody reads that.
@@ -296,6 +304,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     ]
     if cloud and screenshot:
         here.append(_tool("screenshot"))
+    if cloud and search_web:
+        here.append(_tool("search_web", query=NAME, engine={"enum": ["default", "google"]}))
     return {
         "type": "object",
         "properties": {"thought": THOUGHT,
@@ -308,14 +318,14 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
 
 def _system(rules: str, draws: bool, cloud: bool) -> str:
     # Local drawing uses the cloud form of scrolling and typing but keeps its own tools.
-    shape = schema(draws=draws, cloud=cloud, screenshot=False, to_text=False, double_click=False)
+    shape = schema(draws=draws, cloud=cloud, screenshot=False, to_text=False, double_click=False, search_web=False)
     return f"{rules}\n<output_format>\n{json.dumps(shape)}\n</output_format>"
 
 
 SYSTEM = _system(RULES, False, False)
 CLOUD_RULES = RULES.replace('Use click for anything in the list, also when the user says "open".',
                             'Use click for listed controls unless a specialized action fits.')
-CLOUD_RULES += SPECIAL + DOUBLE_CLICK + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
+CLOUD_RULES += SPECIAL + DOUBLE_CLICK + SEARCH_WEB + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
 SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
 SYSTEM_DRAWS = CLOUD_RULES + DRAWING_CLOUD + SCREENSHOT_MARKS + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
@@ -541,6 +551,14 @@ def _action(call: dict[str, Any]) -> Action:
                           highlight=call.get("highlight") is True)
         case "open":
             return Action(Kind.OPEN, text=str(call["name"]).strip(), url=str(call["url"]).strip())
+        case "search_web":
+            query, engine = call["query"], call["engine"]
+            if (not isinstance(query, str) or not query.strip() or len(query) > NAME["maxLength"]
+                    or search.has_control_chars(query)):
+                raise ValueError("a web search needs a non-empty plain-text query")
+            if engine not in ("default", "google"):
+                raise ValueError("search_web engine must be 'default' or 'google'")
+            return Action(Kind.SEARCH_WEB, text=search.normalize_query(query), engine=engine)
         case "look":
             return Action(Kind.LOOK, text=str(call["target"]).strip())
         case "screenshot":

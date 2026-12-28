@@ -272,6 +272,8 @@ the rule and omit `details`.
 
 The specialized tools record `tool`, `seconds`, `looks`, and a `verdict` of `evidence`, `timeout`, or `interrupted`
 for each verification wait. The trace also records each dispatched click and any approval question.
+`search_web` records `engine` (`default` or `google`), `route` (`address_bar`, `google_field`, or `google_url`),
+`verified`, and a fixed `reason` when focus or query verification stopped before Return.
 
 ## Events the UI depends on
 

@@ -38,7 +38,7 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import addresses, approval, drawing, instant, reveal, scrolling, several, special
+from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background
 from .prompt import messages, not_complete, observation, parse, schema
@@ -829,6 +829,8 @@ class Agent:
         """Everything that is sent to the computer goes through here."""
         if action.kind == Kind.SCROLL_TO_TEXT:
             return self._scroll_to_text(action, obs)
+        if action.kind == Kind.SEARCH_WEB:
+            return self._search_web(action, obs)
         if action.kind in special.KINDS:
             return self._special(action, obs)
         if action.kind in (Kind.CLICK_ALL, Kind.CLOSE_TABS):
@@ -939,6 +941,407 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _search_browser(self, obs: Observation) -> tuple[AppRef, bool]:
+        """Allowed browser for `search_web`, and whether it must be activated first."""
+        if obs.app:
+            with suppress(DesktopError):
+                current = self.desktop.resolve_app(obs.app)
+                if current.browser:
+                    return current, False
+        default = self.desktop.resolve_app("default browser")
+        if not default.browser:
+            raise DesktopError("no web browser is available")
+        return default, obs.app_id != default.app_id
+
+    def _search_web(self, action: Action, obs: Observation) -> Outcome | None:
+        if not getattr(self.model, "host", ""):
+            raise DesktopError("this planning model has no web search Action")
+        query = search.normalize_query(action.text)
+        engine = action.engine
+        if not query or engine not in ("default", "google"):
+            raise DesktopError("a web search needs a query and a valid engine")
+        action = replace(action, text=query, engine=engine)
+        words = phrase(action, obs)
+        if why := approval.blocked(action, obs, never=self.never):
+            self._trace.write("blocked", action=words.ask, why=why)
+            return self._told("refused", why)
+        browser, activate = self._search_browser(obs)
+        if why := approval.blocked(action, obs, target=browser, never=self.never):
+            self._trace.write("blocked", action=words.ask, why=why)
+            return self._told("refused", why)
+        if engine == "default" and search.looks_like_address(query):
+            raise DesktopError("that looks like a web address or path, not a search query. Use open for a website")
+        if self.dry_run:
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+        field = search.google_search_field(obs) if engine == "google" and not activate else None
+        if field is not None:
+            type_action = Action(Kind.TYPE, id=field.id, text=query, submit=True, add=False)
+            if why := approval.blocked(type_action, obs, field, never=self.never):
+                self._trace.write("blocked", action=words.ask, why=why)
+                return self._told("refused", why)
+            question = self._question(action, obs, field) or self._question(type_action, obs, field)
+        else:
+            question = self._question(action, obs, None)
+        if question and not self._allowed(question):
+            self._denied = words.ask
+            return Outcome("stopped", f"You didn’t allow it: {words.ask}")
+        fresh = self._observe(patient=False)
+        self.desktop.stop.check()
+        if (_place_of(fresh) != _place_of(obs) or fresh.window != obs.window
+                or bool(question) and _fields(fresh) != _fields(obs)):
+            self._revalidation_failed("place_changed", obs, fresh)
+            self._note(CHANGED)
+            return None
+        if why := approval.blocked(action, fresh, target=browser, never=self.never):
+            self._trace.write("blocked", action=words.ask, why=why)
+            return self._told("refused", why)
+        if field is not None:
+            now_field = special.same_control(self.desktop, field, obs, fresh)
+            type_action = Action(Kind.TYPE, id=field.id, text=query, submit=True, add=False)
+            if (now_field is None or not now_field.enabled or not now_field.editable or now_field.secure
+                    or not _near(now_field, field)
+                    or approval.blocked(type_action, fresh, now_field, never=self.never)
+                    or (self._question(action, fresh, now_field) or self._question(type_action, fresh, now_field)) != question):
+                if question:
+                    self._revalidation_failed("question_changed", obs, fresh)
+                    self._note(CHANGED)
+                    return None
+                field = None
+            else:
+                field = now_field
+        elif self._question(action, fresh, None) != question:
+            self._revalidation_failed("question_changed", obs, fresh)
+            self._note(CHANGED)
+            return None
+        obs = fresh
+        if time.monotonic() > self._deadline:
+            return self._ended("unverified", "I stopped here because it took too long.")
+        self._tried.append((_step(action, None), _things(obs)))
+        self._event("action", words.doing)
+        self._closing = None
+        self._sent = time.monotonic()
+        self._acted.append(action)
+        self._after = obs
+        final = action.last and not self._wants_more_than(f"{query} {engine} {words.did} search web google for")
+        if engine == "google":
+            if field is not None:
+                try:
+                    return self._search_google_field(action, obs, field, words, final)
+                except DesktopError:
+                    pass  # nothing was sent; fall back to the explicit Google search URL
+            return self._search_google_url(action, obs, browser, words, final)
+        return self._search_address_bar(action, obs, browser, activate, words, final)
+
+    def _search_google_field(self, action: Action, obs: Observation, field: Element,
+                             words: Phrase, final: bool) -> Outcome | None:
+        query = action.text
+        type_action = Action(Kind.TYPE, id=field.id, text=query, submit=True, add=False)
+        self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="google_field")
+        try:
+            self._type(type_action, obs, field)
+        except NoReturn as error:
+            if isinstance(error.__cause__, Uncertain):
+                return self._finish_search_failure(
+                    action, f"Tried to search Google for {quote(query)}, but typing was uncertain",
+                    f"Typing into the Google search field was uncertain ({error}), so I did not press Return",
+                )
+            return self._finish_search_failure(
+                action, f"Tried to search Google for {quote(query)}, but did not press Return",
+                f"Tried to search Google for {quote(query)}, but did not press Return: {error}",
+            )
+        except Uncertain as error:
+            return self._finish_search_failure(
+                action, f"Tried to search Google for {quote(query)}, but typing was uncertain",
+                f"Typing into the Google search field was uncertain ({error}), so I did not press Return",
+            )
+        except Paused:
+            self._did.append(Did(action.kind, f"Tried to search Google for {quote(query)} (interrupted)", False))
+            self._sure = False
+            self._note(f"I was interrupted while searching Google for {quote(query)}. Please check the search field")
+            raise
+        return self._verify_search(action, obs, obs, words, final, route="google_field")
+
+    def _search_google_url(self, action: Action, obs: Observation, browser: AppRef,
+                           words: Phrase, final: bool) -> Outcome | None:
+        url = search.google_url(action.text)
+        if why := (approval.blocked(Action(Kind.OPEN), obs, target=url, never=self.never)
+                   or approval.blocked_app(browser, self.never)):
+            self._trace.write("blocked", action=words.ask, why=why)
+            return self._told("refused", why)
+        self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="google_url")
+        self.desktop.stop.check()
+        try:
+            self.desktop.open(url, browser)
+        except Paused:
+            self._did.append(Did(action.kind, f"Tried to search Google for {quote(action.text)} (interrupted)", False))
+            self._sure = False
+            self._note(f"I was interrupted while opening Google search for {quote(action.text)}")
+            raise
+        except Uncertain as error:
+            return self._finish_search_failure(
+                action, f"Tried to search Google for {quote(action.text)}, but opening it was uncertain",
+                f"Opening Google search was uncertain: {error}",
+            )
+        return self._verify_search(action, obs, obs, words, final, route="google_url")
+
+    def _search_address_bar(self, action: Action, obs: Observation, browser: AppRef, activate: bool,
+                            words: Phrase, final: bool) -> Outcome | None:
+        query = action.text
+        cur = obs
+        activated = False
+        if activate:
+            self._event("status", f"Opening {browser.name}")
+            self._trace.write("action", action=f"Open {browser.name}", tool=action.kind, engine=action.engine)
+            self.desktop.stop.check()
+            try:
+                self.desktop.open(browser)
+            except Paused:
+                self._did.append(Did(action.kind, f"Tried to open {browser.name} (interrupted)", False))
+                self._sure = False
+                self._note(f"I was interrupted while opening {browser.name}")
+                raise
+            activated = True
+            try:
+                ready = self._wait_search(
+                    lambda now: now.app_id == browser.app_id and not now.dialog and not self._blocked_place(now),
+                    seconds=PAGE_PATIENCE, allow_place_change=True, before=obs,
+                )
+            except Paused:
+                self._did.append(Did(action.kind, f"Opened {browser.name} (interrupted)", False))
+                self._sure = False
+                self._note(f"Opened {browser.name}, but the user interrupted before searching")
+                raise
+            if ready is None or ready.app_id != browser.app_id:
+                return self._finish_search_failure(
+                    action, f"Tried to search the web for {quote(query)}, but {browser.name} did not come to the front",
+                    f"Tried to search the web for {quote(query)}, but {browser.name} did not come to the front",
+                    after=ready,
+                )
+            if why := self._blocked_place(ready):
+                self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
+                self._sure = False
+                return self._told("refused", why)
+            if ready.secure_input or (ready.focused and ready.focused.secure):
+                self._trace.conceal()
+                self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
+                self._sure = False
+                return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+            if ready.dialog:
+                return self._finish_search_failure(
+                    action, f"Opened {browser.name}, but a dialog came up", _asks(ready.dialog), after=ready,
+                )
+            cur = ready
+            self._after = cur
+
+        self.desktop.stop.check()
+        if why := approval.blocked(action, cur, target=browser, never=self.never):
+            if activated:
+                self._did.append(Did(action.kind, f"Opened {browser.name}, then stopped", False))
+                self._sure = False
+            return self._told("refused", why)
+        self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="address_bar")
+        try:
+            self.desktop.key("cmd+l")
+        except Paused:
+            did = f"Tried to focus the browser address bar for {quote(query)} (interrupted)"
+            if activated:
+                did = f"Opened {browser.name}, then {did[:1].lower()}{did[1:]}"
+            self._did.append(Did(action.kind, did, False))
+            self._sure = False
+            self._note(f"{did}. Nothing was typed")
+            raise
+        except DesktopError as error:
+            if activated:
+                return self._finish_search_failure(
+                    action, f"Opened {browser.name}, but could not focus the address bar",
+                    f"Opened {browser.name}, but could not focus the address bar: {error}",
+                    after=cur,
+                )
+            raise
+
+        try:
+            focused = self._wait_search(
+                lambda now: (now.window_key == cur.window_key and now.app_id == cur.app_id
+                             and search.is_address_bar(now.focused)),
+                seconds=1.0, allow_place_change=False, before=cur,
+            )
+        except Paused:
+            self._did.append(Did(action.kind, f"Tried to focus the address bar for {quote(query)} (interrupted)", False))
+            self._sure = False
+            self._note("The user interrupted while focusing the browser address bar. Nothing was typed")
+            raise
+        if (focused is None or focused.window_key != cur.window_key or focused.app_id != cur.app_id
+                or not search.is_address_bar(focused.focused)):
+            if focused is not None and (why := self._blocked_place(focused)):
+                self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
+                self._sure = False
+                return self._told("refused", why)
+            if focused is not None and (focused.secure_input or (focused.focused and focused.focused.secure)):
+                self._trace.conceal()
+                self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
+                self._sure = False
+                return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+            if focused is not None and focused.dialog and focused.dialog != cur.dialog:
+                return self._finish_search_failure(
+                    action, f"Tried to search the web for {quote(query)}, but a dialog came up",
+                    _asks(focused.dialog), after=focused,
+                )
+            self._trace.write("search_web", engine=action.engine, route="address_bar", verified=False,
+                              reason="address_bar_not_focused")
+            return self._finish_search_failure(
+                action,
+                f"Tried to search the web for {quote(query)}, but could not verify address bar focus",
+                "I could not verify that the browser address bar had focus, so I did not type the search",
+                after=focused,
+            )
+
+        self.desktop.stop.check()
+        try:
+            self.desktop.type_text(query)
+        except Paused:
+            self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)} (interrupted)", False))
+            self._sure = False
+            self._note(f"I was interrupted while typing the search for {quote(query)}. Please check the address bar")
+            raise
+        except Uncertain as error:
+            self._trace.write("search_web", engine=action.engine, route="address_bar", verified=False,
+                              reason="typing_uncertain")
+            return self._finish_search_failure(
+                action, f"Tried to search the web for {quote(query)}, but typing was uncertain",
+                f"Typing the search was uncertain ({error}), so I did not press Return",
+            )
+
+        try:
+            typed = self._wait_search(
+                lambda now: (now.window_key == cur.window_key and now.app_id == cur.app_id
+                             and search.is_address_bar(now.focused)
+                             and search.query_matches(query, now.focused.value)),
+                seconds=0.6, allow_place_change=False, before=cur,
+            )
+        except Paused:
+            self._did.append(Did(action.kind, f"Typed {quote(query)} in the address bar (interrupted)", False))
+            self._sure = False
+            self._note("The user interrupted while checking the browser address bar. Return was not pressed")
+            raise
+        if typed is not None and (why := self._blocked_place(typed)):
+            self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
+            self._sure = False
+            return self._told("refused", why)
+        if typed is not None and (typed.secure_input or (typed.focused and typed.focused.secure)):
+            self._trace.conceal()
+            self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)}, but stopped", False))
+            self._sure = False
+            return self._told("refused", "A password is being entered, so I’m keeping my hands off.")
+        if (typed is None or typed.window_key != cur.window_key or typed.app_id != cur.app_id
+                or typed.dialog != cur.dialog
+                or not search.is_address_bar(typed.focused)
+                or not search.query_matches(query, typed.focused.value)):
+            self._trace.write("search_web", engine=action.engine, route="address_bar", verified=False,
+                              reason="query_mismatch_or_focus_lost")
+            return self._finish_search_failure(
+                action,
+                f"Tried to search the web for {quote(query)}, but did not press Return",
+                "The browser address bar did not show only that query with focus, so I did not press Return",
+                after=typed,
+            )
+
+        self.desktop.stop.check()
+        try:
+            self.desktop.key("return")
+        except Paused:
+            self._did.append(Did(action.kind, f"Typed {quote(query)} in the address bar (interrupted)", False))
+            self._sure = False
+            self._note(f"Typed {quote(query)} in the address bar, but the user interrupted before pressing Return")
+            raise
+        except (DesktopError, Uncertain) as error:
+            return self._finish_search_failure(
+                action, f"Typed {quote(query)} in the address bar, but did not press Return",
+                f"Typed {quote(query)} in the address bar, but could not press Return: {error}",
+                after=typed,
+            )
+        return self._verify_search(action, cur, typed, words, final, route="address_bar")
+
+    def _wait_search(self, ready: Callable[[Observation], bool], *, seconds: float,
+                     allow_place_change: bool, before: Observation) -> Observation | None:
+        began = time.monotonic()
+        end = min(began + seconds, self._deadline)
+        delay = 0.04
+        now: Observation | None = None
+        while True:
+            self.desktop.stop.check()
+            try:
+                now = self._observe(patient=False)
+            except DesktopError:
+                now = None
+            if now is not None:
+                known = replace(now, address=Address.NONE) if allow_place_change and now.address is Address.UNREADABLE else now
+                if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
+                    return now
+                if now.dialog and now.dialog != before.dialog:
+                    return now
+                if not allow_place_change and (now.window_key, now.app_id) != (before.window_key, before.app_id):
+                    return now
+                if ready(now):
+                    return now
+            if time.monotonic() >= end:
+                return now
+            self.desktop.stop.wait(min(delay, max(0.0, end - time.monotonic())))
+            delay = min(delay * 2, 0.16)
+
+    def _finish_search_failure(self, action: Action, did: str, note: str,
+                               after: Observation | None = None) -> None:
+        self._did.append(Did(action.kind, did, False))
+        self._sure = False
+        if after is not None:
+            self._screen = self._after = after
+        self._note(note)
+
+    def _verify_search(self, action: Action, before: Observation, sent_obs: Observation,
+                       words: Phrase, final: bool, *, route: str) -> Outcome | None:
+        query, engine = action.text, action.engine
+
+        def matched(now: Observation) -> bool:
+            if now.dialog or self._blocked_place(now):
+                return False
+            return search.verified(query, engine, before, now)
+
+        try:
+            after = self._settle(sent_obs, True, enough=matched)
+        except Paused:
+            did = f"{words.did} (interrupted)"
+            self._did.append(Did(action.kind, did, False))
+            self._sure = False
+            self._note(f"{words.did}, but the user interrupted while waiting for search results")
+            raise
+        if why := self._blocked_place(after):
+            self._did.append(Did(action.kind, f"{words.did}, then a blocked window came up", False))
+            self._sure = False
+            self._screen = None
+            return self._told("refused", why)
+        if after.dialog and after.dialog != sent_obs.dialog:
+            self._did.append(Did(action.kind, words.did, False))
+            self._sure = False
+            self._screen = self._after = after
+            return self._ended("unverified", _asks(after.dialog))
+        ok = matched(after)
+        self._trace.write("search_web", engine=engine, route=route, verified=ok)
+        self._last = (action, _signature(after)) if _signature(after) == _signature(before) and not ok else None
+        self._sure = ok
+        if not self._same_screen(_things(before), _things(after)):
+            self._idle = -1
+        self._screen = self._after = after
+        if ok:
+            self._did.append(Did(action.kind, words.did))
+            changed = changes(before, after, self.never)
+            if _unfilled(before, after):
+                changed += ". The main content may still be loading"
+            self._note(f"{words.did}. Result: {changed}")
+            return self._ended("done") if final else None
+        did = f"Tried to {words.ask[:1].lower()}{words.ask[1:]}, but could not confirm the search results"
+        self._did.append(Did(action.kind, did, False))
+        self._note(f"{did}. Result: {changes(before, after, self.never)}")
+        return None
 
     def _uncover(self, obs: Observation, element: Element) -> tuple[Observation, Element] | None:
         """Scrolls once to a control whose middle is out of view, before it is asked about, pointed at and pressed. The
@@ -2384,7 +2787,7 @@ class Agent:
 
 ALL_TOLD = 6  # actions that are told one by one
 DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed",
-        Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
+        Kind.KEY: "pressed keys", Kind.OPEN: "opened something", Kind.SEARCH_WEB: "searched the web",
         Kind.SCROLL: "scrolled", Kind.SCROLL_TO_TEXT: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
         Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
@@ -2549,7 +2952,7 @@ def _step(action: Action, target: Element | None) -> tuple:
         at = (target.role, target.name, *map(round, target.rect.center))
     said = "" if action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and target else action.text
     return (action.kind, at, said, action.url, action.direction, action.submit, action.picks, action.screens,
-            action.percent, action.checked, str(action.marks), action.highlight)  # the last two: `scroll_to_text`
+            action.percent, action.checked, str(action.marks), action.highlight, action.engine)  # the last three: `scroll_to_text`, `search_web`
 
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:

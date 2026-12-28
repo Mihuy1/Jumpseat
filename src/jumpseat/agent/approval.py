@@ -7,6 +7,7 @@ import re
 
 from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
+from . import search
 from .addresses import host
 from .words import item_of, name_of, phrase
 
@@ -50,7 +51,7 @@ SETTINGS_APP = re.compile(r"systempreferences|systemsettings|^(system )?settings
 SECURITY_SETTINGS = re.compile(
     r"privacy|security|password|touch id|users & groups|login items", re.IGNORECASE
 )
-ADDRESS_FIELD = re.compile(r"\b(web ?site|address|url|location)\b|smart search", re.IGNORECASE)
+ADDRESS_FIELD = search.ADDRESS_FIELD
 OTHER_ADDRESS = re.compile(r"\s*(?!https?:)(?:[a-z][a-z0-9+.-]*:(?!\d)|[/~])", re.IGNORECASE)
 
 
@@ -105,7 +106,7 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
     if (action.kind == Kind.KEY and combo(action.text) == "cmd+space"
             and (entry := never.app("Spotlight", "com.apple.Spotlight"))):
         return never.says(entry)
-    sensitive = action.kind in (Kind.KEY, Kind.TYPE, Kind.SCREENSHOT, Kind.DOUBLE_CLICK)
+    sensitive = action.kind in (Kind.KEY, Kind.TYPE, Kind.SCREENSHOT, Kind.DOUBLE_CLICK, Kind.SEARCH_WEB)
     if (any(e is not None and e.secure for e in (element, obs.focused if sensitive else None))
             or action.kind == Kind.DOUBLE_CLICK and any(e.secure and e.focused for e in obs.elements)):
         return "That is a password field. Please fill it in yourself."
@@ -117,6 +118,10 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
             return "I can only type in the focused Spotlight search field without pressing Return."
         if action.kind == Kind.KEY and combo(action.text) not in ("escape", "cmd+space"):
             return "I can search Spotlight. Choose and open the result yourself."
+        if action.kind == Kind.SEARCH_WEB:
+            return "I can search Spotlight. Choose and open the result yourself."
+    if action.kind == Kind.SEARCH_WEB:
+        return _blocked_search(action, target, never)
     if element and (action.kind == Kind.DOUBLE_CLICK or action.kind == Kind.CLICK and element.nameless):
         if element.href:
             if PASSWORD_PAGES.match(element.href):
@@ -139,7 +144,19 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
 
 
 def _is_address_field(e: Element) -> bool:
-    return bool(ADDRESS_FIELD.search(e.name)) and "mail" not in e.name.casefold()
+    return search.is_address_field_name(e.name)
+
+
+def _blocked_search(action: Action, target: AppRef | str, never: Never) -> str:
+    if isinstance(target, AppRef) and (why := blocked_app(target, never)):
+        return why
+    if search.dangerous_scheme_or_path(action.text):
+        return "I only search plain words, not web addresses, paths, or links."
+    if action.engine == "google" and (why := off_limits("google.com") or _listed(search.GOOGLE_SEARCH, never)):
+        return why
+    if search.looks_like_address(action.text) and (why := off_limits(host(action.text)) or _listed(action.text, never)):
+        return why
+    return ""
 
 
 def _listed(address: str, never: Never) -> str:

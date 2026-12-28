@@ -137,6 +137,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `scroll_to_text(on, highlight)` | A named place of the page into view. `highlight` also marks it. Cloud only, see "Scrolling to a named place" |
 | `open(name, url)` | Code picks the place, see below |
+| `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
 | `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
 | `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
@@ -185,6 +186,18 @@ that name (`desktop/macos_apps.py`; only a maker's name or an edition in bracket
 The installed app catalog also recognizes “Apple Podcasts” for `com.apple.podcasts` on both the Instant Action
 and planner paths. [Spotlight](spotlight.md) supports search only. Use its focused, numbered field with
 `submit` false and leave the choice of result to the user.
+
+**Searching the web** (`search_web`, cloud only). `engine` is `"default"` or `"google"`. For `"default"`, Jumpseat uses
+the allowed browser already in front or activates the default browser, focuses the address bar with `Cmd+L`, verifies
+that the browser address bar has focus, types the query, verifies that the field holds only that query while still
+focused, and presses Return. For `"google"`, it uses the unique editable Google search field when already on Google,
+otherwise opens an explicit `https://www.google.com/search?q=...` URL in the allowed browser (falling back to that URL
+only if nothing was sent). Address-like input (URLs, bare domains, `localhost`, IP addresses, paths, and schemes) is
+never typed into the address bar: dangerous schemes/paths and Blocked sites are refused, and ordinary addresses tell the
+model to use `open`. `search_web` respects Blocked places and apps, password fields, `secure_input`, Approval mode,
+confirmation questions, dry runs, Pause and Stop. A search counts as done only when the resulting page is loaded,
+unblocked, dialog-free and carries the requested query (and is on `google.com/search` for `engine: "google"`). Local
+models (Holo) do not receive `search_web`.
 If the model names a browser but gives the address of something else ("Safari", youtube.com), the address counts. An address that has the
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a

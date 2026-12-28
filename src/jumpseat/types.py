@@ -364,6 +364,7 @@ class Kind(StrEnum):
     TYPE = "type"
     KEY = "key"
     OPEN = "open"
+    SEARCH_WEB = "search_web"  # cloud only: search the web via browser address bar or Google
     SCROLL = "scroll"
     SCROLL_TO_TEXT = "scroll_to_text"  # bring a named place of a page into view
     LOOK = "look"  # find by sight, then click
@@ -382,6 +383,7 @@ class Action:
     text: str = ""  # type: the text. open/look: the name. key: the combo. slide: "75%" or "0.4". ask: the question.
     # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
+    engine: str = ""  # search_web: "default" or "google"
     direction: str = "down"  # scroll
     screens: float | None = None  # scroll: how far, in heights of what the part shows. None: the usual amount
     percent: float | None = None  # scroll to a place in the whole length instead, 0 the top and 100 the bottom. id: in that part
