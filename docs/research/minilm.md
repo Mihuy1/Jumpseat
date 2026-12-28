@@ -178,3 +178,82 @@ accepted intents for both. The new shared validation cutoff was 0.91026. At the 
 of 0.90286 the new classifier recovered 74 with zero wrong scrolling predictions after filtering.
 The counts reproduced on a second local run. These are exploratory intent results only.
 Keep closing apps out of live execution.
+
+## Extending the classifier to browser Back and Forward
+
+Run `PYTHONPATH=src:evals/instant/minilm runs/minilm/venv/bin/python evals/instant/minilm/nav_intents.py`
+after the ten-class experiment. The [experiment](../../evals/instant/minilm/nav_intents.py) fits a fresh
+twelve-class linear classifier (`linear-nav.joblib`) with the same hyperparameters and selective cleanup,
+reusing the cached encoder vectors for scrolling and apps and caching the new navigation vectors under
+`runs/minilm`. The two additional labels are browser history `back` and `forward`. Named destinations
+(such as home, inbox, or checkout), tab switching, refresh, multi-step Requests, negations, corrections,
+and ambiguous Requests should defer.
+
+Split the navigation families separately with `train.split` so the original scrolling and app splits stay
+unchanged. After splitting the original scrolling dataset, three reviewed Requests are relabeled in memory
+from `defer` to `back` for the twelve-class run only (`“Take me back.”` and `“Go one page back for me.”`
+in training; `“Go back edelliselle sivulle selaimessa.”` in test), and two ambiguous training Requests
+(`“Let's go back to the one before.”` and `“Can you go back to the previous website?”`) are excluded from
+twelve-class fitting. `“Can you go forward a bit from here?”` and `“Move on to the next page.”` remain
+`defer`. Scrolling regression is measured on the 446 unchanged scrolling test Requests so ten-class and
+twelve-class labels match. The runner checks that no normalized or cleaned text appears in more than one
+split or overlaps the earlier 189-Request benchmark, which is skipped for scoring because its labels are
+incompatible with app and navigation intents.
+
+The [navigation dataset](../../evals/instant/minilm/navigation) has 1,020 synthetic Requests in 212
+families: 321 `back`, 321 `forward`, and 378 `defer`. The split has 707 training, 158 validation, and 155
+test examples (50 `back`, 49 `forward`, 56 `defer`). Finnish and Finnish-English share most families, as
+do Swedish and Swedish-English, while English families stand alone. The rules baseline runs the real
+`navigation.py` rules against a simulated browser toolbar with both Back and Forward enabled (alongside
+scrolling, repeat, and app Open rules); tab and refresh rule matches count as `defer` for this benchmark.
+To separate unfamiliar phrasing from filler or politeness wrappers, the runner also reports a
+`new_wording` subset excluding test Requests whose normalized text matches any training example after
+removing `fillers.json` fillers and `navigation.json` polite prefixes and suffixes.
+
+### Twelve-class results
+
+A single validation-derived cutoff across all three datasets’ rule misses rose from `0.91026` (ten-class)
+to `0.92012` (twelve-class), set by a scrolling validation miss (`“Tuu puoli ruutuu ylemmäs.”`,
+`scroll_up` predicted as `scroll_middle`).
+
+On all 155 navigation test Requests, raw twelve-class accuracy was 73.5% (114/155, including correct
+deferrals; 32/50 Back and 38/49 Forward correct, with 20 wrong positive predictions including 12 false
+accepts). Rules alone matched 5 of 99 actionable Requests (0/50 Back, 5/49 Forward) with zero errors.
+Across the remaining 150 rule misses (94 actionable: 50 Back, 44 Forward), the classifier recovered 19
+intents after the validation cutoff (3/50 Back and 16/44 Forward) with zero wrong accepted predictions
+(EN 6/16, FI 2/24, FI-EN 4/16, SV 3/23, SV-EN 4/15).
+
+Excluding 5 test Requests that matched training after filler and politeness removal left 150 unfamiliar
+wordings (94 actionable: 50 Back, 44 Forward). Raw accuracy on this subset was 73.3% (110/150; 32/50 Back,
+34/44 Forward). Rules alone matched 2/94 actionable Requests (0/50 Back, 2/44 Forward). On the 148 rule
+misses (92 actionable: 50 Back, 42 Forward), all 19 confident recoveries came from unfamiliar wordings
+(3/50 Back, 16/42 Forward) with zero wrong accepted predictions.
+
+Although the validation cutoff filtered out all wrong navigation predictions on this test split, raw
+errors show where the head is fragile: named destinations scored close to the cutoff (for example,
+`“Back to kotisivu, kiitos.”` scored 0.904 and `“Go takaisin etusivulle.”` scored 0.864 for `back`,
+`“Gå framåt till kassan”` scored 0.603 for `forward`), tab Requests leaked into `forward`
+(`“Go one tab forward.”` at 0.776), compound Requests leaked into `forward`
+(`“Mene eteenpäin ja lataa sivu uudelleen.”` at 0.574), and Speech model errors flipped direction or
+deferred (`“Go beck one page.”` predicted `forward` at 0.548; `“Go pack a page.”` deferred at 0.853).
+
+| Slice (same eligible cases) | Ten-class raw | Twelve-class raw | Ten-class confident recoveries | Twelve-class confident recoveries |
+| --- | ---: | ---: | ---: | ---: |
+| Scrolling unchanged (446; 311 misses) | 80.0% (357/446) | 78.9% (352/446) | 69/311 (0 wrong) | 61/311 (0 wrong) |
+| Apps all (148; 83 misses) | 70.9% (105/148) | 71.6% (106/148) | 20/83 (4 wrong) | 18/83 (4 wrong) |
+| Apps unfamiliar wording (129; 70 misses) | 67.4% (87/129) | 67.4% (87/129) | 13/70 (4 wrong) | 12/70 (4 wrong) |
+| Navigation all (155; 94 misses) | — | 73.5% (114/155) | — | 19/94 (0 wrong) |
+| Navigation unfamiliar wording (150; 92 misses) | — | 73.3% (110/150) | — | 19/92 (0 wrong) |
+
+Most of the scrolling recovery drop (69 to 61) came from the tighter shared cutoff: at the old `0.91026`
+cutoff, the twelve-class head recovered 68/311 scrolling misses with zero errors. On the one relabeled
+scrolling test Request (`“Go back edelliselle sivulle selaimessa.”`), the twelve-class head predicted
+`back` at 0.898 and deferred below cutoff. On apps, the same four unspecified-app or all-app Close false
+accepts still passed the cutoff (`“Stäng alla appar”`, `“Avsluta den, tack”`, `“Stäng det”`,
+`“Close alla appar”`); requiring one literal catalog name reduced confident app recoveries from 13 to 11
+(1 Open, 10 Close) with zero wrong accepts.
+
+The counts reproduced identically on a second local run. Back recovery after the cutoff is still low
+(3/50), named destinations sit just below the cutoff (0.904 vs 0.920), and zero test errors on 150
+synthetic misses does not guarantee safety on live Speech model output or non-browser Current windows.
+Keep the classifier offline.
