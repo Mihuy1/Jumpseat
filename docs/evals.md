@@ -37,6 +37,7 @@ Gemini (no model substitutes) and send one attempt per case with up to four conc
     uv run python -m pytest tests/evals/test_planner_action_splits.py
     uv run python -m evals.planner_action_splits --concurrency 4 --out runs/planner-action-splits.json
     uv run python -m evals.planner_action_splits --summarize evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+    uv run python -m evals.planner_action_splits --summarize evals/results/planner-action-splits-after-gemini-3.8-flash.json
 
 ## Scroll to a named place
 

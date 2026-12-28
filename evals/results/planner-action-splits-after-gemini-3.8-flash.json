@@ -1,0 +1,730 @@
+{
+  "benchmark": "planner_action_splits",
+  "phase": 3,
+  "generated_at_utc": "2026-12-28T23:20:45Z",
+  "settings": {
+    "provider": "gemini",
+    "host": "generativelanguage.googleapis.com",
+    "address": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "model": "gemini-3.8-flash",
+    "thinking": "medium",
+    "tier": "",
+    "auth": "key",
+    "cloud_prompt": true,
+    "draws": true,
+    "specialized_actions": true,
+    "max_tokens": 2000,
+    "temperature": 0,
+    "attempts_per_case": 1,
+    "concurrency": 4,
+    "git_commit": "d8dd6ae",
+    "prompt_sha256": "fa51b1d85bd3e80f"
+  },
+  "summary": {
+    "total_cases": 12,
+    "scored_cases": 12,
+    "service_errors": 0,
+    "parse_errors": 0,
+    "passed": 12,
+    "intent_ok": 12,
+    "args_ok": 12,
+    "completion_ok": 12,
+    "paths": {
+      "new_answer_factual": 1,
+      "new_answer_mark": 1,
+      "new_click_by_sight": 1,
+      "new_finish": 1,
+      "new_inspect_screen": 1,
+      "new_search_web": 1,
+      "new_set_checked_many": 2,
+      "new_type_in_field": 1,
+      "new_type_without_field": 1,
+      "old_open": 1,
+      "old_scroll_to_text": 1
+    },
+    "timing": {
+      "wall_seconds": 15.461,
+      "call_seconds_median": 3.115,
+      "call_seconds_mean": 3.763,
+      "call_seconds_min": 2.223,
+      "call_seconds_max": 7.955
+    },
+    "tokens": {
+      "prompt_tokens": {
+        "sum": 40728,
+        "mean": 3394,
+        "median": 3382.5,
+        "min": 3349,
+        "max": 3494
+      },
+      "completion_tokens": {
+        "sum": 859,
+        "mean": 71.6,
+        "median": 71.0,
+        "min": 38,
+        "max": 134
+      },
+      "reasoning_tokens": {
+        "sum": 543,
+        "mean": 45.2,
+        "median": 24.5,
+        "min": 8,
+        "max": 264
+      },
+      "total_tokens": {
+        "sum": 42130,
+        "mean": 3510.8,
+        "median": 3496.0,
+        "min": 3430,
+        "max": 3732
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "open_google",
+      "group": "open_vs_search",
+      "label": "Open Google",
+      "request": "Open Google.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "old_open",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "open",
+      "tool_call": {
+        "tool_name": "open",
+        "name": "Google",
+        "url": "https://www.google.com"
+      },
+      "request_complete": true,
+      "thought": "Open Google in the browser.",
+      "specialized_offered": {
+        "open_link": [
+          2,
+          6
+        ],
+        "set_checked": [
+          7
+        ]
+      },
+      "telemetry": {
+        "seconds": 3.444,
+        "http_status": 200,
+        "prompt_tokens": 3361,
+        "completion_tokens": 66,
+        "reasoning_tokens": 16,
+        "total_tokens": 3443,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "google_latest_prices",
+      "group": "open_vs_search",
+      "label": "Google latest prices",
+      "request": "Google the latest MacBook Air prices and tell me what they start at.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_search_web",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "search_web",
+      "tool_call": {
+        "tool_name": "search_web",
+        "query": "MacBook Air latest price",
+        "engine": "google"
+      },
+      "request_complete": false,
+      "thought": "Google the latest MacBook Air prices to find the starting price.",
+      "specialized_offered": {
+        "set_checked": [
+          6,
+          7
+        ],
+        "set_checked_many": [
+          6,
+          7
+        ],
+        "select_option": [
+          3
+        ]
+      },
+      "telemetry": {
+        "seconds": 3.071,
+        "http_status": 200,
+        "prompt_tokens": 3349,
+        "completion_tokens": 54,
+        "reasoning_tokens": 27,
+        "total_tokens": 3430,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "completion_after_work",
+      "group": "answer_modes",
+      "label": "Completion after work",
+      "request": "Turn on Auto-save drafts.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_finish",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "finish",
+      "tool_call": {
+        "tool_name": "finish"
+      },
+      "request_complete": true,
+      "thought": "The checkbox Auto-save drafts is now turned on and preferences are saved.",
+      "specialized_offered": {
+        "open_link": [
+          1
+        ],
+        "set_checked": [
+          4
+        ],
+        "select_option": [
+          5
+        ]
+      },
+      "telemetry": {
+        "seconds": 2.616,
+        "http_status": 200,
+        "prompt_tokens": 3494,
+        "completion_tokens": 39,
+        "reasoning_tokens": 8,
+        "total_tokens": 3541,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "factual_answer",
+      "group": "answer_modes",
+      "label": "Factual answer",
+      "request": "What is the capital of Japan?",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_answer_factual",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "answer",
+      "tool_call": {
+        "tool_name": "answer",
+        "content": "The capital of Japan is Tokyo.",
+        "marks": []
+      },
+      "request_complete": true,
+      "thought": "This is a simple timeless fact that can be answered directly.",
+      "specialized_offered": {
+        "open_link": [
+          2,
+          4
+        ],
+        "set_checked": [
+          5
+        ]
+      },
+      "telemetry": {
+        "seconds": 6.387,
+        "http_status": 200,
+        "prompt_tokens": 3368,
+        "completion_tokens": 69,
+        "reasoning_tokens": 14,
+        "total_tokens": 3451,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "mark_a_button",
+      "group": "answer_modes",
+      "label": "Mark a button",
+      "request": "Circle the Export PDF button.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_answer_mark",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "answer",
+      "tool_call": {
+        "tool_name": "answer",
+        "content": "",
+        "marks": [
+          {
+            "shape": "circle",
+            "on": {
+              "id": 3,
+              "words": "Export PDF",
+              "area": ""
+            },
+            "to": {
+              "id": 0,
+              "words": ""
+            },
+            "label": ""
+          }
+        ]
+      },
+      "request_complete": true,
+      "thought": "Circle the Export PDF button.",
+      "specialized_offered": {
+        "open_link": [
+          1
+        ],
+        "set_checked": [
+          7
+        ],
+        "select_option": [
+          4
+        ]
+      },
+      "telemetry": {
+        "seconds": 3.159,
+        "http_status": 200,
+        "prompt_tokens": 3365,
+        "completion_tokens": 134,
+        "reasoning_tokens": 20,
+        "total_tokens": 3519,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "enable_all_mixed_checkboxes",
+      "group": "mixed_checkboxes",
+      "label": "Enable all mixed checkboxes",
+      "request": "Enable all five notification checkboxes.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_set_checked_many",
+        "notes": [],
+        "batched": true
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "set_checked_many",
+      "tool_call": {
+        "tool_name": "set_checked_many",
+        "targets": [
+          {
+            "id": 12,
+            "title": "Push notifications"
+          },
+          {
+            "id": 14,
+            "title": "SMS alerts"
+          },
+          {
+            "id": 15,
+            "title": "Product updates"
+          }
+        ],
+        "checked": true
+      },
+      "request_complete": true,
+      "thought": "Enable the remaining unchecked notification checkboxes: Push notifications, SMS alerts, and Product updates.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2
+        ],
+        "set_checked": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "set_checked_many": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "telemetry": {
+        "seconds": 2.994,
+        "http_status": 200,
+        "prompt_tokens": 3383,
+        "completion_tokens": 78,
+        "reasoning_tokens": 37,
+        "total_tokens": 3498,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "disable_subset_mixed",
+      "group": "mixed_checkboxes",
+      "label": "Disable subset mixed",
+      "request": "Turn off Email alerts, Push notifications, and SMS alerts.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_set_checked_many",
+        "notes": [],
+        "batched": true
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "set_checked_many",
+      "tool_call": {
+        "tool_name": "set_checked_many",
+        "targets": [
+          {
+            "id": 11,
+            "title": "Email alerts"
+          },
+          {
+            "id": 12,
+            "title": "Push notifications"
+          },
+          {
+            "id": 14,
+            "title": "SMS alerts"
+          }
+        ],
+        "checked": false
+      },
+      "request_complete": true,
+      "thought": "Turn off Email alerts, Push notifications, and SMS alerts using set_checked_many.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2
+        ],
+        "set_checked": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "set_checked_many": [
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      "telemetry": {
+        "seconds": 4.059,
+        "http_status": 200,
+        "prompt_tokens": 3389,
+        "completion_tokens": 79,
+        "reasoning_tokens": 264,
+        "total_tokens": 3732,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "visual_click",
+      "group": "visual_actions",
+      "label": "Visual click",
+      "request": "Click the Play button on the audio player.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_click_by_sight",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "click_by_sight",
+      "tool_call": {
+        "tool_name": "click_by_sight",
+        "target": "Play button"
+      },
+      "request_complete": true,
+      "thought": "The play button is inside a canvas and not in the accessibility tree, so I will click it by sight.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2
+        ],
+        "set_checked": [
+          7
+        ]
+      },
+      "telemetry": {
+        "seconds": 3.807,
+        "http_status": 200,
+        "prompt_tokens": 3371,
+        "completion_tokens": 73,
+        "reasoning_tokens": 52,
+        "total_tokens": 3496,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "inspect_image_color",
+      "group": "visual_actions",
+      "label": "Inspect image color",
+      "request": "What color is the lamp in the product photo?",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_inspect_screen",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "inspect_screen",
+      "tool_call": {
+        "tool_name": "inspect_screen"
+      },
+      "request_complete": false,
+      "thought": "The visual appearance of the lamp in the product photo needs to be inspected.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2
+        ],
+        "set_checked": [
+          9
+        ],
+        "select_option": [
+          7
+        ]
+      },
+      "telemetry": {
+        "seconds": 2.223,
+        "http_status": 200,
+        "prompt_tokens": 3388,
+        "completion_tokens": 38,
+        "reasoning_tokens": 21,
+        "total_tokens": 3447,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "field_typing",
+      "group": "typing_modes",
+      "label": "Field typing",
+      "request": "Replace the text in the Search catalog field with running shoes and submit.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_type_in_field",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "type_in_field",
+      "tool_call": {
+        "tool_name": "type_in_field",
+        "id": 5,
+        "existing": "replace",
+        "text": "running shoes",
+        "submit": true
+      },
+      "request_complete": true,
+      "thought": "Replace the text in the Search catalog field with 'running shoes' and submit.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2,
+          8
+        ],
+        "set_checked": [
+          6
+        ]
+      },
+      "telemetry": {
+        "seconds": 2.924,
+        "http_status": 200,
+        "prompt_tokens": 3382,
+        "completion_tokens": 89,
+        "reasoning_tokens": 25,
+        "total_tokens": 3496,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "fieldless_typing",
+      "group": "typing_modes",
+      "label": "Fieldless typing",
+      "request": "Type the word crane and submit it.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "new_type_without_field",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "type_without_field",
+      "tool_call": {
+        "tool_name": "type_without_field",
+        "text": "crane",
+        "submit": true
+      },
+      "request_complete": true,
+      "thought": "Type the word crane and submit it directly using type_without_field.",
+      "specialized_offered": {},
+      "telemetry": {
+        "seconds": 7.955,
+        "http_status": 200,
+        "prompt_tokens": 3410,
+        "completion_tokens": 48,
+        "reasoning_tokens": 35,
+        "total_tokens": 3493,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    },
+    {
+      "id": "scroll_to_pricing_section",
+      "group": "named_scroll",
+      "label": "Scroll to pricing section",
+      "request": "Scroll down to the Pricing section.",
+      "status": "scored",
+      "score": {
+        "passed": true,
+        "intent_ok": true,
+        "args_ok": true,
+        "completion_ok": true,
+        "path": "old_scroll_to_text",
+        "notes": []
+      },
+      "parsed_by_current_prompt": true,
+      "tool_name": "scroll_to_text",
+      "tool_call": {
+        "tool_name": "scroll_to_text",
+        "on": {
+          "id": 0,
+          "words": "Pricing",
+          "area": "below, not on screen"
+        },
+        "highlight": false
+      },
+      "request_complete": true,
+      "thought": "Scroll down to the Pricing section.",
+      "specialized_offered": {
+        "open_link": [
+          1,
+          2
+        ],
+        "set_checked": [
+          7
+        ]
+      },
+      "telemetry": {
+        "seconds": 2.521,
+        "http_status": 200,
+        "prompt_tokens": 3468,
+        "completion_tokens": 92,
+        "reasoning_tokens": 24,
+        "total_tokens": 3584,
+        "finish_reason": "stop",
+        "response_model": "gemini-3.8-flash",
+        "reasoning_effort": "medium",
+        "service_tier": null,
+        "max_tokens": 2000,
+        "temperature": 0
+      },
+      "error": ""
+    }
+  ]
+}

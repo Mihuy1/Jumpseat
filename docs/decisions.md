@@ -1480,6 +1480,10 @@ Built on 2026-12-29. See [agent.md](agent.md#actions) and the [benchmark](resear
 **Trade-offs.** Two sets of rules have to be kept up: a change for Holo no longer reaches cloud models. Leaving tools out
 makes the schema differ more between screens, which a service that caches schemas may notice.
 
-**Checked** without a model, and with GPT-6 Luna (medium): `disable_subset_mixed` passed with `set_checked_many`, and
-`google_latest_prices` passed with `search_web` (`engine: "google"`) after rewording the rule to cover "to google something".
-**Not tried:** the whole benchmark with a cloud model, real apps and sites.
+**Checked** without a model, with GPT-6 Luna (medium) on targeted cases (`disable_subset_mixed` passed with
+`set_checked_many`; `google_latest_prices` passed with `search_web` and `engine: "google"` after rewording the rule
+to cover "to google something"), and in Phase 4 with Gemini 3.8 Flash (`medium`) across the full 12-case
+[benchmark](research/planner-action-splits.md#phase-4-gemini-38-flash-after-results) (12/12 passed, 10/10 changed
+cases on the new paths, `-11.7%` prompt tokens and `-72.5%` reasoning tokens vs Phase 1).
+**Not tried:** repeated attempts for variance, `search_web` with `engine: "default"` in a live benchmark case, real
+apps and sites.
