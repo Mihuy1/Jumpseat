@@ -147,11 +147,11 @@ def test_normalize_full_agent_schema_and_point_schema():
         "additionalProperties": False,
     }
 
-    # Duplicate `tool_name: "answer"` branches are merged into one with a boolean discriminator.
     branches = normalized["properties"]["tool_call"]["anyOf"]
-    answer_branches = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["answer"]]
-    assert len(answer_branches) == 1
-    assert answer_branches[0]["properties"]["asked_to_know"] == {"type": "boolean"}
+    answer, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["answer"]]
+    finish, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["finish"]]
+    assert answer["required"] == ["tool_name", "content", "marks"]
+    assert finish["required"] == ["tool_name"]
 
 
 # Schema size / enum-count guards (Cerebras, OpenAI, OpenRouter)

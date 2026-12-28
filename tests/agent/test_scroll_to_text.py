@@ -55,7 +55,7 @@ def test_words_that_are_there_twice_are_told_and_other_words_may_be_tried():
 
 @pytest.mark.parametrize("answers", [
     [last(to("Sourdough")), finish()],
-    [last(to("Sourdough")), call("answer", asked_to_know=True, content="Sourdough was not found.")],
+    [last(to("Sourdough")), call("answer", content="Sourdough was not found.", marks=[])],
     [last(to("Sourdough"))] * 3,  # the same again, until the agent ends it
     [last(to("", id=999)), finish()],  # a number that isn't on the list is a miss, not a broken answer
 ])

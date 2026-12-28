@@ -22,15 +22,16 @@ goes directly to planning even if the Current window changed while waiting.
 5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
-6. **End, or back to 2.** If the model said that the action completes the request and it visibly worked, the request ends there,
-   without another call. Otherwise it goes on until the model answers `answer`, or one of the limits below is reached.
+6. **End, or back to 2.** If the model set `request_complete` and the Action visibly worked, the Request can end without
+   another call. On a later decision, a cloud model uses `finish()` to end completed work or `answer` to deliver facts or
+   marks. Holo uses `answer` in both cases. The model can also ask the user a question, and the limits below can end the Request.
 
 The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
 only clicked or filled in a field without Return. After `open` also when the request has words that are not about what was opened
 ("the first **post** on Reddit", `_wants_more_than`): that is where Holo was wrong most often. The words that don't count are a
-short English list. A word missing there costs one more call, nothing else. In the earlier answers it is shown,
-`request_complete` is always false: otherwise it believes its own claim.
+short English list. A word missing there costs one more call, nothing else. Earlier decisions are shown with
+`request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
@@ -139,7 +140,10 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
-| `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
+| `ask(question)` | Ends the Request with a question for the user |
+| `finish()` | Ends completed work and reports the verified result. Cloud only |
+| `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
+| `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
 words under `text`, the name `type` uses, and they count the same. When the two disagree, code takes what is named: a text
@@ -418,24 +422,28 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 
 ## Answers
 
-With `answer` the model says whether the user asked to know something (`asked_to_know`). Only then is `content` used; otherwise it is
-thrown away, because it is a claim about what was done ("Opened Reddit"). `Outcome.answer` has the model's words and `Outcome.message` what
-code says, and they are never mixed:
+The cloud model uses `finish()` when the tool outputs confirm that the work is complete and no facts or marks are still
+needed. Jumpseat reports what it observed and can return "Please check" when a result is unresolved. A `finish()` call
+contributes no evidence of its own.
 
-- **Only a question:** done, under the title "Answer, no actions". So even a claim passed off as an answer is not taken for something done.
-- **After actions:** the "Done" panel shows just the answer. Open **••• → Recent requests** for the actions. "Please check" keeps the details above the labeled answer.
-- **With a blocked window in front**, the reason is shown too. The model answers without having seen the window.
+The cloud model uses `answer(content, marks)` for a factual response, for showing something, or for both. It leaves
+`content` empty when it supplies marks alone. Holo uses `asked_to_know` to control whether its `content` is used.
+`Outcome.answer` carries the model's words and `Outcome.message` reports what Jumpseat did and observed.
+
+- A question answered without performing any Actions appears under "Answer, no actions".
+- After Actions, the "Done" panel shows the answer. Open **••• → Recent requests** for the Actions. "Please check"
+  keeps the details above the labeled answer.
+- With a blocked Current window, the reason is shown too. The model answers without having seen the window.
 
 ### Drawing
 
 Drawing on screen (`marks` in `answer`, `agent/drawing.py`) is used in two cases: show/locate requests ("where is", "where do I find",
 circle, highlight, underline, box, number or point at something), and questions whose answer appears as text or items
-anywhere on the page (including under "not on screen"). For questions answered by the page, the model gives both a short text answer
-(`asked_to_know`: true) and `marks` on the exact text or item(s) that answer it (`asked_to_show`: true). Show/locate requests mark
-the target instead of clicking it, with `asked_to_know` false and `content` empty unless facts were also asked for. `marks` is left
-empty only after a completed action, when the answer is not on the page, or when nothing specific can be pointed to. One section,
-heading, result or passage that the user wants to see is marked with `scroll_to_text` and `highlight` instead. Only in the app
-and with a cloud model: `do`, and Holo, never get that part of the prompt.
+anywhere on the page (including under "not on screen"). For questions answered by the page, the cloud model gives both
+a short text answer and marks on the exact text or items that answer it. A Request to show or locate an item draws a
+mark without clicking the item. The model leaves `marks` empty for general knowledge, missing information or answers
+without a specific place to mark. For showing one section, heading, result or passage, the cloud model can use
+`scroll_to_text` with `highlight`. Drawing requires an app that can display the marks.
 
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
@@ -454,9 +462,9 @@ and with a cloud model: `do`, and Holo, never get that part of the prompt.
 
 ### Bringing it into view
 
-The model chooses what to show. Code brings it into view (`Agent._bring`; the geometry is in `agent/reveal.py`) whenever `asked_to_show`
-is true — both for show/locate requests and for questions answered by text or items on the page that are currently out of view. A
-question that leaves `marks` empty and `asked_to_show` false never moves the page.
+The model chooses what to show. Code brings cloud `answer` marks into view (`Agent._bring` in `loop.py`, with geometry
+in `agent/reveal.py`). A cloud answer with an empty `marks` list leaves the page in place. Holo still uses its
+`asked_to_show` field or a marks-only answer to request bringing a mark into view.
 
 1. What is comfortably in view (from 10% to 75% of the column's height) stays where it is.
 2. Else the page scrolls until it is about 30% from the top. An app can be asked to bring a text into view, but not where to. So we ask
@@ -508,8 +516,9 @@ couldn't be tested. The model doesn't always follow this (decision 35). A cloud 
 
 ## What the model is told (`prompt.py`)
 
-The layout is the one Holo was trained on ([guide](https://hub.hcompany.ai/agent-loop)): request, then per action an
-`<observation>`, its answer and a `<tool_output>`, and a tool called `answer` to end. This matters more than wording.
+Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
+`<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
+it to `finish()` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
 Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished or go on?":
 
 | Layout | Right |

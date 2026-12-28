@@ -125,7 +125,7 @@ def test_a_url_needs_neither_settings_nor_keychain(fake, config, keychain):
 def test_the_waiting_does_not_use_up_the_agents_time(cloud, monkeypatch, tmp_path):
     monkeypatch.setenv("JUMPSEAT_RUNS", str(tmp_path / "runs"))
     monkeypatch.setattr(Model, "_wait", lambda self, seconds, stop: time.sleep(0.6))
-    cloud.replies = [reply("busy", 503), action("press_keys", keys="cmd+f"), action("answer", content="")]
+    cloud.replies = [reply("busy", 503), action("press_keys", keys="cmd+f"), action("finish")]
     with service.chosen(args()) as model:
         outcome = loop.Agent(Desk(), model, on_event=lambda e: None, confirm=lambda q: True, max_seconds=0.4).run("find")
     assert len(cloud.bodies) == 3 and "too long" not in outcome.message
@@ -181,7 +181,7 @@ def evaluate(monkeypatch, tmp_path, *more):
 
 @pytest.mark.parametrize("answer", [reply("no", 401), DAILY])
 def test_a_refused_key_or_a_used_up_day_ends_the_run_and_keeps_the_results(cloud, monkeypatch, tmp_path, capsys, answer):
-    cloud.replies = [action("answer", content=""), answer]
+    cloud.replies = [action("finish"), answer]
     file, report = evaluate(monkeypatch, tmp_path)
     assert len(report["tasks"]) == 2 and len(report["not_run"]) == len(run.USER) - 2
     assert not report["tasks"][0]["service_failure"] and report["tasks"][1]["service_failure"] == report["stopped"] != ""
