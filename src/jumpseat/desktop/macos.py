@@ -31,6 +31,7 @@ from ..types import (
     Observation,
     Position,
     Rect,
+    SeveralApps,
     StaleTarget,
     StopToken,
     Uncertain,
@@ -1108,6 +1109,8 @@ class MacDesktop:
         apps = macos_apps.installed(self._app_folders)
         try:
             bundle = apps[macos_apps.match_app(name, apps)]
+        except macos_apps.Several as error:
+            raise SeveralApps(str(error)) from None
         except macos_apps.NoMatch as error:
             raise DesktopError(str(error)) from None
         # The file name, unlike the one Finder shows, is the same in every language.

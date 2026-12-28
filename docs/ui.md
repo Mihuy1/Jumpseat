@@ -11,7 +11,7 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
-| Ask for one scroll, tab, app or browser step | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
+| Ask for one scroll, tab, app, website or browser step | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
 | Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
 | Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |

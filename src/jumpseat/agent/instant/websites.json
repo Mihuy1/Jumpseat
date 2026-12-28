@@ -1,0 +1,20 @@
+{
+  "dot_words": ["dot", "piste", "punkt"],
+  "endings": ["com", "net", "org", "fi", "se", "io", "ai", "no", "dk", "de", "uk", "eu", "dev", "tv", "gov",
+    "edu", "info", "me", "co", "fr", "es", "it", "nl", "ch", "at", "ee", "is", "ax", "nu", "fm", "gg", "ly",
+    "xyz", "news", "shop", "store", "us", "ca", "au", "jp", "in"],
+  "article": ["the"],
+  "page_after": [
+    "website", "web site", "webpage", "web page", "site", "page", "homepage", "home page",
+    "sivu", "sivut", "sivusto", "sivulle", "sivuille", "sivustolle",
+    "nettisivu", "nettisivut", "nettisivulle", "nettisivuille", "nettisivusto",
+    "verkkosivu", "verkkosivut", "verkkosivulle", "verkkosivuille", "verkkosivusto",
+    "kotisivu", "kotisivut", "kotisivulle", "kotisivuille",
+    "sida", "sidan", "hemsida", "hemsidan", "webbsida", "webbsidan", "webbplats", "webbplatsen"
+  ],
+  "page_before": [
+    "website", "the website", "web page", "the site",
+    "sivu", "sivusto", "nettisivu", "nettisivusto", "verkkosivu",
+    "hemsidan", "webbsidan", "webbplatsen", "sidan"
+  ]
+}

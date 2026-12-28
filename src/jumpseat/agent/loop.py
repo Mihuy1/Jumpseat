@@ -245,6 +245,9 @@ class Agent:
             self._trace.write("result", text=str(error))
             outcome = None
         if outcome is None and self._did:  # sent, but not seen to work: no second try by the planning model
+            after = self._after
+            if self._closing is not None and after and after.dialog and after.dialog != self._closing:
+                return self._ended("unverified", _asks(after.dialog))
             unclear = not self._did[-1].clear or not self._sure
             return self._ended("unverified", "" if unclear else "I could not confirm that it worked.")
         if outcome is None:  # the window changed or it can't be done this way: the planning model looks
@@ -1260,6 +1263,8 @@ class Agent:
         """An open tab, a running app, an installed app, a website, in that order."""
         if isinstance(action, instant.apps.OpenApp):
             return None, action.app
+        if isinstance(action, instant.apps.OpenSite):
+            return None, action.url
         name = app_name(action.text)
         tab = None if self._blocked_place(obs) else open_tab(name, obs)
         if tab is not None:
@@ -1663,12 +1668,18 @@ class Agent:
         def verified(now: Observation) -> bool:
             if now.dialog or now.address is Address.UNREADABLE or self._blocked_place(now):
                 return False
+            if isinstance(action, instant.apps.OpenSite):
+                return instant.websites.arrived(goal, obs, now, self.desktop)
             if opening or action.kind == Kind.CLICK and element is not None and several.is_tab(element):
                 if element is not None and (obs.window_key, obs.app_id) != (now.window_key, now.app_id):
                     return False
                 return addresses.arrived(goal, element, now)
             if self._instant and action.kind == Kind.CLICK:
                 return instant.navigation.verified(self._found.phrase, obs, now)
+            if isinstance(action, instant.tab_actions.NewTab):
+                return instant.tab_actions.added(obs, now, self.desktop)
+            if isinstance(action, instant.tab_actions.CloseTab):
+                return closer is not None and self._front_closed(closer, obs, now)
             if closer is not None:
                 return self._gone(closer, obs, obs, now, [closer])
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:
@@ -1708,7 +1719,7 @@ class Agent:
         finished = went.reached if went is not None else verified(after)
         if action.kind == Kind.SLIDE:
             self._sure = not unclear  # the slider reported its own value
-        elif (went is not None or opening or closer is not None
+        elif (went is not None or opening or closer is not None or isinstance(action, instant.tab_actions.NewTab)
               or action.kind == Kind.CLICK and element is not None and not element.editable):
             self._sure = finished
         else:
@@ -1728,6 +1739,19 @@ class Agent:
         if final and not stays and finished:
             return self._ended("done")
         return None
+
+    def _front_closed(self, closer: Element, before: Observation, now: Observation) -> bool:
+        """For "close this tab": `_gone`, but only with all tabs read. A window goes with its only tab, never
+        with one of several."""
+        if now.window_key == before.window_key:
+            if now.truncated or now.tabs is None or now.hidden != ():
+                return False
+            tabs, left = (sum(map(several.is_tab, seen.elements)) for seen in (before, now))
+            if not (left == tabs - 1 or tabs == 2 and left == 0):
+                return False
+        elif sum(map(several.is_tab, before.elements)) > 1:
+            return False
+        return self._gone(closer, before, before, now, [closer])
 
     def _toggled(self, element: Element, before: Observation, now: Observation) -> bool:
         if _place_of(before) != _place_of(now):

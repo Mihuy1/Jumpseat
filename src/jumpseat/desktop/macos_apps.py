@@ -36,6 +36,10 @@ class NoMatch(Exception):
     """No installed app fits, or several do."""
 
 
+class Several(NoMatch):
+    """Several apps fit the name."""
+
+
 def norm(name: str) -> str:
     name = name.casefold().removesuffix(".app").removesuffix(" app")
     return " ".join(re.findall(r"\w+", name))
@@ -57,7 +61,7 @@ def match_app(spoken: str, names: Iterable[str]) -> str:
         if len(found) == 1 or found and catalog is not None and len({catalog[n] for n in found}) == 1:
             return found[0]
         if found:
-            raise NoMatch(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
+            raise Several(f"several apps match {spoken!r}: {', '.join(sorted(found)[:5])}")
     raise NoMatch(f"no installed app called {spoken!r}")
 
 

@@ -182,6 +182,9 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 ## Which page is open
 
+- `Desktop.resolve_app` raises `DesktopError` when no app fits, and its subclass `SeveralApps` when more than one does. An Instant
+  Action then opens neither an app nor a website of that name.
+
 - `Observation.address` says what is known: `WEBSITE` (`url` has it), `OTHER` (a new tab, settings, a file), `UNREADABLE` (a browser with a
   page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
 - `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other

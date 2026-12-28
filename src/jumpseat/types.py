@@ -23,6 +23,10 @@ class DesktopError(Exception):
     """An action failed and nothing was sent to the app. Safe to try another way."""
 
 
+class SeveralApps(DesktopError):
+    """Several installed apps fit a name, so which one is meant can't be told."""
+
+
 class StaleTarget(DesktopError):
     """The element is gone, moved, disabled, or its window is no longer in front."""
 

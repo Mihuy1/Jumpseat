@@ -19,7 +19,7 @@ from transformers import MarianTokenizer
 
 from jumpseat.agent import approval, instant
 from jumpseat.agent.addresses import app_name, open_tab
-from jumpseat.agent.instant.apps import OpenApp
+from jumpseat.agent.instant.apps import OpenApp, OpenSite
 from jumpseat.agent.memory import Repeat
 from jumpseat.desktop.base import Desktop
 from jumpseat.never import Never
@@ -140,6 +140,9 @@ def recognize(request: str, obs: Observation, last: Repeat | None) -> str | None
     if isinstance(action, OpenApp):
         target = action.app
         label = f"open app {target.name}"
+    elif isinstance(action, OpenSite):
+        target = action.url
+        label = f"open site {target}"
     elif action.kind == Kind.OPEN:
         element = open_tab(app_name(action.text), obs)
         if element is None:
@@ -147,6 +150,8 @@ def recognize(request: str, obs: Observation, last: Repeat | None) -> str | None
         label = f"open tab {element.name}"
     elif action.kind == Kind.SCROLL:
         label = scroll_label(action.direction, action.screens, action.percent)
+    elif action.kind == Kind.KEY:
+        label = f"press {action.text}"
     else:
         assert action.kind == Kind.CLICK and element is not None
         label = f"click {element.name}"

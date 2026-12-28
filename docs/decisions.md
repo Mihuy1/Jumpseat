@@ -1357,3 +1357,22 @@ and [ADR 0001](adr/0001-instant-actions.md).
 - **Without a planning model** the same `Agent` is made with no model, and the app keeps working for these Requests.
 
 **Not measured:** how often real typed or spoken Requests are recognized, and the time it takes in real apps.
+
+## 58. Websites, new tab and close tab without the planning model
+
+Built on 2026-12-28. See [instant-actions.md](instant-actions.md).
+
+- **Site names are data,** in `agent/sites.json` (88 sites, including common Finnish and Swedish ones), for Instant Actions
+  only. The planned path keeps its 18-site list in `addresses.py`, so planned `open("BBC", "bbc.com/sport")` is unchanged.
+- **A website comes last** in "Open": control, tab, app, then site. An unknown name is never made into a domain. A said
+  domain is opened as it is.
+- **Same-host arrival for Instant websites only.** A redirecting site such as Gmail (`mail.google.com` -> `/mail/u/0/#inbox`)
+  counts as Done when the page in front is loaded over `https` on the same host (ignoring `www.`) and the window, tab or
+  address changed (or the exact home page was already in front). A login page on another host stays "Please check", and the
+  planned path's stricter check is unchanged.
+- **New tab and close tab only in a browser whose tabs can all be read,** and Done only when the number of tabs shows it.
+  A wrong "close" loses something, so a doubtful window goes to the planning model.
+- **"Again" never closes another tab.** After closing, a different tab is in front that the user did not point at.
+- **Several apps of one name is told apart from none** (`SeveralApps`), so that an unclear app name does not open a website.
+
+**Not tried:** real browsers, real typed or spoken Requests.

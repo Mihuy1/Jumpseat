@@ -3,7 +3,8 @@
 Instant Actions recognize complete, unambiguous English, Finnish, and Swedish Requests on this computer and run them through the existing `Action` path without calling the planning model. When a Request or the Current window is unclear, ambiguous, negated, compound, or incomplete, Jumpseat defers the original Request unchanged to the selected planning model.
 
 This page covers the first batch from [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40): scrolling, browser
-navigation and tabs, opening and switching apps, and doing something once more. The code is in `src/jumpseat/agent/instant/`.
+navigation and tabs, opening and switching apps, and doing something once more. Opening a website, opening a new tab and
+closing the tab in front came after it. The code is in `src/jumpseat/agent/instant/`.
 Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was added.
 
 ## How a Request is handled
@@ -11,9 +12,10 @@ Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was
 1. `Agent.run` observes the Current window, without the tabs of Blocked sites, and asks `instant.find`.
 2. The text is cleaned on a copy: one Unicode form, lower case, single spaces, and commas and periods at pauses become
    spaces. Decimals, domains and names with dots stay whole. The [fillers](../src/jumpseat/agent/instant/fillers.json) are
-   then stripped from the front; a second reading also drops hesitation sounds anywhere. A name is never put together from
-   two sides of a comma or period.
-3. Scrolling, navigation and apps each look at the whole Request. Only one result that they agree on counts.
+   then stripped from the front, such as "okay", "okei", "okej" and "no niin"; a second reading also drops hesitation sounds
+   anywhere. A bare "no" or "now" is never dropped. A name is never put together from two sides of a comma or period.
+3. Scrolling, navigation, new and closed tabs, and opening each look at the whole Request. Only one result that they
+   agree on counts.
 4. The result runs on the same path as a planned Action: Blocked checks, Approval mode, Pause, Stop, the Assistant
    pointer, the target recheck and verification. There is one Action, then the Request ends.
 
@@ -57,6 +59,9 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
 - “A little more” or “scroll a little bit more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
   Instant Actions the old Request is recognized again in the window as it is now.
 - The service and `[never]` are unchanged. A failed, unverified, stopped or refused Request is never replayed.
+- **Closing a tab is never repeated here.** Another tab is in front afterwards, which the user did not point at. "Again"
+  goes to the planning model. "Again" after a new tab opens one more. After a website it is not opened again when its tab,
+  or a control of its name, can be seen by then.
 
 The planning model is told what an Instant Action did and how it ended, not the words of the Request.
 
@@ -81,6 +86,55 @@ Handled by `src/jumpseat/agent/instant/navigation.py` with vocabulary and contro
 - Ambiguous wording such as “last tab” is deferred. “Back to top” and “back to comments” are not treated as browser Back.
 - All matched controls go through the normal `Agent._perform` path: Blocked checks, Approval mode, Pause, Stop, Assistant pointer, and target revalidation still apply.
 
+## New tab and close tab
+
+Handled by `src/jumpseat/agent/instant/tab_actions.py` with words and patterns in `tab_actions.json`. The words of the
+languages may be mixed.
+
+| Action | Examples (EN / FI / SV / mixed) | Sent |
+|---|---|---|
+| New tab | "new tab", "open a new tab", "open another tab" / "uusi välilehti", "avaa uusi tabi", "voitko avata uuden välilehden" / "ny flik", "öppna en ny flik" / "avaa new tab", "öppna en ny tab" | cmd+t (Ctrl+T on Windows) |
+| Close tab | "close this tab", "close the current tab", "close tab" / "sulje tämä välilehti", "laita tää välilehti kiinni" / "stäng den här fliken", "stäng fliken" / "close tää tabi", "sulje this tab" | cmd+w (Ctrl+W on Windows) |
+
+**Requirements.** The Current window is a browser: it shows a page and its app is one that takes web addresses. Other
+apps show pages too, and these shortcuts can mean something else there. All tabs could be read, none of a Blocked site was
+left out, and there is no dialog, password field or secure input. Closing also needs exactly one selected tab with a close
+button. Otherwise the planning model decides.
+
+**Verification.** A new tab is **Done** only when there is one tab more and a new one is in front. A browser that shows no
+tabs while there is one has to show two. A closed tab is Done only when there is one tab fewer and the one that was in
+front is gone, by the same check as for a planned cmd+w. The only tab takes its window with it, and then the app is asked
+about the tab itself. With several tabs, another window in front proves nothing. Anything else is **Please check**, and a
+dialog that comes up, such as "Leave site?", is left to the user.
+
+**Limits.** "Close this" without "tab", "close that tab", closing other, all, several or named tabs, reopening a tab and
+anything about windows or popups go to the planning model. So does "close this tab" when the browser hides its only tab
+(Safari by default), as there is no tab to check afterwards. Closing doesn't ask, as with a planned one.
+
+## Opening websites
+
+Handled by `apps.py` and `websites.py`, with words in `apps.json` and `websites.json`. The sites known by name are in
+[`agent/sites.json`](../src/jumpseat/agent/sites.json). To add a site for Instant Actions, add its address and names there;
+the planning model's `open` keeps its own short list in `addresses.py`.
+
+| Said | Examples (EN / FI / SV / mixed) |
+|---|---|
+| A name | "open YouTube", "go to Gmail", "can you open up Reddit?" / "avaa YouTube", "vie mut youtubeen" / "gå till Reddit", "gå in på Aftonbladet" / "open reddit kiitos" |
+| A Finnish form of the name | "mene Redditiin", "avaa Wikipedian", "avaa Redditti", "mee iltalehteen" |
+| As a website or page | "open the YouTube website" / "mene ylen sivuille", "avaa youtube-sivu" / "öppna Reddits hemsida" / "avaa the youtube website" |
+| A domain | "go to bbc dot com", "open draw.io" / "avaa yle piste fi" / "gå till svt punkt se" |
+
+- **Names are never guessed into domains.** An unknown name goes to the planning model. A domain is opened only when it was
+  said or written with its ending, one of those listed in `websites.json`.
+- **A whole site only.** A page inside one ("the Apple subreddit", "the Wikipedia page of Finland", "reddit.com/r/all"),
+  an address with `https://`, searching, and "open X in a new tab" or "in Chrome" go to the planning model.
+- **Finnish forms** of the listed names are made by rule (genitive and "into": `-n`, `-iin`, or a doubled vowel and `-n`),
+  and irregular ones are listed. They also find an installed app of a listed name, so "avaa Spotifyn" opens Spotify.
+- **The same checks as a planned website:** the browser that is in front, else the default one; Blocked sites and browsers
+  are refused here. Arrival counts when the page in front is loaded over `https` on the same host (ignoring `www.`),
+  whatever its path, and the window, tab or address changed — or the exact home page was already in front. A login page on
+  another host (such as `accounts.google.com`) stays **Please check**.
+
 ## Opening and switching apps
 
 Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, browser aliases, and deferral guards in `src/jumpseat/agent/instant/apps.json`.
@@ -94,12 +148,18 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 
 1. **Current window control or item:** For general open verbs (including “open”, “avaa”, “öppna”, “go to”), an enabled matching control or item title in the Current window defers to the planning model rather than jumping to an app or tab. Passive plain text does not block opening an app.
 2. **Open window tab:** An unambiguous enabled window tab (exact title first, then title segment) wins over an installed app of the same name. Ambiguous tab matches defer even when an app is installed.
-3. **Running or installed app:** Resolved through the injected `desktop.resolve_app` adapter (running apps first, then installed folders, plus `"default browser"`). Unknown or ambiguous app names defer.
+3. **Running or installed app:** Resolved through the injected `desktop.resolve_app` adapter (running apps first, then installed folders, plus `"default browser"`). Ambiguous app names defer.
+4. **Website:** a name from `sites.json` or a said domain. It is looked for under all the names the site goes by in steps 1 to 3 first. Unknown names defer.
+
+- When the user called it a website or page ("the Spotify website") and an app of that name is installed, it defers.
+- A switch verb ("switch to", "vaihda", "siirry", "byt till") asks for what is open already: it never opens a website. "Siirry sivulle …" and "siirry osoitteeseen …" are open verbs.
+- With a dialog, a password field or secure input, no website is opened, as the tabs can't be told then.
+- The address is fixed when the Request is recognized. It is checked again before input, and a tab or app that has appeared meanwhile makes it defer.
 
 ### Preserved targets and limits
 
 - App names containing dots (`Zoom.us`, `Draw.io`, `Chrome.app`), spaces (`T3 Code`, `Visual Studio Code`, `Cash App`), or filler-like words (`Dota`) are preserved intact. Only trailing sentence punctuation is removed.
-- Arbitrary websites (`reddit.com`, `https://example.com`), files (`report.pdf`), filesystem paths (`/Applications/...`, `~/...`), non-app schemes, and decimal commas (`2,5`) always defer.
+- Addresses with a scheme or a path (`https://example.com`, `reddit.com/r/all`), files (`report.pdf`), filesystem paths (`/Applications/...`, `~/...`), non-app schemes, and decimal commas (`2,5`) always defer.
 - Negations (“Älä avaa Chromea”, “Don't open Chrome”, “Öppna inte Chrome”), corrections (“Open Chrome, actually wait”), compound Requests (“Open Chrome and close Safari”, “Scroll down. Open Chrome.”), and quoted targets defer untouched.
 - Blocked apps (such as Terminal, 1Password, or entries in the user's `[never]` list) that resolve as installed apps are still routed through `Action(Kind.OPEN)` so `approval.blocked` refuses them locally with zero planning calls.
 - Opening an allowed app while a Blocked window is in front remains allowed; clicking a tab behind a modal dialog does not.
@@ -112,7 +172,10 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 ## Limits
 
 - Tried only with a pretend desktop and Speech model. Nothing has been tried in real apps.
-- Recognition took under 1 ms with a simulated window of 400 elements (arm64, warm). An earlier run of 20 warm
+- "Open" follows the order above also when that may not be what was meant: with a tab called "reddit - Google Search",
+  "open reddit" switches to it.
+- Recognition took under 1 ms with a simulated window of 400 elements (arm64, warm). With websites and tabs: a miss 0.04 ms
+  (0.3 ms for an unknown "open …"), opening a website 0.5 to 0.8 ms, a new or closed tab under 0.05 ms. An earlier run of 20 warm
   offline Finnish app Requests measured medians of 0.26 ms for recognition, 0.22 ms from recognition to simulated
   launch and 4.54 ms from typed submission to the offscreen Qt render. These measurements predate the stricter
   target recheck. Real window reads, app lookup and on-screen latency remain unmeasured.

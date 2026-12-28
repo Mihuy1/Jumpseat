@@ -6,9 +6,10 @@ by default. You can choose a local planning model instead. A separate Speech mod
 
 ## Instant Actions
 
-Try “scroll down half a screen”, “Öö, tota, avaa Chrome.” or “nästa flik”. A lightning bolt marks an
+Try “scroll down half a screen”, “Öö, tota, avaa Chrome.”, “mene Redditiin” or “stäng den här fliken”. A lightning bolt marks an
 Instant Action in the panel and in Recent requests. Jumpseat checks the whole Request and the Current window
-before scrolling, navigating, switching tabs or opening an app. Blocked rules and Approval mode still apply.
+before scrolling, navigating, switching, opening or closing tabs, or opening an app or website. Blocked rules and Approval
+mode still apply.
 
 Typed Requests work without a Speech model. Instant Actions also work while the planning model is loading
 or unavailable, provided Jumpseat can read its settings and watch for Stop. If a Request needs planning,

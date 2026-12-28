@@ -10,7 +10,8 @@ from typing import NamedTuple
 from ...desktop.base import Desktop
 from ...types import Action, Address, Kind, Observation
 from ..memory import Repeat
-from . import apps, navigation, repeat, scroll, text
+from . import apps, navigation, repeat, scroll, tab_actions, text
+from . import websites as websites
 
 LITTLE = scroll.AMOUNTS["little"]
 
@@ -45,7 +46,7 @@ def place(obs: Observation) -> tuple | None:
 def _ordinary(phrase: str, obs: Observation, desktop: Desktop) -> list[Action]:
     """What the categories make of it, each result once."""
     results = (scroll.recognize(phrase, obs), navigation.recognize(phrase, obs),
-               apps.recognize(phrase, obs, desktop=desktop))
+               tab_actions.recognize(phrase, obs, desktop), apps.recognize(phrase, obs, desktop=desktop))
     found: list[Action] = []
     for action in results:
         if action is not None and action not in found:
@@ -57,7 +58,7 @@ def _whole_name(action: Action, request: str) -> bool:
     """A name is not put together from two sides of a comma or a period: "Google. Chrome" is not "Google
     Chrome". "default browser" stands for other words."""
     return (action.kind != Kind.OPEN or action.text == "default browser"
-            or action.text in text.marked(request))
+            or (getattr(action, "said", "") or action.text) in text.marked(request))
 
 
 def _again(kind: str, obs: Observation, desktop: Desktop, last: Repeat | None) -> Found | None:
@@ -69,7 +70,8 @@ def _again(kind: str, obs: Observation, desktop: Desktop, last: Repeat | None) -
         if not obs.elements or more and action.percent is not None:  # further than a place means nothing
             return None
         return Found(replace(action, screens=LITTLE if more else action.screens, last=True), last.phrase)
-    if more or kind == "scroll_again":
+    # Closing once more would take a tab that was never pointed at: the planning model looks.
+    if more or kind == "scroll_again" or isinstance(action, tab_actions.CloseTab):
         return None
     # Its control has another number by now, and may be gone or disabled.
     fresh = _ordinary(last.phrase, obs, desktop)

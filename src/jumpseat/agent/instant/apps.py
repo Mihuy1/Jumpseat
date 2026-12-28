@@ -2,23 +2,25 @@
 
 Follows existing Open precedence: a matching control or item in the Current window
 defers to the planner, an unambiguous open window tab matches next, then a running or
-installed app resolved via the desktop adapter. Websites, files, unknown apps, ambiguous
-names, negations, corrections, and compound Requests defer safely.
+installed app resolved via the desktop adapter, and only then a website that is known by name or
+said as a domain. Files, unknown names, ambiguous names, negations, corrections, and compound
+Requests defer safely.
 """
 from __future__ import annotations
 
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
 from ...desktop.base import Desktop
 from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
-from ...types import Action, AppRef, DesktopError, Item, Kind, Observation
+from ...types import Action, AppRef, DesktopError, Item, Kind, Observation, SeveralApps
 from .. import approval
-from ..addresses import FILE_ENDINGS, _tab_title, plain
+from ..addresses import FILE_ENDINGS, _tab_title, open_tab, plain
+from . import tab_actions, websites
 
 _VOCAB_PATH = Path(__file__).with_name("apps.json")
 _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
@@ -52,9 +54,20 @@ def _vocab() -> dict[str, object]:
 
 
 @dataclass(slots=True, kw_only=True)
-class OpenApp(Action):
+class OpenNamed(Action):
+    """`text` may be another name than the one said, such as "reddit" for "redditiin"."""
+    said: str = field(default="", compare=False)  # the words of the Request that name it
+
+
+@dataclass(slots=True, kw_only=True)
+class OpenApp(OpenNamed):
     """Pin the exact installed app across revalidation and repeats."""
     app: AppRef
+
+
+@dataclass(slots=True, kw_only=True)
+class OpenSite(OpenNamed):
+    """A website. `url` is the exact address, pinned across revalidation and repeats."""
 
 
 def recognize(
@@ -64,13 +77,13 @@ def recognize(
     desktop: Desktop | None = None,
     resolve_app: Callable[[str], AppRef] | None = None,
 ) -> Action | None:
-    """Match a whole open/switch app or tab Request against Open precedence rules.
+    """Match a whole open/switch Request for an app, tab or website against Open precedence rules.
 
     Expects normalized text (casefolded, whitespace and pauses cleaned, leading fillers
     stripped with meaningful punctuation and names preserved). Pass `desktop` (or
     `resolve_app`) to resolve running/installed apps without touching the live OS.
     """
-    parsed = _parse_request(text)
+    parsed = None if tab_actions.intent(text) else _parse_request(text)  # "open a new tab" names nothing
     if parsed is None:
         return None
     target, explicit_switch = parsed
@@ -111,12 +124,49 @@ def _resolve(target: str, explicit_switch: bool, obs: Observation,
         if qualifiers:
             shorter = _strip_target_prefix(lookup)
             variants = (shorter,) if shorter != lookup else _target_variants(lookup)
-            if variants and _safe_target(variants[0], vocab["reserved_targets"]):
+            if not variants:  # "the youtube app" is never its website
+                return _website(target, explicit_switch, obs, resolver)
+            if _safe_target(variants[0], vocab["reserved_targets"]):
                 return _resolve(variants[0], explicit_switch, obs, resolver, qualifiers=False)
         return None
     if not whole_name(lookup, (app.name, *app.names)):
         return None
     return OpenApp(Kind.OPEN, text=lookup, last=True, app=app)
+
+
+def _website(target: str, explicit_switch: bool, obs: Observation,
+             resolver: Callable[[str], AppRef]) -> Action | None:
+    """The last in Open precedence. Every name the site goes by is asked for on the way there."""
+    site = websites.named(target)
+    if site is None:
+        return None
+    if not explicit_switch and (obs.truncated or any(_in_current_window(n, obs) for n in site.names)):
+        return None
+    states = {name: _tab_match(name, obs) for name in site.names}
+    if "ambiguous" in states.values():
+        return None
+    if tabs := [name for name, state in states.items() if state == "unique"]:
+        if len({getattr(open_tab(name, obs), "id", None) for name in tabs}) != 1:
+            return None
+        return OpenNamed(Kind.OPEN, text=tabs[0], last=True, said=target)
+    apps = []
+    for name in site.names:
+        try:
+            apps.append((name, resolver(name)))
+        except SeveralApps:  # one of them may well be what is meant
+            return None
+        except DesktopError:
+            pass
+    if apps:
+        name, app = apps[0]
+        # "the Spotify website" with a Spotify app installed: which one is meant isn't certain.
+        if site.qualified or any(other != app for _, other in apps) or not whole_name(name, (app.name, *app.names)):
+            return None
+        return OpenApp(Kind.OPEN, text=name, last=True, app=app, said=target)
+    # A switch verb asks for what is open already. Behind a dialog the tabs can't be told.
+    if explicit_switch or obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure):
+        return None
+    return OpenSite(Kind.OPEN, text=site.names[0], url=site.url, last=True, said=target)
 
 
 def _compact(value: str) -> str:

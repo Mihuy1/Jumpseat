@@ -6,7 +6,7 @@ from fake import FakeDesktop, el, run, screen
 
 from jumpseat.agent.instant import apps
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Area, DesktopError, Element, Item, Rect
+from jumpseat.types import Address, AppRef, Area, Element, Item, Rect, SeveralApps
 
 CHROME = AppRef("Google Chrome", "com.google.Chrome", browser=True, names=("Chrome", "Google Chrome"))
 SAFARI = AppRef("Safari", "com.apple.Safari", browser=True, names=("Safari",))
@@ -193,7 +193,7 @@ def test_ambiguous_or_unknown_app_names_defer():
     assert not r.sent and len(r.model.prompts) == 1 and "Open UnknownApp." in r.model.prompts[0]
 
     def ambiguous(name: str) -> AppRef:
-        raise DesktopError(f"several apps match {name!r}: Slack, Slack Beta")
+        raise SeveralApps(f"several apps match {name!r}: Slack, Slack Beta")
 
     desktop.resolve_app = ambiguous
     r = run(desktop, request="Öö, avaa Slack.")
@@ -242,7 +242,6 @@ def test_unsafe_window_states_for_apps_defer_appropriately():
 
 
 @pytest.mark.parametrize("request_text", [
-    "open reddit.com",
     "open https://example.com",
     "open /Applications/Safari.app",
     "open ~/Documents/notes.txt",
@@ -265,7 +264,7 @@ def test_unsafe_window_states_for_apps_defer_appropriately():
     "open next tab",
     "go to previous tab",
 ])
-def test_websites_files_negations_corrections_and_compounds_defer(request_text):
+def test_addresses_files_negations_corrections_and_compounds_defer(request_text):
     obs = screen(app="Finder", app_id="com.apple.finder", window="Desktop")
     desktop = FakeDesktop(obs, apps=CATALOG)
     r = run(desktop, request=request_text)

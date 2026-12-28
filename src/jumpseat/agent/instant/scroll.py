@@ -13,12 +13,12 @@ from typing import NamedTuple
 
 from ...types import Action, Kind, Observation
 from ..prompt import MOST_SCREENS
+from .text import bare, choices, pattern
 
 _GRAMMAR = Path(__file__).with_name("scroll.json")
 NORMAL = 0.7  # screens when the Request names no amount
 AMOUNTS = {"little": 0.25, "half": 0.5, "full": 1.0}
 PLACES = {"top": 0.0, "middle": 50.0, "bottom": 100.0}
-_SLOT = re.compile(r"\{([a-z|]+)(\?)?\}")
 
 
 class _Language(NamedTuple):
@@ -28,24 +28,8 @@ class _Language(NamedTuple):
     numbers: dict[str, float]
 
 
-def _any(phrases: list[str]) -> str:
-    return "|".join(re.escape(p) for p in sorted(phrases, key=len, reverse=True))
-
-
-def _compile(pattern: str, words: dict[str, list[str]], numbers: dict[str, float]) -> re.Pattern[str]:
-    """Matched against the Request with a space in front, so that every part brings its own."""
-    parts = []
-    for token in pattern.split():
-        if not (slot := _SLOT.fullmatch(token)):
-            parts.append(" " + re.escape(token))
-            continue
-        choices = [
-            rf"(?P<count>\d+(?:[.,]\d+)?|{_any(list(numbers))})" if name == "count"
-            else f"(?P<{name}>{_any(words[name])})"
-            for name in slot[1].split("|")
-        ]
-        parts.append(f"(?: (?:{'|'.join(choices)})){slot[2] or ''}")
-    return re.compile("".join(parts))
+def _compile(row: str, words: dict[str, list[str]], numbers: dict[str, float]) -> re.Pattern[str]:
+    return pattern(row, words, {"count": rf"(?P<count>\d+(?:[.,]\d+)?|{choices(list(numbers))})"})
 
 
 @lru_cache(maxsize=1)
@@ -61,14 +45,6 @@ def _grammar() -> tuple[tuple[_Language, ...], dict[str, dict], tuple[str, ...],
     before = tuple(p for language in languages for p in language.before)
     after = tuple(p for language in languages for p in language.after)
     return languages, data["mixed"], before, after
-
-
-def _bare(text: str, before: tuple[str, ...], after: tuple[str, ...]) -> list[str]:
-    """The text as it is and without one polite phrase in front, behind, or both."""
-    found = [text]
-    found += [text[len(p) + 1:] for p in before if text.startswith(p + " ")]
-    found += [body[:-len(p) - 1] for body in list(found) for p in after if body.endswith(" " + p)]
-    return found
 
 
 def _action(groups: dict[str, str | None], numbers: dict[str, float]) -> Action | None:
@@ -90,11 +66,11 @@ def recognize(text: str, obs: Observation) -> Action | None:
         return None
     languages, mixed, any_before, any_after = _grammar()
     found = [Action(Kind.SCROLL, **mixed[body], last=True)
-             for body in _bare(text, any_before, any_after) if body in mixed]
+             for body in bare(text, any_before, any_after) if body in mixed]
     for language in languages:
-        for body in _bare(text, language.before, language.after):
-            for pattern in language.patterns:
-                if match := pattern.fullmatch(" " + body):
+        for body in bare(text, language.before, language.after):
+            for row in language.patterns:
+                if match := row.fullmatch(" " + body):
                     found.append(_action(match.groupdict(), language.numbers))
     if not found or None in found or any(action != found[0] for action in found):
         return None

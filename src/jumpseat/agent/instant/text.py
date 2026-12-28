@@ -11,6 +11,7 @@ _FILLERS = Path(__file__).with_name("fillers.json")
 # Commas and periods where the speaker paused. Those inside "1,5" or "example.com" have no space after them.
 _PAUSE = re.compile(r"[,.…]+(?=\s|$)")
 _END = re.compile(r"[\s!?;:]+$")
+_SLOT = re.compile(r"\{([a-z|]+)(\?)?\}")
 
 
 def marked(request: str) -> str:
@@ -42,3 +43,30 @@ def variants(request: str) -> tuple[str, ...]:
         words = words[len(found):]
     without = [w for w in words if w not in hesitations]
     return tuple(dict.fromkeys(filter(None, (" ".join(words), " ".join(without)))))
+
+
+def choices(phrases: list[str]) -> str:
+    """A regular expression for any of these, longest first."""
+    return "|".join(re.escape(p) for p in sorted(phrases, key=len, reverse=True))
+
+
+def pattern(row: str, words: dict[str, list[str]], special: dict[str, str] | None = None) -> re.Pattern[str]:
+    """A row of words. "{down}" stands for any phrase of that list, "{down|up}" for one of either, and a "?"
+    makes it optional. `special`: lists that are a regular expression of their own. Matched against the
+    Request with a space in front, so that every part brings its own."""
+    parts = []
+    for token in row.split():
+        if not (slot := _SLOT.fullmatch(token)):
+            parts.append(" " + re.escape(token))
+            continue
+        either = [(special or {}).get(name) or f"(?P<{name}>{choices(words[name])})" for name in slot[1].split("|")]
+        parts.append(f"(?: (?:{'|'.join(either)})){slot[2] or ''}")
+    return re.compile("".join(parts))
+
+
+def bare(text: str, before: tuple[str, ...], after: tuple[str, ...]) -> list[str]:
+    """The text as it is and without one polite phrase in front, behind, or both."""
+    found = [text]
+    found += [text[len(p) + 1:] for p in before if text.startswith(p + " ")]
+    found += [body[:-len(p) - 1] for body in list(found) for p in after if body.endswith(" " + p)]
+    return found

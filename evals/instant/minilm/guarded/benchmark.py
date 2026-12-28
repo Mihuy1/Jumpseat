@@ -196,13 +196,13 @@ def _evaluate_validation(
             "held_out_with_name_guard": _counts(data, held_guarded),
         },
         "vetoed_on_fitted_with_name_guard": {
-            "lost_correct": int(len(fitted_lost)),
-            "removed_wrong": int(len(fitted_removed)),
+            "lost_correct": len(fitted_lost),
+            "removed_wrong": len(fitted_removed),
             "by_reason": _reason_breakdown(fitted_lost, fitted_removed, reasons),
         },
         "vetoed_on_held_out_with_name_guard": {
-            "lost_correct": int(len(held_lost)),
-            "removed_wrong": int(len(held_removed)),
+            "lost_correct": len(held_lost),
+            "removed_wrong": len(held_removed),
             "by_reason": _reason_breakdown(held_lost, held_removed, reasons),
         },
         "held_out_remaining_wrong": _detail_rows(data, held_remaining_wrong, reasons, relabeled_mask),
@@ -375,7 +375,7 @@ def main() -> None:
             "relabeled_detail": _detail_rows(data, relabeled_idx, reasons, relabeled),
         },
         "entry_parity": {
-            "checked": int(len(check_indices)),
+            "checked": len(check_indices),
             "matched": int(len(check_indices) - len(mismatches)),
             "exact_match": len(mismatches) == 0,
         },
