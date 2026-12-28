@@ -1,0 +1,240 @@
+{"text": "Öppna Chrome", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Skulle du kunna starta Chrome, tack?", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Öppna Krom", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Byt till Chrome", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Hoppa över till Chrome en sväng", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Öh, kan vi gå till Chrome nu", "language": "sv", "label": "open_app", "family": "sv-app-open-chrome-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Starta Safari", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Dra igång Safari", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Öppna Saffari", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Växla till Safari", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Skulle du vilja ta fram Safari?", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Alltså, visa Safari för mig", "language": "sv", "label": "open_app", "family": "sv-app-open-safari-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Öppna Slack", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Kan du vara snäll och öppna Slack?", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Öppna Slakk tack", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Gå över till Slack", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Släng upp Slack på skärmen", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Hmm, Slack fram tack", "language": "sv", "label": "open_app", "family": "sv-app-open-slack-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Starta Spotify", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Kör igång Spotify, va", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Öppna Spottifaj", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Byt över till Spotify", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Jag skulle gärna vilja ha Spotify framme, tack", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Eh, ta mig till Spotify", "language": "sv", "label": "open_app", "family": "sv-app-open-spotify-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Öppna Discord", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Fixa fram Discord, tack du", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Öppna Diskkord", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Gå till Discord", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Kan du växla över till Discord, är du snäll?", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Typ, hoppa in i Discord", "language": "sv", "label": "open_app", "family": "sv-app-open-discord-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Öppna Terminal", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Smäll upp terminalen", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Starta termminalen", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Byt till Terminal", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Vill du ta fram terminalprogrammet?", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Ehm, över till terminalen nu", "language": "sv", "label": "open_app", "family": "sv-app-open-terminal-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Öppna Anteckningar", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Skulle du kunna starta Notes-appen?", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Öppna Antäckningar", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Växla till Anteckningar", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Slå upp Notes, du", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Öh, Anteckningar fram igen", "language": "sv", "label": "open_app", "family": "sv-app-open-notes-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Starta Zoom", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Kan du öppna Zoom åt mig, tack?", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Öppna Zoomm", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Gå till Zoom-appen", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Hoppa tillbaka till Zoom", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Asså, ta fram Zoom", "language": "sv", "label": "open_app", "family": "sv-app-open-zoom-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Öppna Visual Studio Code", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Dra upp VS Code", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Starta Vi Es Code", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Byt till VS Code", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Vill du vara bussig och visa Visual Studio Code?", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Hörru, över till VS Code", "language": "sv", "label": "open_app", "family": "sv-app-open-vscode-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Öppna Kalkylatorn", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Fram med miniräknaren Calculator", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Öppna Kalkylatårn", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Växla till Calculator", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Kan du ta fram Kalkylator-appen, tack?", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Eh, gå till kalkylatorn", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Starta Firefox", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Sätt igång Firefox", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-start", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Öppna Fajerfåx", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Gå över till Firefox", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Skulle du kunna byta till Firefox?", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-switch", "category": "polite", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Hmm, visa mig Firefox", "language": "sv", "label": "open_app", "family": "sv-app-open-firefox-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Öppna Mail", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-start", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Kan du starta Mail-appen, är du snäll?", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-start", "category": "polite", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Öppna Mejl-appen", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-start", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Byt till appen Mail", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-switch", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Kila över till Mail", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-switch", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Öhm, ta fram Mail-programmet", "language": "sv", "label": "open_app", "family": "sv-app-open-mail-switch", "category": "filler", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Jag behöver Calculator framme, tack", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-need", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Upp med Calculator", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-need", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Jaha, då öppnar vi Calculator", "language": "sv", "label": "open_app", "family": "sv-app-open-calculator-need", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Stäng Chrome", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Skulle du kunna stänga Chrome, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Stäng Krom", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Avsluta Chrome", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Lägg ner Chrome nu", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Öh, du kan avsluta Chrome", "language": "sv", "label": "close_app", "family": "sv-app-close-chrome-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Chrome"}
+{"text": "Stäng ner Safari", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Bort med Safari, stäng den appen", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Stäng Saffari", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Avsluta Safari", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Vill du vara snäll och avsluta Safari?", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Alltså, avsluta hela Safari", "language": "sv", "label": "close_app", "family": "sv-app-close-safari-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Safari"}
+{"text": "Stäng Slack", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Kan du stänga appen Slack, är du snäll?", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Stäng Slakk", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Avsluta Slack", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Nu får du stänga ner Slack för idag", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Hmm, ja, avsluta Slack", "language": "sv", "label": "close_app", "family": "sv-app-close-slack-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Slack"}
+{"text": "Stäng Spotify", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Klappa igen Spotify", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Stäng Spottifaj", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Avsluta Spotify", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Jag vill att du avslutar Spotify, tack", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Eh, stäng ner Spotify-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-spotify-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Spotify"}
+{"text": "Stäng Discord", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Stäng ner Discord, va", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Stäng Diskkord", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Avsluta Discord", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Skulle du vilja avsluta Discord?", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Typ, avsluta Discord nu", "language": "sv", "label": "close_app", "family": "sv-app-close-discord-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Discord"}
+{"text": "Stäng Terminal", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Släck ner appen Terminal", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Stäng termminalen", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Avsluta Terminal", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Kan du avsluta terminalappen, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Ehm, avsluta terminalen nu", "language": "sv", "label": "close_app", "family": "sv-app-close-terminal-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Terminal"}
+{"text": "Stäng Anteckningar", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Skulle du kunna stänga Notes-appen?", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Stäng Antäckningar", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Avsluta Anteckningar", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Lägg ner Notes, du", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Öh, avsluta Notes nu", "language": "sv", "label": "close_app", "family": "sv-app-close-notes-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Notes"}
+{"text": "Stäng Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Kan du stänga ner Zoom åt mig, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Stäng Zoomm", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Avsluta Zoom-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Nu lägger vi ner Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Asså, avsluta Zoom", "language": "sv", "label": "close_app", "family": "sv-app-close-zoom-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Zoom"}
+{"text": "Stäng Visual Studio Code", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Stäng ner VS Code, tack du", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Stäng Vi Es Code", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Avsluta VS Code", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Vill du vara bussig och avsluta Visual Studio Code?", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Hörru, avsluta hela VS Code", "language": "sv", "label": "close_app", "family": "sv-app-close-vscode-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Visual Studio Code"}
+{"text": "Stäng Kalkylatorn", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Bort med Calculator, stäng den", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Stäng Kalkylatårn", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Avsluta Calculator", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Kan du avsluta Kalkylator-appen, tack?", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Eh, avsluta kalkylatorn", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Stäng Firefox", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Stäng igen Firefox nu", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-shut", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Stäng Fajerfåx", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Avsluta Firefox", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Skulle du kunna avsluta programmet Firefox?", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-quit", "category": "polite", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Hmm, avsluta Firefox helt", "language": "sv", "label": "close_app", "family": "sv-app-close-firefox-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Firefox"}
+{"text": "Stäng Mail", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-shut", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Kan du stänga Mail-appen, är du snäll?", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-shut", "category": "polite", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Stäng Mejl-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-shut", "category": "speech_error", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Avsluta Mail", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "direct", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Lägg ner Mail-appen för nu", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Öhm, avsluta appen Mail", "language": "sv", "label": "close_app", "family": "sv-app-close-mail-quit", "category": "filler", "source": "synthetic", "screens": null, "target": "Mail"}
+{"text": "Jag är klar med Calculator, stäng den är du snäll", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "polite", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Ner med Calculator-appen", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "colloquial", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Jaha, då avslutar vi Calculator", "language": "sv", "label": "close_app", "family": "sv-app-close-calculator-done", "category": "filler", "source": "synthetic", "screens": null, "target": "Calculator"}
+{"text": "Öppna inte Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-open", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta inte Chrome nu", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-open", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Du behöver inte öppna Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-open", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng inte Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-close", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta absolut inte Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-close", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Låt bli att stänga Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-close", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Spotify ska inte avslutas", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-later", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Nej, stäng inte ner Spotify än", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-later", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Vänta med att öppna Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-negation-later", "category": "negation", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Safari och sök efter pannkaksrecept", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-open-search", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta Safari och gå till SVT", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-open-search", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till Safari och ladda om sidan", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-open-search", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng Zoom och öppna Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-two-apps", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta Discord och starta Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-two-apps", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna både Notes och Mail", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-two-apps", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Terminal och kör git status", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-action", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta Calculator och räkna ut tolv gånger åtta", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-action", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gå till Mail och svara Johan", "language": "sv", "label": "defer", "family": "sv-app-defer-compound-action", "category": "compound", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Chrome, nej förresten, Firefox", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-switch", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta Firefox, eller vänta, Safari", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-switch", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till Discord, nej jag menar Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-switch", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng Mail, nej strunt i det", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta Notes, förresten låt den vara", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Zoom, äh glöm det", "language": "sv", "label": "defer", "family": "sv-app-defer-correction-cancel", "category": "correction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Spotify kraschade igår igen", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-past", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Jag stängde Terminal av misstag i morse", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-past", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Det tog evigheter att öppna VS Code förut", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-past", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hon sa åt mig att stänga Discord", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-reported", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skriv till Elin att hon ska öppna Zoom", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-reported", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "I mejlet stod det avsluta Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-reported", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Är Discord redan igång?", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-question", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Varför öppnas Mail när jag startar datorn?", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-question", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Hur stänger man Firefox på en Mac?", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-question", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Skriv ”öppna Safari” i textfältet", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-dictate", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Säg bara orden stäng Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-dictate", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sök på frasen starta Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-mention-dictate", "category": "mention", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna budgetfilen i Visual Studio Code", "language": "sv", "label": "defer", "family": "sv-app-defer-file-open", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna mötesanteckningen i Notes", "language": "sv", "label": "defer", "family": "sv-app-defer-file-open", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna projektmappen i Terminal", "language": "sv", "label": "defer", "family": "sv-app-defer-file-open", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng dokumentet i Anteckningar", "language": "sv", "label": "defer", "family": "sv-app-defer-file-close", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng filen i VS Code", "language": "sv", "label": "defer", "family": "sv-app-defer-file-close", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng bilagan i Mail", "language": "sv", "label": "defer", "family": "sv-app-defer-file-close", "category": "file_instruction", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng fliken i Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng alla flikar i Safari", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng den här Firefox-fliken", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng fönstret i Terminal", "language": "sv", "label": "defer", "family": "sv-app-defer-window-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng det andra Chrome-fönstret", "language": "sv", "label": "defer", "family": "sv-app-defer-window-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Minimera Zoom-fönstret", "language": "sv", "label": "defer", "family": "sv-app-defer-window-close", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna en ny flik i Firefox", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-open", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna ett nytt fönster i Safari", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-open", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till nästa flik i Chrome", "language": "sv", "label": "defer", "family": "sv-app-defer-tab-open", "category": "tab_window", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna appen", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-open", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta den där", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-open", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till den andra", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-open", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng det", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-close", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta den, tack", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-close", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du stänga ner den?", "language": "sv", "label": "defer", "family": "sv-app-defer-missing-close", "category": "missing_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna webbläsaren", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-browser", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng browsern", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-browser", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta en av mina webbläsare", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-browser", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna chattappen", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta chattprogrammet", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Byt till appen där jag chattar", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-chat", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Slack eller Discord, vilken som", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-either", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng antingen Safari eller Firefox", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-either", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta Notes eller Mail, du väljer", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-either", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng alla appar", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-all", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avsluta allt utom Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-all", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng ner alla program förutom Mail", "language": "sv", "label": "defer", "family": "sv-app-defer-ambiguous-all", "category": "ambiguous_target", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tvångsavsluta Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-force", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Tvinga Chrome att stänga direkt", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-force", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Forcera avslut av Discord", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-force", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Avinstallera Firefox", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-install", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Uppdatera Slack till senaste versionen", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-install", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Installera om Zoom", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-install", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta om Visual Studio Code", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-restart", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta om Mail-appen", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-restart", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Kan du boota om Safari?", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-restart", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Ändra språket i Calculator", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-settings", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng av notiserna från Slack", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-settings", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Gör Terminal till mörkt läge", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-settings", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Göm Notes-appen", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-hide", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Flytta Calculator åt vänster", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-hide", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Sätt Discord i helskärm", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-hide", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Öppna Zoom klockan tre", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-schedule", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng Spotify om en halvtimme", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-schedule", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Starta Mail imorgon bitti", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-schedule", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Pausa låten i Spotify", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-content", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Zooma in på sidan", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-content", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
+{"text": "Stäng av mikrofonen i Zoom", "language": "sv", "label": "defer", "family": "sv-app-defer-unsupported-content", "category": "unsupported", "source": "synthetic", "screens": null, "target": null}
