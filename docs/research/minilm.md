@@ -102,3 +102,24 @@ correct predictions from 5 to 7 there. With an artificial “Öö, uhm,” prefi
 the raw fallback recovered 23 versus 68 after cleanup at the same cutoff. This stress test holds the
 original rule misses fixed. Selective cleanup was proposed after inspecting the first results, so
 validate it on new examples before using it in the app.
+
+## Retraining after selective cleanup
+
+Run `PYTHONPATH=src runs/minilm/venv/bin/python evals/instant/minilm/retrain.py` after the original
+experiment. The runner reuses cached vectors except for changed text and fits a separate
+`linear-selective.joblib` with the original hyperparameters. Cleanup changed 30 of 2,103 training
+examples, 11 validation examples and 11 test examples. No normalized training text matched the
+cleaned validation, test or external examples.
+
+| Training / inference | Original cutoff | Validation-derived cutoff | Recovered with validation cutoff |
+| --- | ---: | ---: | ---: |
+| Raw / raw | 73 | 0.90054 | 73 |
+| Raw / selective | 75 | 0.90054 | 75 |
+| Selective / selective | 78 | 0.90286 | 76 |
+
+Counts are correct additional intents among 311 eligible rule misses. All three approaches had
+79.9% standalone accuracy on 447 test Requests and zero wrong accepted intents across 442 misses at
+both cutoffs. The two selective approaches each recovered 7 of the 11 filler examples and 11 of 31
+eligible misses on the separate benchmark. The one extra recovery after recalibration came from
+outside the filler subset. This exploratory result on a reused test set is too small to establish
+an advantage from retraining.
