@@ -6,7 +6,7 @@ You can also choose a model that runs on your Mac; with a local Speech model too
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-  <img src="docs/images/settings-light.png" width="620" alt="The Model tab of Jumpseat's Settings window">
+  <img src="docs/images/settings-light.png" width="620" alt="The Speech tab in Jumpseat Settings with Cloud selected and Gemini Transcribe 1 as the current Speech model">
 </picture>
 
 **Status: prototype.** It controls the real mouse and keyboard and it makes mistakes. Use it on things you
