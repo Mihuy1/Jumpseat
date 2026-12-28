@@ -257,3 +257,77 @@ The counts reproduced identically on a second local run. Back recovery after the
 (3/50), named destinations sit just below the cutoff (0.904 vs 0.920), and zero test errors on 150
 synthetic misses does not guarantee safety on live Speech model output or non-browser Current windows.
 Keep the classifier offline.
+
+## Separate cutoffs per Action
+
+Run `PYTHONPATH=src:evals/instant/minilm runs/minilm/venv/bin/python evals/instant/minilm/thresholds.py`
+after the twelve-class experiment. The [comparison](../../evals/instant/minilm/thresholds.py) loads the
+saved `linear-nav.joblib` without fitting anything. It stops unless labels, predictions and scores match
+the earlier test output. Cutoffs, full validation sweeps and wrong accepts go to
+`runs/minilm/thresholds.json`.
+
+**Recommendation: keep the shared cutoff `0.920120894908905` and the literal app-name guard.** No
+alternative is good enough to use.
+
+Each policy accepts scores strictly above the highest wrong score among the 745 validation rule misses,
+taken over all Actions, a group or one predicted Action. The groups are up/down, top/middle/bottom,
+repeat/more, Open/Close and Back/Forward. Two conservative options were also tried:
+
+- **Margin** adds the gap between the highest wrong scores of the two worst families. A cutoff of 1
+  never accepts.
+- **Fallback** uses at least the shared cutoff for Close and wherever fewer than 10 wrong predictions
+  set the limit. Only up and forward have 10 or more (11 each); the other Actions have 2 to 9.
+
+Every policy has zero wrong accepts on the validation examples that set it. To compare them, each
+validation family was therefore also judged with cutoffs chosen without it. The selection rule was fewest
+wrong accepts there, then most correct recoveries. Test columns cover the same 728 rule misses as before
+(488 actionable), without the one relabeled Request. The guard requires exactly one literal catalog app
+name for Open and Close.
+
+| Policy | Validation, family held out: correct / wrong | Scrolling (311) | Apps (83) | Apps with name guard | Navigation (94) | Test total with guard |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Shared (current) | 67 / 1 | 61 / 0 | 18 / 4 | 11 / 0 | 19 / 0 | 91 / 0 |
+| Shared, margin | 45 / 0 | 47 / 0 | 13 / 3 | 7 / 0 | 15 / 0 | 69 / 0 |
+| Grouped | 124 / 5 | 98 / 0 | 19 / 4 | 12 / 0 | 37 / 4 | 147 / 4 |
+| Per Action | 172 / 11 | 141 / 1 | 25 / 10 | 16 / 0 | 42 / 6 | 199 / 7 |
+| Per Action, fallback | 89 / 3 | 66 / 0 | 18 / 4 | 11 / 0 | 23 / 1 | 100 / 1 |
+| Per Action, margin and fallback (selected) | 50 / 0 | 44 / 0 | 0 / 0 | 0 / 0 | 22 / 0 | 66 / 0 |
+
+Test cells are correct / wrong. The three remaining combinations are in the JSON file and also had at
+least one wrong accept on held-out validation families.
+
+| Predicted Action | Grouped | Per Action | Selected |
+| --- | ---: | ---: | ---: |
+| `scroll_up` | 0.827478 | 0.827478 | 0.867395 |
+| `scroll_down` | 0.827478 | 0.733670 | 0.940514 |
+| `scroll_top` | 0.920121 | 0.755787 | 0.940514 |
+| `scroll_middle` | 0.920121 | 0.920121 | 1 |
+| `scroll_bottom` | 0.920121 | 0.747953 | 0.940514 |
+| `repeat` | 0.801449 | 0.629387 | 0.940514 |
+| `scroll_more` | 0.801449 | 0.801449 | 0.940514 |
+| `open_app` | 0.899728 | 0.899728 | 1 |
+| `close_app` | 0.899728 | 0.807158 | 1 |
+| `back` | 0.765093 | 0.661433 | 0.940514 |
+| `forward` | 0.765093 | 0.765093 | 0.807453 |
+
+These are rounded; use the exact values in the JSON file. The selected policy removes the four wrong
+Close accepts by never accepting Close, and gives up all app recoveries. The name guard removes the same
+four and keeps 11 app recoveries, so the shared cutoff with the guard recovers 91 instead of 66.
+
+Lower cutoffs mostly fail on named destinations and tabs. `“Back to kotisivu, kiitos.”` (0.904),
+`“Go takaisin etusivulle.”` (0.864) and `“Go one tab forward.”` (0.776) all pass the grouped cutoffs.
+Per Action also accepts `“Dra ner volymen en aning”` as scrolling down (0.746) and Close for
+`“Sulje välilehti Chromessa.”`, a tab, and `“Quit Chrome, sorry, I meant Zoom.”`. The last two scored
+0.865 and 0.827. The guard blocks both only because `“Chromessa”` is inflected and the other names two apps.
+It would not catch a single literal name with the wrong intent, such as the validation Request
+`“Force quit Chrome.”` (0.807).
+
+Grouped cutoffs raised scrolling from 61 to 98 with no wrong test accepts. That is a lead to check on
+new Requests, not a reason to switch: held-out validation families had wrong accepts in that policy, and
+picking the scrolling part now would be choosing on the test set.
+
+This test set had already been used, and its earlier failures were known before this comparison. The
+margin and fallback were designed after looking at validation errors, so even the held-out validation
+counts are somewhat optimistic. One versus zero wrong accepts is too small a difference to rank policies
+firmly. Better separation of named destinations, tabs and unspecified apps needs more training examples
+that should defer, followed by a fresh test set.
