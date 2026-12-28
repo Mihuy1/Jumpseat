@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, FakeModel, call, click, el, run, screen
+from fake import FakeDesktop, FakeModel, call, click, el, finish, run, screen
 from test_drawing import mark, shows
 
 from jumpseat import listing
@@ -140,6 +140,23 @@ def test_a_plain_question_never_moves_the_page():
     assert (o.status, o.message, o.answer, o.drawing, page.sent) == ("done", "", "Three weeks.", None, [])
 
 
+@pytest.mark.parametrize("content", ["", "The recruitment process has three phases."])
+def test_cloud_answer_marks_bring_offscreen_text_into_view(content):
+    page = Page()
+    answer = call("answer", content=content, marks=[mark(words="Recruitment process")])
+    o = run(page, answer, draws=True, host="model.test").outcome
+    assert 0.1 <= height(o) <= 0.6
+    assert (o.status, o.answer, o.message) == ("done", content, "Scrolled to it. Marked 1 thing on the screen.")
+    assert page.sent and all(sent[0] == "reveal" for sent in page.sent)
+
+
+def test_cloud_answer_without_marks_leaves_the_page_in_place():
+    page = Page()
+    answer = call("answer", content="Three weeks.", marks=[])
+    o = run(page, answer, draws=True, host="model.test").outcome
+    assert o.only_answered and o.answer == "Three weeks." and o.drawing is None and not page.sent
+
+
 def test_marks_too_far_apart_are_told():
     o = show(Page(), mark(words="Paragraph 30 about bread."), mark(words="Paragraph 35 about bread."),
              mark(words="Paragraph 90 about bread."))
@@ -263,7 +280,7 @@ def test_what_is_out_of_view_is_listed_for_a_cloud_model_only():
 
 
 def test_the_page_is_not_read_further_in_a_blocked_place():
-    model = FakeModel(call("answer", asked_to_know=False, content=""))
+    model = FakeModel(finish())
     model.host, page = "example.com", Page()
     page.column = lambda *a: pytest.fail("read")
     run(page, model=model, never=Never(sites=("bread.test",)))

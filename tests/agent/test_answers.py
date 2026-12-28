@@ -4,6 +4,8 @@ import json
 import pytest
 from fake import FakeDesktop, call, click, el, finish, last, run, screen
 
+from jumpseat.types import DesktopError
+
 LIST = screen(el(1, "link", "Mail from Tom"), el(2, "button", "Like"))
 MAIL = screen(el(1, "text", "The ferry leaves at 9:40"), window="Mail from Tom")
 TERMINAL = screen(app="Terminal", app_id="com.apple.Terminal")
@@ -41,6 +43,66 @@ def test_a_question_while_a_blocked_window_is_in_front():
     assert run(FakeDesktop(TERMINAL), finish()).outcome.status == "refused"
     o = run(FakeDesktop(LIST, {("click", "Like"): TERMINAL}), last(click(2)), know("4")).outcome
     assert (o.status, o.answer) == ("unverified", "4") and "terminals" in o.message
+
+
+@pytest.mark.parametrize("fast_path", [False, True])
+def test_cloud_finish_reports_verified_work(fast_path):
+    desktop = FakeDesktop(LIST, {("click", "Mail from Tom"): MAIL})
+    first = last(click(1)) if fast_path else click(1)
+    r = run(desktop, first, last(finish()), host="model.test", request="Open the mail from Tom")
+    assert (r.outcome.status, r.outcome.message, r.outcome.answer) == ("done", "Clicked “Mail from Tom”.", "")
+    assert r.sent == [("click", "Mail from Tom")]
+    assert len(r.model.prompts) == (1 if fast_path else 2)
+
+
+def test_cloud_finish_cannot_claim_work_or_draw_anything():
+    claim = last(call("finish", content="Opened Reddit.", marks=[{"shape": "box", "on": {"id": 1}}]))
+    r = run(FakeDesktop(LIST), claim, host="model.test", draws=True, request="Click Like")
+    o = r.outcome
+    assert (o.status, o.message, o.answer, o.drawing, r.sent) == ("unverified", "I didn’t do anything.", "", None, [])
+
+
+def test_cloud_finish_cannot_override_a_failed_action():
+    r = run(FakeDesktop(LIST), last(click(2)), last(finish()), host="model.test", request="Click Like")
+    assert r.sent == [("click", "Like")] and len(r.model.prompts) == 2
+    assert (r.outcome.status, r.outcome.answer) == ("unverified", "")
+    assert "could not see" in r.outcome.message
+    assert '"request_complete": true' not in r.model.prompts[-1]
+
+
+def test_cloud_finish_cannot_reuse_verification_after_a_later_action_fails():
+    def failed():
+        raise DesktopError("the control moved")
+
+    mail = screen(el(2, "button", "Mark unread"), window="Mail from Tom")
+    desktop = FakeDesktop(LIST, {("click", "Mail from Tom"): mail, ("click", "Mark unread"): failed})
+    r = run(desktop, click(1), click(2), last(finish()), host="model.test",
+            request="Open the mail from Tom and mark it unread")
+    assert "nothing was done: the control moved" in r.model.prompts[-1]
+    assert (r.outcome.status, r.outcome.steps, r.outcome.answer) == ("unverified", 1, "")
+
+
+def test_cloud_answer_can_follow_work_and_keeps_facts_separate():
+    r = run(FakeDesktop(LIST, {("click", "Mail from Tom"): MAIL}), click(1),
+            last(call("answer", content="A ferry at 9:40.")), host="model.test",
+            request="Open the mail from Tom and tell me what it says")
+    assert (r.outcome.status, r.outcome.message, r.outcome.answer) == (
+        "done", "Clicked “Mail from Tom”.", "A ferry at 9:40."
+    )
+
+
+def test_empty_cloud_answer_is_retried():
+    r = run(FakeDesktop(LIST), last(call("answer", content="", marks=[])),
+            last(call("answer", content=0, marks=[])), host="model.test", draws=True, request="What is 4 minus 4?")
+    assert len(r.model.prompts) == 2
+    assert r.outcome.only_answered and r.outcome.answer == "0" and not r.sent
+
+
+def test_legacy_cloud_completion_text_cannot_become_a_factual_answer():
+    claim = last(call("answer", asked_to_know=False, content="Clicked Like."))
+    r = run(FakeDesktop(LIST), claim, last(finish()), host="model.test", request="Click Like")
+    assert len(r.model.prompts) == 2 and not r.sent
+    assert (r.outcome.status, r.outcome.answer) == ("unverified", "")
 
 
 def test_the_answer_is_in_the_log_but_not_when_a_password_may_be_in_it(runs):

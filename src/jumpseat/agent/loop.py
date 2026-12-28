@@ -346,6 +346,7 @@ class Agent:
             return self._ended("unverified", _asks(obs.dialog))
         self._event("status", f"Looking at {obs.app}" if obs.app else "Looking")
         action = self._decide(obs, why)
+        cloud = bool(getattr(self.model, "host", ""))
         self.desktop.stop.check()
         if action.kind == Kind.ASK:
             text = self._asked = action.text or "I’m not sure what you mean."
@@ -357,14 +358,16 @@ class Agent:
                         else Outcome("done" if answer else "refused", why, answer=answer))
             if action.marks and self.draws and not self.dry_run:
                 return self._drawn(action, obs, answer)
-            # A text answer alone cannot verify a failed scroll to a named place.
-            sure = self._sure if self._did else answer
+            # A terminal call cannot supply evidence for an Action.
+            sure = self._sure and (not cloud or self._did[-1].clear) if self._did else bool(answer)
             return self._ended("done" if sure else "unverified", answer=answer)
         if len(self._did) >= self.max_actions:
             return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         if self._last == (action, _signature(obs)):
             double = action.kind == Kind.DOUBLE_CLICK and bool(self._unverified_doubles)
             repeated = DOUBLE_CLICKED if double else REPEATED
+            if cloud and not double:
+                repeated = REPEATED_CLOUD
             if self._turns[-1][1] == repeated:
                 return self._ended("unverified", self._missed or ("" if double else "Nothing changed after that."))
             self._note(repeated)
@@ -378,6 +381,8 @@ class Agent:
         try:
             return self._perform(action, obs)
         except DesktopError as error:
+            if cloud:
+                self._sure = False
             self._note(f"Tried to {phrase(action, obs, _target(action, obs)).ask}. "
                        f"Not possible, nothing was done: {error}")
             tried = action, _signature(obs)
@@ -785,7 +790,7 @@ class Agent:
                     messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids),
                     stop=self.desktop.stop, **how)
-                action = parse(answer)
+                action = parse(answer, cloud=cloud)
                 break
             except (Garbled, ValueError) as error:
                 bad = answer if isinstance(error, ValueError) else ""
@@ -2797,6 +2802,8 @@ OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me brin
                               "please now just the a an my this that app website site page tab window browser"))
 REPEATED = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "
             "Use answer, or do something else")
+REPEATED_CLOUD = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "
+                  "Try another way, answer the question, or ask for help")
 DOUBLE_CLICKED = "I haven’t confirmed the previous double-click on this item. Check what opened or do something else"
 
 

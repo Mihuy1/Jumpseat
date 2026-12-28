@@ -19,7 +19,7 @@ def test_inline_schema_is_local_only(draws):
     cloud = prompt.messages("request", [], "screen", draws=draws, cloud=True)[0]["content"]
     rules, embedded = local.split("\n<output_format>\n")
     assert json.loads(embedded.removesuffix("\n</output_format>")) == prompt.schema(
-        draws=draws, cloud=draws, screenshot=False, to_text=False, double_click=False, search_web=False
+        draws=draws, local_drawing_prompt=draws
     )
     assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
     assert prompt.SCREENSHOT in cloud
@@ -30,12 +30,36 @@ def test_inline_schema_is_local_only(draws):
                   .replace(prompt.TEXT_TOOL, "").replace(prompt.NAMED_PLACES, "")
                   .replace(prompt.TEXT_TOOL_DRAWS, "").replace(prompt.NAMED_PLACES_DRAWS, "").replace(prompt.HIGHLIGHT, "")
                   .replace(prompt.DRAWING_CLOUD, prompt.DRAWING)
+                  .replace(prompt.CLOUD_COMPLETION, prompt.LOCAL_COMPLETION)
+                  .replace(prompt.CLOUD_ANSWER, prompt.LOCAL_ANSWER)
                   .replace("Use click for listed controls unless a specialized action fits.",
                            'Use click for anything in the list, also when the user says "open".'))
     assert cloud_base == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
     assert cloud.count('"Scroll to the bottom" means scroll_to with percent 100') == 1
     assert '"Scroll to the top" means scroll_to with percent 0' in cloud
     assert "Use scroll only for relative movement." in cloud
+
+
+@pytest.mark.parametrize("draws, blocked", [(False, False), (True, False), (True, True)])
+def test_cloud_finish_and_answer_schema(draws, blocked):
+    schema = prompt.schema(draws=draws, blocked=blocked, cloud=True)
+    branches = schema["properties"]["tool_call"]["anyOf"]
+    answer, = [branch for branch in branches if branch["properties"]["tool_name"]["const"] == "answer"]
+    finish, = [branch for branch in branches if branch["properties"]["tool_name"]["const"] == "finish"]
+    fields = {"tool_name": {"const": "answer"}, "content": prompt.ANSWER}
+    if draws and not blocked:
+        fields["marks"] = prompt.MARKS
+    assert answer == {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+    assert finish == {"type": "object", "properties": {"tool_name": {"const": "finish"}},
+                      "required": ["tool_name"], "additionalProperties": False}
+
+
+def test_local_completion_keeps_legacy_answer():
+    local = prompt.messages("request", [(action(id=1), "Clicked")], "screen", draws=True)
+    assert "use answer now" in local[-1]["content"] and "use finish" not in local[-1]["content"]
+    assert '"asked_to_know"' in local[0]["content"] and '"asked_to_show"' in local[0]["content"]
+    with pytest.raises(ValueError):
+        prompt.parse(action("finish"))
 
 
 def test_double_click_schema_allows_sight_and_listed_ids_cloud_only():
@@ -69,7 +93,9 @@ def test_cloud_history_charges_wrappers_and_keeps_recent_turns():
     assert len(history) % 3 == 0
     assert history[-3:] == local[-4:-1]
     assert cloud[1] == local[1] == {"role": "user", "content": "prior request"}
-    assert cloud[-1] == local[-1]
+    assert "use finish" in cloud[-1]["content"]
+    assert "only facts or marks remain, use answer" in cloud[-1]["content"]
+    assert "use answer now" in local[-1]["content"]
     assert "screen" * 3000 in cloud[-1]["content"]
 
 
@@ -117,16 +143,15 @@ def test_drawing_prompt_requires_marks_on_page_questions():
     local_draws = prompt.messages("request", [], "screen", draws=True, cloud=False)[0]["content"]
     assert "ALWAYS include marks and set asked_to_show to true" in local_draws
     assert "never scroll first" in local_draws
-    assert "When using answer, include marks and set asked_to_show to true" in cloud_draws
-    assert "without scrolling by an amount first" in cloud_draws
-    for text in (cloud_draws, local_draws):
-        assert "do NOT treat it as optional" in text
-        assert "Questions answered by the page" in text
-        assert "You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks" in text
-        assert "Do not leave marks empty just because the user did not say" in text
-        assert "mark X, do NOT click X" in text
-        assert "is no such request: then asked_to_show is false and marks is empty" not in text
-        assert "Never say in content what you marked or that you did" in text
+    assert "You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks" in local_draws
+    assert "mark X, do NOT click X" in local_draws
+    assert "Never say in content what you marked or that you did" in local_draws
+    assert "Questions answered by the page: give BOTH a short answer in content and marks" in cloud_draws
+    assert "Mark the item without clicking it" in cloud_draws
+    assert "Leave content empty" in cloud_draws
+    assert "Marks bring their targets into view" in cloud_draws
+    assert "Never put a completion claim" in cloud_draws
+    assert "asked_to_show" not in cloud_draws and "asked_to_know" not in cloud_draws
 
 
 @pytest.mark.parametrize("draws", [False, True])

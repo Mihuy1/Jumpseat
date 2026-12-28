@@ -1,6 +1,6 @@
 """Opening a post: not a link inside it, and not a thing in view when the post is further down. All content is made up."""
 import pytest
-from fake import FakeDesktop, FakeModel, call, el, run, screen
+from fake import FakeDesktop, FakeModel, call, el, finish, run, screen
 
 from jumpseat.agent.loop import means_item
 from jumpseat.listing import describe
@@ -37,7 +37,7 @@ class Page(FakeDesktop):
 @pytest.mark.parametrize("first", [call("look", target=TITLE), call("click", element=TITLE, id=1)])
 def test_a_post_further_down_is_scrolled_to_and_not_searched_for_on_a_picture(first):
     desktop = Page()
-    model = FakeModel(first, call("click", element=TITLE, id=2), call("answer", asked_to_know=False, content=""))
+    model = FakeModel(first, call("click", element=TITLE, id=2), finish())
     model.host = "model.test"  # only a cloud model is told what is out of view
     run(desktop, model=model, request=f"open the post {TITLE}")
     assert [sent[0] for sent in desktop.sent] == ["reveal", "click"]
