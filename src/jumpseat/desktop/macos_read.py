@@ -1,6 +1,7 @@
 """Reads the front app's accessibility tree into `Node`s, within a time budget."""
 from __future__ import annotations
 
+import os
 import re
 import time
 from collections import deque
@@ -20,6 +21,8 @@ BUDGET = 0.6  # seconds for one walk; normal windows take well under half of thi
 MAX_NODES = 3000
 MAX_DEPTH = 60  # web pages nest deeply
 MENU_LAYER = Quartz.CGWindowLevelForKey(Quartz.kCGPopUpMenuWindowLevelKey)
+SPOTLIGHT_ID = "com.apple.Spotlight"
+SPOTLIGHT_PATH = "/System/Library/CoreServices/Spotlight.app"
 
 # AXValue is not here on purpose: it is read separately, once the role shows it is not a password.
 ATTRIBUTES = [
@@ -32,7 +35,7 @@ VALUE_ROLES = TEXT_ROLES | {
     "AXCheckBox", "AXSwitch", "AXRadioButton", "AXDisclosureTriangle", "AXDateTimeArea",
 }
 EDITABLE_ROLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXDateTimeArea"}
-MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText"}
+MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText", "AXGenericElement"}
 LONG_TEXT = 5000
 
 
@@ -48,6 +51,29 @@ class Front:
     @property
     def key(self) -> str:
         return f"{self.pid}:{self.window_id}"
+
+
+@dataclass(slots=True)
+class Spotlight(Front):
+    """A Spotlight surface, with keyboard focus only when it can be verified."""
+
+    rect: Rect | None
+    focus: Any = None
+    attrs: dict[str, Any] | None = None
+
+    @property
+    def search_field(self) -> bool:
+        return bool(self.attrs and self.attrs.get("AXRole") == "AXTextField"
+                    and self.attrs.get("AXEnabled", True)
+                    and self.attrs.get("AXSubrole") in ("AXSearchField", "AXSecureTextField"))
+
+    @property
+    def secure_field(self) -> bool:
+        return bool(self.attrs and self.attrs.get("AXSubrole") == "AXSecureTextField")
+
+    @property
+    def editable_search(self) -> bool:
+        return self.search_field and not self.secure_field
 
 
 @dataclass(slots=True)
@@ -84,6 +110,56 @@ def front(pid: int) -> Front:
         if window is None:
             window = next(iter(ax.get(app, "AXWindows") or []), None)
     return Front(pid, app, window, ax.window_id(window) if window is not None else 0)
+
+
+def spotlight(foreground_pid: int) -> Spotlight | None:
+    """Spotlight can own the keyboard while the process manager still reports Finder."""
+    for running in NSRunningApplication.runningApplicationsWithBundleIdentifier_(SPOTLIGHT_ID):
+        url = running.bundleURL()
+        if url is not None and url.path() == SPOTLIGHT_PATH:
+            break
+    else:
+        return None
+    pid = running.processIdentifier()
+    screen = surfaces()
+    mine = [s for s in screen if s.pid == pid and s.rect.w >= 40 and s.rect.h >= 20]
+    if not mine and pid != foreground_pid:
+        return None
+
+    app = ax.app_element(pid)
+    top = next(iter(mine), None)
+    # Keep keyboard input away from the underlying app even during a focus transition.
+    pending = Spotlight(pid, app, None, top.id if top else 0, top.rect if top else None)
+    if top is None:
+        return pending
+    focused = ax.get(ax.SYSTEM, "AXFocusedUIElement")
+    system_focus = focused is not None and ax.pid_of(focused) == pid
+    if not system_focus:
+        focused = ax.get(app, "AXFocusedUIElement")
+        # A remembered app-local field is insufficient: it must say it has the keyboard.
+        if focused is None or ax.pid_of(focused) != pid or not ax.get(focused, "AXFocused"):
+            return pending
+    error, attrs = ax.get_many(
+        focused, ["AXRole", "AXSubrole", "AXEnabled", "AXWindow", "AXPosition", "AXSize"],
+    )
+    frame = ax.rect_from(attrs)
+    if error or not frame or frame.w < 4 or frame.h < 4:
+        return pending
+    window = attrs.get("AXWindow")
+    if window is None:
+        window = ax.get(app, "AXFocusedWindow")
+    if window is not None and ax.pid_of(window) != pid:
+        return pending
+    wid = ax.window_id(window if window is not None else focused)
+    # If AX cannot give a window number, the field must fall inside exactly one owned surface.
+    matching = [s for s in mine if (not wid or s.id == wid) and s.rect.contains(*frame.center)]
+    if len(matching) != 1:
+        return pending
+    surface = matching[0]
+    hit = next((s for s in screen if s.pid != os.getpid() and s.rect.contains(*frame.center)), None)
+    if hit is None or hit.pid != pid:
+        return pending
+    return Spotlight(pid, app, window, surface.id, surface.rect, focused, attrs)
 
 
 def find_roots(at_front: Front, screen: list[Surface]) -> list[tuple[Any, Rect | None]]:
@@ -288,8 +364,8 @@ def _show_links(root: Node) -> None:
 
 
 def _find_pressable(root: Node, deadline: float) -> None:
-    """Web pages and custom views make plain groups and images clickable. Asking for the actions
-    costs a round trip, so only ask about small ones that hold no control of their own."""
+    """Web pages and custom views make plain groups, images and generic elements clickable. Asking for
+    the actions costs a round trip, so only ask about small ones that hold no control of their own."""
     asked = 0
 
     def visit(node: Node) -> bool:

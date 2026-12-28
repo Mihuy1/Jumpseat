@@ -49,12 +49,53 @@ SCROLL_DESTINATIONS = (
     '"Scroll to the top" means scroll_to with percent 0. Use scroll only for relative movement.'
 )
 
+
+def text_call(words: str, highlight: bool | None = None, complete: bool = True) -> str:
+    """An example of `scroll_to_text`, for a text further down. `highlight`: None where nothing can be drawn."""
+    call: dict[str, Any] = {"tool_name": "scroll_to_text",
+                            "on": {"id": 0, "words": words, "area": "below, not on screen"}}
+    if highlight is not None:
+        call["highlight"] = highlight
+    return json.dumps({"tool_call": call, "request_complete": complete})
+
+
+# Only for a cloud model. Without these it guesses how far away a named place is, and is told it got there (decision 59).
+TEXT_TOOL = """
+- scroll_to_text brings a text of the page into view and draws nothing. on.words is the text exactly as listed, on.id \
+is its number or 0 if it has none, and on.area is the heading it is under, such as "below, not on screen". Set \
+request_complete to true when nothing else was asked."""
+
+NAMED_PLACES = """
+- Moving by an amount and moving to a place are different. Use scroll or scroll_to only when the user gives an amount: \
+a bit, a screen or two, half way, the top or the bottom, further up or down. When the user names a place by what is \
+there, such as a section, heading, result or passage, or what comes before or after one, use scroll_to_text on that \
+text: that scrolls it into view. Do so also when the user says scroll, go, jump or take me there. Never guess how many \
+screens or what percentage away a place is. Choose the text by what it is, not only by its words: the same words may \
+also appear in a summary, a menu or a link that leads there. For a place after or past something, take the first \
+heading or text that follows it. If nothing in the list is it, scroll on and look again.
+- Examples. The text is in the list under "below, not on screen".
+"Go to the pricing part." with the heading "Pricing" listed: """ + text_call("Pricing") + """
+"Take me past the introduction." with "Introduction", its text and then the heading "Installing" listed: \
+""" + text_call("Installing") + """
+"Jump down to where they explain refunds." with the heading "Returns and money back" listed: \
+""" + text_call("Returns and money back") + """
+"Go down two screens." is an amount: {"tool_call": {"tool_name": "scroll", "direction": "down", "screens": 2, "id": 0}, \
+"request_complete": true}"""
+
 SPECIAL = (
     '\n- When offered, use open_link for opening a listed link that has a name. As for click, element is its '
     'title. For a control listed without a name use click, and say in element what it does. Use set_checked to turn a single listed checkbox or '
     'switch on or off. Use select_option to choose a named value from a listed dropdown. Give the option label as '
     'value. Each tool checks its own result. Use click for other listed actions and when the specialized tool is '
     'unavailable.'
+)
+
+DOUBLE_CLICK = (
+    '\n- Use double_click when the user asks for a double-click or when opening an item normally requires one, '
+    'such as a Finder file, folder or app result. Give its name in element and its listed id. When it has no number '
+    'use id 0, and name the visible label so it can be found by sight. Use a single click for buttons that already '
+    'act on one press. Two separate click or look calls only select a Finder item twice. If a double-click only '
+    'selects the item, it has not opened.'
 )
 
 # Only for a cloud model, like DRAWING: Holo was never asked to.
@@ -130,6 +171,44 @@ SCREENSHOT_MARKS = """
 - What only a screenshot shows, such as words or a bar in a chart, can't be marked by itself. Mark the whole picture by \
 its id with words left empty, or if it has no id leave marks empty and set asked_to_show to false."""
 
+# What `DRAWING`, `TEXT_TOOL` and `NAMED_PLACES` say for a model that has `scroll_to_text` and can draw: it can mark the
+# place itself, with `highlight`.
+DRAWING_CLOUD = (DRAWING.replace("ALWAYS include marks", "When using answer, include marks")
+                 .replace("number, point at or scroll to something", "number or point at something")
+                 .replace("answer with a mark on it at once and never scroll first",
+                          "use scroll_to_text with highlight true for a single place or answer with marks for the "
+                          "other cases below, without scrolling by an amount first")
+                 .replace("Mark it instead of clicking it!", "Mark it instead of clicking it! To show or locate one "
+                          "section, heading, result or passage of a page, use scroll_to_text with highlight true, as said "
+                          "below.")
+                 .replace("or scroll by itself)", "or scroll)"))
+
+TEXT_TOOL_DRAWS = TEXT_TOOL.replace("into view and draws nothing.",
+                                    "into view. With highlight true it also draws a box on it, with false nothing.")
+
+NAMED_PLACES_DRAWS = NAMED_PLACES
+for _words in ("Pricing", "Installing", "Returns and money back"):
+    NAMED_PLACES_DRAWS = NAMED_PLACES_DRAWS.replace(text_call(_words), text_call(_words, False))
+
+HIGHLIGHT = """
+- scroll_to_text says nothing to the user, and its highlight is always a box. So use answer with marks, as said above, \
+and not scroll_to_text, when the user asks what the page says, such as how much, how many, when, who or what, also when \
+the text is not on screen. The same when they ask for a circle, underline, arrow, number or label, for several things at \
+once, or for a button, field or other control.
+- Otherwise highlight in scroll_to_text says whether the user is to see the place marked. Set it to true when they ask to \
+be shown one section, heading, result or passage of the page, ask where it is, or want it highlighted or pointed out, \
+also when they say to scroll there and mark it, and also when it is in view already. Set it to false when they only ask \
+to scroll, go, jump or be taken there. Don't mark again what scroll_to_text highlights.
+- answer ends the request. So when something is still to be done after showing or highlighting a place, such as pressing \
+a button, use scroll_to_text with highlight true and request_complete false, not answer, and then do the rest.
+- Examples. The text is in the list under "below, not on screen".
+"Where is the pricing part?" with the heading "Pricing" listed: """ + text_call("Pricing", True) + """
+"Show me how to get my money back." with the heading "Returns and money back" listed: \
+""" + text_call("Returns and money back", True) + """
+"Highlight the part about installing." with the heading "Installing" listed: """ + text_call("Installing", True) + """
+"Highlight the part about installing and then open the menu." """ + text_call("Installing", True, False) + """
+"Take me to the installing part." """ + text_call("Installing", False)
+
 TEXT = {"type": "string"}
 NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never end
 # Without it, twice as fast and clearly worse. Holo writes until it is cut off, and at 120 or 160 it says
@@ -161,12 +240,14 @@ MARKS = {"type": "array", "maxItems": 12, "items": _object(
 
 def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            sliders: frozenset[int] = frozenset(), draws: bool = False, cloud: bool = False,
-           screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None) -> dict:
+           screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None,
+           to_text: bool = True, double_click: bool = True) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
     that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window.
-    `specialized`: cloud-only tools and their eligible listed IDs for the current observation."""
+    `specialized`: cloud-only tools and their eligible listed IDs for the current observation. `to_text`: a cloud model
+    can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click."""
     marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if draws and not blocked else {}
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT),
              # What the user wanted to know is kept apart from what the model says it did: nobody reads that.
@@ -178,12 +259,19 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     scroll = [_tool("scroll", direction=way, screens={"type": "number"}, id=part),
               _tool("scroll_to", percent={"type": "integer", "minimum": 0, "maximum": 100}, id=part),
               ] if cloud else [_tool("scroll", direction=way)]
+    if cloud and to_text:
+        mark = {"highlight": {"type": "boolean"}} if draws else {}
+        scroll.append(_tool("scroll_to_text", on=_object(id={"type": "integer"}, words=TEXT, area=TEXT), **mark))
     submit = {"type": "boolean"}
     existing = {"existing": {"enum": ["replace", "add"]}} if cloud else {}
     here = [
         _tool("click", element=NAME, id=id),
         _tool("type", id=id, **existing, text=TEXT, submit=submit),
     ] if ids is None or ids else []
+    if cloud and double_click:
+        # A second large enum can exceed a provider's schema limits. The agent checks every numbered target.
+        target = part if ids is not None and len(ids) <= 32 else {"type": "integer", "minimum": 0}
+        here.append(_tool("double_click", element=NAME, id=target))
     if cloud and (ids is None or len(ids) > 1):  # never tried with Holo
         # Not the list of ids once more: with it, Google refuses the whole request on a page with many.
         # No most: an answer cut at one would leave the rest out and still call the request complete.
@@ -219,14 +307,17 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
 
 
 def _system(rules: str, draws: bool, cloud: bool) -> str:
-    return f"{rules}\n<output_format>\n{json.dumps(schema(draws=draws, cloud=cloud, screenshot=False))}\n</output_format>"
+    # Local drawing uses the cloud form of scrolling and typing but keeps its own tools.
+    shape = schema(draws=draws, cloud=cloud, screenshot=False, to_text=False, double_click=False)
+    return f"{rules}\n<output_format>\n{json.dumps(shape)}\n</output_format>"
 
 
 SYSTEM = _system(RULES, False, False)
-SYSTEM_CLOUD = RULES.replace('Use click for anything in the list, also when the user says "open".',
-                             'Use click for listed controls unless a specialized action fits.')
-SYSTEM_CLOUD += SPECIAL + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
-SYSTEM_DRAWS = SYSTEM_CLOUD + DRAWING + SCREENSHOT_MARKS
+CLOUD_RULES = RULES.replace('Use click for anything in the list, also when the user says "open".',
+                            'Use click for listed controls unless a specialized action fits.')
+CLOUD_RULES += SPECIAL + DOUBLE_CLICK + SCROLLING + SCROLL_DESTINATIONS + IN_VIEW + SCREENSHOT
+SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
+SYSTEM_DRAWS = CLOUD_RULES + DRAWING_CLOUD + SCREENSHOT_MARKS + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True, True)
 
 
@@ -260,6 +351,10 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
         lines.append(f"This window is off limits: {why} You can only open something else.")
     else:
         lines.append(f"Window: {obs.window}")
+        if obs.app_id == "com.apple.Spotlight":
+            lines.append("Spotlight searches as you type. Use type on the numbered search field with submit false. "
+                         "If no field is listed, do not type. Escape dismisses Spotlight. Leave result selection "
+                         "to the user. Do not press Return or Command-Space again.")
         lines += [f"Address: {obs.url}"] if obs.url else []
         lines += [f"Dialog: {obs.dialog}"] if obs.dialog else []
         lines += [where] if where else []
@@ -410,6 +505,11 @@ def _action(call: dict[str, Any]) -> Action:
         case "click":
             said = call.get("element") or call.get("text") or ""  # some services let it name the field as typing does
             return Action(Kind.CLICK, id=int(call["id"]), text=str(said).strip())
+        case "double_click":
+            id, name = call["id"], call["element"]
+            if type(id) is not int or id < 0 or not isinstance(name, str) or not name.strip():
+                raise ValueError("a double-click needs a target name and an id (0 to find it by sight)")
+            return Action(Kind.DOUBLE_CLICK, id=id or None, text=name.strip())
         case "open_link" | "set_checked" | "select_option":
             return _special_action(call)
         case "click_all" | "close_tabs":
@@ -432,6 +532,13 @@ def _action(call: dict[str, Any]) -> Action:
             return Action(Kind.SCROLL, id=_part(call), direction=str(call["direction"]), screens=count)
         case "scroll_to":
             return Action(Kind.SCROLL, id=_part(call), percent=min(max(float(call["percent"]), 0.0), 100.0))
+        case "scroll_to_text":
+            on = call["on"]
+            words = str(on.get("words", "")).strip()
+            on = {"id": int(on["id"]), "words": words, "area": str(on.get("area", ""))}
+            # Not `Action.id`: as for a mark, a number that isn't on the list is a place not found, not a broken answer.
+            return Action(Kind.SCROLL_TO_TEXT, text=words, marks=({"shape": "box", "on": on},),
+                          highlight=call.get("highlight") is True)
         case "open":
             return Action(Kind.OPEN, text=str(call["name"]).strip(), url=str(call["url"]).strip())
         case "look":

@@ -89,8 +89,9 @@ class Desktop(Protocol):
     def click(self, element: Element, count: int = 1) -> None:
         """Prefer the OS's own press action; fall back to a mouse click at the centre."""
 
-    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "") -> None:
-        """Mouse click. With `window_key`, StaleTarget unless that window is in front."""
+    def click_at(self, x: float, y: float, count: int = 1, window_key: str = "", *,
+                 target: Element | None = None) -> None:
+        """Mouse click. With `window_key`, StaleTarget unless that window is in front. Recheck a supplied target after hover."""
 
     def set_text(self, element: Element, text: str) -> None:
         """Focus the field and replace its content."""

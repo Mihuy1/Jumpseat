@@ -115,8 +115,12 @@ class InputWatcher:
     def stop(self) -> None: ...
 ```
 
-## Letters and sliders
+## Input
 
+- `double_click(element, id)` parses to `Kind.DOUBLE_CLICK`. `Action.text` holds the target name. A numbered target is
+  dispatched as `Desktop.click(element, count=2)`. With `id=0`, `Action.id` is `None` and the checked point is dispatched
+  as `Desktop.click_at(x, y, count=2, window_key=..., target=element)`. In either case the backend receives one call for the gesture.
+  The ordinary `click` and `look` Actions use the default count of one.
 - `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
   `Uncertain` once a key was sent.
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
@@ -132,6 +136,7 @@ class InputWatcher:
   offered links. A link without a name is never offered, only `click`.
 - `Element.nameless` marks a button or link without a name. `MacDesktop.include_unnamed` says whether to read them; the agent
   turns it off for a local model.
+- `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
@@ -166,6 +171,10 @@ class InputWatcher:
 - `Observation.position`: of the main part, filled in by the agent before every question to a cloud model.
 - `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.
   Both are `Kind.SCROLL`; `id` is the part, `None` for the main part.
+- `Kind.SCROLL_TO_TEXT`: a named place of a page into view. `text` is its words, `marks` the one place, in the form of a
+  mark's `on`. Its number is not in `Action.id`, so that one not on the list is a place not found rather than a refused answer.
+  `Action.highlight`: mark the place too. It is drawn when the Request ends, as `Outcome.drawing`, and ignored by an agent
+  without drawing.
 - `Action.show`: the user asked to be shown something. Only then, or without an answer, may the agent scroll to a mark.
 - `Mark.lines`: the lines of an underline.
 

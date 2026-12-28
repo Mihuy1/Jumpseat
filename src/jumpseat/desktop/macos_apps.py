@@ -30,6 +30,8 @@ WEB_APPS = re.compile(
     r"(com\.google\.chrome|org\.chromium|com\.microsoft\.edgemac|com\.brave\.browser|com\.vivaldi)"
     r".*\.app\.|com\.apple\.safari\.webapp", re.IGNORECASE)
 MAKERS = {"google", "microsoft", "adobe", "mozilla", "apple"}
+# What people call an app that has another name on disk. By bundle ID, so that no other app gets the name.
+OTHER_NAMES = {"com.apple.podcasts": ("Apple Podcasts",)}
 
 
 class NoMatch(Exception):
@@ -104,11 +106,15 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
 
     files = NSFileManager.defaultManager()
     out: dict[str, Path] = {}
-    for bundle in running():
+    active = running()
+    for bundle in active:
         out.setdefault(bundle.stem, bundle)
         out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
     for name, bundle in _folder_entries(tuple(folders), int(time.monotonic() // CATALOG_SECONDS)):
         out.setdefault(name, bundle)
+    for bundle in active:
+        for name in OTHER_NAMES.get(_catalog_id(bundle), ()):
+            out.setdefault(name, bundle)
     if browser := default_browser():
         out["default browser"] = browser
     return out
@@ -116,17 +122,20 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
 
 @functools.lru_cache(maxsize=8)
 def _folder_entries(folders: tuple[Path, ...], period: int) -> tuple[tuple[str, Path], ...]:
-    """Share the folder scan and localized names across nearby lookups."""
+    """Share the folder scan and localized names across nearby lookups. Other names come last, so an app
+    that really has the name keeps it."""
     from AppKit import NSFileManager
 
     files = NSFileManager.defaultManager()
     bundles = [p for p in SINGLE_APPS if p.exists()]
     for folder in folders:
         bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
-    return tuple(
+    own = [
         (name, bundle) for bundle in bundles
         for name in (bundle.stem, str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"))
-    )
+    ]
+    other = [(name, bundle) for bundle in bundles for name in OTHER_NAMES.get(_catalog_id(bundle), ())]
+    return (*own, *other)
 
 
 def running() -> list[Path]:
@@ -165,10 +174,32 @@ def bundle_id(bundle: Path) -> str:
     return ""
 
 
+def _catalog_id(bundle: Path) -> str:
+    """Reuse unchanged plists during catalog scans. Launch still reads the identity directly."""
+    for info in (bundle / "Contents/Info.plist", bundle / "Info.plist"):
+        try:
+            stat = info.stat()
+        except FileNotFoundError:
+            continue
+        except OSError:
+            return ""
+        return _cached_id(bundle, info, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
+    return ""
+
+
 @functools.lru_cache(maxsize=512)
+def _cached_id(bundle: Path, *version: object) -> str:
+    return bundle_id(bundle)
+
+
 def names(bundle: Path) -> tuple[str, ...]:
-    """All it is called: on disk, in the Dock, and what it calls itself. Visual Studio Code calls
-    itself Code."""
+    return _names(bundle, _catalog_id(bundle))
+
+
+@functools.lru_cache(maxsize=512)
+def _names(bundle: Path, app_id: str) -> tuple[str, ...]:
+    """All it is called: on disk, in the Dock, what it calls itself, and its other names. Visual Studio
+    Code calls itself Code."""
     from AppKit import NSBundle, NSFileManager
 
     shown = str(NSFileManager.defaultManager().displayNameAtPath_(str(bundle)))
@@ -176,7 +207,8 @@ def names(bundle: Path) -> tuple[str, ...]:
     own = [found.objectForInfoDictionaryKey_(key) if found else None
            for key in ("CFBundleDisplayName", "CFBundleName")]
     return tuple(dict.fromkeys(
-        str(n).removesuffix(".app") for n in (bundle.stem, shown, *own) if n))
+        str(n).removesuffix(".app")
+        for n in (bundle.stem, shown, *own, *OTHER_NAMES.get(app_id, ())) if n))
 
 
 @functools.lru_cache(maxsize=512)

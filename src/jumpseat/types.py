@@ -153,6 +153,7 @@ class Element:
     expanded: bool | None = None  # whether a dropdown is open, if the app says
     popup: str = ""  # an explicitly associated web popup, shared by a dropdown and its options
     option_count: int | None = None  # options in that popup, including those outside the visible list
+    cut: bool = False  # it would be pressed, but its middle is out of view, where some native apps ignore that
 
     @property
     def key(self) -> str:
@@ -356,6 +357,7 @@ class AppRef:
 
 class Kind(StrEnum):
     CLICK = "click"
+    DOUBLE_CLICK = "double_click"
     OPEN_LINK = "open_link"
     SET_CHECKED = "set_checked"
     SELECT_OPTION = "select_option"
@@ -363,6 +365,7 @@ class Kind(StrEnum):
     KEY = "key"
     OPEN = "open"
     SCROLL = "scroll"
+    SCROLL_TO_TEXT = "scroll_to_text"  # bring a named place of a page into view
     LOOK = "look"  # find by sight, then click
     SCREENSHOT = "screenshot"  # view the current window without clicking
     SLIDE = "slide"  # put a slider at a value
@@ -375,7 +378,7 @@ class Kind(StrEnum):
 @dataclass(slots=True)
 class Action:
     kind: Kind
-    id: int | None = None  # type: None means as key presses, without a field
+    id: int | None = None  # type: None means as key presses. double_click: None means find by sight.
     text: str = ""  # type: the text. open/look: the name. key: the combo. slide: "75%" or "0.4". ask: the question.
     # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
@@ -385,8 +388,10 @@ class Action:
     submit: bool = False  # type: press Return afterwards
     add: bool | None = None  # type: keep what is in the field and add to it. None: the model didn't say
     last: bool = field(default=False, compare=False)  # the model says that this completes the request
-    marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet
+    marks: tuple[dict[str, Any], ...] = ()  # done: what to draw, as the model said it. Not checked yet. scroll_to_text:
+    # the one place to bring into view, in the same form
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
+    highlight: bool = False  # scroll_to_text: mark the place too
     picks: tuple[tuple[int, str], ...] = ()  # click_all or close_tabs: each id, and what the model calls it
     checked: bool | None = None  # set_checked: the requested state
 

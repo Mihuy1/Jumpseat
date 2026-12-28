@@ -49,10 +49,13 @@ def link_address(link: Element) -> str:
 
 
 def same_control(desktop: Desktop, target: Element, before: Observation, now: Observation) -> Element | None:
-    scope = target.popup if target.role in ("row", "menuitem") else ""
-    before, now = (replace(obs, elements=[e for e in obs.elements if e.key == target.key
-                                         and (not scope or e.popup == scope)]) for obs in (before, now))
-    found = several.find(desktop, target, before, now)
+    if target.closes:
+        found = several.find(desktop, target, before, now)
+    else:
+        scope = target.popup if target.role in ("row", "menuitem") else ""
+        before, now = (replace(obs, elements=[e for e in obs.elements if e.key == target.key
+                                             and (not scope or e.popup == scope)]) for obs in (before, now))
+        found = several.find(desktop, target, before, now)
     if found is None or (found.href, found.page, found.popup, found.editable) != (
             target.href, target.page, target.popup, target.editable):
         return None

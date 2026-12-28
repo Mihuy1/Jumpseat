@@ -126,6 +126,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | | |
 |---|---|
 | `click(id)` | |
+| `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
 | `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
 | `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
@@ -134,6 +135,7 @@ the original request and current screen. Holo keeps its previous behavior of sho
 | `press_keys(keys)` | |
 | `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
 | `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
+| `scroll_to_text(on, highlight)` | A named place of the page into view. `highlight` also marks it. Cloud only, see "Scrolling to a named place" |
 | `open(name, url)` | Code picks the place, see below |
 | `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
@@ -144,6 +146,20 @@ words under `text`, the name `type` uses, and they count the same. When the two 
 that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
 an address or the site's name before it, gives way to the title too.
+
+**Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
+or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
+the point found by sight. It checks the Current window, focus and target again just before dispatching both presses in
+one input call. The same picture and Blocked-tab checks used by `look` apply when the target is found by sight. A dry
+run stops before taking a picture or sending input.
+
+A double-click requires a named target. Controls for serious actions and controls such as toggles, fields and tab
+close buttons are ineligible in either Approval mode. The agent checks known link destinations and app names in Finder
+against the Blocked list. Spotlight results must be opened manually. To confirm that the double-click worked, it looks for the matching destination,
+such as the app or document coming to the front, a folder opening, or the matching link address. If Finder only
+selects the result, the Action stays unverified. The agent skips another double-click on the same item in the same
+place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
+A later successful Action on a different item leaves the original double-click unverified.
 
 **Seeing the window** (`screenshot`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
 it never asks, and a Request that only needed it ends as an answer without actions.
@@ -166,6 +182,9 @@ code scrolls it into view and the model then picks its number. Once per text in 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
 "Gmail" is never Mail), a site known by name (`addresses.py`), the address the model guessed. "My browser" is the default one.
+The installed app catalog also recognizes “Apple Podcasts” for `com.apple.podcasts` on both the Instant Action
+and planner paths. [Spotlight](spotlight.md) supports search only. Use its focused, numbered field with
+`submit` false and leave the choice of result to the user.
 If the model names a browser but gives the address of something else ("Safari", youtube.com), the address counts. An address that has the
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
@@ -175,6 +194,12 @@ If `look` finds something called nothing like what was looked for, while the pag
 model is told to scroll. Only for cloud models, as only for them the text out of view is read.
 
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
+
+**A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
+scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
+pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
+scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked` and `select_option`, but not for web
+pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
 ### Links, checkboxes and dropdowns
 
@@ -359,6 +384,38 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 - Where the position can't be read or nothing was found further on, it goes as before (in a native window by its scroll bar, else by the wheel),
   and is judged by whether the screen changed.
 
+### Scrolling to a named place
+
+`scroll_to_text(on, highlight)`, cloud only (decisions 59 and 60). For a Request that names a place by what is there ("scroll
+to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
+heading they are under. The planning model is told to use `scroll` and `scroll_to` only for amounts.
+
+`highlight` is there only where there is drawing. The planning model is told to set it when the user asks to be shown one
+section, heading, result or passage, asks where it is, or wants it highlighted, and to leave it off for "scroll to" or "take
+me there". Answering with marks stays for the answer to a question, several things, controls, and other shapes and labels. An answer
+ends the Request, so when more is to be done after showing a place, the model is told to use `highlight`.
+
+`Agent._scroll_to_text` finds the place and moves there with the same code as a mark (see "Drawing" below), folds included,
+after the same checks as any scroll: the window and page, Blocked, the limits, Stop, Pause and a dry run. Then:
+
+- **Done** only when the start of the place is in view on the same page, with nothing over it: "Scrolled to “Comments”", or
+  "“Comments” was in view already". The Request goes on when the model says more is to be done.
+- **A highlight is drawn when the Request ends** (`Agent._highlighted`), on the very thing that was scrolled to, so that a later
+  Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same Item for
+  different words. After a Pause during this check it reads the Current window again without repeating the Action.
+  Nothing is scrolled back for it. The marks of a final answer go in the same drawing,
+  and one place gets one mark. If the place is out of view or another page is in front by then: "I could not mark “Comments”,
+  as the screen changed", and "Please check". Nothing is drawn after Stop, a refusal or a failure.
+- **Otherwise the model is told and may go on:** not found (also when the same words are in several places: give a text that
+  is there once), could not be brought into view, folded away (open it first) or the screen changed. It can try other words,
+  scroll on or open "show more". The same call on the same screen is not repeated.
+- **A failed search stays unverified** through a later click, relative scroll or text answer. A successful
+  `scroll_to_text` or an answer that draws a mark can clear the miss. If the missing name appears verbatim
+  in the Request but is absent from the text Jumpseat could read, a replacement must contain that name.
+  This prevents swapping “Reviews” for “Comments”. A duplicate name still allows a retry with a unique title.
+  This conservative check can reject a synonym or a second destination. Clicking a link to the right section
+  alone can also leave the Request at "Please check".
+
 ## Answers
 
 With `answer` the model says whether the user asked to know something (`asked_to_know`). Only then is `content` used; otherwise it is
@@ -372,11 +429,12 @@ code says, and they are never mixed:
 ### Drawing
 
 Drawing on screen (`marks` in `answer`, `agent/drawing.py`) is used in two cases: show/locate requests ("where is", "where do I find",
-circle, highlight, underline, box, number, point at or scroll to something), and questions whose answer appears as text or items
+circle, highlight, underline, box, number or point at something), and questions whose answer appears as text or items
 anywhere on the page (including under "not on screen"). For questions answered by the page, the model gives both a short text answer
 (`asked_to_know`: true) and `marks` on the exact text or item(s) that answer it (`asked_to_show`: true). Show/locate requests mark
 the target instead of clicking it, with `asked_to_know` false and `content` empty unless facts were also asked for. `marks` is left
-empty only after a completed action, when the answer is not on the page, or when nothing specific can be pointed to. Only in the app
+empty only after a completed action, when the answer is not on the page, or when nothing specific can be pointed to. One section,
+heading, result or passage that the user wants to see is marked with `scroll_to_text` and `highlight` instead. Only in the app
 and with a cloud model: `do`, and Holo, never get that part of the prompt.
 
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.

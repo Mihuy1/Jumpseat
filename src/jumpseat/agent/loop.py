@@ -133,6 +133,8 @@ class Agent:
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
         self._revealed: set[str] = set()  # texts that were scrolled to when the model asked to look for them
         self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
+        self._awaiting_spotlight = False
+        self._unverified_doubles: set[tuple] = set()  # a double-click may already have taken effect
         self._letters: set[tuple] = set()  # where the user allowed letters without a field
         self._hint = ""  # for the next note
         self._sure = True  # the last action visibly did something
@@ -145,6 +147,10 @@ class Agent:
         self._asked = self._denied = ""  # the question or the action it ended with
         self._marked = ""  # what was drawn, for the next request
         self._unfold = False  # the model was told that what it marked is folded away
+        # A failed search stays unresolved until a place is reached or marked.
+        self._missed: str | None = None
+        self._missing_name = ""  # literal destination absent from the page, unlike a duplicated label
+        self._highlights: list[tuple[drawing.Found, tuple, tuple[str, ...] | None]] = []  # to be marked at the end, and the page it is on
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
@@ -258,6 +264,9 @@ class Agent:
         return outcome
 
     def _loop(self) -> Outcome:
+        return self._highlighted(self._turns_to_the_end())
+
+    def _turns_to_the_end(self) -> Outcome:
         tries = 0
         while tries < self.max_actions + 10:  # some may fail before anything is sent
             try:
@@ -328,6 +337,10 @@ class Agent:
         if time.monotonic() > self._deadline:
             return self._ended("unverified", "I stopped here because it took too long.")
         why = self._blocked_place(obs)
+        if self._awaiting_spotlight:
+            if not _spotlight_ready(obs):
+                return self._ended("unverified", "I could not verify the Spotlight search field.")
+            self._awaiting_spotlight = False
         # Whether to leave and lose what is there is the user's to answer, whatever its words are.
         if self._closing is not None and not why and obs.dialog and obs.dialog != self._closing:
             return self._ended("unverified", _asks(obs.dialog))
@@ -344,14 +357,17 @@ class Agent:
                         else Outcome("done" if answer else "refused", why, answer=answer))
             if action.marks and self.draws and not self.dry_run:
                 return self._drawn(action, obs, answer)
+            # A text answer alone cannot verify a failed scroll to a named place.
             sure = self._sure if self._did else answer
             return self._ended("done" if sure else "unverified", answer=answer)
         if len(self._did) >= self.max_actions:
             return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         if self._last == (action, _signature(obs)):
-            if self._turns[-1][1] == REPEATED:
-                return self._ended("unverified", "Nothing changed after that.")
-            self._note(REPEATED)
+            double = action.kind == Kind.DOUBLE_CLICK and bool(self._unverified_doubles)
+            repeated = DOUBLE_CLICKED if double else REPEATED
+            if self._turns[-1][1] == repeated:
+                return self._ended("unverified", self._missed or ("" if double else "Nothing changed after that."))
+            self._note(repeated)
             self._screen = obs
             return None
         step = _step(action, _target(action, obs))
@@ -376,12 +392,9 @@ class Agent:
         show = action.show or not answer
         now, found, lost = self._same_place(obs), [], 0
         if now is not None:
-            if show:
-                now.column = self._column(now)
-            found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop)
-            if show and lost and now.column and (now.column.more_above or now.column.more_below):  # further on in a long page
-                now.column = self._column(now, seconds=SEARCH)
-                found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop)
+            found, lost = self._find(action.marks, obs, now, show)
+        if self._missing_name and not any(self._matches_missing(f) for f in found):
+            return self._ended("unverified", answer=answer)
         if show and now is not None and self._must_open(found):
             now = self._bring_fold(obs, now, found)
             found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop) if now is not None else ([], 0)
@@ -394,6 +407,8 @@ class Agent:
             if now is not None and self._must_open(found):  # only now it could be seen that it is folded
                 return self._open_first(found)
         ready = [f for f in found if f.shown]
+        kept, moved_off = self._still_there(now, ready) if now is not None else ([], [])
+        ready += kept
         made = drawing.draw(ready, now, self.desktop) if ready and now is not None else None
         self._trace.write("drawing", marks=len(ready) if made else 0, lost=lost, changed=changed,
                           out_of_view=len(found) - len(ready))
@@ -405,11 +420,187 @@ class Agent:
             why = f"{why}, so I drew nothing."
             return self._ended("unverified", why, answer) if self._did else Outcome("unverified", why, answer=answer)
         told, missing = _told_marks(ready, found, lost)
-        self._marked = "Marked on the screen: " + ", ".join(quote(f.said, 60) for f in ready[:4]) + "."
-        outcome = self._ended("unverified" if missing or self._did and not self._sure else "done", told, answer)
+        if moved_off:
+            told = f"{told} {_not_marked(moved_off)}"
+        self._marked = _remembered_marks(ready)
+        # What could not be scrolled to by its text is marked after all.
+        self._missed, self._highlights = None, []
+        sure = self._sure or not self._did
+        outcome = self._ended("done" if sure and not missing and not moved_off else "unverified", told, answer)
         if not self._did:
             outcome.message = told
         outcome.drawing = made
+        return outcome
+
+    def _find(self, marks: tuple[dict, ...], obs: Observation, now: Observation,
+              further: bool) -> tuple[list[drawing.Found], int]:
+        """The places of what the model names, and how many have none. `further`: also in the text of the page that is out of
+        view, which is read for longer when something is not found at once."""
+        if further:
+            now.column = self._column(now)
+        found, lost = drawing.find(marks, self._shown, obs, now, self.desktop)
+        if further and lost and now.column and (now.column.more_above or now.column.more_below):  # further on in a long page
+            now.column = self._column(now, seconds=SEARCH)
+            found, lost = drawing.find(marks, self._shown, obs, now, self.desktop)
+        return found, lost
+
+    def _scroll_to_text(self, action: Action, obs: Observation) -> Outcome | None:
+        """Brings the place on the page that the model names into view, as `_drawn` does for what it shows. But the request
+        can go on, and the model is told when it did not get there, so that it can try other words. With `highlight` the place
+        is marked when the request ends, see `_highlighted`."""
+        on = action.marks[0]["on"]
+        listed = obs.by_id(on["id"]) if on["id"] in self._shown else None
+        words = phrase(replace(action, text=action.text or (listed.name if listed else on["area"].strip())), obs)
+        what = words.ask.removeprefix("Scroll to ")
+        if why := approval.blocked(action, obs, never=self.never):
+            self._trace.write("blocked", action=words.ask, why=why)
+            return self._told("refused", why)
+        if self.dry_run:
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+        now = self._same_place(obs)  # deciding took a while
+        if now is None or not self._may_scroll(now):
+            self._note(CHANGED)
+            return None
+        self._tried.append((_step(action, None), _things(obs)))
+        self._closing = None
+        step = len(self._did)
+        found, _ = self._find(action.marks, obs, now, True)
+        if self._missing_name and (not found or not self._matches_missing(found[0])):
+            self._last = action, _signature(obs)
+            self._note(f"{self._missed} Do not substitute another destination. Continue with independent actions.")
+            return None
+        try:
+            if found and found[0].folded and not found[0].shown:  # to where "show more" is
+                now = self._bring_fold(obs, now, found)
+                found = self._find(action.marks, obs, now, True)[0] if now is not None else []
+            if found and now is not None:
+                now, found, _ = self._bring(obs, now, found)
+        except Paused:
+            self._sure = False  # it may be half way there
+            raise
+        moved = len(self._did) > step  # what `_move` added, which is told as one thing here
+        shown = now is not None and bool(found) and _in_view(found[0], now.column)
+        self._trace.write("scroll_to_text", words=action.text, found=bool(found), shown=shown)
+        if shown:
+            did = f"Scrolled to {what}" if moved else f"{what[:1].upper()}{what[1:]} was in view already"
+            self._did[step:] = [Did(action.kind, did)]
+            self._sure, self._last = True, None if moved else (action, _signature(obs))
+            self._missed = None
+            self._missing_name = ""
+            if moved:
+                self._idle = -1  # `_loop` adds one
+            later = ""
+            if action.highlight and self.draws:
+                self._highlights.append((found[0], _page(now), self._highlight_text(found[0])))
+                later = ". It will be marked when you are done, so don't mark it again"
+            self._note(f"{did}{later}. Result: see the screen")
+            return self._ended("done") if action.last else None
+        folded, hint = bool(found) and found[0].folded, ""
+        if folded:
+            but = "it is folded away on the page"
+            hint = ('. Scrolling doesn\'t help. Open it first: click "show more", or use look for "show more" if that is not '
+                    "in the list. Then use scroll_to_text again")
+        elif now is None:
+            but = "the screen changed"
+        elif found:
+            but = "could not bring it into view"
+        else:
+            but = "could not find it"
+            hint = (". Give words that are there only once, exactly as listed, such as a title: the same words in two places "
+                    "can't be told apart. If it is not in the list, scroll on. Keep the same destination. Never "
+                    "substitute another heading for one the user named. If absent, leave it unmarked and continue "
+                    "only with independent actions the user requested")
+        reason = ""  # when the page was moved, what was done says it
+        if moved:
+            self._did[step:] = [Did(action.kind, f"Tried to scroll to {what}, but {but}", False)]
+        else:
+            reason = (f"{what[:1].upper()}{what[1:]} is folded away on the page." if folded
+                      else f"I could not {'scroll to' if found else 'find'} {what}{'' if found else ' on the page'}.")
+        # Not `_sure`: that stays what the actions before made it, for when the place is marked after all.
+        self._missed, self._last = reason, (action, _signature(obs))
+        # A retry can use another title to disambiguate a repeated site name. If the literal
+        # destination was absent altogether, a different heading is not evidence of success.
+        name = plain(action.text)
+        if not found and not moved and now and name and f" {name} " in f" {plain(self._request)} ":
+            texts = [e.full or e.name for e in now.elements if not e.secure]
+            if now.column:
+                texts.extend(p.text for p in now.column.passages)
+            if not any(name in plain(text) for text in texts):
+                self._missing_name = name
+        self._note(f"Tried to scroll to {what}, but {but}{hint}")
+        return None
+
+    def _matches_missing(self, found: drawing.Found) -> bool:
+        words = " ".join(part.words or part.element.name for place in found.places for part in place.parts)
+        return f" {self._missing_name} " in f" {plain(words)} "
+
+    def _highlight_text(self, found: drawing.Found) -> tuple[str, ...] | None:
+        """A page can reuse a text node for different words without changing its handle."""
+        texts = []
+        for place in found.places:
+            for part in place.parts:
+                element = part.element
+                if element.handle is None:
+                    texts.append(element.full or element.name)
+                    continue
+                try:
+                    look = self.desktop.look_at(element)
+                except DesktopError:
+                    return None
+                if look is None:
+                    return None
+                texts.append(look[1])
+        return tuple(texts)
+
+    def _still_there(self, now: Observation,
+                     marked: list[drawing.Found]) -> tuple[list[drawing.Found], list[drawing.Found]]:
+        """Of what is to be highlighted, what is in view on the same page, and what is not. `marked`: what gets a mark
+        anyway, which needs no second one."""
+        kept, gone = [], []
+        for found, page, texts in self._highlights:
+            if page != _page(now) or texts is None or self._highlight_text(found) != texts:
+                gone.append(found)
+                continue
+            column = self._column(now, found.places[0].parts[0].element)
+            there = all(drawing.measure(p, self.desktop, column) for p in found.places)
+            if there and column and not found.shown:
+                self._part_of_it([found], column)  # as when it was scrolled to
+            if not there or not _in_view(found, column):
+                gone.append(found)
+            elif not any(f.places[0].rect == found.places[0].rect for f in marked + kept):
+                kept.append(found)
+        return kept, gone
+
+    def _highlighted(self, outcome: Outcome) -> Outcome:
+        """Marks what `scroll_to_text` was asked to highlight, where it is as the request ends: marked earlier, a later action
+        could leave the box where the text was. Nothing is scrolled for it."""
+        if not self._highlights or outcome.status not in ("done", "unverified", "needs_user"):
+            return outcome
+        ready, gone, made = [], [found for found, _, _ in self._highlights], None
+        while True:
+            try:
+                self.desktop.stop.check()
+                now = self._observe()
+                if not self._blocked_place(now):
+                    ready, gone = self._still_there(now, [])
+                    made = drawing.draw(ready, now, self.desktop) if ready else None
+                break
+            except Paused:
+                self._wait_for_user()
+            except DesktopError:
+                break
+        self._highlights = []
+        self._trace.write("drawing", marks=len(ready) if made else 0, lost=0, changed=made is None,
+                          out_of_view=len(gone))
+        told = []
+        if made is not None:
+            outcome.drawing, self._marked = made, _remembered_marks(ready)
+            told.append(_told_marks(ready, ready, 0)[0])
+        if gone or made is None:
+            told.append(_not_marked(gone or ready))
+            if outcome.status == "done":
+                outcome.status = "unverified"
+        outcome.message = " ".join(filter(None, [outcome.message, *told]))
         return outcome
 
     def _must_open(self, found: list[drawing.Found]) -> bool:
@@ -540,7 +731,7 @@ class Agent:
             now = self._come_to_rest(part, old)
         except Paused:
             self._did.append(Did(Kind.SCROLL, f"{words[2]} (interrupted)", False))
-            self._note("Began to scroll to what was to be marked, but the user interrupted it")
+            self._note("Began to scroll to the place that was asked for, but the user interrupted it")
             raise
         except (DesktopError, Uncertain):
             return 0.0
@@ -609,13 +800,13 @@ class Agent:
         self._answer = not_complete(answer)
         target = _target(action, obs)
         # A link that was not offered is refused in `_special`, and so is a corrected one.
-        numbered = action.kind == Kind.CLICK or (
+        numbered = action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and action.id is not None or (
             action.kind == Kind.OPEN_LINK and action.id in self._special_ids.get(Kind.OPEN_LINK, ()))
         if action.kind == Kind.CLICK and target is not None and target.closes:
             # By the tab's name, as all are called "Close". One that was not on the list is refused below.
             if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
                 action, target = replace(action, id=named.id), named
-        elif numbered and (means_further(action.text, obs)
+        elif numbered and action.kind != Kind.DOUBLE_CLICK and (means_further(action.text, obs)
                            or action.kind == Kind.CLICK and means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
@@ -636,6 +827,8 @@ class Agent:
 
     def _perform(self, action: Action, obs: Observation) -> Outcome | None:
         """Everything that is sent to the computer goes through here."""
+        if action.kind == Kind.SCROLL_TO_TEXT:
+            return self._scroll_to_text(action, obs)
         if action.kind in special.KINDS:
             return self._special(action, obs)
         if action.kind in (Kind.CLICK_ALL, Kind.CLOSE_TABS):
@@ -663,6 +856,9 @@ class Agent:
             return None
         element, point, goal = _target(action, obs), None, ""
         words = phrase(action, obs, element)
+        double = action.kind == Kind.DOUBLE_CLICK
+        if double and not getattr(self.model, "host", ""):
+            raise DesktopError("this planning model has no double-click Action")
         if (action.kind == Kind.CLICK and element is not None and element.closes
                 and several.meant(action.text, element, obs, self._shown) is None):
             raise DesktopError(f"number {element.id} closes {several.said(element, obs)}, which is not "
@@ -674,10 +870,12 @@ class Agent:
         if action.kind == Kind.OPEN:
             element, goal = self._destination(action, obs)
             words = phrase(action, obs, place=_place(action, element, goal))
-        elif action.kind == Kind.LOOK:
+        elif action.kind == Kind.LOOK or double and action.id is None:
             # Before a picture is taken of it.
             if why := approval.blocked(action, obs, never=self.never):
                 return self._told("refused", why)
+            if double and self.dry_run:
+                return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
             passage = means_further(action.text, obs)
             if passage and not self.dry_run and plain(action.text) not in self._revealed:  # once: it may not move
                 self._revealed.add(plain(action.text))
@@ -706,6 +904,14 @@ class Agent:
                    or self._blocked_default(goal, browser)):
             self._trace.write("blocked", action=words.ask, why=why)
             return self._told("refused", why)
+        if double:
+            if element is None or not _valid_rect(element.rect) or point and not element.rect.contains(*point):
+                raise DesktopError("I couldn’t identify the double-click target. Choose its number or visible label")
+            if not _matches_double_click(action, element, obs):
+                raise DesktopError("the double-click target doesn’t match the name. Choose its number or visible label")
+            if why := self._blocked_double_click_destination(element, obs):
+                self._trace.write("blocked", action=words.ask, why=why)
+                return self._told("refused", why)
         if self.dry_run:
             return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
         # A model decision can take seconds. Check again before skipping the launch.
@@ -719,10 +925,49 @@ class Agent:
                 if action.last and not self._wants_more_than(f"{action.text} {words.did}"):
                     return self._ended("done")
                 return None
+        if action.kind == Kind.CLICK and element is not None and element.cut and not self._instant:
+            if (found := self._uncover(obs, element)) is None:
+                self._note(CHANGED)
+                return None
+            obs, element = found
+            action = replace(action, id=element.id)
+            words = phrase(action, obs, element)
+            if why := approval.blocked(action, obs, element, goal, self.never):
+                self._trace.write("blocked", action=words.ask, why=why)
+                return self._told("refused", why)
         if (question := self._question(action, obs, element)) and not self._allowed(question):
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _uncover(self, obs: Observation, element: Element) -> tuple[Observation, Element] | None:
+        """Scrolls once to a control whose middle is out of view, before it is asked about, pointed at and pressed. The
+        screen and the control as they are then, or as they were when it can't be scrolled or didn't move. None when it
+        can't be told for sure which one it is now."""
+        if not self._may_scroll(obs):
+            return obs, element
+        self._event("action", "Scrolling to it")
+        try:
+            if (look := self.desktop.look_at(element)) is None:
+                return obs, element
+            old = last = look[0]
+            self.desktop.reveal(element)
+        except DesktopError:
+            return obs, element
+        start = time.monotonic()
+        with suppress(DesktopError):  # the app may have made it anew
+            while (took := time.monotonic() - start) < 1.5:
+                self.desktop.stop.wait(0.07)
+                now = look[0] if (look := self.desktop.look_at(element)) else last
+                if now == last and (now != old or took > 0.5):
+                    break
+                last = now
+            if last == old:
+                return obs, element
+        self._trace.write("action", action="Scroll to it")
+        fresh = self._same_place(obs)
+        found = special.same_control(self.desktop, element, obs, fresh) if fresh else None
+        return (fresh, found) if found else None
 
     # --- verified actions on one listed control ------------------------------------------------------
 
@@ -736,6 +981,17 @@ class Agent:
             self._special_safe(action, obs, target)
             if self.dry_run:
                 return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+            needs_click = not (
+                action.kind == Kind.SET_CHECKED and target.checked is action.checked
+                or action.kind == Kind.SELECT_OPTION and (
+                    target.expanded is True or special.label(target.value) == special.label(action.text)
+                )
+            )
+            if target.cut and needs_click:
+                if (found := self._uncover(obs, target)) is None:
+                    raise DesktopError(f"{CHANGED} on this step")
+                obs, target = found
+                action = replace(action, id=target.id)
             before, current = self._special_fresh(action, obs, target)
             if action.kind == Kind.OPEN_LINK:
                 after, did = self._open_link(action, before, current, words, step)
@@ -1112,6 +1368,10 @@ class Agent:
         `start`: the screen it was chosen on. Halt when the group may not go on."""
         for again in (False, True):
             now, element = self._there(target, start, None if again else previous)
+            if element.cut:
+                if (found := self._uncover(now, element)) is None:
+                    raise Halt("unverified", f"{CHANGED}.")
+                now, element = found
             click = Action(Kind.CLICK, id=element.id)
             if why := approval.blocked(click, now, element, never=self.never):
                 raise Halt("refused", why)
@@ -1297,6 +1557,19 @@ class Agent:
                 return approval.blocked_app(self.desktop.resolve_app("default browser"), self.never)
         return ""
 
+    def _blocked_double_click_destination(self, element: Element, obs: Observation) -> str:
+        """Known destinations of a double-click need the same checks as open."""
+        if element.role == "link" and not element.href and (address := special.link_address(element)):
+            return approval.blocked(Action(Kind.OPEN), obs, target=address, never=self.never)
+        if obs.app_id.casefold() not in {"com.apple.finder", "com.apple.spotlight"}:
+            return ""
+        label = _double_click_name(element, obs)
+        if why := approval.blocked_app(AppRef(label, ""), self.never):
+            return why
+        with suppress(DesktopError):
+            return approval.blocked_app(self.desktop.resolve_app(label), self.never)
+        return ""
+
     def _picture(self, action: Action, obs: Observation) -> Capture | None:
         """The window with the tabs of blocked sites covered. None when it changed meanwhile: it may
         show something else then, or the tabs moved, so nobody sees it."""
@@ -1353,7 +1626,8 @@ class Agent:
         except DesktopError:
             self._revalidation_failed("observation_failed", obs)
             raise
-        if _place_of(fresh) != _place_of(obs):
+        double = action.kind == Kind.DOUBLE_CLICK
+        if _place_of(fresh) != _place_of(obs) or double and fresh.window != obs.window:
             self._revalidation_failed(
                 "place_changed", obs, fresh, window_key_changed=fresh.window_key != obs.window_key,
                 app_changed=fresh.app_id != obs.app_id, url_changed=fresh.url != obs.url,
@@ -1376,7 +1650,7 @@ class Agent:
                 if element is None:
                     return fresh, None
         self._watch(obs, fresh)
-        if action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None:
+        if action.kind == Kind.KEY or action.kind == Kind.TYPE and element is None or double:
             was_focused, focused = obs.focused, fresh.focused
             if _name(focused) != _name(was_focused):
                 self._revalidation_failed("focus_changed", obs, fresh, had_focus=was_focused is not None,
@@ -1396,6 +1670,12 @@ class Agent:
             if _name(now) != _name(element):
                 self._revalidation_failed("point_target_changed", obs, fresh, hit_found=now is not None)
                 return None
+            if double and (now.key != element.key or now.href != element.href or now.page != element.page
+                           or now.native_id != element.native_id or not _near(element, now)
+                           or not now.rect.contains(*point)
+                           or element.handle is not None and not self.desktop.same(element, now)):
+                self._revalidation_failed("point_target_changed", obs, fresh, hit_found=True)
+                return None
         elif self._instant and element is not None:
             now = fresh.by_id(element.id)
             if (not now or not now.enabled or now.page or now.closes or now.unshown
@@ -1403,9 +1683,10 @@ class Agent:
                     or now.native_id != element.native_id):
                 self._revalidation_failed("instant_control_changed", obs, fresh)
                 return None
-        elif element is not None and element.nameless:  # nothing but the app can tell it from another
+        elif double or element is not None and element.nameless:  # nothing but the app can tell it from another
             now = special.same_control(self.desktop, element, obs, fresh)
-            if now is None or not now.enabled or not _near(element, now):
+            if (now is None or not now.enabled or not _near(element, now) or double
+                    and (not _valid_rect(now.rect) or element.handle is not None and not self.desktop.same(element, now))):
                 self._revalidation_failed("target_not_near", obs, fresh, **_target_drift(element, fresh))
                 return None
         elif element is not None and element.closes:  # they are all called the same: by its tab
@@ -1607,6 +1888,15 @@ class Agent:
         if found is None:
             self._note(CHANGED)
             return None
+        double = action.kind == Kind.DOUBLE_CLICK
+        double_target = None
+        if double:
+            fresh, current = found
+            assert current is not None  # both double-click routes require an identified target
+            double_target = (_place_of(fresh), _double_click_name(current, fresh).casefold())
+            if double_target in self._unverified_doubles:
+                self._note(DOUBLE_CLICKED)
+                return None
         if self._instant:
             self.desktop.stop.check()
             if time.monotonic() > self._deadline:
@@ -1637,6 +1927,11 @@ class Agent:
         self._after = obs  # until the screen that followed is read
         unclear, stays = "", False  # `stays`: the tab was to close and has not yet
         went: scrolling.Went | None = None  # to a place: whether it got there is the check, not whether the screen changed
+        spotlight = sent.kind == Kind.KEY and approval.combo(sent.text) == "cmd+space"
+        searching = sent.kind == Kind.TYPE and obs.app_id == "com.apple.Spotlight"
+        self._awaiting_spotlight = spotlight
+        if double_target is not None:
+            self._unverified_doubles.add(double_target)
         try:
             if action.kind == Kind.SLIDE:
                 did, unclear = self._slide(action, element, words.did)
@@ -1647,9 +1942,15 @@ class Agent:
                 words = words._replace(did=did)
             else:
                 self._send(sent, obs, element, point, goal, browser)
+        except DesktopError:
+            if double_target is not None:
+                self._unverified_doubles.discard(double_target)  # the desktop rejected the input before sending it
+            raise
         except Paused:
             self._did.append(Did(sent.kind, f"{words.did} (interrupted)", False))
             self._sure = False
+            if searching:
+                return self._ended("unverified", "Spotlight typing was interrupted. Please check the search field.")
             self._doubt = self._doubt or missed
             self._note(f"{words.did}, but the user interrupted it, so it may be half done")
             raise
@@ -1659,15 +1960,30 @@ class Agent:
             words = words._replace(did=f"{did}, but did not press Return")
         except Uncertain as error:
             unclear = str(error)
+            if double:
+                words = words._replace(did=f"Tried to {words.ask[:1].lower()}{words.ask[1:]}")
         self._did.append(Did(sent.kind, words.did, not unclear))
         self._doubt = self._doubt or missed
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         opening = action.kind == Kind.OPEN
-        final = action.last and not unclear and not (opening and self._wants_more_than(f"{action.text} {words.did}"))
+        opened = f"{action.text} {words.did}"
+        if double:
+            opened += " double click icon item file folder result"
+        final = action.last and not unclear and not ((opening or double) and self._wants_more_than(opened))
 
         def verified(now: Observation) -> bool:
             if now.dialog or now.address is Address.UNREADABLE or self._blocked_place(now):
                 return False
+            if spotlight:
+                return _spotlight_ready(now)
+            if searching:
+                expected = ("" if approval.replaces(action, element) else element.value or "") + action.text
+                return (not unclear and now.window_key == obs.window_key and _spotlight_ready(now)
+                        and now.focused.value == expected)
+            if double:
+                target = replace(element, name=_double_click_name(element, obs))
+                href = special.link_address(element) if element.role == "link" else ""
+                return not unclear and special.link_arrived(self.desktop, target, obs, now, href)
             if isinstance(action, instant.apps.OpenSite):
                 return instant.websites.arrived(goal, obs, now, self.desktop)
             if opening or action.kind == Kind.CLICK and element is not None and several.is_tab(element):
@@ -1702,7 +2018,8 @@ class Agent:
             else:
                 quick = final and not (self._instant or loose or action.submit or closes and closer is None
                                        or action.kind == Kind.LOOK or element is not None and element.editable)
-                after = self._settle(obs, opening, CALM if loose else 0, enough=verified if quick else None,
+                after = self._settle(obs, opening or double, CALM if loose else 0,
+                                     enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking)
             if closer is not None and not after.dialog and not self._gone(closer, obs, obs, after, [closer]):
                 after = self._settle(after, False)  # a question may take a moment to come up
@@ -1710,16 +2027,29 @@ class Agent:
                     words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
                     self._did[-1] = Did(sent.kind, words.did, False)
         except Paused:
-            self._sure = True  # it was sent; what it changed is on the next screen
+            if searching:
+                self._did[-1] = Did(sent.kind, "Could not verify the search text in Spotlight", False)
+                return self._ended("unverified")
+            self._sure = not double  # a double-click needs to be seen to have worked
+            if double:
+                self._did[-1] = Did(sent.kind, f"{words.did}, but couldn’t confirm the result", False)
             self._note(f"{words.did}. Result: see the screen")
             raise
         scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
         same = _signature(after) == _signature(obs) and not scrolled
-        self._last = (action, _signature(after)) if same else None
         finished = went.reached if went is not None else verified(after)
+        if spotlight or searching:
+            self._awaiting_spotlight = False
+            if not finished:
+                reason = "the search text" if searching else "the search field"
+                self._did[-1] = Did(sent.kind, f"Could not verify {reason} in Spotlight", False)
+                return self._ended("unverified")
+        self._last = (action, _signature(after)) if same or double and not finished else None
+        if double_target is not None and finished:
+            self._unverified_doubles.discard(double_target)
         if action.kind == Kind.SLIDE:
             self._sure = not unclear  # the slider reported its own value
-        elif (went is not None or opening or closer is not None or isinstance(action, instant.tab_actions.NewTab)
+        elif (went is not None or opening or double or spotlight or searching or closer is not None or isinstance(action, instant.tab_actions.NewTab)
               or action.kind == Kind.CLICK and element is not None and not element.editable):
             self._sure = finished
         else:
@@ -1732,6 +2062,9 @@ class Agent:
         elif _unfilled(obs, after):
             changed += ". The main content may still be loading"
         changed += (f" (unclear: {unclear})" if unclear else "")
+        if double and not finished:
+            self._did[-1] = Did(sent.kind, f"{words.did}, but couldn’t confirm the result", False)
+            changed += ". I couldn’t confirm the result of the double-click"
         if action.kind == Kind.CLICK and element is not None and element.editable:
             changed += ". It is a field: to write in it, use type"
         self._note(f"{words.did}. Result: {changed}")
@@ -1816,6 +2149,10 @@ class Agent:
         match action.kind:
             case Kind.LOOK:
                 desktop.click_at(*point, window_key=obs.window_key)
+            case Kind.DOUBLE_CLICK if point is not None:
+                desktop.click_at(*point, count=2, window_key=obs.window_key, target=element)
+            case Kind.DOUBLE_CLICK:
+                desktop.click(element, count=2)
             case Kind.OPEN if element is None:
                 desktop.open(goal, browser)
             case Kind.CLICK if element.unshown:
@@ -2026,6 +2363,14 @@ class Agent:
         """The message is made from what was done, never from what the model claims. Its answer to a
         question stays apart from that."""
         did = self._told_did()
+        if self._unverified_doubles and status == "done":
+            status = "unverified"
+        missed = self._missed
+        if missed is not None:
+            if status == "done":
+                status, extra = "unverified", " ".join(filter(None, [extra, missed]))
+            elif status == "unverified" and not extra:
+                extra = missed
         if status == "done" and self._doubt:
             status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
         # A group says itself what it saw, one by one.
@@ -2038,8 +2383,9 @@ class Agent:
 
 
 ALL_TOLD = 6  # actions that are told one by one
-DONE = {Kind.CLICK: "clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed", Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
-        Kind.SCROLL: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
+DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed",
+        Kind.KEY: "pressed keys", Kind.OPEN: "opened something",
+        Kind.SCROLL: "scrolled", Kind.SCROLL_TO_TEXT: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
         Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
@@ -2048,6 +2394,7 @@ OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me brin
                               "please now just the a an my this that app website site page tab window browser"))
 REPEATED = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "
             "Use answer, or do something else")
+DOUBLE_CLICKED = "I haven’t confirmed the previous double-click on this item. Check what opened or do something else"
 
 
 CHANGED = "The screen changed before it could be done, so nothing was done"
@@ -2135,6 +2482,30 @@ def _target(action: Action, obs: Observation) -> Element | None:
     return obs.by_id(action.id) if action.id is not None else None
 
 
+def _double_click_name(element: Element, obs: Observation) -> str:
+    item = item_of(element, obs)
+    name = item.title if item and item.open == element.id and item.title else element.name
+    return re.sub(r"\.app$", "", name.strip(), flags=re.IGNORECASE)
+
+
+def _matches_double_click(action: Action, element: Element, obs: Observation) -> bool:
+    """Use its own name or item title, never the name of a nearby control or container."""
+    said = _words(action.text)
+    wanted = said - NOT_NAMES - {"app", "application", "file", "folder", "result"} or said
+    return bool(wanted) and any(wanted <= _words(name) for name in (element.name, _double_click_name(element, obs)))
+
+
+def _in_view(found: drawing.Found, column: Column | None) -> bool:
+    """Whether where it starts can be seen. `shown` alone doesn't say that of a thing without words of its own, which
+    keeps a place at the edge of the view while it is out of it."""
+    first = found.places[0].start or found.places[0].lines[0]
+    if not found.shown or first.h <= 0:
+        return False
+    if column is None or reveal.beside(first, column.view):
+        return True
+    return first.y < column.view.y + column.view.h and first.y + first.h > column.view.y
+
+
 def _told_marks(ready: list[drawing.Found], found: list[drawing.Found], lost: int) -> tuple[str, bool]:
     """What was drawn and what was not, and whether something is missing that can't be scrolled to."""
     def more(n: int, what: str) -> str:
@@ -2157,12 +2528,28 @@ def _joined(did: list[Did], start: int = 0) -> str:
     return told and f"{told}."
 
 
+def _page(obs: Observation) -> tuple:
+    """`_place_of` without the "#" of the address, where some pages put the chapter that was scrolled to."""
+    return _place_of(replace(obs, url=obs.url.partition("#")[0]))
+
+
+def _remembered_marks(marked: list[drawing.Found]) -> str:
+    return "Marked on the screen: " + ", ".join(quote(f.said, 60) for f in marked[:4]) + "."
+
+
+def _not_marked(gone: list[drawing.Found]) -> str:
+    what = quote(gone[0].said, 60) if len(gone) == 1 else f"{len(gone)} places"
+    return f"I could not mark {what}, as the screen changed."
+
+
 def _step(action: Action, target: Element | None) -> tuple:
     """The same action, however the model words a click."""
-    at = (target.role, target.name, *map(round, target.rect.center)) if target else action.id
-    said = "" if action.kind == Kind.CLICK else action.text
+    at = action.id
+    if target and all(map(math.isfinite, target.rect.center)):
+        at = (target.role, target.name, *map(round, target.rect.center))
+    said = "" if action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and target else action.text
     return (action.kind, at, said, action.url, action.direction, action.submit, action.picks, action.screens,
-            action.percent, action.checked)
+            action.percent, action.checked, str(action.marks), action.highlight)  # the last two: `scroll_to_text`
 
 
 def _things(obs: Observation) -> tuple[tuple, frozenset]:
@@ -2214,6 +2601,12 @@ def _only_the_way_there(app: AppRef, name: str, url: str, never: Never) -> bool:
                 and "://" in open_target(url))
     except ValueError:
         return False
+
+
+def _spotlight_ready(obs: Observation) -> bool:
+    field = obs.focused
+    return bool(obs.app_id == "com.apple.Spotlight" and not obs.secure_input and field and field.search
+                and field.editable and field.enabled and not field.secure)
 
 
 def _finished(action: Action, element: Element | None, before: Observation, after: Observation) -> bool:

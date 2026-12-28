@@ -24,27 +24,30 @@ def is_ours(event: Any) -> bool:
     return Q.CGEventGetIntegerValueField(event, Q.kCGEventSourceUserData) == TAG
 
 
-def _post(event: Any, flags: int = 0) -> None:
+def _post(event: Any, flags: int = 0, *, pid: int | None = None) -> None:
     Q.CGEventSetFlags(event, flags)
-    Q.CGEventPost(Q.kCGHIDEventTap, event)
+    if pid is None:
+        Q.CGEventPost(Q.kCGHIDEventTap, event)
+    else:
+        Q.CGEventPostToPid(pid, event)
 
 
-def press(key: Press, stop: StopToken) -> None:
+def press(key: Press, stop: StopToken, *, pid: int | None = None) -> None:
     stop.check()
-    _post(Q.CGEventCreateKeyboardEvent(_source, key.code, True), key.flags)
+    _post(Q.CGEventCreateKeyboardEvent(_source, key.code, True), key.flags, pid=pid)
     try:
         time.sleep(0.008)
     finally:
-        _post(Q.CGEventCreateKeyboardEvent(_source, key.code, False), key.flags)
+        _post(Q.CGEventCreateKeyboardEvent(_source, key.code, False), key.flags, pid=pid)
 
 
-def type_chunk(chunk: str, stop: StopToken) -> None:
+def type_chunk(chunk: str, stop: StopToken, *, pid: int | None = None) -> None:
     """One key event carrying up to a few characters, independent of the keyboard layout."""
     stop.check()
     for down in (True, False):
         event = Q.CGEventCreateKeyboardEvent(_source, 0, down)
         Q.CGEventKeyboardSetUnicodeString(event, utf16_len(chunk), chunk)
-        _post(event)
+        _post(event, pid=pid)
     time.sleep(0.006)
 
 

@@ -82,7 +82,7 @@ class World:
         return start, length
 
     def actions(self, ref):
-        return ["AXPress"]
+        return ["AXPress"] if ref.attrs.get("AXPressable", True) else []
 
     def perform(self, ref, action, timeout):
         self.send("AXPress")
@@ -128,6 +128,7 @@ def world(monkeypatch):
 
 
 def element(role="textfield", **attrs):
+    attrs = {"AXPressable": role != "textfield"} | attrs  # most text fields don't offer it
     ref = Ref(AXRole="AXTextField", **attrs)
     handle = Handle(ref, SPOT, SPOT.center, "It", window_key=f"{APP}:1")
     return Element(1, role, "It", SPOT, handle=handle)
@@ -390,6 +391,21 @@ def test_quitting_does_not_depend_on_holding_the_keys(world, monkeypatch, app_id
         runningApplicationWithProcessIdentifier_=lambda pid: app))
     world.desktop.key("Command+Q")
     assert world.sent == sent
+
+
+def test_a_view_the_app_drew_is_a_button_when_it_takes_a_press_and_text_when_not(monkeypatch):
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 200, 100)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    root = node("AXWindow", 0,
+                node("AXHeading", 0, title="New Episodes"),
+                node("AXGroup", 100, node("AXGenericElement", 100, desc="Biggest Stories", ref=["AXPress"])),
+                node("AXGroup", 200, node("AXGenericElement", 200, desc="3 left", ref=["AXShowMenu"])))
+    monkeypatch.setattr(macos_read, "ax", SimpleNamespace(actions=lambda ref: ref))
+    macos_read._find_pressable(root, float("inf"))
+    assert [(e.role, e.name) for e in macos.build([root])[0]] == [
+        ("text", "New Episodes"), ("button", "Biggest Stories"), ("text", "3 left")]
 
 
 @pytest.mark.parametrize("now, clicked", [("Jumpseat", True), ("semma", False)])

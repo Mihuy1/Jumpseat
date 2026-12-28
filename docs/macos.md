@@ -47,6 +47,9 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    - A web table row that is only links and a little text between them is not listed on top of them. A browser's
      link preview (an address over the bottom of the page) is left out.
    - A clickable post (an article with its own press action) is an element, and so are the controls in it.
+   - A small group, image, web text or generic element (`AXGenericElement`, a view the app drew itself) with its
+     own press action and no control in it is a button. Outside web pages only a named one is asked. A named,
+     empty generic element without a press action is text.
    - A web `AXButton` that wraps a visible, non-secure editable control (such as a composer) also lists the
      editable controls (`AXTextField`, `AXTextArea`, `AXComboBox`) and named `AXButton` action buttons inside
      it, skipping secure fields and ignored roles and subroles. Other buttons still hide what is inside them.
@@ -100,9 +103,15 @@ acting on it raises `StaleTarget`.
 - **Click**: `AXPress`, given 0.6 s. A press that opens a modal dialog doesn't answer until it closes,
   so on a timeout the backend looks for a new window or menu. If there is one the click succeeded, else
   `Uncertain`. It never presses again by itself. Some apps accept a press and do nothing, so a second click on
-  the same element in a row uses the mouse. Any other input in between ends the row.
+  the same element in a row uses the mouse. Any other input in between ends the row, except scrolling to that element.
+  A native control that would be pressed while its middle is out of view is marked (`Element.cut`), because some apps accept
+  that press and do nothing. The agent scrolls to it first. Controls on web pages are never marked: there the frame may be the headline only.
+- **A click on a text field** uses the mouse. Some apps, such as Podcasts, name another control at that point although the field is
+  there. When only this check refuses, a field that offers `AXPress` is pressed instead and has to have the keyboard
+  afterwards, else it is `Uncertain`. A field that moved, is covered by another app or is in another window is not pressed.
 - **Text** is typed, never written through `AXValue`: apps often don't notice such a change. The field is
-  focused, its content selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
+  focused (by `AXFocused`; if it doesn't take that, by `AXPress` where it offers it; then by a mouse click), its content
+  selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
   in one-line fields it becomes a space. Afterwards the field is read, and when it holds something else, such as the old text too, that is `Uncertain`.
 - **Letters without a field** (`type_keys`) are real key presses, one per character, because games look at the key. Every character must
@@ -123,9 +132,10 @@ acting on it raises `StaleTarget`.
 
   Before every step: Esc and pause, and the same window in front. At most about 6 s.
 - **Before every key**, including the ones that select or clear the old content, the window in front and the
-  focused element are checked again. If the field had to be clicked, the click may have opened another window of
+  focused element are checked again. If the field had to be pressed or clicked, that may have opened another window of
   the same app, but then the field itself must have the keyboard; another app in front never gets the keys.
-  A refusal after a click or key already went out is `Uncertain`, not `DesktopError`.
+  If a press gave it no keyboard but opened a menu or window, no mouse click follows.
+  A refusal after a press, click or key already went out is `Uncertain`, not `DesktopError`.
 - **Passwords**: typing and keys are refused while a password field has focus or any app has secure input on.
 - **Shortcuts** use the user's keyboard layout. macOS only reveals it on the main thread, so create
   `MacDesktop` there; elsewhere a US layout is assumed.
@@ -133,6 +143,9 @@ acting on it raises `StaleTarget`.
 - **Opening**: `resolve_app` turns a name into one installed app (file name and bundle id) without opening it. A
   near match counts only if it is the only one. `open` takes that result, or an http(s) address, and starts only
   an app with exactly that name and id. A plain name still works and is resolved the same way.
+  The installed app catalog also lists “Apple Podcasts” for `com.apple.podcasts`. An app whose actual name
+  is “Apple Podcasts” takes precedence over that alias. Both “Podcasts” and “Apple Podcasts” count when
+  checking whether the Apple app is Blocked.
   An address can be opened in a given browser. A browser is an app that declares `NSUserActivityTypeBrowsingWeb`;
   just claiming http(s) is not enough, some other apps do that too.
 
@@ -166,8 +179,11 @@ through the whole agent removes only that one. List ids stay the same between ob
 Sliders and tiles were read and moved in a test Chromium 161 in the background, with real accessibility calls and a pretended mouse.
 Not tried: sliders in native apps and Safari, letters without a field on the real keyboard, Twitch, the real Wordle.
 
+An isolated Chromium page received two clicks with counts 1 and 2 followed by a `dblclick` event.
+Automated macOS tests simulate Finder and Spotlight, including focus changes during input.
+
 Not checked for real: lists in other people's apps (Finder's own window was not open to look at), opening a web address, push-to-talk and Esc from a physical keyboard (their logic has unit
-tests), Electron apps, double click, horizontal scrolling, several displays, keyboard layouts other than US,
+tests), Electron apps, native double-clicks, Spotlight searches, horizontal scrolling, several displays, keyboard layouts other than US,
 an app that ignores `AXPress`, handing the keyboard back from our own panel, and re-enabling a disabled event tap.
 
 ## Known limits

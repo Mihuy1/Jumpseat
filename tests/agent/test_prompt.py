@@ -19,19 +19,44 @@ def test_inline_schema_is_local_only(draws):
     cloud = prompt.messages("request", [], "screen", draws=draws, cloud=True)[0]["content"]
     rules, embedded = local.split("\n<output_format>\n")
     assert json.loads(embedded.removesuffix("\n</output_format>")) == prompt.schema(
-        draws=draws, cloud=draws, screenshot=False
+        draws=draws, cloud=draws, screenshot=False, to_text=False, double_click=False
     )
     assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
     assert prompt.SCREENSHOT in cloud
     assert (prompt.SCREENSHOT_MARKS in cloud) is draws
     cloud_base = (cloud.replace(prompt.SCROLL_DESTINATIONS, "").replace(prompt.SCREENSHOT, "")
                   .replace(prompt.SCREENSHOT_MARKS, "").replace(prompt.SPECIAL, "")
+                  .replace(prompt.DOUBLE_CLICK, "")
+                  .replace(prompt.TEXT_TOOL, "").replace(prompt.NAMED_PLACES, "")
+                  .replace(prompt.TEXT_TOOL_DRAWS, "").replace(prompt.NAMED_PLACES_DRAWS, "").replace(prompt.HIGHLIGHT, "")
+                  .replace(prompt.DRAWING_CLOUD, prompt.DRAWING)
                   .replace("Use click for listed controls unless a specialized action fits.",
                            'Use click for anything in the list, also when the user says "open".'))
     assert cloud_base == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
     assert cloud.count('"Scroll to the bottom" means scroll_to with percent 100') == 1
     assert '"Scroll to the top" means scroll_to with percent 0' in cloud
     assert "Use scroll only for relative movement." in cloud
+
+
+def test_double_click_schema_allows_sight_and_listed_ids_cloud_only():
+    def tools(shape):
+        return {t["properties"]["tool_name"]["const"]: t for t in shape["properties"]["tool_call"]["anyOf"]}
+
+    assert "double_click" not in tools(prompt.schema(ids=frozenset({1})))
+    assert "double_click" not in tools(prompt.schema(blocked=True, cloud=True))
+    assert tools(prompt.schema(frozenset({1, 3}), cloud=True))["double_click"]["properties"]["id"] == {
+        "enum": [0, 1, 3]
+    }
+    assert tools(prompt.schema(frozenset(), cloud=True))["double_click"]["properties"]["id"] == {"enum": [0]}
+    assert tools(prompt.schema(frozenset(range(1, 150)), cloud=True))["double_click"]["properties"]["id"] == {
+        "type": "integer", "minimum": 0
+    }
+
+
+@pytest.mark.parametrize("id", [-1, True, 2.0, "2", None])
+def test_double_click_requires_an_integer_id(id):
+    with pytest.raises(ValueError):
+        prompt.parse(action("double_click", element="Podcasts", id=id))
 
 
 def test_cloud_history_charges_wrappers_and_keeps_recent_turns():
@@ -90,15 +115,17 @@ def test_history_excerpt_when_only_the_omission_marker_fits():
 def test_drawing_prompt_requires_marks_on_page_questions():
     cloud_draws = prompt.messages("request", [], "screen", draws=True, cloud=True)[0]["content"]
     local_draws = prompt.messages("request", [], "screen", draws=True, cloud=False)[0]["content"]
+    assert "ALWAYS include marks and set asked_to_show to true" in local_draws
+    assert "never scroll first" in local_draws
+    assert "When using answer, include marks and set asked_to_show to true" in cloud_draws
+    assert "without scrolling by an amount first" in cloud_draws
     for text in (cloud_draws, local_draws):
         assert "do NOT treat it as optional" in text
-        assert "ALWAYS include marks and set asked_to_show to true" in text
         assert "Questions answered by the page" in text
         assert "You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks" in text
         assert "Do not leave marks empty just because the user did not say" in text
         assert "mark X, do NOT click X" in text
         assert "is no such request: then asked_to_show is false and marks is empty" not in text
-        assert "never scroll first" in text
         assert "Never say in content what you marked or that you did" in text
 
 

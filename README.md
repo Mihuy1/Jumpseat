@@ -149,6 +149,14 @@ for Jumpseat.
   Run again opens the Request for editing. Press Return to send it. The menu also includes **Settings…**,
   **Open logs folder** and **Quit Jumpseat**.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
+- **Open an app:** “Open Apple Podcasts” and “Open Podcasts” both work for Apple's Podcasts app.
+- **Double-click:** with a cloud model, try “Double-click Podcasts in Finder.” Jumpseat checks the
+  named Item before clicking. Selecting the Item alone does not confirm that it opened.
+- **Search [Spotlight](docs/spotlight.md):** try “Search Spotlight for Microsoft Edge.” Jumpseat verifies
+  the focused search field before typing and reads the query back to confirm it. You choose and open any result.
+  If Jumpseat cannot verify the field or the query, it reports the Request as unverified.
+- **Go to a place:** with a cloud model, “scroll to the comments” brings that part of a page into view. “Show me the
+  comments”, “where is…” or “highlight the comments” also puts a box on it, once the Request is done.
 - After a verified Action, try “again” or, after scrolling by a distance, “a little more” in the same window and page.
   Only the last Request is remembered. Set `remember_seconds = 120` at the top of `config.toml` to change the
   follow-up window for repeats and planning. Use 0 to disable it or up to 3600 seconds.
