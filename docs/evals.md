@@ -19,6 +19,24 @@ so that an Instant Action cannot skip the model or a scripted step. The simulate
 
 Use this as seed data. Keep separate examples for measuring generalization. See the [experiment design](research/instant-actions.md).
 
+## Planner Action splits
+
+[Planner Action splits](research/planner-action-splits.md) is a compact 12-case single-decision benchmark
+over fixed synthetic Screen lists using Jumpseat's actual cloud prompt and JSON schema with drawing and
+specialized Actions (`open_link`, `set_checked`, `select_option`), with no desktop backend. It tests
+six decision contrasts: open Google vs Google latest prices, completion after work vs factual answer vs
+mark a button, enable all mixed checkboxes vs disable a mixed subset, visual click vs inspect image color,
+field vs fieldless typing, and scroll to a named pricing section. Each case scores intent, arguments and
+completion while accepting valid old and new Action paths.
+
+Live runs require Jumpseat's existing configuration and Keychain key to be set to `gemini-3.8-flash` on
+Gemini (no model substitutes) and send one attempt per case with up to four concurrent requests.
+
+    uv run python -m evals.planner_action_splits --dry-run
+    uv run python -m pytest tests/evals/test_planner_action_splits.py
+    uv run python -m evals.planner_action_splits --concurrency 4 --out evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+    uv run python -m evals.planner_action_splits --summarize evals/results/planner-action-splits-baseline-gemini-3.8-flash.json
+
 ## Scroll to a named place
 
 [Planner scrolling benchmark](research/planner-scrolling.md) compares the planning models and three
