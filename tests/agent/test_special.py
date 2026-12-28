@@ -420,6 +420,17 @@ def test_general_tools_are_offered_only_where_they_have_a_target(elements, offer
     assert tools(r).keys() & {"click_all", "close_tabs", "type_in_field"} == offered
 
 
+@pytest.mark.parametrize("host", [HOST, ""])
+def test_only_cloud_typing_is_limited_to_the_ids_of_fields(host):
+    obs = screen(el(1, "button", "Go"), el(2, "textfield", "Search"), replace(DROPDOWN, id=3),
+                 el(4, "textarea", ""), el(5, "row", "Cell A1", editable=True), el(6, "textfield", "Search"),
+                 el(7, "textfield", "Off", enabled=False), el(8, "textfield", "Password", secure=True), el(9, "link", "Help"))
+    offered = tools(run(FakeDesktop(obs), finish(), host=host))
+    listed = offered["click"]["id"]["enum"]
+    assert {1, 9} <= set(listed)
+    assert offered["type_in_field" if host else "type"]["id"] == {"enum": [2, 3, 4, 5, 6] if host else listed}
+
+
 def test_special_targets_ignores_disabled_and_secure_elements_even_if_in_shown():
     from jumpseat.agent import special
     from jumpseat.types import Kind

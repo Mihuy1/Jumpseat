@@ -139,7 +139,8 @@ A cloud model is offered some tools only when the Screen list has something for 
 
 - `close_tabs`: a listed tab with its Close button.
 - `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
-- `type_in_field`: a listed field. A dropdown counts too, as some take text and not every app says so.
+- `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
+  every app says so.
 - `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
 
 In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
@@ -262,7 +263,8 @@ Cloud models can use the following actions when eligible controls have numbers i
   validates all names and numbers before any click, skips controls already in the requested state (including racing
   changes), re-identifies each control after earlier changes, checks Approval mode and Blocked rules per control,
   stops on partial failure, Pause, Stop, or a new dialog, and reports what was set, already correct, unverified, or left
-  untouched. The model is told to use it instead of `click_all`, which would flip those that are already right.
+  untouched. The model is told to name every control the user means, whatever its state, as code skips those already right,
+  and to use it instead of `click_all`, which would flip them.
 - `select_option(id, value)` handles supported dropdowns in one decision. It reads a newly isolated native menu or
   a popup explicitly associated with the control, looks for one complete label match (ignoring case and extra spaces),
   and rechecks the list before choosing. It verifies the choice from the dropdown's current value after the menu closes.

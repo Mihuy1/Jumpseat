@@ -71,7 +71,8 @@ never pick another id instead. For a control without a name, say in element what
 app result. Give its name and id, or id 0 and its visible label when it has no number. Two separate clicks only select \
 the item, and so did a double-click after which nothing opened.
 - set_checked turns one checkbox or switch on or off. set_checked_many does so for two or more that should get the \
-same state: give the id and title of each one the user means. Those already in that state are skipped.
+same state: give the id and title of every one the user means, whatever its state now. Those already right are skipped \
+for you, so don't sort them out.
 - click_all does the same to several other numbered things, such as removing entries, also the one in front. For each \
 give the title of the entry it is or belongs to, then its id. What you leave out stays as it is, so check every one \
 against what the user wants left. Never use it for browser tabs. For checkboxes and \
@@ -315,7 +316,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     `specialized`: cloud-only tools and their eligible listed IDs for the current observation. `to_text`: a cloud model
     can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click.
     `search_web`: allow cloud web search. `targets`: what a cloud model could close, click as a group and type in, from
-    `special.targets`. A tool with nothing to work on is left out. None: not known, so all are offered.
+    `special.targets`. A tool with nothing to work on is left out, and typing takes only the ids of fields. None: not
+    known, so all are offered.
     `local_drawing_prompt` keeps the historical inline tools Holo sees when drawing."""
     drawing = draws and not blocked
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT)]
@@ -347,7 +349,9 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     if ids is None or ids:
         here.append(_tool("click", element=NAME, id=id))
         if offers(Kind.TYPE):
-            here.append(_tool("type_in_field" if cloud else "type", id=id, **existing, text=TEXT, submit=submit))
+            # Never more ids than `click` has, so no limit of its own.
+            field = {"enum": sorted(targets[Kind.TYPE])} if cloud and targets is not None else id
+            here.append(_tool("type_in_field" if cloud else "type", id=field, **existing, text=TEXT, submit=submit))
     if cloud and double_click:
         # A second large enum can exceed a provider's schema limits. The agent checks every numbered target.
         target = part if ids is not None and len(ids) <= 32 else {"type": "integer", "minimum": 0}

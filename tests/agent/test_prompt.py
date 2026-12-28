@@ -81,6 +81,7 @@ def test_cloud_tools_without_a_target_are_left_out():
     for kind, name in ((Kind.CLICK_ALL, "click_all"), (Kind.CLOSE_TABS, "close_tabs"), (Kind.TYPE, "type_in_field")):
         assert group & tool_names(prompt.schema(ids, cloud=True, targets={kind: ids})) == {name}
     assert prompt.schema(ids, targets={}) == prompt.schema(ids)  # local models always get the same
+    assert prompt.schema(ids, targets={Kind.TYPE: frozenset({2})}) == prompt.schema(ids)
 
 
 @pytest.mark.parametrize("draws, blocked", [(False, False), (True, False), (True, True)])
