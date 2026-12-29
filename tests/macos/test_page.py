@@ -10,7 +10,7 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, macos_screen
+from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, macos_screen, plain
 from jumpseat.desktop.grouping import main_text
 from jumpseat.desktop.macos_tree import Handle, Node, build
 from jumpseat.types import Area, DesktopError, Element, Observation, Rect
@@ -147,6 +147,23 @@ def test_words_have_a_line_each_and_nothing_larger_is_given_instead(ax):
     long.place = None  # an app that doesn't tell
     assert desktop.written(handled(long), "early and sold") is None
     assert desktop.written(handled(long)).lines == (long.rect,)
+
+
+@pytest.mark.parametrize("role, subrole", [("AXGroup", ""), ("AXGroup", "AXLandmarkRegion")])
+def test_plain_list_can_measure_all_pieces_of_joined_text(ax, role, subrole):
+    pieces = [text("Bread is baked", 100), text("early each day.", 120)]
+    area = group(PAGE, *pieces, role=role, sub=subrole)
+    root = group(PAGE, area, role="AXWebArea")
+
+    def node(ref):
+        return Node(ref.role, ref.rect, ref.rect, kids=[node(k) for k in ref.kids],
+                    value=ref.value, subrole=ref.sub, web=True, ref=ref)
+
+    element, = plain.read([node(root)], browser=True).elements
+    desktop = macos.MacDesktop()
+    assert element.name == "Bread is baked early each day."
+    assert desktop.written(element).lines == (Rect(400, 100, 140, 20), Rect(400, 120, 150, 20))
+    assert desktop.written(element, "early").lines == (Rect(400, 120, 50, 20),)
 
 
 def test_revealing_uses_no_mouse_and_says_when_it_cannot(ax):

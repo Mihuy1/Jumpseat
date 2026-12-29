@@ -127,6 +127,7 @@ class Handle:
     row_name: str = ""
     row_text: str = ""  # of the row it is or is in, see `row_text`
     window_key: str = ""
+    text_refs: tuple[Any, ...] = ()  # source fragments of a joined Plain list text
 
 
 def clean(text: Any, limit: int = MAX_NAME) -> str:

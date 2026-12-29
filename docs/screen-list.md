@@ -201,6 +201,10 @@ Two controls with neither a name nor an address are never taken for doubles. Any
 their own lines. The [areas](#areas) are still worked out for Instant Actions, scrolling and Blocked tabs. An article can
 contain several offers, each on its own line.
 
+For [highlighting](agent.md#drawing), a mark covers the named control or text. To mark a whole area, use a section kind
+such as `navigation`, a section title, or an area Jumpseat works out, such as the sidebar. A section mark spans the
+visible things inside it. If several places fit equally well, Jumpseat draws nothing.
+
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
 "Comments"`. A heading wraps its link or text. Its title is written as text when nothing in it has a name. A web table row
