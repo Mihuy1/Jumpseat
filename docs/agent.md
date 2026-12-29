@@ -490,7 +490,10 @@ without a specific place to mark. For showing one section, heading, result or pa
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
   may be named loosely ("main" for "main content") if just one area fits. Words that aren't on the screen are a mark without a place,
-  also with an id, unless they are what the list says of that thing. Of a table row and the link in it, the link counts.
+  also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
+- **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
+  inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
+  kinds or narrow a text search. Equally good matches are left unmarked. Text out of view is brought into view as below.
 - **Words may go on over several texts** that follow each other in one area and column (`spans.py`), such as a heading and its lines. Never
   across entries, columns or large gaps. Spaces, line breaks and capitals don't count.
 - **Words on the screen twice**, with no id to go by: the one more than twice as close to the other sure marks than any other. Else none.

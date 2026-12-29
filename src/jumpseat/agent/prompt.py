@@ -406,6 +406,10 @@ def _system(rules: str, draws: bool) -> str:
 SYSTEM = _system(RULES, False)
 SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
 SYSTEM_DRAWS = CLOUD_RULES + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT + DRAWING_CLOUD + SCREENSHOT_MARKS
+SYSTEM_PLAIN_DRAWS = SYSTEM_DRAWS.replace(SHOW_PLACE, """
+- For a whole area in view, answer with a mark: use the Plain list section's kind or title in area, or an inferred area \
+such as "sidebar". Set id to 0 and leave words empty. When a kind is repeated use the section's title if unique.
+- One named heading, result, passage or section to bring into view: scroll_to_text with highlight true.""")
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True)
 
 
@@ -456,12 +460,14 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
 
 def messages(request: str, turns: list[tuple[str, str]], seen: str,
              before: str = "", draws: bool = False, cloud: bool = False,
-             image_url: str = "") -> list[dict[str, Any]]:
+             image_url: str = "", *, plain_list: bool = False) -> list[dict[str, Any]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
     given in full. `before`: about the request before this one. `image_url`: optional PNG data URL
     attached to this single observation only."""
     if cloud:
         system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
+        if draws and plain_list:
+            system = SYSTEM_PLAIN_DRAWS
     else:
         system = SYSTEM_LOCAL_DRAWS if draws else SYSTEM
     out: list[dict[str, Any]] = [_says("system", system), _says("user", before + request)]
