@@ -289,7 +289,7 @@ The limit counts the lines as above, with names and texts cut after 160 characte
 controls, also for Holo: they can be picked by number like any other, and no control is hidden because of another. These do
 **not** count, so they never push anything out:
 
-- **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead);
+- **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead); a later link in the same `group`, `article` or `row` that leads to the same address is written `→ same`;
 - **long texts** in full and then **text above, below and folded away**, without numbers, up to 8000 characters together, as in
   [Long texts](#long-texts) and [Text that is not on screen](#text-that-is-not-on-screen).
 

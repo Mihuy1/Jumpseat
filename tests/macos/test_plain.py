@@ -626,3 +626,28 @@ def test_single_childless_heading_is_inlined_and_multi_child_heading_wraps():
         '    5 link "A"',
         '    text "new"',
     ]
+
+
+def test_repeated_link_address_in_same_card_uses_same():
+    card1 = web(
+        "AXGroup",
+        web("AXHeading", web("AXLink", title="Story", href="https://news.example/story-1", y=0), y=0),
+        web("AXLink", title="Photo", href="https://news.example/story-1", y=24),
+        web("AXLink", title="Author", href="https://news.example/author", y=48),
+        subrole="AXDocumentArticle", y=0, h=80,
+    )
+    card2 = web(
+        "AXGroup",
+        web("AXLink", title="Story again", href="https://news.example/story-1", y=100),
+        subrole="AXDocumentArticle", y=100, h=40,
+    )
+    shown, _ = listed(window(web("AXWebArea", card1, card2, h=200)))
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        "  article",
+        '    1 link "Story" → "news.example/story-1", heading',
+        '    2 link "Photo" → same',
+        '    3 link "Author" → "news.example/author"',
+        "  article",
+        '    4 link "Story again" → "news.example/story-1"',
+    ]
