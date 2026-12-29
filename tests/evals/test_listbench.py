@@ -441,6 +441,7 @@ def test_discord_and_obsidian_are_judged_by_the_window():
     server, channel = request_("D1"), request_("D2")
     assert "Second Club" in server.text and "general" in channel.text
     assert server.right(look(title="#hello | Second Club - Discord"), {})
+    assert server.right(look(title="Lounge | Second Club - Discord"), {})
     assert not server.right(look(title="#general | Example Club - Discord"), {})
     assert channel.right(look(title="#general | Example Club - Discord"), {})
     assert request_("O1").right(look(title="Gardening - test-vault - Obsidian 1.8.4"), {})

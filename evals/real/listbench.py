@@ -7,7 +7,7 @@
     uv run python -m evals.real.listbench --out DIR --restore        # only put things back after a crash
 
 Before a real run: `runs/approved_servers.toml` names the Discord servers that may be used (two, the first with a `channel`),
-`runs/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed.
+`~/.jumpseat-listbench/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed.
 For `--browser chrome`, Chrome is open. See docs/evals.md.
 
 Gemini 3.8 Flash does both Requests of a place with both lists, GPT-6 Luna the first one. A run ends as soon as the right
@@ -43,7 +43,8 @@ from .listguard import Control, Front, Guard, Server
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "runs"  # ignored by git
 SERVERS_FILE = RUNS / "approved_servers.toml"
-VAULT = RUNS / "plainlist-vault"
+# Not in Documents, where macOS would ask whether Obsidian may read it.
+VAULT = Path.home() / ".jumpseat-listbench" / "plainlist-vault"
 # Invented notes, written before each Request in Obsidian.
 NOTES = {
     "Home": "# Home\n\nA few notes for testing.\n",
@@ -112,8 +113,10 @@ def titled(pattern: str) -> Judge:
 
 def on_discord(server: str, channel: str = "") -> Judge:
     def right(look: Any, noted: dict) -> bool:
-        shown_channel, shown = listguard.server_of(look.title())
-        return shown.casefold() == server.casefold() and (not channel or shown_channel.casefold() == channel.casefold())
+        if channel:
+            return tuple(map(str.casefold, listguard.server_of(look.title()))) == (channel.casefold(), server.casefold())
+        # A server can open on something else than a text channel. It was reached all the same, though the guard ends it there.
+        return look.title().casefold().endswith(f" | {server} - Discord".casefold())
     return right
 
 

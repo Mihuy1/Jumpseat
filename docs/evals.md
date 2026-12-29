@@ -282,7 +282,7 @@ Before a real run:
        [[server]]
        name = "Second Club"
 
-2. In Obsidian, open the folder `runs/plainlist-vault` as a vault once (create the folder first if it isn't there). The runner
+2. In Obsidian, open the folder `~/.jumpseat-listbench/plainlist-vault` as a vault once (create the folder first if it isn't there). The runner
    writes its invented notes into it.
 3. Close Discord, Obsidian, System Settings, Podcasts and Maps: an app somebody else opened is not quit, and its Requests are
    not run.
