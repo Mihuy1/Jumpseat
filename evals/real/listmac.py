@@ -53,7 +53,8 @@ def walk(root: Any, names: list[str], most: int = 8000) -> Iterator[tuple[Any, d
 
 
 def focused_window() -> Any:
-    return ax.get(ax.app_element(ax.frontmost_pid()), "AXFocusedWindow")
+    """As the app finds it: some apps name no focused window just after they were opened."""
+    return macos_read.front(ax.frontmost_pid()).window
 
 
 def read_page(window: Any) -> tuple[str, tuple[str, ...]]:
