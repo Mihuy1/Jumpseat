@@ -680,9 +680,11 @@ def _pair_of_cards(
     first: tuple[Node, int, frozenset[str], bool], second: tuple[Node, int, frozenset[str], bool],
 ) -> bool:
     """Two unnamed siblings are cards (not header+body or two page columns) when they share the exact
-    same kinds of contents, have similar small item counts, contain no nested sections, and match in size."""
+    same kinds of contents, have similar small item counts, contain no nested sections, and match in size.
+    They also need a control that is no link, such as Play: that one has to be told whose it is. Two runs of links are
+    more often parts of one text or a list of tags."""
     (a, count_a, kinds_a, sec_a), (b, count_b, kinds_b, sec_b) = first, second
-    if sec_a or sec_b or kinds_a != kinds_b:
+    if sec_a or sec_b or kinds_a != kinds_b or not kinds_a - {"text", "link"}:
         return False
     if max(count_a, count_b) > 16 or min(count_a, count_b) * 2 < max(count_a, count_b):
         return False

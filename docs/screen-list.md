@@ -192,8 +192,11 @@ Every element has its own line, indented two spaces under what it is inside, and
 
 An unnamed container gets a `group` line when it is one of at least three similar ones side by side. Similar means the same
 accessibility role and at least half of the kinds of contents in common, so a post with a checkbox still counts among posts
-without one. Two siblings alone also become `group` lines when they have the exact same kinds of contents, similar small item counts (at most 16 items each and within 2× of each other), no nested sections, and matching size (widths within 20%, heights within 2.5×), so two cards are grouped while a header and body or two layout columns are not. Each needs a control and at least three things inside it. A wrapper around just one control or section is
-flattened. Siblings out of view count toward the threshold. Each visible control stays on its own numbered line.
+without one. Each needs a control and at least three things inside it. Two alone also become `group` lines when they hold
+exactly the same kinds of things, similar numbers of them (at most 16 each and within 2× of each other), a control that is no
+link, no nested sections, and have a similar size (widths within 20%, heights within 2.5×). So a Play button is shown with its
+own episode, while a header and body, two columns, or two runs of links stay as they are. A wrapper around just one control or
+section is flattened. Siblings out of view count toward the threshold. Each visible control stays on its own numbered line.
 
 `desktop/plain.py` reads controls separately, including those inside buttons, links, rows and tabs. Nameless buttons and
 links get numbers, and repeated names and links to different addresses keep their own lines. An exact double is shown once

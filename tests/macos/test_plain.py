@@ -695,3 +695,9 @@ def test_two_similar_cards_become_groups_but_two_layout_wrappers_do_not():
                 text("R", web=True, y=60), y=0, w=400, h=500)
     shown_sec, _ = listed(window(web("AXWebArea", left, right, w=800, h=600)))
     assert "  group" not in shown_sec.text.splitlines()
+
+    # Two runs of links, such as tags and an author: no control in them needs its owner.
+    runs = [web("AXGroup", web("AXLink", title=f"{y} a", y=y), web("AXLink", title=f"{y} b", y=y),
+                text(f"said {y}", web=True, y=y), y=y, w=400, h=40) for y in (0, 50)]
+    shown_links, _ = listed(window(web("AXWebArea", *runs, w=800, h=300)))
+    assert "  group" not in shown_links.text.splitlines()
