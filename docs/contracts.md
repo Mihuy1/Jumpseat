@@ -120,7 +120,7 @@ class InputWatcher:
 - `double_click(element, id)` parses to `Kind.DOUBLE_CLICK`. `Action.text` holds the target name. A numbered target is
   dispatched as `Desktop.click(element, count=2)`. With `id=0`, `Action.id` is `None` and the checked point is dispatched
   as `Desktop.click_at(x, y, count=2, window_key=..., target=element)`. In either case the backend receives one call for the gesture.
-  The ordinary `click` and `look` Actions use the default count of one.
+  The ordinary `click` and `click_by_sight` (Holo: `look`) Actions use the default count of one.
 - `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
   `Uncertain` once a key was sent.
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
@@ -141,7 +141,8 @@ class InputWatcher:
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
   when its full list cannot be accounted for.
-- `Action.checked` is the requested boolean for `set_checked`. `Action.text` holds the desired option label for
+- `Action.checked` is the requested boolean for `set_checked` and `set_checked_many`. `set_checked_many` also stores
+  its `(id, title)` targets in `Action.picks`. `Action.text` holds the desired option label for
   `select_option`.
 
 ## Places and scrolling
@@ -169,7 +170,7 @@ class InputWatcher:
   the bar, and the wheel only at that end already. Returns `"bar"`, `"text"` or `"wheel"`.
   Where it lands is up to the app: read the position until it stands still. `DesktopError` when nothing was sent.
 - `Observation.position`: of the main part, filled in by the agent before every question to a cloud model.
-- `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to` that place, 0 to 100.
+- `Action.screens` and `Action.percent`: `scroll` by so many heights of the part (`None`: the usual amount), or `scroll_to_percent` (Holo: `scroll_to`) that place, 0 to 100.
   Both are `Kind.SCROLL`; `id` is the part, `None` for the main part.
 - `Kind.SCROLL_TO_TEXT`: a named place of a page into view. `text` is its words, `marks` the one place, in the form of a
   mark's `on`. Its number is not in `Action.id`, so that one not on the list is a place not found rather than a refused answer.
@@ -203,7 +204,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 - `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
   only once for a window that stays unreadable.
-- `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list, and always for `screenshot`.
+- `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list, and always for `inspect_screen`.
 
 ## Tabs
 
@@ -272,6 +273,8 @@ the rule and omit `details`.
 
 The specialized tools record `tool`, `seconds`, `looks`, and a `verdict` of `evidence`, `timeout`, or `interrupted`
 for each verification wait. The trace also records each dispatched click and any approval question.
+`search_web` records `engine` (`default` or `google`), `route` (`address_bar`, `google_field`, or `google_url`),
+`verified`, and a fixed `reason` when focus or query verification stopped before Return.
 
 ## Events the UI depends on
 

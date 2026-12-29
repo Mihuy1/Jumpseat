@@ -239,7 +239,7 @@ def test_responses_complete_serializes_multimodal_decision_and_handles_vision_un
 
     action_obj = {
         "thought": "Answer from screenshot.",
-        "tool_call": {"tool_name": "answer", "asked_to_know": True, "content": "Blue."},
+        "tool_call": {"tool_name": "answer", "content": "Blue."},
         "request_complete": True,
     }
     sse_service.replies = [sse_completed("action", action_obj)]

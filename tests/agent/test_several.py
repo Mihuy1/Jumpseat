@@ -114,7 +114,9 @@ def test_the_model_sees_a_close_button_under_each_tab():
     r = run(d, model=Model(finish()))
     assert '1 tab "News", selected\n  of 1: 101 button "Close"' in r.model.prompts[0]
     assert '  of 4: 104 button "Close"' in r.model.prompts[0]
-    assert "click_all" in str(r.model.schemas[0]) and 104 in r.model.schemas[0]["properties"]["tool_call"]["anyOf"][0][
+    # Only tabs here, and those are closed with a tool of their own.
+    assert "close_tabs" in str(r.model.schemas[0]) and "click_all" not in str(r.model.schemas[0])
+    assert 104 in r.model.schemas[0]["properties"]["tool_call"]["anyOf"][0][
         "properties"]["id"]["enum"]
 
 

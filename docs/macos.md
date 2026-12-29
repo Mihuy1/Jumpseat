@@ -20,7 +20,7 @@
 macOS grants these to the app that starts Python (Terminal, for example), not to Python itself.
 
 - **Accessibility**: reading windows, posting input, and watching for Esc, the mouse and push-to-talk.
-- **Screen Recording**: only for `look`. macOS may also ask from time to time whether the app may bypass
+- **Screen Recording**: only for `click_by_sight` (Holo: `look`) and `inspect_screen`. macOS may also ask from time to time whether the app may bypass
   the private window picker.
 - **Microphone**: voice.
 
@@ -114,7 +114,7 @@ acting on it raises `StaleTarget`.
   selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
   in one-line fields it becomes a space. Afterwards the field is read, and when it holds something else, such as the old text too, that is `Uncertain`.
-- **Letters without a field** (`type_keys`) are real key presses, one per character, because games look at the key. Every character must
+- **Letters without a field** (`type_without_field`; Holo: `type_keys`) are real key presses, one per character, because games look at the key. Every character must
   be on the keyboard layout, or nothing is sent.
 - **Sliders** (`set_slider`), each tried only if the one before didn't get there, with the value read after each:
   1. `AXValue`. For true sliders and native steppers (`NSStepper`), this writes a float. Chromium says it can be set on
@@ -196,7 +196,7 @@ an app that ignores `AXPress`, handing the keyboard back from our own panel, and
   Observe again if a page looks empty.
 
 - An element hidden under another one in the same window is still listed.
-- Apps that draw their own interface (games, some cross-platform toolkits) list nothing; use `look`.
+- Apps that draw their own interface (games, some cross-platform toolkits) list nothing; use `click_by_sight` (Holo: `look`).
 - Unnamed icon buttons are left out of the list. `element_at` still reports them, with an empty name.
 - A window spanning two displays is captured only on the display showing most of it.
 - Terminal's "Secure Keyboard Entry", and some password managers, keep secure input on; typing is then refused.

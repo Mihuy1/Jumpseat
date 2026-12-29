@@ -37,7 +37,7 @@ class Ask:
 
 def to(low: float, high: float, part: Callable[[int, Observation], bool] | None = None) -> Callable[[dict, Observation], bool]:
     def right(call: dict, obs: Observation) -> bool:
-        return (call.get("tool_name") == "scroll_to" and low <= call.get("percent", -1) <= high
+        return (call.get("tool_name") in ("scroll_to", "scroll_to_percent") and low <= call.get("percent", -1) <= high
                 and (part(call.get("id", 0), obs) if part else call.get("id") == 0))
     return right
 
@@ -93,7 +93,7 @@ ASKS = [
     Ask("scroll down in the dialog a little", by("down", 0.05, 0.6, in_dialog), page=dialog),
     Ask("scroll down in the list of opening hours", by("down", 0.3, 1.5, named("Day ")), "scrollTo(0, 0)", hours),
     # After going to the bottom of a feed that kept loading more, as the agent tells it: not again.
-    Ask("scroll all the way to the bottom", lambda call, obs: call.get("tool_name") == "answer",
+    Ask("scroll all the way to the bottom", lambda call, obs: call.get("tool_name") in ("finish", "answer"),
         "scrollTo(0, document.scrollingElement.scrollHeight)", lambda: feed(0.2, -1),
         ((json.dumps({"thought": "I will scroll to the bottom of the page.", "tool_call": {"tool_name": "scroll_to",
                                                                                          "percent": 100, "id": 0},

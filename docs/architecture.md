@@ -14,8 +14,8 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
       ┌──────────→ 1. Look: the front window as a grouped list
       │                                 ▼
       │            2. Decide: the model picks one action, e.g. click 14, or says it is finished ─→ done
-      │                 └─ look "red button" → screenshot → model points at it
-      │                 └─ screenshot → image of the window comes with the next decision (cloud only)
+      │                 └─ click_by_sight "red button" (Holo: look) → screenshot → model points at it
+      │                 └─ inspect_screen → image of the window comes with the next decision (cloud only)
       │                                 ▼
       │            3. Approvals (plain code): go on / ask / blocked
       │                                 ▼

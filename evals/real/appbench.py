@@ -964,7 +964,7 @@ def trial(mac: Mac, request: Request, name: str, model: Any, number: int, folder
         "reason": reason(ok, guard, model, outcome), "status": outcome.status, "message": outcome.message,
         "answer": outcome.answer, "seconds": round(wall - model.waited, 1), "waited": round(model.waited, 1),
         "call_seconds": [c["seconds"] for c in model.calls], "actions": outcome.steps, "tools": tools,
-        "looks": tools.count("look"), "screenshots": sum(c["with_screenshot"] for c in calls), "asked": asked,
+        "looks": tools.count("look") + tools.count("click_by_sight"), "screenshots": sum(c["with_screenshot"] for c in calls), "asked": asked,
         "played": desktop.played, "refused": guard.refused, "halted": guard.halted, "prompt": guard.prompt, "sent": desktop.sent,
         "incidents": model.incidents, "gave_up": model.gave_up, "input_volume_jumped_to": mac.input_volume(),
         "usage": model.calls,

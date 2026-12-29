@@ -147,11 +147,11 @@ def test_normalize_full_agent_schema_and_point_schema():
         "additionalProperties": False,
     }
 
-    # Duplicate `tool_name: "answer"` branches are merged into one with a boolean discriminator.
     branches = normalized["properties"]["tool_call"]["anyOf"]
-    answer_branches = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["answer"]]
-    assert len(answer_branches) == 1
-    assert answer_branches[0]["properties"]["asked_to_know"] == {"type": "boolean"}
+    answer, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["answer"]]
+    finish, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["finish"]]
+    assert answer["required"] == ["tool_name", "content", "marks"]
+    assert finish["required"] == ["tool_name"]
 
 
 # Schema size / enum-count guards (Cerebras, OpenAI, OpenRouter)
@@ -186,7 +186,7 @@ def test_cerebras_keeps_medium_integer_enums_and_relaxes_large_pages():
     assert tools["click"]["properties"]["id"] == {"type": "integer"}
     assert tools["scroll"]["properties"]["id"] == {"type": "integer"}
     assert tools["scroll"]["properties"]["direction"] == {"type": "string", "enum": ["up", "down"]}
-    assert tools["type"]["properties"]["existing"] == {"type": "string", "enum": ["replace", "add"]}
+    assert tools["type_in_field"]["properties"]["existing"] == {"type": "string", "enum": ["replace", "add"]}
 
     # OpenAI and OpenRouter keep integer enums at 200 IDs (~830 enums <= 1,000).
     for provider in ("openai", "openrouter"):

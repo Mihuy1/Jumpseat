@@ -27,7 +27,7 @@ def tool_names(schema: dict) -> set[str]:
 
 def screenshot_branch(schema: dict) -> dict:
     for branch in schema["properties"]["tool_call"]["anyOf"]:
-        if branch["properties"]["tool_name"]["const"] == "screenshot":
+        if branch["properties"]["tool_name"]["const"] == "inspect_screen":
             return branch
     raise AssertionError("screenshot tool missing from schema")
 
@@ -49,34 +49,34 @@ def decode_data_url(url: str) -> Image.Image:
 
 def test_screenshot_schema_is_cloud_only_and_omitted_on_blocked_windows():
     cloud = run(FakeDesktop(PAGE), know("Red"), host="api.example.com")
-    assert "screenshot" in tool_names(cloud.model.schemas[0])
+    assert "inspect_screen" in tool_names(cloud.model.schemas[0])
     assert screenshot_branch(cloud.model.schemas[0]) == {
         "type": "object",
-        "properties": {"tool_name": {"const": "screenshot"}},
+        "properties": {"tool_name": {"const": "inspect_screen"}},
         "required": ["tool_name"],
         "additionalProperties": False,
     }
 
     for draws in (False, True):
         local = run(FakeDesktop(PAGE), know("Red"), host="", draws=draws)
-        assert "screenshot" not in tool_names(local.model.schemas[0])
-        assert '"screenshot"' not in local.model.messages[0]["content"]  # the schema is also in its prompt
+        assert not {"screenshot", "inspect_screen"} & tool_names(local.model.schemas[0])
+        assert "inspect_screen" not in local.model.messages[0]["content"]  # the schema is also in its prompt
 
     blocked = run(FakeDesktop(TERMINAL), know("Blocked"), host="api.example.com")
-    assert "screenshot" not in tool_names(blocked.model.schemas[0])
+    assert "inspect_screen" not in tool_names(blocked.model.schemas[0])
 
 
 @pytest.mark.parametrize("draws", [False, True])
-def test_cloud_prompt_guides_screenshot_for_visual_inspection_and_keeps_look_for_clicking(draws):
+def test_cloud_prompt_guides_screenshot_for_visual_inspection_and_sight_for_clicking(draws):
     cloud_sys = prompt.messages("what color is the chart?", [], "screen", draws=draws, cloud=True)[0]["content"]
-    assert "screenshot" in cloud_sys
-    for word in ("image", "chart", "diagram", "color", "layout"):
+    assert "inspect_screen clicks nothing" in cloud_sys
+    for word in ("photo", "chart", "diagram", "color", "layout"):
         assert word in cloud_sys
-    assert "look" in cloud_sys
+    assert "click_by_sight finds one thing on a screenshot and clicks it" in cloud_sys
     assert (prompt.SCREENSHOT_MARKS in cloud_sys) is draws
 
     local_sys = prompt.messages("what color is the chart?", [], "screen", draws=draws, cloud=False)[0]["content"]
-    assert "Use screenshot" not in local_sys
+    assert "inspect_screen" not in local_sys
     assert prompt.SCREENSHOT_MARKS not in local_sys
 
 

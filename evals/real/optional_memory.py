@@ -55,7 +55,7 @@ def run(model, name, request, steps, variant):
                 inputs += model.usage["prompt_tokens"]
                 outputs += model.usage["total_tokens"] - model.usage["prompt_tokens"]
                 try:
-                    prompt.parse(answer)
+                    prompt.parse(answer, cloud=True)
                 except ValueError:
                     data, ok = {}, False
                     continue

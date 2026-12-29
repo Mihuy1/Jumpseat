@@ -154,6 +154,8 @@ class FakeModel:
         answer = self.answers.pop(0) if self.answers else finish()
         answer = dict(answer() if callable(answer) else answer)
         complete = answer.pop("request_complete", False)
+        if answer == finish() and not getattr(self, "host", ""):
+            answer = call("answer", asked_to_know=False, content="")
         return json.dumps({"tool_call": answer, "request_complete": complete})
 
     def point(self, capture, target, stop=None):
@@ -191,7 +193,7 @@ def last(call):
 
 
 def finish():
-    return call("answer", content="")
+    return call("finish")
 
 
 def go_to(name, url=""):

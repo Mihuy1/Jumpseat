@@ -22,15 +22,14 @@ from jumpseat.agent.loop import Agent
 VARIANTS = ("a", "b", "c")
 
 TOOL_DO = "use scroll_to_text on that text: that scrolls it into view"
-MARK_DO = "answer with a box mark on that text and asked_to_show true: that scrolls it into view"
+MARK_DO = "answer with a box mark on that text and empty content: that scrolls it into view"
 EXAMPLES = ("Pricing", "Installing", "Returns and money back")
 
 
 def _mark_call(words: str) -> str:
     on = {"id": 0, "words": words, "area": "below, not on screen"}
     mark = {"shape": "box", "on": on, "to": {"id": 0, "words": ""}, "label": ""}
-    return json.dumps({"tool_call": {"tool_name": "answer", "asked_to_know": False, "content": "",
-                                     "asked_to_show": True, "marks": [mark]}, "request_complete": True})
+    return json.dumps({"tool_call": {"tool_name": "answer", "content": "", "marks": [mark]}, "request_complete": True})
 
 
 def _replaced(text: str, old: str, new: str) -> str:
@@ -43,13 +42,13 @@ def system(variant: str) -> str:
     """The system prompt of a variant, for a cloud model with drawing."""
     if variant == "c":
         return prompt.SYSTEM_DRAWS
-    base = prompt.CLOUD_RULES + prompt.DRAWING + prompt.SCREENSHOT_MARKS
+    base = prompt.CLOUD_RULES + _replaced(prompt.DRAWING_CLOUD, prompt.SHOW_PLACE, "") + prompt.SCREENSHOT_MARKS
     if variant == "a":
         return base
     guidance = _replaced(prompt.NAMED_PLACES, TOOL_DO, MARK_DO)
     for words in EXAMPLES:
         guidance = _replaced(guidance, prompt.text_call(words), _mark_call(words))
-    return _replaced(base, "or scroll by itself)", "or scroll by an amount)") + guidance
+    return _replaced(base, "close, type or scroll, do that", "close, type or scroll by an amount, do that") + guidance
 
 
 @contextlib.contextmanager

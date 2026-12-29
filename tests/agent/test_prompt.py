@@ -1,8 +1,13 @@
+import hashlib
 import json
+import re
+from dataclasses import replace
 
 import pytest
+from fake import FakeDesktop, call, click, el, finish, run, screen
 
 from jumpseat.agent import prompt
+from jumpseat.types import DesktopError, Kind
 
 
 def action(tool="click", **fields):
@@ -19,23 +24,86 @@ def test_inline_schema_is_local_only(draws):
     cloud = prompt.messages("request", [], "screen", draws=draws, cloud=True)[0]["content"]
     rules, embedded = local.split("\n<output_format>\n")
     assert json.loads(embedded.removesuffix("\n</output_format>")) == prompt.schema(
-        draws=draws, cloud=draws, screenshot=False, to_text=False, double_click=False
+        draws=draws, local_drawing_prompt=draws
     )
     assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
-    assert prompt.SCREENSHOT in cloud
+    assert cloud.startswith(prompt.CLOUD_RULES)
     assert (prompt.SCREENSHOT_MARKS in cloud) is draws
-    cloud_base = (cloud.replace(prompt.SCROLL_DESTINATIONS, "").replace(prompt.SCREENSHOT, "")
-                  .replace(prompt.SCREENSHOT_MARKS, "").replace(prompt.SPECIAL, "")
-                  .replace(prompt.DOUBLE_CLICK, "")
-                  .replace(prompt.TEXT_TOOL, "").replace(prompt.NAMED_PLACES, "")
-                  .replace(prompt.TEXT_TOOL_DRAWS, "").replace(prompt.NAMED_PLACES_DRAWS, "").replace(prompt.HIGHLIGHT, "")
-                  .replace(prompt.DRAWING_CLOUD, prompt.DRAWING)
-                  .replace("Use click for listed controls unless a specialized action fits.",
-                           'Use click for anything in the list, also when the user says "open".'))
-    assert cloud_base == (rules if draws else rules + prompt.SCROLLING + prompt.IN_VIEW)
-    assert cloud.count('"Scroll to the bottom" means scroll_to with percent 100') == 1
-    assert '"Scroll to the top" means scroll_to with percent 0' in cloud
-    assert "Use scroll only for relative movement." in cloud
+    assert "output_format" not in cloud
+
+
+# Holo was trained and measured with these. A change here needs a new measurement, not only a new number.
+LOCAL = {
+    "SYSTEM": "d966f76ba930e1b83d851d08c318da8827e81a8c4e1b76b53f1d43b1c2c3edba",
+    "SYSTEM_LOCAL_DRAWS": "ac9855e80678fca31d0aa922faadad9987a188199db7af3f47df463f73ad99f2",
+}
+
+
+@pytest.mark.parametrize("name", LOCAL)
+def test_local_prompts_stay_as_they_were_measured(name):
+    assert hashlib.sha256(getattr(prompt, name).encode()).hexdigest() == LOCAL[name]
+
+
+RENAMED = {"look": "click_by_sight", "screenshot": "inspect_screen", "type": "type_in_field",
+           "type_keys": "type_without_field", "scroll_to": "scroll_to_percent"}
+
+
+def tool_names(shape):
+    return {t["properties"]["tool_name"]["const"] for t in shape["properties"]["tool_call"]["anyOf"]}
+
+
+def test_cloud_tools_have_their_new_names_only():
+    cloud, local = tool_names(prompt.schema(cloud=True, draws=True)), tool_names(
+        prompt.schema(draws=True, local_drawing_prompt=True))
+    assert not RENAMED.keys() & cloud and set(RENAMED.values()) <= cloud
+    assert not set(RENAMED.values()) & local and RENAMED.keys() - {"screenshot"} <= local
+    for system in (prompt.SYSTEM_CLOUD, prompt.SYSTEM_DRAWS):
+        assert all(name in system for name in cloud - {"ask"})
+        assert not re.search(r"\b(use|with|by) (look|screenshot|type|type_keys|scroll_to)\b", system)
+
+
+@pytest.mark.parametrize("old, fields", [
+    ("look", {"target": "Play"}), ("screenshot", {}), ("type_keys", {"text": "crane", "submit": True}),
+    ("type", {"id": 2, "text": "cats", "submit": True, "existing": "add"}), ("scroll_to", {"percent": 40, "id": 0}),
+])
+def test_cloud_still_understands_the_old_names(old, fields):
+    new = action(RENAMED[old], **fields)
+    assert prompt.parse(action(old, **fields), cloud=True) == prompt.parse(new, cloud=True)
+    with pytest.raises(ValueError):
+        prompt.parse(new)
+
+
+def test_cloud_tools_without_a_target_are_left_out():
+    ids = frozenset({1, 2, 3})
+    group = {"click_all", "close_tabs", "type_in_field"}
+    assert group <= tool_names(prompt.schema(ids, cloud=True))  # not known: all of them
+    assert not group & tool_names(prompt.schema(ids, cloud=True, targets={}))
+    for kind, name in ((Kind.CLICK_ALL, "click_all"), (Kind.CLOSE_TABS, "close_tabs"), (Kind.TYPE, "type_in_field")):
+        assert group & tool_names(prompt.schema(ids, cloud=True, targets={kind: ids})) == {name}
+    assert prompt.schema(ids, targets={}) == prompt.schema(ids)  # local models always get the same
+    assert prompt.schema(ids, targets={Kind.TYPE: frozenset({2})}) == prompt.schema(ids)
+
+
+@pytest.mark.parametrize("draws, blocked", [(False, False), (True, False), (True, True)])
+def test_cloud_finish_and_answer_schema(draws, blocked):
+    schema = prompt.schema(draws=draws, blocked=blocked, cloud=True)
+    branches = schema["properties"]["tool_call"]["anyOf"]
+    answer, = [branch for branch in branches if branch["properties"]["tool_name"]["const"] == "answer"]
+    finish, = [branch for branch in branches if branch["properties"]["tool_name"]["const"] == "finish"]
+    fields = {"tool_name": {"const": "answer"}, "content": prompt.ANSWER}
+    if draws and not blocked:
+        fields["marks"] = prompt.MARKS
+    assert answer == {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+    assert finish == {"type": "object", "properties": {"tool_name": {"const": "finish"}},
+                      "required": ["tool_name"], "additionalProperties": False}
+
+
+def test_local_completion_keeps_legacy_answer():
+    local = prompt.messages("request", [(action(id=1), "Clicked")], "screen", draws=True)
+    assert "use answer now" in local[-1]["content"] and "use finish" not in local[-1]["content"]
+    assert '"asked_to_know"' in local[0]["content"] and '"asked_to_show"' in local[0]["content"]
+    with pytest.raises(ValueError):
+        prompt.parse(action("finish"))
 
 
 def test_double_click_schema_allows_sight_and_listed_ids_cloud_only():
@@ -69,7 +137,9 @@ def test_cloud_history_charges_wrappers_and_keeps_recent_turns():
     assert len(history) % 3 == 0
     assert history[-3:] == local[-4:-1]
     assert cloud[1] == local[1] == {"role": "user", "content": "prior request"}
-    assert cloud[-1] == local[-1]
+    assert "use finish" in cloud[-1]["content"]
+    assert "only facts or marks remain, use answer" in cloud[-1]["content"]
+    assert "use answer now" in local[-1]["content"]
     assert "screen" * 3000 in cloud[-1]["content"]
 
 
@@ -117,24 +187,23 @@ def test_drawing_prompt_requires_marks_on_page_questions():
     local_draws = prompt.messages("request", [], "screen", draws=True, cloud=False)[0]["content"]
     assert "ALWAYS include marks and set asked_to_show to true" in local_draws
     assert "never scroll first" in local_draws
-    assert "When using answer, include marks and set asked_to_show to true" in cloud_draws
-    assert "without scrolling by an amount first" in cloud_draws
-    for text in (cloud_draws, local_draws):
-        assert "do NOT treat it as optional" in text
-        assert "Questions answered by the page" in text
-        assert "You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks" in text
-        assert "Do not leave marks empty just because the user did not say" in text
-        assert "mark X, do NOT click X" in text
-        assert "is no such request: then asked_to_show is false and marks is empty" not in text
-        assert "Never say in content what you marked or that you did" in text
+    assert "You MUST BOTH give a short answer in content (asked_to_know: true) AND draw marks" in local_draws
+    assert "mark X, do NOT click X" in local_draws
+    assert "Never say in content what you marked or that you did" in local_draws
+    assert "give BOTH a short answer in content and marks" in cloud_draws
+    assert "mark it without clicking it" in cloud_draws
+    assert "Leave content empty" in cloud_draws
+    assert "Marks bring their targets into view" in cloud_draws
+    assert "Never put a completion claim" in cloud_draws
+    assert "asked_to_show" not in cloud_draws and "asked_to_know" not in cloud_draws
 
 
 @pytest.mark.parametrize("draws", [False, True])
 def test_cloud_prompt_guides_web_search_without_opening_for_simple_facts(draws):
     cloud = prompt.messages("request", [], "screen", draws=draws, cloud=True)[0]["content"]
     assert "answer simple, timeless facts directly without opening anything" in cloud
-    assert "search the web" in cloud
-    assert "Google search URL or use the browser search bar" in cloud
+    assert "use search_web and answer from what you find" in cloud
+    assert "never open a search address yourself" in cloud
     assert "instead of guessing or saying you lack access" in cloud
 
 
@@ -144,3 +213,21 @@ def test_plain_local_prompt_excludes_in_view_and_drawing():
     assert prompt.DRAWING not in local
     assert "search the web" not in local
     assert "ALWAYS include marks" not in local
+
+
+@pytest.mark.parametrize("cloud", [False, True])
+def test_what_code_tells_the_model_names_the_tools_it_has(cloud):
+    field = el(1, "textfield", "Search", editable=True)
+    desktop = FakeDesktop(screen(field))
+
+    def key(combo):
+        raise DesktopError("there is no key 'word'. For a word, use type")
+
+    desktop.key = key
+    r = run(desktop, click(1), call("press_keys", keys="word"), finish(), host="model.test" if cloud else "")
+    assert ("to write in it, use type_in_field" in r.model.prompts[1]) is cloud
+    assert "to write in it, use type" in r.model.prompts[1]
+    told = "For a word, use type_in_field or type_without_field" if cloud else "For a word, use type\n"
+    assert told in r.model.prompts[2]
+    spotlight = replace(screen(field), app_id="com.apple.Spotlight")
+    assert ("Use type_in_field on the numbered" in prompt.observation(spotlight, "", cloud=cloud)) is cloud

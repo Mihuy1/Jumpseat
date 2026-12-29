@@ -81,11 +81,19 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))
+        case Kind.SEARCH_WEB:
+            where = " on Google" if action.engine == "google" else ""
+            what = f"the web for {quote(action.text)}{where}"
+            return Phrase(f"Search {what}", f"Searching {what}", f"Searched {what}")
         case Kind.OPEN_LINK:
             return Phrase(*(f"{verb} {name_of(element, obs)}" for verb in ("Open", "Opening", "Opened")))
         case Kind.SET_CHECKED:
             state = "on" if action.checked else "off"
             return Phrase(*(f"{verb} {name_of(element, obs)} to {state}" for verb in ("Set", "Setting", "Set")))
+        case Kind.SET_CHECKED_MANY:
+            state = "on" if action.checked else "off"
+            count = len(action.picks)
+            return Phrase(*(f"{verb} {count} checkboxes to {state}" for verb in ("Set", "Setting", "Set")))
         case Kind.SELECT_OPTION:
             return Phrase(*(f"{verb} {quote(action.text)} in {name_of(element, obs)}"
                             for verb in ("Select", "Selecting", "Selected")))

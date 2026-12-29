@@ -360,10 +360,12 @@ class Kind(StrEnum):
     DOUBLE_CLICK = "double_click"
     OPEN_LINK = "open_link"
     SET_CHECKED = "set_checked"
+    SET_CHECKED_MANY = "set_checked_many"
     SELECT_OPTION = "select_option"
     TYPE = "type"
     KEY = "key"
     OPEN = "open"
+    SEARCH_WEB = "search_web"  # cloud only: search the web via browser address bar or Google
     SCROLL = "scroll"
     SCROLL_TO_TEXT = "scroll_to_text"  # bring a named place of a page into view
     LOOK = "look"  # find by sight, then click
@@ -382,6 +384,7 @@ class Action:
     text: str = ""  # type: the text. open/look: the name. key: the combo. slide: "75%" or "0.4". ask: the question.
     # done: the answer, if the user asked to know something
     url: str = ""  # open: the model's guess at a web address
+    engine: str = ""  # search_web: "default" or "google"
     direction: str = "down"  # scroll
     screens: float | None = None  # scroll: how far, in heights of what the part shows. None: the usual amount
     percent: float | None = None  # scroll to a place in the whole length instead, 0 the top and 100 the bottom. id: in that part
@@ -392,8 +395,8 @@ class Action:
     # the one place to bring into view, in the same form
     show: bool = False  # done: the user asked to be shown it, so the page may be scrolled there
     highlight: bool = False  # scroll_to_text: mark the place too
-    picks: tuple[tuple[int, str], ...] = ()  # click_all or close_tabs: each id, and what the model calls it
-    checked: bool | None = None  # set_checked: the requested state
+    picks: tuple[tuple[int, str], ...] = ()  # click_all, close_tabs or set_checked_many: each id and title
+    checked: bool | None = None  # set_checked or set_checked_many: the requested state
 
 
 @dataclass(frozen=True, slots=True)

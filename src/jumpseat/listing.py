@@ -30,7 +30,7 @@ FIRST = ("dialog", "menu", "main content")  # shortened last
 OUTLINE = 800  # characters kept for headings that are further away than what else fits
 CUT = {"edge": "partly out of view", "folded": "partly folded away"}
 BEYOND = {"above": "above, not on screen", "below": "below, not on screen", "folded": "folded, not on screen"}
-OPEN_IT = '(to show any of this, first click "show more", or use look for "show more" if it is not in the list)'
+OPEN_IT = '(to show any of this, first click "show more", or use click_by_sight for "show more" if it is not in the list)'
 KEEP = 5  # entries an outer area keeps as long as others have more
 
 
@@ -380,7 +380,7 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int,
             entry.line += f", {entry.note}" if entry.note else ""
             if entry.close and entry.ids:
                 entry.parts = f"  of {entry.ids[0]}: {_control(entry.close)}"
-                entry.part_ids = (entry.close.id,)
+                entry.part_ids = (entry.close.id,) if _usable(entry.close) else ()
 
     ids = frozenset(
         i for _, entries in sections for e in entries for i in (*e.ids, *e.part_ids)

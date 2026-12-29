@@ -1,4 +1,4 @@
-"""Evidence for the cloud actions on listed links, toggles, and dropdowns."""
+"""Which cloud actions the window has something for, and evidence for those on links, toggles, and dropdowns."""
 from __future__ import annotations
 
 import re
@@ -7,18 +7,37 @@ from dataclasses import replace
 from ..desktop.base import Desktop
 from ..types import Address, Element, Kind, Observation
 from . import addresses, several
+from .approval import CONTENT
 
 KINDS = (Kind.OPEN_LINK, Kind.SET_CHECKED, Kind.SELECT_OPTION)
+FIELDS = ("textfield", "textarea", "combobox")  # what a backend types into
 
 
 def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int]]:
     elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure and not e.closes]
     if obs.truncated or obs.secure_input or (obs.focused and obs.focused.secure) or obs.address is Address.UNREADABLE:
         return {}
+    checked = frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None)
     return {
         Kind.OPEN_LINK: frozenset(e.id for e in elements if e.role == "link" and _can_verify(e, obs)),
-        Kind.SET_CHECKED: frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None),
+        Kind.SET_CHECKED: checked,
+        Kind.SET_CHECKED_MANY: checked if len(checked) > 1 else frozenset(),
         Kind.SELECT_OPTION: frozenset(e.id for e in elements if e.role == "combobox" and not e.editable),
+    }
+
+
+def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int]]:
+    """What the general cloud tools could be used on. It decides whether a tool is worth offering, and for typing also
+    which ids it takes. Unlike `offered` it leans towards yes, also in a window that was not read completely."""
+    elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure]
+    closers = [e.closes for e in elements if e.closes]
+    group = frozenset(e.id for e in elements if not e.closes and not several.is_tab(e)
+                      and (e.name.strip() or e.role in CONTENT))
+    return {
+        Kind.CLOSE_TABS: frozenset(e.id for e in elements if several.is_tab(e) and closers.count(e.id) == 1),
+        Kind.CLICK_ALL: group if len(group) > 1 else frozenset(),
+        # A dropdown too: some take text, and not every app says so.
+        Kind.TYPE: frozenset(e.id for e in elements if e.editable or e.role in FIELDS),
     }
 
 

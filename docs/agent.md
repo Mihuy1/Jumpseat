@@ -22,15 +22,16 @@ goes directly to planning even if the Current window changed while waiting.
 5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
-6. **End, or back to 2.** If the model said that the action completes the request and it visibly worked, the request ends there,
-   without another call. Otherwise it goes on until the model answers `answer`, or one of the limits below is reached.
+6. **End, or back to 2.** If the model set `request_complete` and the Action visibly worked, the Request can end without
+   another call. On a later decision, a cloud model uses `finish()` to end completed work or `answer` to deliver facts or
+   marks. Holo uses `answer` in both cases. The model can also ask the user a question, and the limits below can end the Request.
 
 The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
 only clicked or filled in a field without Return. After `open` also when the request has words that are not about what was opened
 ("the first **post** on Reddit", `_wants_more_than`): that is where Holo was wrong most often. The words that don't count are a
-short English list. A word missing there costs one more call, nothing else. In the earlier answers it is shown,
-`request_complete` is always false: otherwise it believes its own claim.
+short English list. A word missing there costs one more call, nothing else. Earlier decisions are shown with
+`request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
@@ -123,26 +124,52 @@ the original request and current screen. Holo keeps its previous behavior of sho
 
 ## Actions
 
+Cloud models and Holo have different names for five tools. Holo's names, prompt and schema stay as they were measured. Code
+still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`), for a service that ignores the schema.
+
+| Cloud | Holo |
+|---|---|
+| `click_by_sight` | `look` |
+| `inspect_screen` | none (`screenshot` before the rename) |
+| `type_in_field` | `type` |
+| `type_without_field` | `type_keys` |
+| `scroll_to_percent` | `scroll_to`, only with drawing |
+
+A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
+
+- `close_tabs`: a listed tab with its Close button.
+- `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
+- `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
+  every app says so.
+- `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
+
+In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
+
 | | |
 |---|---|
 | `click(id)` | |
 | `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
-| `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only |
+| `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only, offered when a tab can be closed |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
-| `type(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
-| `type_keys(text, submit)` | A word as key presses, where no field has the keyboard. See below |
+| `set_checked_many(targets, checked)` | Set two or more listed checkboxes or switches to the same state, skipping already-correct ones. Cloud only |
+| `type_in_field(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
+| `type_without_field(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
 | `press_keys(keys)` | |
 | `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
-| `scroll_to(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
+| `scroll_to_percent(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `scroll_to_text(on, highlight)` | A named place of the page into view. `highlight` also marks it. Cloud only, see "Scrolling to a named place" |
 | `open(name, url)` | Code picks the place, see below |
-| `look(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
-| `screenshot` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
-| `ask(question)`, `answer(asked_to_know, asked_to_show, content, marks)` | Both end the request. `marks`: see "Drawing" below |
+| `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
+| `click_by_sight(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
+| `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
+| `ask(question)` | Ends the Request with a question for the user |
+| `finish()` | Ends completed work and reports the verified result. Cloud only |
+| `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
+| `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
-words under `text`, the name `type` uses, and they count the same. When the two disagree, code takes what is named: a text
+words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
 that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
 an address or the site's name before it, gives way to the title too.
@@ -150,7 +177,7 @@ an address or the site's name before it, gives way to the title too.
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
 the point found by sight. It checks the Current window, focus and target again just before dispatching both presses in
-one input call. The same picture and Blocked-tab checks used by `look` apply when the target is found by sight. A dry
+one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is found by sight. A dry
 run stops before taking a picture or sending input.
 
 A double-click requires a named target. Controls for serious actions and controls such as toggles, fields and tab
@@ -161,7 +188,7 @@ selects the result, the Action stays unverified. The agent skips another double-
 place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
 A later successful Action on a different item leaves the original double-click unverified.
 
-**Seeing the window** (`screenshot`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
+**Seeing the window** (`inspect_screen`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
 it never asks, and a Request that only needed it ends as an answer without actions.
 
 - The image comes with the next decision only, also with a second try after a bad answer. Later ones keep the note that it was taken, not the image.
@@ -175,7 +202,7 @@ it never asks, and a Request that only needed it ends as an answer without actio
 - With drawing, what only the image shows can't be marked by itself, as only the list says where words are. The whole picture can, if it has a
   number. An answer from a screenshot counts as done also when its mark finds no place.
 
-**Further on in the page** (cloud only). A picture shows what is in view. So when `look`, or a click, names a text of three
+**Further on in the page** (cloud only). A picture shows what is in view. So when `click_by_sight`, or a click, names a text of three
 words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
 code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
 
@@ -185,12 +212,24 @@ that name (`desktop/macos_apps.py`; only a maker's name or an edition in bracket
 The installed app catalog also recognizes “Apple Podcasts” for `com.apple.podcasts` on both the Instant Action
 and planner paths. [Spotlight](spotlight.md) supports search only. Use its focused, numbered field with
 `submit` false and leave the choice of result to the user.
+
+**Searching the web** (`search_web`, cloud only). `engine` is `"default"` or `"google"`. For `"default"`, Jumpseat uses
+the allowed browser already in front or activates the default browser, focuses the address bar with `Cmd+L`, verifies
+that the browser address bar has focus, types the query, verifies that the field holds only that query while still
+focused, and presses Return. For `"google"`, it uses the unique editable Google search field when already on Google,
+otherwise opens an explicit `https://www.google.com/search?q=...` URL in the allowed browser (falling back to that URL
+only if nothing was sent). Address-like input (URLs, bare domains, `localhost`, IP addresses, paths, and schemes) is
+never typed into the address bar: dangerous schemes/paths and Blocked sites are refused, and ordinary addresses tell the
+model to use `open`. `search_web` respects Blocked places and apps, password fields, `secure_input`, Approval mode,
+confirmation questions, dry runs, Pause and Stop. A search counts as done only when the resulting page is loaded,
+unblocked, dialog-free and carries the requested query (and is on `google.com/search` for `engine: "google"`). Local
+models (Holo) do not receive `search_web`.
 If the model names a browser but gives the address of something else ("Safari", youtube.com), the address counts. An address that has the
 browser's name in it (apple.com/safari) was made up and is ignored. A website opens in the browser that was named, else in the one in front,
 else in the default one. What counts as a browser: see "Opening" in [macos.md](macos.md). Never one that is off limits, such as a
 terminal that can show websites.
 
-If `look` finds something called nothing like what was looked for, while the page has these very words further up or down, it isn't clicked, and the
+If `click_by_sight` finds something called nothing like what was looked for, while the page has these very words further up or down, it isn't clicked, and the
 model is told to scroll. Only for cloud models, as only for them the text out of view is read.
 
 If the model names one thing exactly but gives the number of something called nothing like it, the thing it named is clicked.
@@ -198,7 +237,7 @@ If the model names one thing exactly but gives the number of something called no
 **A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
 scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
 pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
-scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked` and `select_option`, but not for web
+scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked`, `set_checked_many` and `select_option`, but not for web
 pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
 ### Links, checkboxes and dropdowns
@@ -219,6 +258,13 @@ Cloud models can use the following actions when eligible controls have numbers i
   is to be done, Jumpseat also waits for the page's content before the next decision.
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
   control is already in the requested state. After a click the same control must report the requested state.
+- `set_checked_many(targets, checked)` sets two or more eligible checkboxes or switches with a known state to the same
+  boolean state (cloud only, offered only when at least two are eligible). Each target gives its `id` and `title`. It
+  validates all names and numbers before any click, skips controls already in the requested state (including racing
+  changes), re-identifies each control after earlier changes, checks Approval mode and Blocked rules per control,
+  stops on partial failure, Pause, Stop, or a new dialog, and reports what was set, already correct, unverified, or left
+  untouched. The model is told to name every control the user means, whatever its state, as code skips those already right,
+  and to use it instead of `click_all`, which would flip them.
 - `select_option(id, value)` handles supported dropdowns in one decision. It reads a newly isolated native menu or
   a popup explicitly associated with the control, looks for one complete label match (ignoring case and extra spaces),
   and rechecks the list before choosing. It verifies the choice from the dropdown's current value after the menu closes.
@@ -239,7 +285,7 @@ tab, and app transitions independently of a live browser or model.
 ### Several in one action
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
-(`Agent._click_all`, `agent/several.py`). It is for mails, tick boxes and similar controls.
+(`Agent._click_all`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
 `close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
@@ -388,7 +434,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 `scroll_to_text(on, highlight)`, cloud only (decisions 59 and 60). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
-heading they are under. The planning model is told to use `scroll` and `scroll_to` only for amounts.
+heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
 `highlight` is there only where there is drawing. The planning model is told to set it when the user asks to be shown one
 section, heading, result or passage, asks where it is, or wants it highlighted, and to leave it off for "scroll to" or "take
@@ -418,24 +464,28 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 
 ## Answers
 
-With `answer` the model says whether the user asked to know something (`asked_to_know`). Only then is `content` used; otherwise it is
-thrown away, because it is a claim about what was done ("Opened Reddit"). `Outcome.answer` has the model's words and `Outcome.message` what
-code says, and they are never mixed:
+The cloud model uses `finish()` when the tool outputs confirm that the work is complete and no facts or marks are still
+needed. Jumpseat reports what it observed and can return "Please check" when a result is unresolved. A `finish()` call
+contributes no evidence of its own.
 
-- **Only a question:** done, under the title "Answer, no actions". So even a claim passed off as an answer is not taken for something done.
-- **After actions:** the "Done" panel shows just the answer. Open **••• → Recent requests** for the actions. "Please check" keeps the details above the labeled answer.
-- **With a blocked window in front**, the reason is shown too. The model answers without having seen the window.
+The cloud model uses `answer(content, marks)` for a factual response, for showing something, or for both. It leaves
+`content` empty when it supplies marks alone. Holo uses `asked_to_know` to control whether its `content` is used.
+`Outcome.answer` carries the model's words and `Outcome.message` reports what Jumpseat did and observed.
+
+- A question answered without performing any Actions appears under "Answer, no actions".
+- After Actions, the "Done" panel shows the answer. Open **••• → Recent requests** for the Actions. "Please check"
+  keeps the details above the labeled answer.
+- With a blocked Current window, the reason is shown too. The model answers without having seen the window.
 
 ### Drawing
 
 Drawing on screen (`marks` in `answer`, `agent/drawing.py`) is used in two cases: show/locate requests ("where is", "where do I find",
 circle, highlight, underline, box, number or point at something), and questions whose answer appears as text or items
-anywhere on the page (including under "not on screen"). For questions answered by the page, the model gives both a short text answer
-(`asked_to_know`: true) and `marks` on the exact text or item(s) that answer it (`asked_to_show`: true). Show/locate requests mark
-the target instead of clicking it, with `asked_to_know` false and `content` empty unless facts were also asked for. `marks` is left
-empty only after a completed action, when the answer is not on the page, or when nothing specific can be pointed to. One section,
-heading, result or passage that the user wants to see is marked with `scroll_to_text` and `highlight` instead. Only in the app
-and with a cloud model: `do`, and Holo, never get that part of the prompt.
+anywhere on the page (including under "not on screen"). For questions answered by the page, the cloud model gives both
+a short text answer and marks on the exact text or items that answer it. A Request to show or locate an item draws a
+mark without clicking the item. The model leaves `marks` empty for general knowledge, missing information or answers
+without a specific place to mark. For showing one section, heading, result or passage, the cloud model can use
+`scroll_to_text` with `highlight`. Drawing requires an app that can display the marks.
 
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
@@ -454,9 +504,9 @@ and with a cloud model: `do`, and Holo, never get that part of the prompt.
 
 ### Bringing it into view
 
-The model chooses what to show. Code brings it into view (`Agent._bring`; the geometry is in `agent/reveal.py`) whenever `asked_to_show`
-is true — both for show/locate requests and for questions answered by text or items on the page that are currently out of view. A
-question that leaves `marks` empty and `asked_to_show` false never moves the page.
+The model chooses what to show. Code brings cloud `answer` marks into view (`Agent._bring` in `loop.py`, with geometry
+in `agent/reveal.py`). A cloud answer with an empty `marks` list leaves the page in place. Holo still uses its
+`asked_to_show` field or a marks-only answer to request bringing a mark into view.
 
 1. What is comfortably in view (from 10% to 75% of the column's height) stays where it is.
 2. Else the page scrolls until it is about 30% from the top. An app can be asked to bring a text into view, but not where to. So we ask
@@ -499,17 +549,23 @@ For "no, the other one", "go back", or a reply to a question of ours. Every requ
 ## What is out of view
 
 Only things in view have a number. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
-of its own ([screen-list.md](screen-list.md)). It is told (`IN_VIEW` in `prompt.py`): answer only from what the list
+of its own ([screen-list.md](screen-list.md)). It is told (`CLOUD_RULES` in `prompt.py`): answer only from what the list
 says about the thing asked, scroll or open "show more" if it is likely there, else say it can't be seen, and never claim that something
 doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
-without opening anything, and to search the web (via a Google search URL or the browser search bar) for current or live information,
+without opening anything, and to use `search_web` for current or live information,
 recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
 couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 ## What the model is told (`prompt.py`)
 
-The layout is the one Holo was trained on ([guide](https://hub.hcompany.ai/agent-loop)): request, then per action an
-`<observation>`, its answer and a `<tool_output>`, and a tool called `answer` to end. This matters more than wording.
+Holo and cloud models have separate rules. `RULES` (with `SCROLLING`, `IN_VIEW` and `DRAWING` when it can draw) is Holo's and
+includes the schema; a test holds it to the exact text that was measured. `CLOUD_RULES` is for cloud models and says each choice
+once, by what the user wants: opening or searching, listed controls, typing, what the list does not show, answering, ending and
+scrolling. `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `DRAWING_CLOUD` follow it.
+
+Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
+`<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
+it to `finish()` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
 Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished or go on?":
 
 | Layout | Right |
@@ -540,15 +596,15 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 - **The user's own list** (`[never]` in the settings, `never.py`) is blocked the same way, on top of that. Apps match by whole name
   or id, sites by host and everything under it. The model isn't told which app or site it is, only that the window is blocked. The user is told
   which entry of the list it was.
-  - With `look` and `screenshot`, the window is checked before the picture and again before it is sent; with `look` once more before the name
-    of what was found is used. The picture has only this window and its menus in it, not what lies over or beside it. For `screenshot` that
+  - With `click_by_sight` and `inspect_screen`, the window is checked before the picture and again before it is sent; with `click_by_sight` once more before the name
+    of what was found is used. The picture has only this window and its menus in it, not what lies over or beside it. For `inspect_screen` that
     also goes without a list, and it is refused while a password is being entered or a password field has the keyboard.
   - If sites are listed and a browser doesn't tell the address of its page, the window is blocked until it does. It gets 5 s first. New tabs,
     settings pages and files are not websites and go on working. `jumpseat see` prints what is known about the address.
   - Tabs whose name has the main part of a listed site's address in it, or one of `tab_words`, are left out (`tabs.py`), right after
     the screen is read, so that the list, the notes, `open` and the log never have them. Their pages are blocked by address once in front.
     What isn't in a page and matches also goes from the browser's list of tabs and its previews. Bookmarks and text in pages stay.
-  - They are covered in the picture, for `look` and `screenshot`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
+  - They are covered in the picture, for `click_by_sight` and `inspect_screen`. If a menu hides where the tabs are, or part of the browser's own window could not be read, no
     picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, shutting down or restarting.
   It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in a message field.

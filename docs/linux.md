@@ -104,7 +104,7 @@ observe again.
 | `click_at` | `libei` pointer motion + button press/release (absolute coordinates over the compositor’s logical desktop region, after checking active window and bounds) |
 | `set_text` | Focus (`Component.GrabFocus`), select all (`Ctrl+A`), then type. `EditableText.SetTextContents` / `InsertText` works in GTK, Qt, and Firefox, but test whether web apps (React/Vue in Chromium) fire input events reliably |
 | `type_text` | **Wayland limitation:** `libei` sends raw evdev keycodes against the host XKB keymap — there is no `KEYEVENTF_UNICODE` equivalent, and D-Bus `NotifyKeyboardKeysym` cannot be used alongside EIS and fails for unmapped symbols. For non-keymap Unicode (accents, emoji, RTL), fall back to `EditableText.InsertText` when supported or clipboard paste (`wl-copy` / `ext-data-control` + `Ctrl+V`) with clipboard preservation |
-| `type_keys` | `libei` raw keycodes mapped from the active XKB keymap; refuse if a character is not on the layout or a field has focus |
+| `Desktop.type_keys` | `libei` raw keycodes mapped from the active XKB keymap; refuse if a character is not on the layout or a field has focus |
 | `key` | `libei` keycodes via XKB; `cmd` maps to `ctrl`. Release held modifiers in `finally` |
 | `set_slider` | `Value.CurrentValue` within `[MinimumValue, MaximumValue]`, else arrow keys / track click via `libei` |
 | `reveal` | `Component.ScrollTo(ATSPI_SCROLL_ANYWHERE)` when supported |
