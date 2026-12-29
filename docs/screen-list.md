@@ -182,13 +182,11 @@ Every element has its own line, indented two spaces under what it is inside, and
         12 link "History"
       main
         group
-          heading
-            22 link "Build a simple bench"
+          22 link "Build a simple bench", heading
           23 button "More actions"
           text "20h ago"
         group
-          heading
-            31 link "Sharpening a chisel"
+          31 link "Sharpening a chisel", heading
           32 button "More actions"
           text "22h ago"
 
@@ -218,7 +216,7 @@ fit equally well, Jumpseat draws nothing.
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
-"Comments"`. A heading wraps its link or text. Its title is written as text when nothing in it has a name. A web table row
+"Comments"`. A heading with a single childless link or text is written on one line (`22 link "Build a simple bench", heading` or `heading "Requirements"`), keeping the number in front; a heading with more inside it wraps its children. Its title is written as text when nothing in it has a name. A web table row
 used for layout gets a `row` container line without a number. The list omits empty rows, empty containers, scroll bars with
 their buttons, splitters and the window's own buttons. An element needs at least four points visible in both dimensions to be
 listed. A name that only repeats the window's title is left out.

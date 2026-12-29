@@ -189,9 +189,9 @@ def _whole(e: Element) -> str:
     return e.full or (e.name if len(e.name) > MAX_TEXT else "")
 
 
-def _in_full(line: str, full: str, more: int) -> tuple[str, int]:
+def _in_full(line: str, full: str, more: int, kind: str = "text") -> tuple[str, int]:
     """The line of a long text with up to `more` characters more, and what is left of them."""
-    longer = f'text "{_plain(full, MAX_TEXT + more)}"'
+    longer = f'{kind} "{_plain(full, MAX_TEXT + more)}"'
     return longer, more - (len(longer) - len(line))
 
 
@@ -292,6 +292,7 @@ class _Row:
     outer: _Row | None  # the line it is indented under
     front: int  # see FRONT; 0: in neither
     inner: int = 0  # how many lines that are still there are indented under it
+    heading: bool = False  # a collapsed single-child heading line
 
     @property
     def size(self) -> int:
@@ -310,6 +311,21 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
 
     def write(line: Line, indent: str, outer: _Row | None) -> None:
         e = None
+        heading = False
+        if (line.element is None and line.kind == "heading" and not line.name
+                and len(line.lines) == 1 and line.lines[0].element is not None and not line.lines[0].lines
+                and (sole := elements.get(line.lines[0].element)) is not None and sole.role in ("text", "link")):
+            # Put a single childless heading link or text on one line, keeping the number first.
+            e, heading = sole, True
+            beside[e.id] = line.lines[0].name
+            said = (f'heading "{_plain(e.name)}"' if e.role == "text"
+                    else f"{_control(e, cloud=True, beside=line.lines[0].name)}, heading")
+            front = max(outer.front if outer else 0, ranked.get(e.id, 0))
+            row = _Row(indent, said, e, False, outer, front, heading=True)
+            if outer:
+                outer.inner += 1
+            rows.append(row)
+            return
         if line.element is None:
             said = line.kind + (f' "{_plain(line.name)}"' if line.name else "")
         else:
@@ -319,7 +335,7 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
             beside[e.id] = line.name
             said = f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True, beside=line.name)
         front = max(outer.front if outer else 0, FRONT.get(line.kind, 0), ranked.get(line.element, 0))
-        row = _Row(indent, said, e, line.kind == PICTURE, outer, front)
+        row = _Row(indent, said, e, line.kind == PICTURE, outer, front, heading=heading)
         if outer:
             outer.inner += 1
         rows.append(row)
@@ -338,11 +354,14 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
                 continue
             if e.role == "text":
                 if (full := _whole(e)) and more > 0:
-                    row.line, more = _in_full(row.line, full, more)
+                    row.line, more = _in_full(row.line, full, more, "heading" if row.heading else "text")
                 row.line += f", {cut[e.id]}" if e.id in cut else ""
-            elif len(led := _control(e, leads=True, cloud=True, beside=beside[e.id])) - len(row.line) <= room:
-                room -= len(led) - len(row.line)
-                row.line = led
+            else:
+                suffix = ", heading" if row.heading else ""
+                led = _control(e, leads=True, cloud=True, beside=beside[e.id]) + suffix
+                if len(led) - len(row.line) <= room:
+                    room -= len(led) - len(row.line)
+                    row.line = led
 
     out = [NESTING, *(row.indent + row.line for row in rows), *([told] if told else [])]
     if cloud and obs.column and (beyond := _beyond(obs.column, more)):

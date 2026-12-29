@@ -50,8 +50,7 @@ def test_every_control_has_its_own_line_indented_under_what_it_is_in():
         "  navigation",
         '    1 link "Home"',
         "  main",
-        "    heading",
-        '      2 link "Build a bench"',
+        '    2 link "Build a bench", heading',
         '    3 button "More actions"',
         '    text "20h ago"',
         '    group "Comments"',
@@ -350,12 +349,9 @@ def test_headings_and_sections_get_lines_without_guessed_areas_or_window_title_r
 
     assert shown.text.splitlines()[1:] == [
         "page",
-        "  heading",
-        '    1 link "Build a bench"',
-        "  heading",
-        '    text "Overview"',
-        "  heading",
-        '    text "Standalone"',
+        '  1 link "Build a bench", heading',
+        '  heading "Overview"',
+        '  heading "Standalone"',
         "  toolbar",
         '    4 button "Share"',
         '  dialog "Delete?"',
@@ -608,3 +604,25 @@ def test_tell_twins_apart_ignores_tab_closers_and_stops_at_webarea():
     read = plain.read([window(tabgroup, page, title="News - Chrome")], browser=True)
     pc = next(e for e in read.elements if e.page and e.name == "Close")
     assert pc.context == ""
+
+
+def test_single_childless_heading_is_inlined_and_multi_child_heading_wraps():
+    page = web(
+        "AXWebArea",
+        web("AXHeading", web("AXLink", title="Bench", href="https://news.example/bench", y=0), y=0),
+        web("AXHeading", text("Requirements", web=True, y=30), y=30),
+        web("AXHeading", web("AXLink", web("AXButton", title="Pin", y=60), title="Nested", y=60), y=60),
+        web("AXHeading", web("AXLink", title="A", y=90), text("new", web=True, y=90), y=90),
+    )
+    shown, _ = listed(window(page))
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        '  1 link "Bench" → "news.example/bench", heading',
+        '  heading "Requirements"',
+        "  heading",
+        '    3 link "Nested"',
+        '      4 button "Pin"',
+        "  heading",
+        '    5 link "A"',
+        '    text "new"',
+    ]
