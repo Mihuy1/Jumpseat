@@ -79,7 +79,7 @@ class Menu(QMenu):
             self.addAction(action)
         self.addSeparator()
         # Temporary, while the two kinds of Screen list are compared.
-        self.plain_list = self.addAction("Plain list (cloud models, for testing)")
+        self.plain_list = self.addAction("Plain list (for testing)")
         self.plain_list.setCheckable(True)
         self.plain_list.triggered.connect(
             lambda checked: controller.set_screen_list("plain" if checked else "grouped"))

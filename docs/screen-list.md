@@ -36,7 +36,8 @@ others stay as they are, so one may be missing. See [agent.md](agent.md).
 
 ## Close buttons of tabs
 
-Cloud only. They lie inside the tabs, so the reader adds them apart (`macos_tree.close_buttons`), and each is written under its tab:
+Cloud only in the Grouped list; in the [Plain list](#the-plain-list) every model gets them.
+They lie inside the tabs, so the reader adds them apart (`macos_tree.close_buttons`), and each is written under its tab:
 
     ## tabs
     2 tab "Saimaa - Wikipedia"
@@ -165,9 +166,10 @@ Without areas (a backend that doesn't group) it is a plain list of elements.
 
 ## The Plain list
 
-Chosen with **Plain list (cloud models, for testing)** in the menu, or `screen_list = "plain"` in `config.toml`. The choice is read
-once when a Request starts. Only cloud models get it; Holo keeps the Grouped list. Each decision in the log says which one it
-used, as `"list": "plain"` or `"grouped"`.
+Chosen with **Plain list (for testing)** in the menu, or `screen_list = "plain"` in `config.toml`. The choice is read
+once when a Request starts, and applies to cloud models and Holo. Each decision in the log says which one it used, as
+`"list": "plain"` or `"grouped"`. Holo gets the same format with a [shorter limit](#length), without link addresses, long
+texts in full or text out of view. Its prompt is the same with both lists.
 
 Every element has its own line, indented two spaces under what it is inside, and the list says so in its first line:
 
@@ -242,15 +244,19 @@ things of a `group`. In a browser, a picture outside the web page that names a B
 
 ### Length
 
-The list is at most 30,000 characters (`PLAIN_LIMIT`), for now a safety net. Over it, lines are left out, only as far as
-needed:
+The list is at most 30,000 characters (`PLAIN_LIMIT`) for a cloud model and 12,000 (`LOCAL_PLAIN_LIMIT`) for Holo, both
+safety nets to adjust after testing. Over it, lines are left out, only as far as needed:
 
 1. plain text and picture descriptions, from the end;
 2. then controls, from the end.
 
+What is in an open menu or dialog is left out only after all the rest, and what is in a dialog after what is in a menu, each
+in the same two steps. So a dialog that a page puts at its end keeps its buttons. As in the Grouped list, a popover or panel
+over the window counts as a dialog.
+
 Focused and selected controls, texts and fields are never left out, nor is the control they are inside, even if the list then
-stays too long. A container goes with the last line in it. Menus and dialogs are treated like everything else. The last line
-says what is gone, and what is left out has no number that can be picked:
+stays too long. A container goes with the last line in it. The last line says what is gone, and what is left out has no
+number that can be picked:
 
     (too long, left out: 12 texts and 3 controls)
 
@@ -258,12 +264,30 @@ Picture descriptions count as texts. `describe` takes the limit as `limit`.
 
 ### What comes on top
 
-The 30,000 characters count the lines as above, with names and texts cut after 160 characters. The close buttons of tabs
-count as controls. These do **not** count, so they never push anything out:
+The limit counts the lines as above, with names and texts cut after 160 characters. The close buttons of tabs count as
+controls, also for Holo: they can be picked by number like any other, and no control is hidden because of another. These do
+**not** count, so they never push anything out:
 
 - **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead);
 - **long texts** in full and then **text above, below and folded away**, without numbers, up to 8000 characters together, as in
   [Long texts](#long-texts) and [Text that is not on screen](#text-that-is-not-on-screen).
 
-Only cloud models get them. A long text partly in view says so. The whole list can therefore be about 41,000 characters, plus
-what is in use when that alone is over the limit.
+Only cloud models get them. A long text partly in view says so. A cloud model's whole list can therefore be about 41,000
+characters, plus what is in use when that alone is over the limit.
+
+### Holo's context
+
+The server is started with room for 16,384 tokens. Counted with Holo-3.1-4B's own tokenizer on 2026-12-29:
+
+| Part | Tokens |
+|---|---|
+| Instructions | 1,317 |
+| Instructions, Request and 39 earlier Actions | 5,368 |
+| 12,000 characters of list lines: English, Finnish, Russian | 3,500 to 5,000 |
+| The same: Japanese | 5,899 |
+| The same: nothing but numbers and signs | 9,619 |
+| The answer, at most | 400 |
+
+So with ordinary text a full list fits with room to spare, and only just for a long Request over a list of nothing but numbers. A list
+of mostly emoji (21,663) would not fit, and neither may one where the fields alone are far over the limit. The server then
+refuses it and the Request fails. A server of your own set to less than 16,384 tokens may be too small for a long page.

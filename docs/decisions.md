@@ -1496,15 +1496,32 @@ Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
   separately. The Plain list keeps every control by itself and shows by indentation what it is inside.
 - **A reader of its own** (`desktop/plain.py`) makes the same elements as the Grouped list's, so clicking, typing and checking a
   control again are unchanged. The observation also carries an outline and has no Items.
-- **A switch in the menu,** off by default, saved, read once when a Request starts. Cloud models only for now.
+- **A switch in the menu,** off by default, saved, read once when a Request starts. For cloud models and Holo.
 - **Both lists and the switch stay** after the comparison, until the user decides.
 - **Picture descriptions** that add something are written as lines without a number, as they were missing from the list.
 - **At most 30,000 characters,** plain text and picture descriptions left out first, then controls, from the end. Addresses,
   long texts and text out of view come on top, as with the Grouped list, so that they never push a control out.
+- **At most 12,000 characters for Holo,** whose context is smaller, and no addresses or text out of view. The same prompt.
+- **What is in an open menu or dialog is shortened last,** as with the Grouped list: a dialog at the end of a long page would
+  otherwise be the first to lose its buttons.
+- **Holo sees the close buttons of tabs** in the Plain list, though not in the Grouped list. The list is meant to keep every
+  control, and code already handles a click on one: it checks a tab's name that the model says, and selects a tab first when
+  its button is hidden. A click that only says "Close" goes to the number given, as with any other control.
 
-**Trade-offs.** Two readers have to be kept up. A list over the limit loses what is at its end, also a dialog that a page
-puts there. The saved-window coverage check counts exclusions by role and reason.
-**Not tried** on real apps or sites, or with a real model.
+**Trade-offs.** Two readers have to be kept up. A list over the limit loses what is at its end, also a box over the page
+that the page doesn't call a dialog. The saved-window coverage check counts exclusions by role and reason.
+
+**Holo, tried once on 2026-12-29** on made-up windows with a fake desktop, plugged in, one decision each. All six picked the
+right thing:
+
+| Request | Grouped list | Plain list |
+|---|---|---|
+| Open a video (first question after the server started for Grouped) | 5.8 s, 1,627 tokens | 3.3 s, 1,742 tokens |
+| Close a background tab | 2.6 s, 1,622 tokens: clicked the tab | 2.7 s, 1,737 tokens: clicked its close button |
+| Press a button in a dialog at the end of a long page | 5.3 s, 3,161 tokens, 5,874 characters | 9.3 s, 5,395 tokens, 11,999 characters |
+
+A full Plain list is about twice as long as a full Grouped list, so on long pages Holo is slower. **Not tried** on real apps
+or sites; cloud models were not asked here.
 
 ## 65. A runner for the list comparison that refuses what it doesn't know
 

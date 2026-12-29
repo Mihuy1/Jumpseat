@@ -24,13 +24,14 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, replace
-from itertools import groupby
+from itertools import groupby, product
 from urllib.parse import urlsplit
 
 from .types import PICTURE, Column, Element, Item, Line, Observation, number
 
 LIMIT = 6000  # characters
 PLAIN_LIMIT = 30_000  # characters of the Plain list; what `more` gives comes on top, as do addresses
+LOCAL_PLAIN_LIMIT = 12_000  # characters of the Plain list for a local model, whose context is smaller
 MAX_TEXT = 160
 MAX_VALUE = 100
 MAX_PART = 60  # names of controls inside items
@@ -38,6 +39,7 @@ ADDRESS_ROOM = 3000  # extra characters for all destinations together
 MAX_LEADS = 80  # where a link leads
 MORE = 8000  # characters on top of LIMIT, for reading long texts in full; only cloud models get them
 FIRST = ("dialog", "menu", "main content")  # shortened last
+FRONT = {"menu": 1, "dialog": 2}  # of the Plain list: what is in these is shortened last, in this order
 OUTLINE = 800  # characters kept for headings that are further away than what else fits
 CUT = {"edge": "partly out of view", "folded": "partly folded away"}
 BEYOND = {"above": "above, not on screen", "below": "below, not on screen", "folded": "folded, not on screen"}
@@ -74,8 +76,9 @@ class _Entry:
 def describe(obs: Observation, limit: int | None = None, more: int = 0) -> Listing:
     """`limit`: by default LIMIT, for the Plain list PLAIN_LIMIT.
     `more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
-    model gets them, and with them the close buttons of tabs and where links lead, which come on top of `limit` too: what
-    else can be clicked is the same with and without. In the Plain list, close buttons are controls like any other."""
+    model gets them, and with them where links lead, which comes on top of `limit` too: what else can be clicked is the
+    same with and without. The same goes for the close buttons of tabs in the Grouped list. In the Plain list they are
+    controls like any other: every model gets them, and they count towards `limit`."""
     if obs.outline:
         return _plain_list(obs, PLAIN_LIMIT if limit is None else limit, more)
     limit = LIMIT if limit is None else limit
@@ -281,6 +284,7 @@ class _Row:
     element: Element | None  # None: a container, or a picture
     picture: bool
     outer: _Row | None  # the line it is indented under
+    front: int  # see FRONT; 0: in neither
     inner: int = 0  # how many lines that are still there are indented under it
 
     @property
@@ -293,6 +297,8 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
     text out of view on top, so that they never push a control out."""
     cloud = bool(more)
     elements = {e.id: e for e in obs.elements}
+    # As the Grouped list sorts them, which also covers a popover or panel over the window.
+    ranked = {i: FRONT[a.name] for a in obs.areas if a.name in FRONT for i in a.entries}
     rows: list[_Row] = []
 
     def write(line: Line, indent: str, outer: _Row | None) -> None:
@@ -301,10 +307,11 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
             said = line.kind + (f' "{_plain(line.name)}"' if line.name else "")
         else:
             e = elements.get(line.element)
-            if e is None or e.closes and not cloud:
+            if e is None:
                 return
             said = f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True)
-        row = _Row(indent, said, e, line.kind == PICTURE, outer)
+        front = max(outer.front if outer else 0, FRONT.get(line.kind, 0), ranked.get(line.element, 0))
+        row = _Row(indent, said, e, line.kind == PICTURE, outer, front)
         if outer:
             outer.inner += 1
         rows.append(row)
@@ -337,8 +344,9 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
 
 def _shorten(rows: list[_Row], limit: int) -> tuple[list[_Row], str]:
     """The lines that fit, and what to say about the others. Plain text and pictures go first, from the end, then controls
-    from the end. What is focused or selected and fields stay, and so does what they are inside, also over the limit. A
-    container goes with the last line in it."""
+    from the end; what is in an open menu only after all of that, and what is in a dialog last. What is focused or
+    selected and fields stay, and so does what they are inside, also over the limit. A container goes with the last line
+    in it."""
     size = len(NESTING) + sum(row.size for row in rows)
     if size <= limit:
         return rows, ""
@@ -349,12 +357,13 @@ def _shorten(rows: list[_Row], limit: int) -> tuple[list[_Row], str]:
         return (f"(too long, left out: {texts} text{'s' * (texts != 1)} "
                 f"and {controls} control{'s' * (controls != 1)})")
 
-    for words in (True, False):
+    for front, words in product((0, *FRONT.values()), (True, False)):
         for row in reversed(rows):
             if size + 1 + len(told()) <= limit:
                 break
             e = row.element
-            if words != (row.picture or e is not None and e.role == "text") or e is None and not row.picture:
+            if (row.front != front or words != (row.picture or e is not None and e.role == "text")
+                    or e is None and not row.picture):
                 continue
             if row in gone or row.inner or e is not None and _protected(e):
                 continue

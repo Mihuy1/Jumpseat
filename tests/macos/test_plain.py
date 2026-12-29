@@ -107,6 +107,7 @@ def test_the_close_button_of_a_tab_is_written_once_under_its_tab():
         '3 tab "Two"', '  5 button "Close"',
     ]
     assert shown.ids == {1, 2, 3, 4, 5}
+    assert describe(obs) == shown  # the local model gets them too
     assert [(e.closes, e.handle.ref, e.unshown) for e in obs.elements if e.closes] == [
         (1, "close-one", False), (3, None, True),
     ]
@@ -504,6 +505,27 @@ def test_over_the_limit_texts_and_pictures_go_first_then_controls_from_the_end()
         "page", '  4 textfield "Note"', '  5 link "Holder"', '    6 button "In use", focused',
         '  7 checkbox "Chosen", state unknown, selected', "(too long, left out: 4 texts and 3 controls)",
     ]
+
+
+def test_what_is_in_an_open_dialog_or_menu_is_shortened_last():
+    question = web("AXGroup", text("Sure about it?", web=True, y=80), web("AXButton", title="Cancel", y=100),
+                   web("AXButton", title="Agree", y=120), y=80, h=80, subrole="AXApplicationDialog")
+    menu = web("AXMenu", web("AXMenuItem", title="Copy", y=60), y=60)
+    page = web("AXWebArea", web("AXButton", title="First"), web("AXButton", title="Second", y=30),
+               menu, question, text("Small print", web=True, y=200), h=400)
+    _, obs = listed(window(page))
+
+    def fitted(*lines):
+        return describe(obs, limit=len("\n".join(lines))).text.splitlines()
+
+    in_menu = ["  menu", '    3 menuitem "Copy"']
+    in_dialog = ["  dialog", '    text "Sure about it?"', '    5 button "Cancel"', '    6 button "Agree"']
+    for expected in (
+        [NESTING, "page", *in_menu, *in_dialog, "(too long, left out: 1 text and 2 controls)"],
+        [NESTING, "page", *in_dialog, "(too long, left out: 1 text and 3 controls)"],
+        [NESTING, "page", "  dialog", '    5 button "Cancel"', "(too long, left out: 2 texts and 4 controls)"],
+    ):
+        assert fitted(*expected) == expected
 
 
 def test_the_limit_is_30000_and_addresses_and_text_out_of_view_come_on_top():

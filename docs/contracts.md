@@ -141,7 +141,9 @@ class InputWatcher:
   has `Observation.outline`: a tree of `Line`s, each writing one element, naming a container (`kind`, `name`) or describing a
   picture (`kind` is `types.PICTURE`, no element). It has no Items; `areas` holds single elements. Without an outline the
   Grouped list is written.
-- `listing.describe(obs, limit, more)`: `limit` is 6000 for the Grouped list and 30,000 for the Plain list unless given.
+- `listing.describe(obs, limit, more)`: `limit` is 6000 for the Grouped list and 30,000 for the Plain list unless given. The
+  agent gives `LOCAL_PLAIN_LIMIT` (12,000) for a local model's Plain list. `more` adds what only a cloud model gets; tab close
+  buttons are part of the Plain list without it.
 - `plain.Read.where` maps each real element ID to its ancestors and its source node. The tree keeps the original children,
   including siblings outside the view. A synthetic tab close button has a line and a tab ID in `Element.closes`.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web

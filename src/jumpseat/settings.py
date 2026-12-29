@@ -27,7 +27,7 @@ TEMPLATE = f"""\
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
-screen_list = "grouped"  # "grouped" or "plain": the two Screen lists being compared. Cloud models only.
+screen_list = "grouped"  # "grouped" or "plain": the two Screen lists being compared.
 remember_seconds = 120  # how long "again" and "the other one" still mean the last Request
 
 # The cloud model. Your Request and the text of the Current window are sent to this address,
@@ -601,7 +601,7 @@ def format_toml(settings: Settings) -> str:
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
-        f'screen_list = {_toml_str(settings.screen_list)}  # "grouped" or "plain", being compared. Cloud models only.',
+        f'screen_list = {_toml_str(settings.screen_list)}  # "grouped" or "plain", being compared.',
         f'remember_seconds = {settings.remember_seconds}  # how long "again" and "the other one" still mean the last Request',
         "",
         "# The cloud model. Your Request and the text of the Current window are sent to this",

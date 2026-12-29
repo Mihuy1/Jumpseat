@@ -149,7 +149,7 @@ for Jumpseat.
   recent Requests to see its Actions and answer. Choose **Copy answer**, **Open log** or **Run again…**.
   Run again opens the Request for editing. Press Return to send it. The menu also includes **Settings…**,
   **Open logs folder** and **Quit Jumpseat**, and for now a switch for the
-  [Plain list](docs/screen-list.md#the-plain-list), an experiment with cloud models that is off by default.
+  [Plain list](docs/screen-list.md#the-plain-list), an experiment that is off by default.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
 - **Open an app:** “Open Apple Podcasts” and “Open Podcasts” both work for Apple's Podcasts app.
 - **Double-click:** with a cloud model, try “Double-click Podcasts in Finder.” Jumpseat checks the

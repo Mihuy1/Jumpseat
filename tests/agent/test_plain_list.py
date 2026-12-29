@@ -65,11 +65,28 @@ def test_a_cloud_model_clicks_a_control_of_the_plain_list(runs):
     assert lists(runs) == ["plain", "plain"]
 
 
-def test_only_a_cloud_model_gets_it_and_only_when_chosen(runs):
-    for host, chosen in ((CLOUD, "grouped"), ("", "plain")):
+def test_the_local_model_gets_it_too_and_both_only_when_chosen(runs):
+    for host, chosen, list_ in ((CLOUD, "grouped", False), ("", "grouped", False), ("", "plain", True)):
         r = run(Reading(), finish(), host=host, screen_list=chosen)
-        assert NESTING not in r.model.prompts[0] and '4 button "More actions"' in r.model.prompts[0]
-    assert lists(runs) == ["grouped", "grouped"]
+        assert (NESTING in r.model.prompts[0]) is list_ and '4 button "More actions"' in r.model.prompts[0]
+    assert lists(runs) == ["grouped", "grouped", "plain"]
+
+
+def test_the_local_model_has_a_smaller_limit_and_no_addresses(runs):
+    links = [node("AXLink", 0, 20 * i, title=f"Entry {i:03} " + "x" * 80, href="https://example.test/page")
+             for i in range(500)]
+    read = plain.read([node("AXWindow", 0, 0, *links, w=800, h=20_000)], browser=False)
+    long = Observation("App", "app", "Entries", read.elements, outline=read.outline, areas=read.areas)
+
+    sizes = {}
+    for host in ("", CLOUD):
+        desktop = Reading()
+        desktop.now = long
+        prompt = run(desktop, finish(), host=host, screen_list="plain").model.prompts[0]
+        listed = prompt[prompt.index(NESTING):prompt.index("\n</observation>")]
+        assert "(too long, left out: " in listed and ("example.test" in listed) is bool(host)
+        sizes[host] = len(listed)
+    assert 11_800 < sizes[""] <= 12_000 and sizes[CLOUD] > 30_000 - 200
 
 
 def test_the_list_is_chosen_when_a_request_starts(runs):

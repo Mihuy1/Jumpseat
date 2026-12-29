@@ -158,8 +158,8 @@ class Agent:
         self._pictured = False  # the last decision was made with a screenshot
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
-        if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request. Cloud only for now
-            self.desktop.plain_list = bool(host) and self.screen_list == "plain"
+        if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
+            self.desktop.plain_list = self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
@@ -773,7 +773,8 @@ class Agent:
         more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
         if more and not why:
             obs.column = self._column(obs)
-        shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
+        limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
+        shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
         screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
