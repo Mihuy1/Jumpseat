@@ -45,7 +45,7 @@ from .prompt import messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, item_of, name_of, phrase, quote, surround_of
+from .words import Phrase, Surroundings, item_of, name_of, phrase, quote, surround_of
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
@@ -2325,9 +2325,16 @@ class Agent:
                 self._revalidation_failed("tab_close_target_unmatched", obs, fresh)
                 return None
         elif element is not None:
-            now = next((e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)), None)
-            if now is None:
+            nearby = [e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)]
+            if not nearby:
                 return self._recheck_moved_button(action, obs, fresh, element, goal, question)
+            # Nested links can share both their name and their rectangle. A re-render may replace the handle.
+            same = [e for e in nearby if self.desktop.same(element, e)] if len(nearby) > 1 else []
+            matches = [e for e in same or nearby if e.href == element.href]
+            if len(matches) != 1:
+                self._revalidation_failed("target_unmatched", obs, fresh)
+                return None
+            now = matches[0]
         else:
             now = None
         if approval.blocked(action, fresh, now, goal, self.never):
@@ -3091,8 +3098,9 @@ def _button_places(obs: Observation, peers: list[Element]) -> dict[int, list[tup
             for entry in area.entries:
                 if not isinstance(entry, Item) and entry in ids:
                     areas_by_id[entry].append(area.name)
+        owners = Surroundings(obs)
         for e in peers:
-            owner = surround_of(e, obs)
+            owner = owners.of(e)
             area_names = areas_by_id.get(e.id) or ([""] if owner is not None else [])
             for area_name in area_names:
                 if owner is not None:

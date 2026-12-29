@@ -24,6 +24,9 @@ A slider shows its value and, if known, its range and how the app words the valu
 Pictures side by side that each have a label, such as the tiles of a word game, are one text per line of tiles, with repeats:
 `text "1st letter, C, correct; 2nd letter, R, absent; …"`. A long line becomes two texts, so that none is cut.
 
+Before clicking a named control, both lists check nearby matches again. Jumpseat prefers the same accessibility
+handle and checks the destination. A unique match can survive a new handle, but ambiguous matches stop the click.
+
 ## Areas
 
 A menu, popover, sheet or web dialog; then `main content`, `top bar`, `sidebar`, `footer`, `tabs` and `toolbar`.
@@ -222,12 +225,12 @@ listed. A name that only repeats the window's title is left out.
 
 Split text pieces on a web page are joined into one `text` line only when there is no control (in view or not), container
 line or password field among them (up to 300 characters), so a named section that holds only text keeps its line and name.
-Text that only repeats the shown name (or reported value) of the control it is in is left out. Only whole words and numbers
+Text that only repeats the shown name (or the visible first 100 characters of a reported value) of the control it is in is left out. Only whole words and numbers
 count, so a badge "3" in "Room 13" stays. If the control's name was cut short at 120 characters, text missing from the shown
 part is kept. Text inside an editable field that reports no value is listed under the field, never as its `value`, so a hint
 such as "Search" is not mistaken for a value and checks after typing work as before.
 
-A password field is listed without a number, and nothing in it is read, including nested password fields and password fields
+A password field is listed without a number, its contents are excluded from dialog summaries, and nothing in it is read, including nested password fields and password fields
 inside dialogs. A browser tab's close button is written once under its tab. If the browser hides that button, Jumpseat can
 select the tab and close it. A tab of a Blocked site is left out with everything under it, as is an entry of the browser's
 tab search when only the text in it names the site, and a title or text outside the page that names it is removed
@@ -244,7 +247,9 @@ card. A control's own name is never what it belongs to.
 
 If another control of the same name is in the same `article` or `group`, the heading or first words may be about that one.
 Then the text of the control's own block is used: "Delete" under a comment names the comment, not the post. A row's own name
-stays. As in the Grouped list, this text is the context of controls that share a name, and of those without one. It is not
+stays. For several headings in one block, the preceding heading at the same level identifies the control. If another
+button of that name intervenes and there is no local context, the confirmation leaves the owner out. An unnamed button
+or link with a Serious action in a nested caption also asks for approval and quotes the caption. As in the Grouped list, this text is the context of controls that share a name, and of those without one. It is not
 written in the list. A button without a name outside any card is told by the text beside it. Password fields are skipped, and tab close buttons use their tab's name. Click
 correction by Item (`means_item`) does not run for the Plain list; the name checks (`means_named`, `means_other`) stay.
 

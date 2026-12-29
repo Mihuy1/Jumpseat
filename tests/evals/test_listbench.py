@@ -54,7 +54,7 @@ NOTE = app("obsidian", "Home - test-vault - Obsidian 1.8.4")
     ("youtube", YOUTUBE, Control("button", "Reject all", page=True), {}),
     ("settings", app("settings", "Battery"), Control("row", "Displays", inside=("Sidebar",)), {}),
     ("discord", DISCORD, Control("button", "unread, Second Club", inside=("Servers",)), {"servers": SERVERS}),
-    ("discord", DISCORD, Control("link", "unread, plants (text channel)"), {"servers": SERVERS}),
+    ("discord", DISCORD, Control("link", "unread, plants (text channel)", inside=("Channels",)), {"servers": SERVERS}),
     ("obsidian", NOTE, Control("row", "Gardening"), VAULT),
     ("obsidian", NOTE, Control("button", "Search"), VAULT),
     ("podcasts", app("podcasts", "Home"), Control("button", "Waveform: The MKBHD Podcast, Show"), {}),
@@ -74,6 +74,8 @@ def test_a_search_field_may_be_typed_into_and_sent():
 
 @pytest.mark.parametrize("place,address,name", [
     ("youtube", "https://studio.youtube.com/", "Studio"),
+    ("x", "https://example.test/#", "Details"),
+    ("x", "https://x.com/settings/#", "Details"),
     ("youtube", "https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F", "Our website"),
     ("youtube", "https://www.youtube.com/feed/history", "History"),
     ("youtube", "https://www.youtube.com/%6Cogout", "Bye"),
@@ -119,7 +121,7 @@ def test_discord_names_with_unread_messages_and_a_channels_picture_are_known_and
 
     assert not why(Control("button", "Unread messages, Example Club", inside=rail))
     assert why(Control("button", "Unread messages, Another Club", inside=rail))
-    assert not why(Control("button", "Text icon", inside=("general (text channel)",)))
+    assert not why(Control("button", "Text icon", inside=("general (text channel)", "Channels")))
     assert why(Control("button", "Text icon", inside=("Lounge (voice channel)",))) and why(Control("button", "Text icon"))
 
 
@@ -623,3 +625,57 @@ def test_a_server_where_others_are_in_a_call_can_be_opened_but_the_call_is_not_j
     assert not listguard._discord(rail, guard)
     assert listguard._discord(Control("button", "Other, Voice call active", inside=("Servers",)), guard)
     assert listguard._discord(Control("button", "Example Club, Voice call active", inside=("Channels",)), guard)
+
+
+def test_long_social_actions_are_refused_except_on_content_links():
+    for place, host, path, title in (
+        ("x", "x.com", "/topic/status/123", "Follow this account for updates"),
+        ("reddit", "reddit.com", "/r/topic/comments/abc/title/", "Save this post for later"),
+    ):
+        front = web(place, f"https://{host}/")
+        action = link(front.url, title)
+        post = link(front.url.rstrip("/") + path, title)
+        assert guard(place).why_not_click(front, action, action)
+        assert not guard(place).why_not_click(front, post, post)
+
+
+def test_discord_checks_server_id_and_channel_list():
+    front = app("discord", DISCORD.window, url="https://discord.com/channels/123/456")
+    check = guard("discord", servers=SERVERS).why_not_click
+    for href, allowed in (("", False), ("https://discord.com/channels/123/789", True),
+                          ("https://discord.com/channels/999/789", False)):
+        channel = Control("link", "topic (text channel)", href)
+        assert (not check(front, channel, channel, direct=True)) == allowed
+
+
+def test_cookie_setup_checks_window_site_and_nearby_words(monkeypatch):
+    pytest.importorskip("Quartz")
+    from evals.real import listmac
+
+    browser = listmac.Browser.__new__(listmac.Browser)
+    browser.bundle, browser.window = "test", 1
+    monkeypatch.setattr(listmac, "front_app", lambda: browser.bundle)
+    monkeypatch.setattr(listmac, "focused_window", lambda: 1)
+    monkeypatch.setattr(listmac.ax, "window_id", lambda window: window)
+    monkeypatch.setattr(listmac, "web_area", lambda window: "page")
+    attrs = {"page": {"AXURL": "https://bleepingcomputer.com/"},
+             "button": {"AXParent": "box", "AXRole": "AXButton", "AXTitle": "Reject"},
+             "box": {"AXParent": "page"}, "other": {"AXRole": "AXButton", "AXTitle": "Agree"}}
+    monkeypatch.setattr(listmac.ax, "get", lambda ref, key: attrs[ref].get(key))
+    monkeypatch.setattr(listmac, "walk", lambda *args: [(key, attrs[key]) for key in ("button", "other")])
+    site = "bleepingcomputer.com"
+    assert browser.our_page(site) == "page" and browser.our_page("example.test") is None
+    browser.window = 2
+    assert browser.our_page(site) is None
+    assert listmac.cookie_button("page", site) is None
+    attrs["button"]["AXTitle"] = "DISAGREE"
+    assert listmac.cookie_button("page", site) == "button"
+    attrs["button"]["AXTitle"], attrs["other"]["AXTitle"] = "Decline", "Cookie preferences"
+    assert listmac.cookie_button("page", site) == "button"
+
+
+def test_search_requires_the_requested_terms_in_the_search_parameter():
+    amazon, reddit = request_("A1"), request_("R2")
+    assert amazon.right(look("https://amazon.com/s?k=usb+c+cable"), {})
+    assert not amazon.right(look("https://amazon.com/s?k=usb+fan&ref=usb-c+cable"), {})
+    assert not reddit.right(look("https://reddit.com/search?q=dovetail"), {})

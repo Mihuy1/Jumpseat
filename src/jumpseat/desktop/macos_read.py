@@ -336,7 +336,7 @@ def walk(
             root = node
         else:
             parent.kids.append(node)
-        if depth >= MAX_DEPTH or node.role == "AXMenuBar" or (parent and node.role == "AXMenu"):
+        if node.secure or depth >= MAX_DEPTH or node.role == "AXMenuBar" or (parent and node.role == "AXMenu"):
             continue
         if node.role in LIST_ROLES:
             _measure_list(ref, node)

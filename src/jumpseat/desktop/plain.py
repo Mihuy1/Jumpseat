@@ -9,6 +9,7 @@ from functools import cache
 from itertools import count
 from sys import maxsize
 
+from ..listing import shown_value
 from ..types import PICTURE, Area, Element, Line, Rect
 from . import grouping
 from .macos_tree import (
@@ -499,7 +500,7 @@ def _repeats_control(text: str, control: _Control | None) -> bool:
     needle = _norm_text(text)
     if not needle:
         return True
-    if role in INPUTS and value and _has_words(_norm_text(value), needle):
+    if role in INPUTS and value and _has_words(_norm_text(shown_value(value).removesuffix("…")), needle):
         return True
     shown_part = shown[:-1].rstrip() if cut else shown
     return _has_words(_norm_text(shown_part), needle)

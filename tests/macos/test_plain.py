@@ -4,7 +4,9 @@ from __future__ import annotations
 import pytest
 from test_tree import node, text, window
 
+from jumpseat.agent.prompt import observation
 from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import dialog_text
 from jumpseat.listing import MORE, NESTING, describe
 from jumpseat.types import Column, Element, Observation, Passage, Rect
 
@@ -410,6 +412,8 @@ def test_nested_password_field_and_password_in_dialog_leak_nothing():
         '  2 button "Unlock"',
     ]
     assert shown.ids == {2}
+    obs.dialog = dialog_text(sheet)
+    assert "secret" not in observation(obs, shown.text, cloud=True)
     assert "secret" not in repr([(e.name, e.value, e.context, e.full) for e in obs.elements])
 
 
@@ -586,3 +590,9 @@ def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_wha
         '  3 button "Settings"', '  text "Sunny today"', '  image "Sunny"', '  text "We bread"', '  image "heart"',
     ]
     assert shown.ids == {1, 2, 3}
+
+
+def test_visible_text_beyond_the_shortened_field_value_stays():
+    field = web("AXTextArea", text("last sentence", web=True), value="x " * 80 + "last sentence", editable=True)
+    shown, _ = listed(window(web("AXWebArea", field)))
+    assert 'text "last sentence"' in shown.text

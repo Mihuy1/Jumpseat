@@ -340,7 +340,7 @@ def test_redact_replaces_everywhere_preserving_tree_numbers_and_shape(tmp_path, 
     assert "Alex's Notes" in out_data["current"]
     assert "Delete Alex draft" in out_data["current"]
     assert "Buy milk and flour on Tuesday" in out_data["current"]
-    assert isinstance(out_data.get("redacted"), dict) and out_data["redacted"]["version"] == 1
+    assert isinstance(out_data.get("redacted"), dict) and out_data["redacted"]["version"] == parsing_compare.REDACTED_VERSION
 
     # Tree numbers and shape stay identical, and editable note value is swapped.
     def shape(node: dict):
@@ -404,7 +404,8 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     assert "jordan" not in err.lower()
 
     # 2. Has redacted marker, but still contains a private word.
-    leaking = dict(data, redacted={"version": 1})
+    marker = {"version": parsing_compare.REDACTED_VERSION, "private_sha256": parsing_compare.PrivateRules.load(private).sha256}
+    leaking = dict(data, redacted=marker)
     _write_json(win_dir / "sample.json", leaking)
     rc = parsing_compare.main([
         "run", "--windows", str(win_dir), "--tasks", str(tasks),
@@ -430,7 +431,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
         current="Window: Alex's Notes\n",
     )
     clean_data["roots"][0]["kids"][0]["kids"][1]["kids"][1]["title"] = "Delete Alex draft"
-    clean_data["redacted"] = {"version": 1}
+    clean_data["redacted"] = marker
     _write_json(win_dir / "sample.json", clean_data)
     bad_tasks = _write_json(runs / "bad_tasks.json", [
         {"screen": "sample", "request": "Open Jordan's draft", "right": [ids2["save"]]},
@@ -722,3 +723,18 @@ def test_run_pauses_on_transient_rate_limit_and_supports_luna(tmp_path, monkeypa
     finally:
         fake_gemini.close()
         fake_luna.close()
+
+
+def test_whole_field_swap_covers_descendants_and_stale_rules_require_redaction(tmp_path):
+    data, ids = _make_window(note_value=None)
+    field = data["roots"][0]["kids"][0]["kids"][1]["kids"][2]
+    field["kids"] = [ax_snapshot.encode(Node("AXStaticText", _rect(), _rect(), value="private fragment"),
+                                       itertools.count(ids["note"] + 1))]
+    path = _write_json(tmp_path / "rules.json", {"texts": {"sample": {str(ids["note"]): "stand-in"}}})
+    rules = parsing_compare.PrivateRules.load(path)
+    redacted, _, _ = parsing_compare.redact_window(data, "sample", rules)
+    screen = parsing_compare.Screen(redacted, "sample")
+    assert "private fragment" not in screen.observation_text("plain")
+    assert parsing_compare._verify_before_run({"sample": screen}, [], rules) is None
+    changed = parsing_compare.PrivateRules.load(_write_json(path, {}))
+    assert "redact it again" in parsing_compare._verify_before_run({"sample": screen}, [], changed).lower()

@@ -130,12 +130,17 @@ def _protected(e: Element) -> bool:
     return e.focused or e.selected or e.editable or e.secure or e.role in ("textfield", "textarea")
 
 
+def shown_value(value: str) -> str:
+    """The part of a field value that can replace a separate line of text."""
+    return _plain(value, MAX_VALUE)
+
+
 def _state(e: Element) -> str:
     words = []
     if e.secure:
         words.append("password, not to be touched")
     elif e.value and _plain(e.value) and _plain(e.value) != _plain(e.name):
-        words.append(f'value "{_plain(e.value, MAX_VALUE)}"')
+        words.append(f'value "{shown_value(e.value)}"')
     if e.low is not None and e.high is not None:
         said = _plain(e.said, MAX_PART)
         words.append(f"range {number(e.low)} to {number(e.high)}")

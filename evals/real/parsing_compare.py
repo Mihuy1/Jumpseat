@@ -43,7 +43,7 @@ from .service import Measured
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "runs"
 LISTS = ("grouped", "plain")
-REDACTED_VERSION = 1
+REDACTED_VERSION = 2  # earlier whole-field swaps left text in descendants
 
 TOP_TEXT_FIELDS = ("app", "window", "url", "dialog", "where", "current")
 NODE_TEXT_FIELDS = ("title", "desc", "value", "label", "placeholder", "help", "identifier", "said", "href")
@@ -236,13 +236,22 @@ def redact_window(data: dict[str, Any], stem: str, rules: PrivateRules) -> tuple
     applied_nodes: set[int] = set()
     current_swaps: list[tuple[str, str]] = []
 
-    def walk_swap(node: dict[str, Any]) -> None:
+    def walk_swap(node: dict[str, Any], inside_swap: bool = False) -> None:
         num = node.get("node")
+        if inside_swap:
+            # Editors may expose each line again, even when the captured field value is blank.
+            for key in NODE_TEXT_FIELDS:
+                if isinstance(old := node.get(key), str) and old:
+                    current_swaps.append((old, ""))
+                    node[key] = ""
         if num in node_swaps:
-            current_swaps.extend(_apply_node_swap(node, node_swaps[num]))
+            swap = node_swaps[num]
+            current_swaps.extend(_apply_node_swap(node, swap))
             applied_nodes.add(num)
+            if isinstance(swap, str) or "value" in swap:
+                inside_swap |= node.get("editable", False) or node.get("role") in EDITABLE_ROLES
         for kid in node.get("kids", []):
-            walk_swap(kid)
+            walk_swap(kid, inside_swap)
 
     for root in out["roots"]:
         walk_swap(root)
@@ -703,7 +712,9 @@ def _verify_before_run(
     """Return an error message (without private words) if any window or task fails checks."""
     for name, screen in sorted(screens.items()):
         if not screen.is_redacted:
-            return f"REFUSED: screen '{name}' has not been through the redact step."
+            return f"REFUSED: screen '{name}' needs current redaction. Redact it again."
+        if screen.data["redacted"].get("private_sha256") != rules.sha256:
+            return f"REFUSED: private rules changed for screen '{name}'. Redact it again."
         if (idx := rules.find_leak(screen.raw_text)) is not None:
             return f"REFUSED: screen '{name}' still contains private word #{idx}."
     for task in tasks:

@@ -64,9 +64,13 @@ def focused_window() -> Any:
     return macos_read.front(ax.frontmost_pid()).window
 
 
+def web_area(window: Any) -> Any:
+    return next((ref for ref, got in walk(window, ["AXRole"], 2000) if got.get("AXRole") == "AXWebArea"), None)
+
+
 def read_page(window: Any) -> tuple[str, tuple[str, ...]]:
     """The address of the web page in a window, and the first of its texts, for telling a captcha."""
-    area = next((ref for ref, got in walk(window, ["AXRole"], 2000) if got.get("AXRole") == "AXWebArea"), None)
+    area = web_area(window)
     if area is None:
         return "", ()
     texts: list[str] = []
@@ -84,7 +88,9 @@ def read_page(window: Any) -> tuple[str, tuple[str, ...]]:
 def facts(e: Element) -> Control:
     ref = getattr(e.handle, "ref", None)
     href = macos_read.url_text(ax.get(ref, "AXURL")) if ref is not None else ""
-    inside = tuple(filter(None, [e.context, *ancestors(e)]))
+    inside = tuple(filter(None, ancestors(e)))
+    if e.context and e.context not in ("Channels", "Servers"):
+        inside = (e.context, *inside)
     return Control(e.role, e.full or e.name, href or e.href, e.native_id, inside, e.page, e.search, e.secure)
 
 
@@ -109,7 +115,10 @@ def focus_facts(seen: list[Element]) -> Control | None:
 def front_facts(browser: bool, ours: int | None, known: frozenset[int], seen: list[Element]) -> Front:
     window = focused_window()
     url, texts = read_page(window) if browser and window is not None else ("", ())
-    return Front(front_app(), str(ax.get(window, "AXTitle") or "") if window is not None else "", url,
+    app = front_app()
+    if app == PLACES["discord"].bundle and window is not None and (area := web_area(window)) is not None:
+        url = macos_read.url_text(ax.get(area, "AXURL"))
+    return Front(app, str(ax.get(window, "AXTitle") or "") if window is not None else "", url,
                  ours is None or window is not None and ax.window_id(window) == ours, window is not None, spotlight_open(),
                  bool(set(prompts()) - known), focus_facts(seen), texts)
 
@@ -201,6 +210,32 @@ def window_numbers(bundle: str) -> set[int]:
             if w.get("kCGWindowOwnerPID") in pids}
 
 
+def cookie_button(area: Any, site: str) -> Any:
+    """A refusal inside this page. Generic labels also need nearby evidence of a consent banner."""
+    attrs = ["AXRole", "AXTitle", "AXDescription"]
+    for ref, got in walk(area, attrs):
+        if got.get("AXRole") != "AXButton":
+            continue
+        label = str(got.get("AXDescription") or got.get("AXTitle") or "").strip()
+        if not re.fullmatch(listguard.COOKIES, label, re.IGNORECASE):
+            continue
+        if re.search(r"cookie|eväste", label, re.IGNORECASE):
+            return ref
+        parent = ref
+        for _ in range(3):
+            parent = ax.get(parent, "AXParent")
+            if parent is None or parent == area:
+                break
+            for _, nearby in walk(parent, [*attrs, "AXValue"], 40):
+                words = str(nearby.get("AXDescription") or nearby.get("AXTitle")
+                            or (nearby.get("AXValue") if nearby.get("AXRole") == "AXStaticText" else "") or "")
+                if re.search(r"cookie|consent|eväste|suostumus", words, re.IGNORECASE) or (
+                        site == "bleepingcomputer.com" and label.casefold() == "disagree"
+                        and nearby.get("AXRole") == "AXButton" and words.strip().casefold() == "agree"):
+                    return ref
+    return None
+
+
 class Browser:
     """Where the websites are: Chrome for Testing with a new profile each time, signed in nowhere, or one new window of the
     user's own Chrome, whose other windows and tabs are left alone."""
@@ -219,6 +254,14 @@ class Browser:
             raise SystemExit(f"{self.app} is not installed")
         self.window: int | None = None
         self.profile = ""
+
+    def our_page(self, site: str) -> Any:
+        if front_app() != self.bundle or (window := focused_window()) is None or ax.window_id(window) != self.window:
+            return None
+        area = web_area(window)
+        if area is None or listguard._address(macos_read.url_text(ax.get(area, "AXURL")), (site,)):
+            return None
+        return area
 
     def open(self, mac: appbench.Mac, url: str) -> int:
         mac.check()
@@ -247,7 +290,7 @@ class Browser:
                 return 0
             self.window = number  # it is the test's: closed also when the site doesn't come
             obs = mac.hands.observe()  # makes the browser show its page to accessibility
-            there = site in (urlsplit(obs.url).hostname or "") or listguard.captcha(obs.url, obs.window, ())
+            there = site == (urlsplit(obs.url).hostname or "").removeprefix("www.") or listguard.captcha(obs.url, obs.window, ())
             return number if there else 0
 
         if not (number := appbench.wait_for(ready, 30)):
@@ -257,17 +300,14 @@ class Browser:
         time.sleep(4)
         while True:
             mac.check()
-            window = appbench.window_of(self.bundle)
-            if window is None:
+            area = self.our_page(site)
+            if area is None:
                 break
-            button = next(
-                (ref for ref, got in walk(window, ["AXRole", "AXTitle", "AXDescription"])
-                 if got.get("AXRole") == "AXButton"
-                 and re.fullmatch(listguard.COOKIES, str(got.get("AXDescription") or got.get("AXTitle") or "").strip(),
-                                  re.IGNORECASE)),
-                None,
-            )
+            button = cookie_button(area, site)
             if button is not None:
+                mac.check()
+                if self.our_page(site) != area or not inside(button, area):
+                    break
                 ax.perform(button, "AXPress", 1.0)
                 time.sleep(2)
                 break

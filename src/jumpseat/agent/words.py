@@ -1,9 +1,10 @@
 """Actions in words, for the user, the model and the questions."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import NamedTuple
 
-from ..types import Action, Element, Item, Kind, Line, Observation, number
+from ..types import PICTURE, Action, Element, Item, Kind, Line, Observation, number
 
 OWNER_KINDS = ("row", "article", "group")
 TEXT_LIKE = ("text", "link", "row", "checkbox", "radio", "tab")
@@ -33,23 +34,73 @@ def item_of(element: Element, obs: Observation) -> Item | None:
     return next((i for i in items if element.id == i.open or element.id in i.parts), None)
 
 
+class Surroundings:
+    """An index for one observation, shared while checking several controls in it."""
+
+    def __init__(self, obs: Observation) -> None:
+        self.obs = obs
+        self.elements = {e.id: e for e in obs.elements} if obs.outline else {}
+        self.paths: dict[int, tuple[Line, ...]] = {}
+        self.multiple: dict[int, bool] = {}
+        self.owners: dict[int, Surround | None] = {}
+
+        def visit(lines: tuple[Line, ...], path: tuple[Line, ...]) -> None:
+            for line in lines:
+                here = (*path, line)
+                if line.element is not None:
+                    self.paths[line.element] = here
+                if line.lines:
+                    visit(line.lines, here)
+
+        visit(obs.outline, ())
+
+    def of(self, element: Element) -> Surround | None:
+        if not self.obs.outline:
+            item = item_of(element, self.obs)
+            return Surround(item.title, item.details) if item else None
+        if id(element) not in self.owners:
+            self.owners[id(element)] = self._find(element)
+        return self.owners[id(element)]
+
+    def _find(self, element: Element) -> Surround | None:
+        path = self.paths.get(element.id)
+        if path is None:
+            return None
+        for ancestor in reversed(path[:-1]):
+            if ancestor.element is None and ancestor.kind == "dialog":
+                break  # what it asks need not be about the card it is written in
+            if not _is_owner(ancestor, self.elements):
+                continue
+            if id(ancestor) not in self.multiple:
+                self.multiple[id(ancestor)] = _has_cards(ancestor, self.elements)
+            if self.multiple[id(ancestor)]:
+                break  # a larger wrapper around multiple cards, not this control's own card
+            return _surround_from(ancestor, element, self.elements)
+        return Surround(path[-1].name) if element.nameless and path[-1].name else None
+
+
 def surround_of(element: Element, obs: Observation) -> Surround | None:
     """The title and details of what `element` belongs to, from Items or the Plain list outline."""
-    if not obs.outline:
-        item = item_of(element, obs)
-        return Surround(item.title, item.details) if item else None
+    return Surroundings(obs).of(element)
+
+
+def nested_captions(element: Element, obs: Observation) -> Iterator[str]:
+    """Only the captions under this control, never a sibling or a password field."""
     path = _path_to(obs.outline, element.id)
-    if path is None:
-        return None
-    for ancestor in reversed(path[:-1]):
-        if ancestor.element is None and ancestor.kind == "dialog":
-            break  # what it asks need not be about the card it is written in
-        if not _is_owner(ancestor, obs):
-            continue
-        if _has_cards(ancestor, obs):
-            break  # a larger wrapper around multiple cards, not this control's own card
-        return _surround_from(ancestor, element, obs)
-    return Surround(path[-1].name) if element.nameless and path[-1].name else None
+    if not path:
+        return
+    stack = list(reversed(path[-1].lines))
+    while stack:
+        line = stack.pop()
+        if line.element is not None:
+            child = obs.by_id(line.element)
+            if not child or child.secure:
+                continue
+            if child.name:
+                yield child.name
+        elif line.kind == PICTURE and line.name:
+            yield line.name
+        stack.extend(reversed(line.lines))
 
 
 def named_around(element: Element, obs: Observation) -> str:
@@ -67,21 +118,21 @@ def _path_to(lines: tuple[Line, ...], target_id: int) -> tuple[Line, ...] | None
     return None
 
 
-def _is_owner(line: Line, obs: Observation) -> bool:
+def _is_owner(line: Line, elements: dict[int, Element]) -> bool:
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         return el is not None and el.role == "row"
     return line.kind in OWNER_KINDS
 
 
-def _is_card_line(line: Line, obs: Observation) -> bool:
+def _is_card_line(line: Line, elements: dict[int, Element]) -> bool:
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         return el is not None and el.role == "row"
     return line.kind in ("row", "article") or (line.kind == "group" and not line.name.strip())
 
 
-def _has_cards(line: Line, obs: Observation) -> bool:
+def _has_cards(line: Line, elements: dict[int, Element]) -> bool:
     """Whether a container wraps multiple cards or rows rather than being one itself."""
     count = 0
 
@@ -90,7 +141,7 @@ def _has_cards(line: Line, obs: Observation) -> bool:
         for child in children:
             if count >= 2:
                 return
-            if _is_card_line(child, obs):
+            if _is_card_line(child, elements):
                 count += 1
                 continue
             walk(child.lines)
@@ -99,13 +150,13 @@ def _has_cards(line: Line, obs: Observation) -> bool:
     return count >= 2
 
 
-def _heading_text(line: Line, obs: Observation) -> str:
+def _heading_text(line: Line, elements: dict[int, Element]) -> str:
     parts: list[str] = []
 
     def walk(children: tuple[Line, ...]) -> None:
         for child in children:
             if child.element is not None:
-                el = obs.by_id(child.element)
+                el = elements.get(child.element)
                 if el is None or el.secure:
                     continue
                 if el.name.strip():
@@ -116,37 +167,44 @@ def _heading_text(line: Line, obs: Observation) -> str:
     return " ".join(parts)
 
 
-def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | None:
+def _surround_from(line: Line, target: Element, elements: dict[int, Element]) -> Surround | None:
     """With another control of the same name in there, the heading or first words may be about that one: then the text of
     the target's own block comes first."""
     row_name = ""
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         row_name = el.name.strip() if el is not None and not el.secure else ""
-    heading = ""
+    heading = preceding = ""
     texts: list[str] = []
     twins = False
 
     def walk(children: tuple[Line, ...]) -> None:
-        nonlocal heading, twins
+        nonlocal heading, preceding, twins
+        local_heading = ""
         for child in children:
             if child.element is not None:
-                el = obs.by_id(child.element)
+                el = elements.get(child.element)
                 if el is None or el.secure:
                     continue  # never read password fields or anything nested in them
-                twins |= el is not target and not el.closes and (el.role, el.name) == (target.role, target.name)
+                if el is target:
+                    preceding = local_heading
+                elif not el.closes and (el.role, el.name) == (target.role, target.name):
+                    twins = True
+                    local_heading = ""
                 if not el.closes and el is not target and el.role in TEXT_LIKE and (name := el.name.strip()):
                     texts.append(name)
-            elif child.kind == "heading" and not heading:
-                if text := _heading_text(child, obs):
-                    heading = text
+            elif child.kind == "heading":
+                local_heading = _heading_text(child, elements)
+                heading = heading or local_heading
                 continue
             walk(child.lines)
 
     walk(line.lines)
     container_name = line.name.strip() if line.element is None else ""
-    title = row_name or (target.context.strip() if twins else "") or heading or container_name or (
-        texts[0] if texts and not twins else "")
+    if twins:
+        title = row_name or target.context.strip() or preceding
+    else:
+        title = row_name or preceding or heading or container_name or (texts[0] if texts else "")
     details = tuple(dict.fromkeys(
         t for t in (heading, container_name, *texts) if t and t != title
     ))
