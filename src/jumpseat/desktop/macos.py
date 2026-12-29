@@ -140,6 +140,7 @@ class MacDesktop:
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
         self._last_press: Any = None
+        self._observe_surfaces: list[macos_read.Surface] | None = None
         atexit.register(self.close)
 
     def close(self) -> None:
@@ -150,21 +151,26 @@ class MacDesktop:
 
     @_pooled
     def observe(self) -> Observation:
-        front = self._front()
-        if isinstance(front, Spotlight):
-            return self._observe_spotlight(front)
-        deadline = time.monotonic() + macos_read.BUDGET
-        fresh = self._web.enable(front.pid, front.app)
-        roots, cut = self._read(front, deadline)
-        if fresh and not _web_ready(roots):
-            wait_until = time.monotonic() + 1
-            while time.monotonic() < wait_until and not _web_ready(roots):
-                self.stop.wait(0.1)
-                deadline = time.monotonic() + macos_read.BUDGET
-                roots, cut = self._read(front, deadline)
-            cut |= not _web_ready(roots)
-        macos_read.mark_tab_lists(roots, _page_address)
-        window = self._window_rect(front)
+        self._observe_surfaces = macos_read.surfaces()
+        try:
+            front = self._front()
+            if isinstance(front, Spotlight):
+                return self._observe_spotlight(front)
+            deadline = time.monotonic() + macos_read.BUDGET
+            fresh = self._web.enable(front.pid, front.app)
+            roots, cut = self._read(front, deadline)
+            if fresh and not _web_ready(roots):
+                self._observe_surfaces = None
+                wait_until = time.monotonic() + 1
+                while time.monotonic() < wait_until and not _web_ready(roots):
+                    self.stop.wait(0.1)
+                    deadline = time.monotonic() + macos_read.BUDGET
+                    roots, cut = self._read(front, deadline)
+                cut |= not _web_ready(roots)
+            macos_read.mark_tab_lists(roots, _page_address)
+            window = self._window_rect(front)
+        finally:
+            self._observe_surfaces = None
         usable = macos_screen.usable(window)
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         bundle = running.bundleURL() if running else None
@@ -240,7 +246,7 @@ class MacDesktop:
                 return "", Address.OTHER if none else Address.NONE, ()
             return "", Address.UNREADABLE, ()
         main = max(pages, key=lambda p: p.visible.w * p.visible.h)
-        known = {id(p): _page_address(p.ref) for p in pages}
+        known = {id(p): p.href or _page_address(p.ref) for p in pages}
         addresses = tuple(filter(None, known.values()))
         here = known[id(main)]
         url = here if here.lower().startswith(("http://", "https://")) else ""
@@ -259,7 +265,8 @@ class MacDesktop:
         cut = False
         if front.window is None and self._hangs(front):
             return roots, True
-        found = macos_read.find_roots(front, macos_read.surfaces())
+        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        found = macos_read.find_roots(front, surfaces)
         for ref, clip in found:
             root, short = macos_read.walk(ref, clip, deadline=deadline)
             cut |= short
@@ -275,7 +282,8 @@ class MacDesktop:
             return front.rect
         if front.window is not None and (rect := ax.frame(front.window)):
             return rect
-        return next((s.rect for s in macos_read.surfaces() if s.id == front.window_id), None)
+        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        return next((s.rect for s in surfaces if s.id == front.window_id), None)
 
     @_pooled
     def window_key(self) -> str:
@@ -362,14 +370,16 @@ class MacDesktop:
 
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
-        if spotlight := macos_read.spotlight(pid):
+        if spotlight := macos_read.spotlight(pid, screen=self._observe_surfaces):
             return spotlight
         if pid == os.getpid():  # our own panel is not what the user is talking about
-            others = (s.pid for s in macos_read.surfaces() if s.layer == 0 and s.pid != pid)
+            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            others = (s.pid for s in surfaces if s.layer == 0 and s.pid != pid)
             pid = next(others, pid)
         front = macos_read.front(pid)
         if front.window is None:  # games and some toolkits have windows AX knows nothing about
-            top = (s.id for s in macos_read.surfaces() if s.pid == pid and s.layer == 0)
+            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            top = (s.id for s in surfaces if s.pid == pid and s.layer == 0)
             front.window_id = next(top, 0)
         return front
 

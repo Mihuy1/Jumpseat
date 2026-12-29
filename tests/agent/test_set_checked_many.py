@@ -154,7 +154,7 @@ def test_racing_change_skips_click_without_input(clock, monkeypatch):
 
         def observe(self):
             self.reads += 1
-            if not self.sent and self.reads >= 3:
+            if not self.sent and self.reads >= 2:
                 return boxes(("Email alerts", True), ("Push notifications", False))
             return super().observe()
 
@@ -296,6 +296,14 @@ def test_blocked_upfront_and_mid_batch(clock, monkeypatch):
             return super().observe()
 
     between = SecureBeforeSecond(boxes(("Email alerts", False), ("Push notifications", False)))
+    orig_check = between.stop.check
+
+    def stall_after_first():
+        if between.verified_first:
+            clock.now += 0.35
+        orig_check()
+
+    between.stop.check = stall_after_first
 
     def click_first(element, count=1):
         between.sent.append(("click", element.name))

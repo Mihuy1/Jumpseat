@@ -232,7 +232,7 @@ def test_set_checked_revalidates_before_the_click_and_skips_a_racing_change():
 
         def observe(self):
             self.reads += 1
-            return screen(replace(BOX, checked=True)) if self.reads >= 3 else super().observe()
+            return screen(replace(BOX, checked=True)) if self.reads >= 2 else super().observe()
 
     r = run(Racing(screen(BOX)), action("set_checked", True), host=HOST)
     assert r.outcome.status == "done" and not r.sent
@@ -311,7 +311,7 @@ def test_select_option_revalidates_the_complete_list_before_selection():
             if not self.sent:
                 return self.now
             self.reads += 1
-            return dropdown("Deutsch") if self.reads < 3 else dropdown("Deutsch", "deutsch")
+            return dropdown("Deutsch") if self.reads < 2 else dropdown("Deutsch", "deutsch")
 
     r = run(ReplacedMenu(screen(DROPDOWN)), action("select_option", "Deutsch"), host=HOST)
     assert r.outcome.status == "unverified" and r.sent == [("click", "Language")]
@@ -446,3 +446,64 @@ def test_special_targets_ignores_disabled_and_secure_elements_even_if_in_shown()
         Kind.CLICK_ALL: frozenset(),
         Kind.TYPE: frozenset(),
     }
+
+
+def test_same_control_preserves_plain_list_surroundings():
+    from jumpseat.agent import special
+    from jumpseat.types import Line
+
+    before = screen(
+        el(1, "text", "Newsletter A"),
+        el(2, "checkbox", "Select", checked=False, handle="cb1", page=True),
+        outline=(Line(None, "group", "", True, (Line(1, page=True), Line(2, page=True))),),
+    )
+    swapped = screen(
+        el(1, "text", "Different Item B"),
+        el(2, "checkbox", "Select", checked=False, handle="cb1", page=True),
+        outline=(Line(None, "group", "", True, (Line(1, page=True), Line(2, page=True))),),
+    )
+    desktop = FakeDesktop(before)
+    assert special.same_control(desktop, before.by_id(2), before, swapped) is None
+    assert special.same_control(desktop, before.by_id(2), before, before) == before.by_id(2)
+
+
+def test_special_click_reuses_fresh_look_unless_stale_or_confirmed(clock, monkeypatch):
+    from jumpseat.agent import loop as agent_loop
+
+    monkeypatch.setattr(agent_loop, "time", clock)
+
+    def run_counted(box, *, allow=True, stall=0.0, dialog=""):
+        after = screen(replace(box, checked=True), dialog=dialog)
+        d = FakeDesktop(screen(box, dialog=dialog), {("click", box.name): after})
+        reads = [0]
+        orig = d.observe
+
+        def observe():
+            reads[0] += 1
+            return orig()
+
+        d.observe = observe
+        if stall:
+            orig_check = d.stop.check
+
+            def check():
+                if reads[0] == 2:
+                    clock.now += stall
+                orig_check()
+
+            d.stop.check = check
+        res = run(d, action("set_checked", True), host=HOST, allow=allow)
+        return res, reads[0]
+
+    # Fresh look (<0.3s) with no confirmation skips the redundant observe: 3 total (initial, pre-click, post-click).
+    r_fresh, n_fresh = run_counted(BOX)
+    assert r_fresh.outcome.status == "done" and n_fresh == 3
+
+    # Stale look (>=0.3s) re-observes before clicking: 4 total.
+    r_stale, n_stale = run_counted(BOX, stall=0.35)
+    assert r_stale.outcome.status == "done" and n_stale == 4
+
+    # Confirmed Serious action always re-observes after the user answers: 4 total.
+    serious_box = replace(BOX, name="Delete backups")
+    r_conf, n_conf = run_counted(serious_box, allow=True, dialog="Confirm deletion")
+    assert r_conf.outcome.status == "done" and r_conf.asked and n_conf == 4

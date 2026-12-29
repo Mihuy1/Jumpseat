@@ -50,8 +50,7 @@ def test_every_control_has_its_own_line_indented_under_what_it_is_in():
         "  navigation",
         '    1 link "Home"',
         "  main",
-        "    heading",
-        '      2 link "Build a bench"',
+        '    2 link "Build a bench", heading',
         '    3 button "More actions"',
         '    text "20h ago"',
         '    group "Comments"',
@@ -350,12 +349,9 @@ def test_headings_and_sections_get_lines_without_guessed_areas_or_window_title_r
 
     assert shown.text.splitlines()[1:] == [
         "page",
-        "  heading",
-        '    1 link "Build a bench"',
-        "  heading",
-        '    text "Overview"',
-        "  heading",
-        '    text "Standalone"',
+        '  1 link "Build a bench", heading',
+        '  heading "Overview"',
+        '  heading "Standalone"',
         "  toolbar",
         '    4 button "Share"',
         '  dialog "Delete?"',
@@ -596,3 +592,106 @@ def test_visible_text_beyond_the_shortened_field_value_stays():
     field = web("AXTextArea", text("last sentence", web=True), value="x " * 80 + "last sentence", editable=True)
     shown, _ = listed(window(web("AXWebArea", field)))
     assert 'text "last sentence"' in shown.text
+
+
+def test_tell_twins_apart_ignores_tab_closers_and_stops_at_webarea():
+    tab_close = node("AXButton", 100, 10, 16, 16, subrole="AXCloseButton", title="Close")
+    tab = node("AXRadioButton", 10, 5, 120, 28, tab_close, subrole="AXTabButton", title="News", value=1)
+    tabgroup = node("AXTabGroup", 0, 0, 800, 36, tab)
+    hdr = text("Skip to main content Home Sports", web=True, y=50)
+    page_close = web("AXButton", title="Close", y=400)
+    page = web("AXWebArea", hdr, web("AXGroup", page_close, y=350, h=100), title="News", y=40, h=760)
+    read = plain.read([window(tabgroup, page, title="News - Chrome")], browser=True)
+    pc = next(e for e in read.elements if e.page and e.name == "Close")
+    assert pc.context == ""
+
+
+def test_single_childless_heading_is_inlined_and_multi_child_heading_wraps():
+    page = web(
+        "AXWebArea",
+        web("AXHeading", web("AXLink", title="Bench", href="https://news.example/bench", y=0), y=0),
+        web("AXHeading", text("Requirements", web=True, y=30), y=30),
+        web("AXHeading", web("AXLink", web("AXButton", title="Pin", y=60), title="Nested", y=60), y=60),
+        web("AXHeading", web("AXLink", title="A", y=90), text("new", web=True, y=90), y=90),
+    )
+    shown, _ = listed(window(page))
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        '  1 link "Bench" → "news.example/bench", heading',
+        '  heading "Requirements"',
+        "  heading",
+        '    3 link "Nested"',
+        '      4 button "Pin"',
+        "  heading",
+        '    5 link "A"',
+        '    text "new"',
+    ]
+
+
+def test_repeated_link_address_in_same_card_uses_same():
+    card1 = web(
+        "AXGroup",
+        web("AXHeading", web("AXLink", title="Story", href="https://news.example/story-1", y=0), y=0),
+        web("AXLink", title="Photo", href="https://news.example/story-1", y=24),
+        web("AXLink", title="Author", href="https://news.example/author", y=48),
+        subrole="AXDocumentArticle", y=0, h=80,
+    )
+    card2 = web(
+        "AXGroup",
+        web("AXLink", title="Story again", href="https://news.example/story-1", y=100),
+        subrole="AXDocumentArticle", y=100, h=40,
+    )
+    shown, _ = listed(window(web("AXWebArea", card1, card2, h=200)))
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        "  article",
+        '    1 link "Story" → "news.example/story-1", heading',
+        '    2 link "Photo" → same',
+        '    3 link "Author" → "news.example/author"',
+        "  article",
+        '    4 link "Story again" → "news.example/story-1"',
+    ]
+
+
+def test_two_similar_cards_become_groups_but_two_layout_wrappers_do_not():
+    def episode(y, title):
+        return web("AXGroup", web("AXLink", title=title, y=y), web("AXButton", title="Play", y=y + 20),
+                   text("32 min", web=True, y=y + 40), y=y, w=400, h=70)
+
+    two_cards = web("AXWebArea", episode(0, "Ep 1"), episode(80, "Ep 2"), w=800, h=300)
+    shown_cards, _ = listed(window(two_cards))
+    assert shown_cards.text.splitlines()[1:] == [
+        "page",
+        "  group",
+        '    1 link "Ep 1"',
+        '    2 button "Play"',
+        '    text "32 min"',
+        "  group",
+        '    4 link "Ep 2"',
+        '    5 button "Play"',
+        '    text "32 min"',
+    ]
+
+    # Header + body (different heights): must not become groups.
+    header = web("AXGroup", web("AXLink", title="Home", y=0), web("AXButton", title="Menu", y=0),
+                 text("Site", web=True, y=0), y=0, w=800, h=40)
+    body = web("AXGroup", web("AXLink", title="Post", y=60), web("AXButton", title="Share", y=90),
+               text("Article", web=True, y=120), y=60, w=800, h=500)
+    shown_hb, _ = listed(window(web("AXWebArea", header, body, w=800, h=600)))
+    assert "  group" not in shown_hb.text.splitlines()
+
+    # Sidebar + main column (different widths): must not become groups.
+    side = web("AXGroup", web("AXLink", title="A", y=0), web("AXButton", title="B", y=30),
+               text("Nav", web=True, y=60), y=0, w=200, h=500)
+    main = web("AXGroup", web("AXLink", title="C", y=0), web("AXButton", title="D", y=30),
+               text("Body", web=True, y=60), y=0, w=600, h=500)
+    shown_cols, _ = listed(window(web("AXWebArea", side, main, w=800, h=600)))
+    assert "  group" not in shown_cols.text.splitlines()
+
+    # Two equal-sized columns holding a nested section: must not become groups.
+    left = web("AXGroup", web("AXGroup", web("AXLink", title="A", y=0), subrole="AXLandmarkNavigation", y=0),
+               web("AXButton", title="B", y=30), text("L", web=True, y=60), y=0, w=400, h=500)
+    right = web("AXGroup", web("AXLink", title="C", y=0), web("AXButton", title="D", y=30),
+                text("R", web=True, y=60), y=0, w=400, h=500)
+    shown_sec, _ = listed(window(web("AXWebArea", left, right, w=800, h=600)))
+    assert "  group" not in shown_sec.text.splitlines()

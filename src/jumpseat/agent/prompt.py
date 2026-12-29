@@ -403,13 +403,24 @@ def _system(rules: str, draws: bool) -> str:
     return f"{rules}\n<output_format>\n{json.dumps(shape)}\n</output_format>"
 
 
+PLAIN_IMAGES = ('\n- An image "..." line describes a picture without a number: read it like text, '
+                "and use click_by_sight if you need to click it.")
+_AFTER_INSPECT = "it as you would from the list, and keep in thought what you still need from it later."
+
+
+def _with_plain_images(system: str) -> str:
+    assert _AFTER_INSPECT in system
+    return system.replace(_AFTER_INSPECT, _AFTER_INSPECT + PLAIN_IMAGES, 1)
+
+
 SYSTEM = _system(RULES, False)
 SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
+SYSTEM_PLAIN_CLOUD = _with_plain_images(SYSTEM_CLOUD)
 SYSTEM_DRAWS = CLOUD_RULES + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT + DRAWING_CLOUD + SCREENSHOT_MARKS
-SYSTEM_PLAIN_DRAWS = SYSTEM_DRAWS.replace(SHOW_PLACE, """
+SYSTEM_PLAIN_DRAWS = _with_plain_images(SYSTEM_DRAWS.replace(SHOW_PLACE, """
 - For a whole area in view, answer with a mark: use the kind or title of a section in the list in area, or an area you \
 infer, such as "sidebar". Set id to 0 and leave words empty. When a kind is repeated use the section's title if unique.
-- One named heading, result, passage or section to bring into view: scroll_to_text with highlight true.""")
+- One named heading, result, passage or section to bring into view: scroll_to_text with highlight true."""))
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True)
 
 
@@ -465,9 +476,10 @@ def messages(request: str, turns: list[tuple[str, str]], seen: str,
     given in full. `before`: about the request before this one. `image_url`: optional PNG data URL
     attached to this single observation only."""
     if cloud:
-        system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
-        if draws and plain_list:
-            system = SYSTEM_PLAIN_DRAWS
+        if plain_list:
+            system = SYSTEM_PLAIN_DRAWS if draws else SYSTEM_PLAIN_CLOUD
+        else:
+            system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
     else:
         system = SYSTEM_LOCAL_DRAWS if draws else SYSTEM
     out: list[dict[str, Any]] = [_says("system", system), _says("user", before + request)]

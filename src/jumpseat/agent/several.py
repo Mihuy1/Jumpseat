@@ -5,6 +5,7 @@ A tab's close button is known by its tab: they are all called "Close"."""
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from ..desktop.base import Desktop
 from ..types import Element, Observation
@@ -123,18 +124,20 @@ def _alike(a: Element, before: Surroundings, b: Element, now: Surroundings) -> b
     return a.secure == b.secure and (a.name == b.name or len(x & y) * 2 > min(len(x), len(y)))
 
 
-def find(desktop: Desktop, e: Element, before: Observation, now: Observation) -> Element | None:
+def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
+         only: Callable[[Element], bool] | None = None) -> Element | None:
     """`e` of `before` as it is in `now`, wherever it has moved. None when it is gone, or when it could be one of
     two: then nothing may be clicked."""
     if e.closes:
         tab = find(desktop, before.by_id(e.closes), before, now)
         return tab and next((o for o in now.elements if o.closes == tab.id), None)
     old, new = Surroundings(before), Surroundings(now)
-    same = [o for o in now.elements if desktop.same(e, o) and _alike(e, old, o, new)]
+    keep = only or (lambda _: True)
+    same = [o for o in now.elements if keep(o) and desktop.same(e, o) and _alike(e, old, o, new)]
     if same:
         return same[0] if len(same) == 1 else None
     key = _key(e, old)
-    was, found = ([o for o in seen.obs.elements if _key(o, seen) == key] for seen in (old, new))
+    was, found = ([o for o in seen.obs.elements if keep(o) and _key(o, seen) == key] for seen in (old, new))
     return found[0] if len(was) == 1 and len(found) == 1 else None
 
 

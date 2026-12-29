@@ -231,3 +231,15 @@ def test_what_code_tells_the_model_names_the_tools_it_has(cloud):
     assert told in r.model.prompts[2]
     spotlight = replace(screen(field), app_id="com.apple.Spotlight")
     assert ("Use type_in_field on the numbered" in prompt.observation(spotlight, "", cloud=cloud)) is cloud
+
+
+def test_plain_list_cloud_prompt_explains_image_lines_and_never_changes_holo():
+    for draws in (False, True):
+        cloud_plain = prompt.messages("hi", [], "list", draws=draws, cloud=True, plain_list=True)[0]["content"]
+        cloud_grouped = prompt.messages("hi", [], "list", draws=draws, cloud=True, plain_list=False)[0]["content"]
+        holo_plain = prompt.messages("hi", [], "list", draws=draws, cloud=False, plain_list=True)[0]["content"]
+        holo_grouped = prompt.messages("hi", [], "list", draws=draws, cloud=False, plain_list=False)[0]["content"]
+        assert prompt.PLAIN_IMAGES in cloud_plain
+        assert prompt.PLAIN_IMAGES not in cloud_grouped
+        assert holo_plain == holo_grouped
+        assert prompt.PLAIN_IMAGES not in holo_plain

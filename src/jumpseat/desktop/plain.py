@@ -1,6 +1,7 @@
 """Read the Current window for the Plain list, with one element per control and an outline of its surroundings."""
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -80,7 +81,6 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     for root in roots:
         reader.visit(root, (), "", None)
     reader.merge_texts()
-    reader.tell_twins_apart()
     closers = reader.close_tabs(browser)
     ordinary = [e for e in reader.elements if not e.closes]
     # Reserve the late numbers for tab close buttons regardless of whether the browser shows them.
@@ -93,6 +93,7 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     where = {e.id: (reader.paths[id(e)], reader.nodes[id(e)]) for e in reader.elements}
     controls = {where[e.id][1] for e in reader.elements if e.role not in ("row", "text")}
     _label_from_neighbours([e for e in reader.elements if e.role != "text" or controls.isdisjoint(where[e.id][0])])
+    reader.tell_twins_apart()
     return Read(
         elements, False, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
         grouping.areas(roots, ordinary, where), where, reader.omitted,
@@ -169,7 +170,7 @@ class _Reader(_Builder):
                     and not (parent and parent.role == "AXWindow" and clean(name) == clean(parent.title))
                     and not _repeats_control(name, control)):
                 leaf = Node("AXStaticText", node.rect, node.visible, value=_raw_text(node),
-                            web=node.web, ref=node.ref)
+                            web=node.web, tab_list=node.tab_list, ref=node.ref)
                 self._record_text(leaf, _raw_text(node), name, (*path, node), context, row)
             return
         elif is_text(node):
@@ -273,7 +274,7 @@ class _Reader(_Builder):
             return False
         box = _union([r for _, _, _, r in leaves])
         first = leaves[0][0]
-        holder = Node("AXStaticText", box, box, value=joined, web=node.web, ref=first.ref)
+        holder = Node("AXStaticText", box, box, value=joined, web=node.web, tab_list=node.tab_list, ref=first.ref)
         e = self._record_text(holder, joined, joined, (*path, node), context, row)
         if e is not None and len(leaves) > 1:
             e.handle.text_refs = tuple(n.ref for n, *_ in leaves)
@@ -339,7 +340,7 @@ class _Reader(_Builder):
         """As in the Grouped list, the context of controls that are called the same is the text of the largest block that
         holds only one of them, and of a control without a name the nearest text. It is not written in the list, but
         confirmations, Serious actions and checking a control again go by it."""
-        controls = [e for e in self.elements if e.role not in ("text", "row")]
+        controls = [e for e in self.elements if e.role not in ("text", "row") and not e.closes]
         total = Counter(_called(e) for e in controls)
         held = Counter((id(n), _called(e)) for e in controls for n in self.paths[id(e)])
 
@@ -351,7 +352,7 @@ class _Reader(_Builder):
             if total[_called(e)] < 2 and not (e.nameless and not e.context):
                 continue
             for ancestor in reversed(self.paths[id(e)]):
-                if held[id(ancestor), _called(e)] > 1 or e.nameless and ancestor.role in ("AXWindow", "AXWebArea"):
+                if held[id(ancestor), _called(e)] > 1 or ancestor.role in ("AXWindow", "AXWebArea"):
                     break
                 if (text := around(ancestor)) and text != e.name:
                     e.context = text
@@ -486,11 +487,15 @@ def _says_something(text: str) -> bool:
 
 def _has_words(text: str, words: str) -> bool:
     """Whether `words` are in `text` as whole words and numbers: "3" is not in "Room 13" or "4.3"."""
+    if words == text:
+        return True
+    if words not in text:
+        return False
     before = r"(?<!\w)" if words[0].isalnum() else ""
     after = r"(?!\w)" if words[-1].isalnum() else ""
     before += r"(?<!\d[.,:])" if words[0].isdecimal() else ""
     after += r"(?![.,:]\d)" if words[-1].isdecimal() else ""
-    return words in text and bool(re.search(before + re.escape(words) + after, text))
+    return bool(re.search(before + re.escape(words) + after, text))
 
 
 def _repeats_control(text: str, control: _Control | None) -> bool:
@@ -556,9 +561,28 @@ class _Open:
 
 def _new_pictures(reader: _Reader) -> list[_Picture]:
     """Those that say more than the text beside them."""
-    texts = [(e.rect, _norm_text(e.full or e.name)) for e in reader.elements if e.role == "text"]
-    return [p for p in reader.pictures
-            if not any(_near(rect, p.rect) and _has_words(said, _norm_text(p.name)) for rect, said in texts)]
+    if not reader.pictures:
+        return []
+    band = 64
+    buckets: dict[int, list[tuple[Rect, str]]] = defaultdict(list)
+    for e in reader.elements:
+        if e.role != "text":
+            continue
+        item = (e.rect, _norm_text(e.full or e.name))
+        for b in range(math.floor(e.rect.y / band), math.floor((e.rect.y + e.rect.h) / band) + 1):
+            buckets[b].append(item)
+
+    def repeated(p: _Picture) -> bool:
+        needle = _norm_text(p.name)
+        lo = math.floor((p.rect.y - 30) / band)
+        hi = math.floor((p.rect.y + p.rect.h + 30) / band)
+        for b in range(lo, hi + 1):
+            for rect, said in buckets.get(b, ()):
+                if _near(rect, p.rect) and _has_words(said, needle):
+                    return True
+        return False
+
+    return [p for p in reader.pictures if not repeated(p)]
 
 
 def _outline(
@@ -604,23 +628,26 @@ def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
     a control that the next has not."""
 
     @cache
-    def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str]]:
+    def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str], bool]:
         role = _role(node, parent)
         if node.secure:
-            return 1, 1, frozenset({role or "textfield"})
+            return 1, 1, frozenset({role or "textfield"}), False
         ignored = reader.omitted.get(node) in ("accessibility-part", "window-control", "layout-row")
         kind = "" if ignored else role or ("text" if is_text(node) and own_text(node) else "")
         kinds = {kind} if kind else set()
         count = entries = int(bool(kind))
+        container = None if kind else _container(node, False, reader)
+        has_section = container is not None and container.kind != "heading"
         for kid in node.kids:
-            size, child_entries, child_kinds = contents(kid, node)
+            size, child_entries, child_kinds, child_section = contents(kid, node)
             count += size
             entries += child_entries
             kinds.update(child_kinds)
+            has_section |= child_section
         # A wrapper around just one control or section adds no boundary of its own.
-        if entries > 1 and (kind or _container(node, False, reader) is not None):
+        if entries > 1 and (kind or container is not None):
             entries = 1
-        return count, entries, frozenset(kinds)
+        return count, entries, frozenset(kinds), has_section
 
     cards: set[Node] = set()
     # Only parents used in the outline matter, but all their children count, whether in view or not.
@@ -630,19 +657,40 @@ def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
             if kid.kids and not kid.secure and not _role(kid, parent) and kid not in reader.omitted
             and not clean(kid.title or kid.desc or kid.label) and _container(kid, False, reader) is None
         ]
-        if len(siblings) < 3:
+        if len(siblings) < 2:
             continue
-        rich: dict[tuple[str, str], list[tuple[Node, frozenset[str]]]] = defaultdict(list)
+        rich: dict[tuple[str, str], list[tuple[Node, int, frozenset[str], bool]]] = defaultdict(list)
         for sibling in siblings:
-            count, entries, kinds = contents(sibling, parent)
+            count, entries, kinds, has_section = contents(sibling, parent)
             if count >= 3 and entries > 1 and kinds - {"text"}:
-                rich[sibling.role, sibling.subrole].append((sibling, kinds))
+                rich[sibling.role, sibling.subrole].append((sibling, count, kinds, has_section))
         for cohort in rich.values():
-            made = Counter(kinds for _, kinds in cohort)
+            made = Counter(kinds for _, _, kinds, _ in cohort)
             like = {a: sum(n for b, n in made.items() if 2 * len(a & b) >= len(a | b)) for a in made}
-            cards.update(sibling for sibling, kinds in cohort if like[kinds] >= 3)
+            matched = [sibling for sibling, _, kinds, _ in cohort if like[kinds] >= 3]
+            if matched:
+                cards.update(matched)
+            elif len(cohort) == 2 and _pair_of_cards(cohort[0], cohort[1]):
+                cards.update(sibling for sibling, *_ in cohort)
     contents.cache_clear()
     return cards
+
+
+def _pair_of_cards(
+    first: tuple[Node, int, frozenset[str], bool], second: tuple[Node, int, frozenset[str], bool],
+) -> bool:
+    """Two unnamed siblings are cards (not header+body or two page columns) when they share the exact
+    same kinds of contents, have similar small item counts, contain no nested sections, and match in size."""
+    (a, count_a, kinds_a, sec_a), (b, count_b, kinds_b, sec_b) = first, second
+    if sec_a or sec_b or kinds_a != kinds_b:
+        return False
+    if max(count_a, count_b) > 16 or min(count_a, count_b) * 2 < max(count_a, count_b):
+        return False
+    if not (a.rect and b.rect and a.rect.w > 0 and a.rect.h > 0 and b.rect.w > 0 and b.rect.h > 0):
+        return False
+    same_width = min(a.rect.w, b.rect.w) >= 0.8 * max(a.rect.w, b.rect.w)
+    similar_height = min(a.rect.h, b.rect.h) >= 0.4 * max(a.rect.h, b.rect.h)
+    return same_width and similar_height
 
 
 def _container(node: Node, root: bool, reader: _Reader) -> _Open | None:

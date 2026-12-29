@@ -299,3 +299,22 @@ def test_the_plain_list_keeps_pictures_but_not_one_outside_the_page_that_names_a
 
     left = listing.describe(hide(obs, Never(sites=("mybank.example",)))).text
     assert left.splitlines()[1:] == ['image "A kettle"', "page", '  image "Chart of mybank.example"']
+
+
+def test_plain_list_tab_search_joined_text_and_heading_stay_hidden():
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    wrapped = node("AXGroup", 0, node("AXStaticText", 0, value="MyBank", web=True, tab_list=True),
+                   web=True, tab_list=True)
+    entry = node("AXButton", 0, wrapped, title="Open tab", web=True, tab_list=True)
+    heading = node("AXHeading", 40, title="MyBank Vault", web=True, tab_list=True)
+    tab_search = node("AXWebArea", 0, entry, heading, web=True, tab_list=True)
+    popup = node("AXWindow", 0, tab_search)
+    root = node("AXWindow", 100, node("AXButton", 100, title="Reload"))
+    read = plain.read([popup, root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = hide(obs, Never(sites=("mybank.example",)))
+    assert [e.name for e in left.elements] == ["Reload"]

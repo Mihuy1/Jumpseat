@@ -45,8 +45,8 @@ def browser_for(place: str, which: str) -> str:
 
 # --- reading -----------------------------------------------------------------------------------------------------------------
 
-def walk(root: Any, names: list[str], most: int = 8000) -> Iterator[tuple[Any, dict]]:
-    """An element and everything in it, in reading order, each with the named attributes."""
+def walk(root: Any, names: list[str], most: int = 8000, back: bool = False) -> Iterator[tuple[Any, dict]]:
+    """An element and everything in it, in reading order (or from the end first when `back`), each with the named attributes."""
     stack, seen = [(root, 0)], 0
     while stack and seen < most:
         ref, depth = stack.pop()
@@ -56,7 +56,8 @@ def walk(root: Any, names: list[str], most: int = 8000) -> Iterator[tuple[Any, d
         got = ax.get_many(ref, names)[1]
         yield ref, got
         if depth < 80:
-            stack.extend((c, depth + 1) for c in reversed(ax.get(ref, "AXChildren") or []))
+            kids = ax.get(ref, "AXChildren") or []
+            stack.extend((c, depth + 1) for c in (kids if back else reversed(kids)))
 
 
 def focused_window() -> Any:
@@ -213,7 +214,7 @@ def window_numbers(bundle: str) -> set[int]:
 def cookie_button(area: Any, site: str) -> Any:
     """A refusal inside this page. Generic labels also need nearby evidence of a consent banner."""
     attrs = ["AXRole", "AXTitle", "AXDescription"]
-    for ref, got in walk(area, attrs):
+    for ref, got in walk(area, attrs, 8000, True):
         if got.get("AXRole") != "AXButton":
             continue
         label = str(got.get("AXDescription") or got.get("AXTitle") or "").strip()
@@ -296,21 +297,20 @@ class Browser:
         if not (number := appbench.wait_for(ready, 30)):
             raise SetupFailed(f"no new window with {site}")
         # Wait 4 s so pages and brief Cloudflare checks settle, then poll up to 7 s for a late cookie banner.
-        end = time.monotonic() + 7
         time.sleep(4)
+        end = time.monotonic() + 7
         while True:
             mac.check()
             area = self.our_page(site)
-            if area is None:
-                break
-            button = cookie_button(area, site)
-            if button is not None:
-                mac.check()
-                if self.our_page(site) != area or not inside(button, area):
-                    break
-                ax.perform(button, "AXPress", 1.0)
-                time.sleep(2)
-                break
+            if area is not None:
+                button = cookie_button(area, site)
+                if button is not None:
+                    mac.check()
+                    if self.our_page(site) == area and inside(button, area):
+                        ax.perform(button, "AXPress", 1.0)
+                        time.sleep(2)
+                        if (now := self.our_page(site)) is not None and cookie_button(now, site) is None:
+                            break
             if time.monotonic() >= end:
                 break
             time.sleep(0.5)

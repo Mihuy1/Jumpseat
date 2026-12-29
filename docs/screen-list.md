@@ -182,19 +182,17 @@ Every element has its own line, indented two spaces under what it is inside, and
         12 link "History"
       main
         group
-          heading
-            22 link "Build a simple bench"
+          22 link "Build a simple bench", heading
           23 button "More actions"
           text "20h ago"
         group
-          heading
-            31 link "Sharpening a chisel"
+          31 link "Sharpening a chisel", heading
           32 button "More actions"
           text "22h ago"
 
 An unnamed container gets a `group` line when it is one of at least three similar ones side by side. Similar means the same
 accessibility role and at least half of the kinds of contents in common, so a post with a checkbox still counts among posts
-without one. Each needs a control and at least three things inside it. A wrapper around just one control or section is
+without one. Two siblings alone also become `group` lines when they have the exact same kinds of contents, similar small item counts (at most 16 items each and within 2× of each other), no nested sections, and matching size (widths within 20%, heights within 2.5×), so two cards are grouped while a header and body or two layout columns are not. Each needs a control and at least three things inside it. A wrapper around just one control or section is
 flattened. Siblings out of view count toward the threshold. Each visible control stays on its own numbered line.
 
 `desktop/plain.py` reads controls separately, including those inside buttons, links, rows and tabs. Nameless buttons and
@@ -218,7 +216,7 @@ fit equally well, Jumpseat draws nothing.
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
-"Comments"`. A heading wraps its link or text. Its title is written as text when nothing in it has a name. A web table row
+"Comments"`. A heading with a single childless link or text is written on one line (`22 link "Build a simple bench", heading` or `heading "Requirements"`), keeping the number in front; a heading with more inside it wraps its children. Its title is written as text when nothing in it has a name. A web table row
 used for layout gets a `row` container line without a number. The list omits empty rows, empty containers, scroll bars with
 their buttons, splitters and the window's own buttons. An element needs at least four points visible in both dimensions to be
 listed. A name that only repeats the window's title is left out.
@@ -242,7 +240,7 @@ Confirmations, Serious action checks, group actions and moved-button rechecks re
 control belongs to from the outline: the nearest `row`, `article` or `group` around it (its heading, container name, or first
 words). A container holding two or more cards or rows is ignored, so a control beside cards uses only its own name. Without
 a `row`, `article` or `group`, confirmations use only the control's own name, while Serious action checks for agreeing buttons
-still check the control's context, the nearest named container and the dialog. A dialog inside a card doesn't belong to the
+still check the control's context, the nearest named container, the nearest enclosing `popover` or small `form`/`section` (at most 6 controls and 400 characters for a `form`/`section`, 12 controls and 600 characters for a `popover`), and the dialog. A dialog inside a card doesn't belong to the
 card. A control's own name is never what it belongs to.
 
 If another control of the same name is in the same `article` or `group`, the heading or first words may be about that one.
@@ -291,7 +289,7 @@ The limit counts the lines as above, with names and texts cut after 160 characte
 controls, also for Holo: they can be picked by number like any other, and no control is hidden because of another. These do
 **not** count, so they never push anything out:
 
-- **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead);
+- **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead); a later link in the same `group`, `article` or `row` that leads to the same address is written `→ same`;
 - **long texts** in full and then **text above, below and folded away**, without numbers, up to 8000 characters together, as in
   [Long texts](#long-texts) and [Text that is not on screen](#text-that-is-not-on-screen).
 

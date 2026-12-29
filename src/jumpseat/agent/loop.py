@@ -49,6 +49,7 @@ from .words import Phrase, Surroundings, item_of, name_of, phrase, quote, surrou
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
+FRESH_LOOK = 0.3  # seconds a just-verified observation can be reused when no confirmation was asked
 RECHECK_DRIFT = 36  # points a uniquely matched button may drift on one bounded recheck
 STABLE_SPOT = 2  # points a rechecked button may shift between fresh and settled reads
 STUCK = 5  # tries in a row that changed nothing visible, then the request ends
@@ -118,6 +119,7 @@ class Agent:
         self.screen_list = screen_list  # "grouped" or "plain"; read when a Request starts
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
+        self._last_observed: tuple[Observation, float] | None = None
         self._reset_instant()
 
     def _reset_instant(self) -> None:
@@ -156,6 +158,7 @@ class Agent:
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
+        self._last_observed = None
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
         if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
@@ -326,7 +329,9 @@ class Agent:
                 self._silent = obs.window_key
         if obs.secure_input or (obs.focused and obs.focused.secure):
             self._trace.conceal()
-        return hide(obs, self.never)
+        result = hide(obs, self.never)
+        self._last_observed = (result, time.monotonic())
+        return result
 
     def _blocked_place(self, obs: Observation) -> str:
         return approval.blocked_place(obs, self.never)
@@ -771,8 +776,9 @@ class Agent:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
         cloud = bool(getattr(self.model, "host", ""))
         more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
+        main = main_text(obs) if more and not why else None
         if more and not why:
-            obs.column = self._column(obs)
+            obs.column = self._column(obs, main)
         limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
         screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
@@ -781,7 +787,7 @@ class Agent:
         targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
-            obs.position = scrolling.where(self.desktop, obs)
+            obs.position = scrolling.where(self.desktop, obs, main=main)
         seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)),
                            cloud)
         began = time.monotonic()
@@ -1545,7 +1551,11 @@ class Agent:
             raise Halt("stopped", f"You didn’t allow it: {words.ask}")
         old = obs
         self.desktop.stop.check()
-        obs, element = refresh()
+        fresh_enough = (not granted and self._last_observed is not None
+                        and self._last_observed[0] is obs
+                        and time.monotonic() - self._last_observed[1] < FRESH_LOOK)
+        if not fresh_enough:
+            obs, element = refresh()
         if question(element, obs) != granted or (granted and _fields(obs) != _fields(old)):
             self._revalidation_failed("special_approval_changed", old, obs)
             raise DesktopError(f"{CHANGED} on this step")
@@ -3346,7 +3356,7 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
     if target is None or target.nameless or not wanted or (
             wanted & _words(f"{target.name} {target.value or ''} {target.context}")):
         return None
-    if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
+    if (owner := surround_of(target, obs)) and wanted & _words(" ".join([owner.title, *owner.details])):
         return None
     found = [e for e in obs.elements if e.id in ids and not e.closes and plain(e.name) == plain(said)]
     return found[0] if len(found) == 1 else None
