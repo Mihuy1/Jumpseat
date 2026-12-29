@@ -160,7 +160,8 @@ def _web(c: Control, guard: Guard) -> str:
         short = len(c.name.split()) <= (SHORTER if _CONTENT.search(urlsplit(c.href).path) else SHORT)
         acts = _TO_CART.search(c.name) or short and _ACTION.search(c.name)
         return "it may buy, post, send, change or delete" if acts else ""
-    if guard.is_field(c) or c.role == "button" and _BUTTON.fullmatch(c.name.strip()):
+    if guard.is_field(c) or c.role in ("button", "combobox", "checkbox") and _BUTTON.fullmatch(
+            c.name.strip()):
         return ""
     return "not a known control: only links of this site, its search and refusing cookies"
 
@@ -206,8 +207,10 @@ def _maps(c: Control, guard: Guard) -> str:
 
 
 def _discord(c: Control, guard: Guard) -> str:
-    name = re.sub(r"^(unread, |\d+ mentions?, )+|, \d+ mentions?$", "", c.name, flags=re.IGNORECASE)
+    name = re.sub(r"^(unread( messages)?, |\d+ mentions?, )+|, \d+ mentions?$", "", c.name, flags=re.IGNORECASE)
     in_rail = "Servers" in c.inside
+    if not in_rail and name == "Text icon" and any(i.endswith(" (text channel)") for i in c.inside):
+        return ""  # the picture in a channel's link
     if not in_rail and c.role in ("link", "row", "text") and name.endswith(" (text channel)"):
         # A link in a message can be given any name.
         if c.href and not re.match(r"https://discord\.com/channels/\d+/\d+$", c.href):

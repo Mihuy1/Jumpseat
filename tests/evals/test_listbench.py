@@ -111,6 +111,25 @@ def test_a_discord_title_may_have_a_count_and_a_server_name_a_bar():
     assert listguard.server_of("#general | Cats | Dogs - Discord") == ("general", "Cats | Dogs")
 
 
+def test_discord_names_with_unread_messages_and_a_channels_picture_are_known_and_nothing_near_them():
+    discord, rail = guard("discord"), ("Servers",)
+
+    def why(c):
+        return discord.why_not_click(DISCORD, c, c)
+
+    assert not why(Control("button", "Unread messages, Example Club", inside=rail))
+    assert why(Control("button", "Unread messages, Another Club", inside=rail))
+    assert not why(Control("button", "Text icon", inside=("general (text channel)",)))
+    assert why(Control("button", "Text icon", inside=("Lounge (voice channel)",))) and why(Control("button", "Text icon"))
+
+
+def test_a_sites_menu_may_be_opened_whatever_kind_of_control_it_is():
+    front = Front("browser", "Yle", "https://yle.fi/")
+    for role in ("button", "combobox"):
+        menu, other = (Control(role, name, page=True) for name in ("Valikko", "Tilaa"))
+        assert not guard("yle").why_not_click(front, menu, menu) and guard("yle").why_not_click(front, other, other)
+
+
 # --- the dry run: every kind of blocked input -----------------------------------------------------------------------------
 
 def test_the_dry_run_shows_each_kind_of_blocked_input_refused_and_nothing_sent(capsys):
