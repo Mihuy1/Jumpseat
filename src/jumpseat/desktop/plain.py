@@ -1,6 +1,7 @@
 """Read the Current window for the Plain list, with one element per control and an outline of its surroundings."""
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -486,11 +487,15 @@ def _says_something(text: str) -> bool:
 
 def _has_words(text: str, words: str) -> bool:
     """Whether `words` are in `text` as whole words and numbers: "3" is not in "Room 13" or "4.3"."""
+    if words == text:
+        return True
+    if words not in text:
+        return False
     before = r"(?<!\w)" if words[0].isalnum() else ""
     after = r"(?!\w)" if words[-1].isalnum() else ""
     before += r"(?<!\d[.,:])" if words[0].isdecimal() else ""
     after += r"(?![.,:]\d)" if words[-1].isdecimal() else ""
-    return words in text and bool(re.search(before + re.escape(words) + after, text))
+    return bool(re.search(before + re.escape(words) + after, text))
 
 
 def _repeats_control(text: str, control: _Control | None) -> bool:
@@ -556,9 +561,28 @@ class _Open:
 
 def _new_pictures(reader: _Reader) -> list[_Picture]:
     """Those that say more than the text beside them."""
-    texts = [(e.rect, _norm_text(e.full or e.name)) for e in reader.elements if e.role == "text"]
-    return [p for p in reader.pictures
-            if not any(_near(rect, p.rect) and _has_words(said, _norm_text(p.name)) for rect, said in texts)]
+    if not reader.pictures:
+        return []
+    band = 64
+    buckets: dict[int, list[tuple[Rect, str]]] = defaultdict(list)
+    for e in reader.elements:
+        if e.role != "text":
+            continue
+        item = (e.rect, _norm_text(e.full or e.name))
+        for b in range(math.floor(e.rect.y / band), math.floor((e.rect.y + e.rect.h) / band) + 1):
+            buckets[b].append(item)
+
+    def repeated(p: _Picture) -> bool:
+        needle = _norm_text(p.name)
+        lo = math.floor((p.rect.y - 30) / band)
+        hi = math.floor((p.rect.y + p.rect.h + 30) / band)
+        for b in range(lo, hi + 1):
+            for rect, said in buckets.get(b, ()):
+                if _near(rect, p.rect) and _has_words(said, needle):
+                    return True
+        return False
+
+    return [p for p in reader.pictures if not repeated(p)]
 
 
 def _outline(

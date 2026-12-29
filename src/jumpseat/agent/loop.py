@@ -776,8 +776,9 @@ class Agent:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
         cloud = bool(getattr(self.model, "host", ""))
         more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
+        main = main_text(obs) if more and not why else None
         if more and not why:
-            obs.column = self._column(obs)
+            obs.column = self._column(obs, main)
         limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
         screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
@@ -786,7 +787,7 @@ class Agent:
         targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
-            obs.position = scrolling.where(self.desktop, obs)
+            obs.position = scrolling.where(self.desktop, obs, main=main)
         seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)),
                            cloud)
         began = time.monotonic()

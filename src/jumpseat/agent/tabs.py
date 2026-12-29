@@ -18,6 +18,7 @@ def hide(obs: Observation, never: Never) -> Observation:
     if not (never.sites or never.tab_words):
         return obs
     browser = obs.address is not Address.NONE
+    by_id = {e.id: e for e in obs.elements}
     area = {i: a.name for a in obs.areas for entry in a.entries for i in _ids(entry)}
     named = [rect for name, rect in obs.tabs or () if never.tab(name)]
 
@@ -29,17 +30,17 @@ def hide(obs: Observation, never: Never) -> Observation:
     gone = {e.id: e for e in obs.elements if is_tab(e)
             and (never.tab(e.name) or e.role == "tab" and e.rect in named)}
     for entry in (i for a in obs.areas if a.name in LISTS for i in a.entries if isinstance(i, Item)):
-        if (opener := obs.by_id(entry.open)) and is_tab(opener) and (
+        if (opener := by_id.get(entry.open)) and is_tab(opener) and (
                 opener.id in gone or any(map(never.tab, (entry.title, *entry.details)))):
-            gone |= {i: e for i in _ids(entry) if (e := obs.by_id(i))}
+            gone |= {i: e for i in _ids(entry) if (e := by_id.get(i))}
     for line in _walk(obs.outline):  # an entry whose name doesn't tell, but something written in it does
-        if (e := obs.by_id(line.element or 0)) and is_tab(e) and any(
-                (inner := obs.by_id(i.element or 0)) and not inner.page and never.tab(inner.name)
+        if (e := by_id.get(line.element or 0)) and is_tab(e) and any(
+                (inner := by_id.get(i.element or 0)) and not inner.page and never.tab(inner.name)
                 or not i.page and never.tab(i.name) for i in _walk(line.lines)):
             gone[e.id] = e
     for line in _walk(obs.outline):  # what is inside a tab goes with it
         if line.element in gone:
-            gone |= {i: e for inner in _walk(line.lines) if (i := inner.element) and (e := obs.by_id(i))}
+            gone |= {i: e for inner in _walk(line.lines) if (i := inner.element) and (e := by_id.get(i))}
     around = [e for e in gone.values() if e.role != "text"]
     gone |= {e.id: e for e in obs.elements  # its close button, or when it was used
              if not e.page and e.role != "tab" and (e.closes in gone or any(

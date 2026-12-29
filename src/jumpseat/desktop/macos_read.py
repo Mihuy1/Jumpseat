@@ -112,7 +112,7 @@ def front(pid: int) -> Front:
     return Front(pid, app, window, ax.window_id(window) if window is not None else 0)
 
 
-def spotlight(foreground_pid: int) -> Spotlight | None:
+def spotlight(foreground_pid: int, screen: list[Surface] | None = None) -> Spotlight | None:
     """Spotlight can own the keyboard while the process manager still reports Finder."""
     for running in NSRunningApplication.runningApplicationsWithBundleIdentifier_(SPOTLIGHT_ID):
         url = running.bundleURL()
@@ -121,7 +121,7 @@ def spotlight(foreground_pid: int) -> Spotlight | None:
     else:
         return None
     pid = running.processIdentifier()
-    screen = surfaces()
+    screen = surfaces() if screen is None else screen
     mine = [s for s in screen if s.pid == pid and s.rect.w >= 40 and s.rect.h >= 20]
     if not mine and pid != foreground_pid:
         return None
@@ -247,7 +247,7 @@ def make_node(
         node.value = read_value(ref, role)
     if node.visible and role in ("AXSlider", "AXIncrementor"):
         read_range(ref, node)
-    if role in ("AXLink", "AXRadioButton"):
+    if role in ("AXLink", "AXRadioButton", "AXWebArea"):
         node.href = url_text(attrs.get("AXURL"))
     if role in ("AXComboBox", "AXPopUpButton") and "AXExpanded" in attrs:
         node.expanded = bool(attrs["AXExpanded"])
@@ -446,7 +446,7 @@ TAB_LIST = re.compile(r"[a-z]+://(tab-search|organizer-panel|tab-strip)\b", re.I
 
 def mark_tab_lists(roots: list[Node], address: Callable[[Any], str]) -> None:
     for page in (p for root in roots for p in pages(root)):
-        if TAB_LIST.match(address(page.ref)):
+        if TAB_LIST.match(page.href or address(page.ref)):
             for node in page.walk():
                 node.tab_list = True
 

@@ -70,10 +70,10 @@ def is_main(obs: Observation, part: Element) -> bool:
     return not (part.page and in_dialog(obs))
 
 
-def anchor(obs: Observation) -> Element | None:
+def anchor(obs: Observation, main: Element | None = None) -> Element | None:
     """What stands for the main part: the main text, or anything in the page when it has none. In a native window the main
     text, or anything in what is in front, such as a dialog: the desktop finds the main part of that."""
-    found = main_text(obs)
+    found = main if main is not None else main_text(obs)
     if found is not None and found.page:
         return found
     page = next((e for e in obs.elements if e.page and not e.secure), None)
@@ -84,9 +84,9 @@ def anchor(obs: Observation) -> Element | None:
     return next((e for e in obs.elements if e.id in ids and not e.secure), None)
 
 
-def where(desktop: Desktop, obs: Observation) -> Position | None:
+def where(desktop: Desktop, obs: Observation, main: Element | None = None) -> Position | None:
     """Of the main part, for the line the model sees."""
-    part = anchor(obs)
+    part = anchor(obs, main)
     try:
         return desktop.position(part, is_main(obs, part)) if part is not None else None
     except DesktopError:
