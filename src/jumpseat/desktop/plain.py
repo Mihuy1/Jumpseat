@@ -1,8 +1,10 @@
 """Read the Current window for the Plain list, with one element per control and an outline of its surroundings."""
 from __future__ import annotations
 
+from collections import defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
+from functools import cache
 from sys import maxsize
 
 from ..types import Area, Element, Line, Rect
@@ -242,6 +244,7 @@ class _Open:
 def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -> tuple[Line, ...]:
     """From the elements up, so that a container with nothing in it never gets a line."""
     own = {id(node): i for i, (_, node) in where.items()}
+    cards = _repeated_cards(reader, where)
     top: list[_Open] = []
     lines: dict[int, _Open | None] = {}  # id(node) -> its line, None when it has none
     under: dict[int, _Open] = {}  # element id -> its line
@@ -254,6 +257,8 @@ def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -
                     line = under[i] = _Open(i, "", "", False, [])
                 else:
                     line = _container(step, step is path[0], reader)
+                    if line is None and step in cards:
+                        line = _Open(None, "group", "", in_page(step), [])
                 lines[id(step)] = line
                 if line:
                     into.append(line)
@@ -262,6 +267,50 @@ def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -
     for button in synthetic:
         under[button.closes].lines.insert(0, _Open(button.id, "", "", False, []))
     return tuple(line.closed() for line in top)
+
+
+def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
+    """Find unnamed sibling blocks with matching roles and kinds of contents."""
+
+    @cache
+    def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str]]:
+        role = _role(node, parent)
+        if node.secure:
+            return 1, 1, frozenset({role or "textfield"})
+        ignored = reader.omitted.get(node) in ("accessibility-part", "window-control", "layout-row")
+        kind = "" if ignored else role or ("text" if is_text(node) and own_text(node) else "")
+        kinds = {kind} if kind else set()
+        count = entries = int(bool(kind))
+        for kid in node.kids:
+            size, child_entries, child_kinds = contents(kid, node)
+            count += size
+            entries += child_entries
+            kinds.update(child_kinds)
+        # A wrapper around just one control or section adds no boundary of its own.
+        if entries > 1 and (kind or _container(node, False, reader) is not None):
+            entries = 1
+        return count, entries, frozenset(kinds)
+
+    cards: set[Node] = set()
+    # Only parents used in the outline matter, but all their children count, whether in view or not.
+    for parent in {node for path, _ in where.values() for node in path}:
+        siblings = [
+            kid for kid in parent.kids
+            if kid.kids and not kid.secure and not _role(kid, parent) and kid not in reader.omitted
+            and not clean(kid.title or kid.desc or kid.label) and _container(kid, False, reader) is None
+        ]
+        if len(siblings) < 3:
+            continue
+        similar: dict[tuple[str, str, frozenset[str]], list[Node]] = defaultdict(list)
+        for sibling in siblings:
+            count, entries, kinds = contents(sibling, parent)
+            if count >= 3 and entries > 1 and kinds - {"text"}:
+                similar[sibling.role, sibling.subrole, kinds].append(sibling)
+        for cohort in similar.values():
+            if len(cohort) >= 3:
+                cards.update(cohort)
+    contents.cache_clear()
+    return cards
 
 
 def _container(node: Node, root: bool, reader: _Reader) -> _Open | None:

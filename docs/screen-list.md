@@ -176,10 +176,20 @@ Every element has its own line, indented two spaces under what it is inside, and
       navigation
         12 link "History"
       main
-        heading
-          22 link "Build a simple bench"
-        23 button "More actions"
-        text "20h ago"
+        group
+          heading
+            22 link "Build a simple bench"
+          23 button "More actions"
+          text "20h ago"
+        group
+          heading
+            31 link "Sharpening a chisel"
+          32 button "More actions"
+          text "22h ago"
+
+An unnamed container gets a `group` line when at least three unnamed siblings have the same accessibility role and kinds
+of contents. Each needs a control and at least three things inside it. A wrapper around just one control or section is
+flattened. Siblings out of view count toward the threshold. Each visible control stays on its own numbered line.
 
 `desktop/plain.py` reads controls separately, including those inside buttons, links, rows and tabs. Nameless buttons and
 links get numbers, and repeated names and links to different addresses keep their own lines. An exact double is shown once
@@ -187,8 +197,8 @@ when a control directly inside another has the same kind, full name and address,
 Any controls inside the duplicate still get their own lines. The [areas](#areas) are still worked out for Instant Actions,
 scrolling and Blocked tabs. An article can contain several offers, each on its own line.
 
-A line is an element, or a container that holds one: `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, the landmarks
-(`navigation`, `main` and so on) and `article` always; a list, table or other block only when the app or website names it, as in
+A line is an element or a container that holds one. `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks such
+as `navigation` and `main`, and `article` get lines. Other named containers use names from the app or website, as in
 `group "Comments"`. A web table row used for layout gets a `row` container line without a number. The list omits empty rows,
 empty containers, scroll bars, splitters and the window's own buttons. An element needs at least four points visible in both
 dimensions to be listed. A name that only repeats the window's title is left out.
@@ -198,5 +208,5 @@ its tab. If the browser hides that button, Jumpseat can select the tab and close
 everything under it, and a title outside the page that names it is removed from its container's line. Quotes, brackets and
 line breaks in screen text are replaced as in the Grouped list.
 
-Lines for unnamed repeated blocks, joining split sentences, a length limit, link addresses, long texts and text out of view
-are planned. Confirmations use a control's own name and its nearest named surroundings.
+Joining split sentences, a length limit, link addresses, long texts and text out of view are planned. Confirmations use a
+control's own name and its nearest named surroundings.

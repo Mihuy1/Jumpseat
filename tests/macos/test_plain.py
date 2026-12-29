@@ -1,6 +1,7 @@
 """The Plain list: a made-up tree goes in, the written list and what can be picked come out."""
 from __future__ import annotations
 
+import pytest
 from test_tree import node, text, window
 
 from jumpseat.desktop import plain
@@ -203,3 +204,50 @@ def test_a_nameless_field_can_get_its_label_from_plain_text_beside_it():
 
     assert shown.text.splitlines()[1:3] == ['text "Email:"', '2 textfield "Email"']
     assert [e.name for e in obs.elements if e.role == "textfield"] == ["Email", ""]
+
+
+@pytest.mark.parametrize("third_visible", [True, False])
+def test_repeated_cards_keep_their_own_controls_even_when_a_sibling_is_out_of_view(third_visible):
+    def card(title, detail, *, extra=False, **attrs):
+        return web(
+            "AXGroup", web("AXGroup", web("AXLink", title=title, ref=title, **attrs), **attrs),
+            web("AXButton", title="More actions", ref=f"actions for {title}", **attrs),
+            text(detail, web=True, **attrs),
+            *([web("AXButton", title="Save", ref="save", **attrs)] if extra else []), **attrs,
+        )
+
+    third = card("Elm", "Noon") if third_visible else card("Elm", "Noon", visible=None)
+    shown, obs = listed(window(web("AXWebArea", card("Birch", "Morning"), card("窓", "Evening", extra=True), third)))
+
+    lines = [
+        'page', '  group', '    1 link "Birch"', '    2 button "More actions"', '    text "Morning"',
+        '  group', '    4 link "窓"', '    5 button "More actions"', '    text "Evening"', '    7 button "Save"',
+    ]
+    refs = ["Birch", "actions for Birch", "窓", "actions for 窓", "save"]
+    if third_visible:
+        lines += ['  group', '    8 link "Elm"', '    9 button "More actions"', '    text "Noon"']
+        refs += ["Elm", "actions for Elm"]
+    assert shown.text.splitlines()[1:] == lines
+    assert [obs.by_id(i).handle.ref for i in sorted(shown.ids)] == refs
+
+
+def test_only_unnamed_siblings_with_matching_roles_and_contents_form_a_repeated_group():
+    def rich(wrapper, control, name=""):
+        return web(wrapper, text("Morning", web=True), web(control, title="Open"),
+                   text("Noon", web=True), title=name)
+
+    shown, _ = listed(window(web(
+        "AXWebArea",
+        rich("AXGroup", "AXLink"), rich("AXGroup", "AXLink"), rich("AXGroup", "AXButton"),
+        rich("AXList", "AXLink"), rich("AXGroup", "AXLink", "Saved"),
+        *(web("AXGroup", web("AXButton", title="More actions")) for _ in range(3)),
+        *(web("AXGroup", text("One", web=True), text("Two", web=True), text("Three", web=True)) for _ in range(3)),
+        *(web("AXGroup", web("AXButton", title="Save"), text("Morning", web=True)) for _ in range(3)),
+        *(web("AXGroup", web("AXButton", web("AXLink", title="Edit"), web("AXLink", title="Print"),
+                              title="Actions")) for _ in range(3)),
+    )))
+
+    assert [line.strip() for line in shown.text.splitlines() if line.strip().startswith(("list", "group"))] == [
+        'group "Saved"',
+    ]
+    assert len(shown.ids) == 20
