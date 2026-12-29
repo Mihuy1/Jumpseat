@@ -6,7 +6,7 @@ from test_tree import node, text, window
 
 from jumpseat.desktop import plain
 from jumpseat.listing import MORE, NESTING, describe
-from jumpseat.types import Observation
+from jumpseat.types import Column, Element, Observation, Passage, Rect
 
 
 def web(role, *kids, y=0, w=300, h=20, **attrs):
@@ -148,8 +148,9 @@ def test_only_direct_exact_doubles_disappear_and_their_children_stay():
     )))
 
     assert shown.text.splitlines()[1:8] == [
-        'page', '  1 link "Browse"', '    2 button "Save"', '    3 link "Browse"',
-        '    4 link "Browse"', '    5 link without a name', '    6 link "Browse"',
+        'page', '  1 link "Browse" → "example.test/category"', '    2 button "Save"',
+        '    3 link "Browse" → "example.test/related"', '    4 link "Browse"',
+        '    5 link without a name → "example.test/related"', '    6 link "Browse" → "example.test/category"',
     ]
     assert shown.ids == set(range(1, 10))
     assert [e.href for e in obs.elements if e.role == "link"] == [category, related, "", related, category, category]
@@ -464,3 +465,102 @@ def test_a_card_with_one_more_kind_of_control_is_still_one_of_the_cards():
         "AXWebArea", post(), post(web("AXCheckBox", title="Done")), post(), post(web("AXPopUpButton", title="Sort")))))
 
     assert shown.text.splitlines().count("  group") == 4
+
+
+def test_over_the_limit_texts_and_pictures_go_first_then_controls_from_the_end():
+    long = "Plenty of plain words " * 4
+    page = web(
+        "AXWebArea",
+        web("AXButton", title="First"),
+        text("Early " + long, web=True, y=20),
+        web("AXImage", desc="A picture of " + long, y=40),
+        web("AXGroup", text("Card " + long, web=True, y=60), y=60, title="Only words"),
+        web("AXTextField", title="Note", y=80),
+        web("AXLink", web("AXButton", title="In use", y=100, focused=True), title="Holder", y=100),
+        web("AXCheckBox", title="Chosen", y=120, selected=True),
+        web("AXButton", title="Second to last", y=140),
+        web("AXButton", title="Last", y=160),
+        text("Late " + long, web=True, y=180),
+    )
+    _, obs = listed(window(page))
+    full = describe(obs, more=MORE)
+    assert "left out" not in full.text and not full.trimmed
+    assert describe(obs, limit=len(full.text), more=MORE).text == full.text
+
+    some = describe(obs, limit=len(full.text) - 1, more=MORE)
+    assert "Late " not in some.text and "Early " in some.text and some.ids == full.ids
+
+    expected = [
+        NESTING, "page", '  1 button "First"', '  4 textfield "Note"', '  5 link "Holder"',
+        '    6 button "In use", focused', '  7 checkbox "Chosen", state unknown, selected',
+        '  8 button "Second to last"', "(too long, left out: 4 texts and 1 control)",
+    ]
+    cut = describe(obs, limit=len("\n".join(expected)), more=MORE)
+    assert cut.text.splitlines() == expected  # also the section with only words is gone
+    assert cut.ids == {1, 4, 5, 6, 7, 8} and cut.trimmed
+
+    # What is in use stays, and what it is inside, however little room there is.
+    assert describe(obs, limit=0, more=MORE).text.splitlines()[1:] == [
+        "page", '  4 textfield "Note"', '  5 link "Holder"', '    6 button "In use", focused',
+        '  7 checkbox "Chosen", state unknown, selected', "(too long, left out: 4 texts and 3 controls)",
+    ]
+
+
+def test_the_limit_is_30000_and_addresses_and_text_out_of_view_come_on_top():
+    long = "A very long paragraph. " * 60
+    links = [web("AXLink", title=f"Entry {i:03} " + "x" * 90, y=20 * i,
+                 href=f"https://me:secret@example.test/page/{i}?key=secret#secret") for i in range(400)]
+    page = web("AXWebArea", text(long, web=True), *links, web("AXTextField", title="Note", y=9000), h=10000)
+    _, obs = listed(window(page))
+    below = Passage("Further down the page", Element(0, "text", "", Rect(0, 0, 0, 0)), Rect(0, 0, 0, 0), where="below")
+    obs.column = Column(Rect(0, 0, 300, 600), [below])
+
+    cloud, alone = describe(obs, more=MORE), describe(obs)
+    listing, beyond = alone.text, cloud.text.split("\n## below, not on screen\n")[1]
+    assert 30_000 - 150 < len(listing) <= 30_000 and len(cloud.text) > len(listing) + 3_000
+    assert alone.ids == cloud.ids  # nothing that comes on top pushes a control out
+    assert 2 in cloud.ids and 401 not in cloud.ids and 402 in cloud.ids  # the field at the end stays
+    assert "(too long, left out: 1 text and " in listing and "→" not in listing and "below" not in listing
+
+    assert "(too long, left out: 1 text and " in cloud.text
+    assert '2 link "Entry 000 ' + "x" * 90 + '" → "example.test/page/0"' in cloud.text
+    assert "secret" not in cloud.text
+    assert beyond == 'text "Further down the page"'
+
+
+def test_a_long_text_is_given_in_full_on_top_of_the_limit_and_says_when_it_is_partly_out_of_view():
+    long = "Every word of it. " * 40
+    _, obs = listed(window(web("AXWebArea", text(long, web=True, h=100), h=600)))
+    seen = next(e for e in obs.elements if e.role == "text")
+    obs.column = Column(seen.rect, [Passage(long, seen, seen.rect, cut="edge")])
+
+    short = describe(obs).text
+    full = describe(obs, limit=len(short), more=MORE).text
+    assert full.splitlines()[2] == f'  text "{long.strip()}", partly out of view'
+    assert long.strip() not in short
+
+
+def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_what_is_there():
+    def image(name, y, **attrs):
+        return web("AXImage", desc=name, y=y, **attrs)
+
+    page = web(
+        "AXWebArea",
+        image("A dog on a beach", 0),
+        web("AXLink", image("Acme logo", 40), title="Home", y=40),
+        web("AXLink", image("Acme", 70), title="Acme home", y=70),
+        web("AXButton", image("Settings", 100), y=100),  # names the button
+        web("AXGroup", image("Sunny", 130), text("Sunny today", web=True, y=130), y=130),
+        image("Sunny", 400),  # no text beside this one
+        image("Not in view", 160, visible=None),
+        image("", 190),
+        web("AXGroup", text("We", web=True, y=220), image("heart", 220), text("bread", web=True, y=220), y=220),
+        h=600,
+    )
+    shown, _ = listed(window(page))
+
+    assert shown.text.splitlines()[1:] == [
+        "page", '  image "A dog on a beach"', '  1 link "Home"', '    image "Acme logo"', '  2 link "Acme home"',
+        '  3 button "Settings"', '  text "Sunny today"', '  image "Sunny"', '  text "We bread"', '  image "heart"',
+    ]
+    assert shown.ids == {1, 2, 3}

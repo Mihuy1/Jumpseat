@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 from ..never import Never
-from ..types import Address, Area, Element, Item, Line, Observation, Rect
+from ..types import PICTURE, Address, Area, Element, Item, Line, Observation, Rect
 
 LISTS = ("tabs", "dialog")  # where a browser shows tabs as something else, such as its tab search
 
@@ -64,16 +64,18 @@ def _walk(lines: tuple[Line, ...]) -> Iterator[Line]:
 
 
 def _lines_left(lines: tuple[Line, ...], gone: dict[int, Element], never: Never | None) -> tuple[Line, ...]:
-    """`never`: in a browser, a title outside the page loses its name when that names a blocked tab."""
+    """`never`: in a browser, a title outside the page loses its name when that names a blocked tab, and a picture outside
+    the page that names one goes."""
     left = []
     for line in lines:
         if line.element in gone:
             continue
         inner = _lines_left(line.lines, gone, never)
         if line.element is None:
-            if not inner:
+            blocked = never and not line.page and never.tab(line.name)
+            if blocked if line.kind == PICTURE else not inner:  # a picture is nothing but its description
                 continue
-            if never and not line.page and never.tab(line.name):
+            if blocked:
                 line = replace(line, name="")
         left.append(replace(line, lines=inner))
     return tuple(left)

@@ -52,6 +52,8 @@ def _coverage(data: dict) -> Counter[tuple[str, str]]:
                 reason = "listed"
             elif e is not None and e.id in lines and (e.secure or not e.enabled):
                 reason = "password-field" if e.secure else "disabled"
+            elif e is not None and e.id in lines and shown.trimmed:
+                reason = "over-limit"  # the list was too long
             elif e is not None:
                 reason = "unexplained"
             elif node.visible is None:

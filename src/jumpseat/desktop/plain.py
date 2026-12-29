@@ -6,9 +6,10 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from functools import cache
+from itertools import count
 from sys import maxsize
 
-from ..types import Area, Element, Line, Rect
+from ..types import PICTURE, Area, Element, Line, Rect
 from . import grouping
 from .macos_tree import (
     CLOSE_NAME,
@@ -28,6 +29,7 @@ from .macos_tree import (
     _is_ignored,
     _is_shown,
     _label_from_neighbours,
+    _near,
     _unwrapped,
     clean,
     container_name,
@@ -88,9 +90,20 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     controls = {where[e.id][1] for e in reader.elements if e.role not in ("row", "text")}
     _label_from_neighbours([e for e in reader.elements if e.role != "text" or controls.isdisjoint(where[e.id][0])])
     return Read(
-        elements, False, _outline(reader, [e for e in closers if e.unshown], where),
+        elements, False, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
         grouping.areas(roots, ordinary, where), where, reader.omitted,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class _Picture:
+    """A visible picture with a description. It isn't an element: there is nothing to act on."""
+
+    met: int  # its place in reading order, counted with the elements
+    path: tuple[Node, ...]
+    node: Node
+    name: str
+    rect: Rect  # what of it can be seen
 
 
 class _Reader(_Builder):
@@ -101,6 +114,9 @@ class _Reader(_Builder):
         self.raw: dict[int, str] = {}
         self.controls = 0  # met so far, also those that aren't listed
         self.after: dict[int, int] = {}  # id(text element) -> how many controls came before it
+        self.order = count()
+        self.met: dict[int, int] = {}  # id(element) -> its place in reading order
+        self.pictures: list[_Picture] = []
 
     def visit(
         self, node: Node, path: tuple[Node, ...], context: str, row: Node | None,
@@ -158,6 +174,7 @@ class _Reader(_Builder):
                     and not _repeats_control(name, control)):
                 self._record_text(node, _raw_text(node), name, path, context, row)
         elif not role:
+            self._picture(node, path, control)
             inner = _container_name(node, context)
             if node.role == "AXWindow" or not self.repeats_title(node, inner):
                 context = inner
@@ -187,12 +204,18 @@ class _Reader(_Builder):
                 handle=Handle(node.ref, node.rect or seen, seen.center, name, web=node.web, press=False),
             )
             self.elements.append(e)
+            self.met[id(e)] = next(self.order)
             self.paths[id(e)] = path
             self.nodes[id(e)] = node
         if e is not None:
             self.raw[id(e)] = raw
             self.after[id(e)] = self.controls
         return e
+
+    def _picture(self, node: Node, path: tuple[Node, ...], control: _Control | None) -> None:
+        if (node.role == "AXImage" and (name := own_text(node, maxsize)) and not _repeats_control(name, control)
+                and (seen := self._visible_text(node))):
+            self.pictures.append(_Picture(next(self.order), path, node, clean(name, 200), seen))
 
     def _visible_text(self, node: Node) -> Rect | None:
         seen = node.visible
@@ -211,6 +234,7 @@ class _Reader(_Builder):
         if _has_control_or_container(node, self):
             return False
         leaves: list[tuple[Node, str, str, Rect]] = []
+        images: list[Node] = []
         total_texts = 0
         stack = list(reversed(node.kids))
         while stack:
@@ -227,10 +251,18 @@ class _Reader(_Builder):
                 continue
             if sum(_unwrapped(k).role == "AXImage" and bool(own_text(_unwrapped(k))) for k in n.kids) > 1:
                 return False
+            if n.role == "AXImage":
+                images.append(n)
             stack.extend(reversed(n.kids))
         if total_texts == 0:
             return False
+
+        def add_images() -> None:  # the paragraph is not walked again, so its pictures are met here
+            for image in images:
+                self._picture(image, (*path, node), control)
+
         if not leaves:
+            add_images()
             return True
         joined = _join_pieces([(raw, text) for _, raw, text, _ in leaves])
         if not joined or len(joined) > MAX_JOINED:
@@ -239,6 +271,7 @@ class _Reader(_Builder):
         first = leaves[0][0]
         holder = Node("AXStaticText", box, box, value=joined, web=node.web, ref=first.ref)
         self._record_text(holder, joined, joined, (*path, node), context, row)
+        add_images()
         return True
 
     def merge_texts(self) -> None:
@@ -288,6 +321,7 @@ class _Reader(_Builder):
             return None
         e = self.elements[-1]
         e.id = len(self.elements)
+        self.met[id(e)] = next(self.order)
         if role == "row":
             # The backend checks rows using their own name and text at the time of the Action.
             e.handle.name = name_of(node, role)
@@ -462,15 +496,27 @@ class _Open:
         return Line(self.element, self.kind, self.name, self.page, tuple(line.closed() for line in self.lines))
 
 
-def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -> tuple[Line, ...]:
-    """From the elements up, so that a container with nothing in it never gets a line."""
+def _new_pictures(reader: _Reader) -> list[_Picture]:
+    """Those that say more than the text beside them."""
+    texts = [(e.rect, _norm_text(e.full or e.name)) for e in reader.elements if e.role == "text"]
+    return [p for p in reader.pictures
+            if not any(_near(rect, p.rect) and _has_words(said, _norm_text(p.name)) for rect, said in texts)]
+
+
+def _outline(
+    reader: _Reader, pictures: list[_Picture], synthetic: list[Element], where: grouping.Where,
+) -> tuple[Line, ...]:
+    """From the elements and pictures up, so that a container with nothing in it never gets a line."""
     own = {id(node): i for i, (_, node) in where.items()}
     cards = _repeated_cards(reader, where)
     top: list[_Open] = []
     lines: dict[int, _Open | None] = {}  # id(node) -> its line, None when it has none
     under: dict[int, _Open] = {}  # element id -> its line
-    for ancestors, node in where.values():
-        path = (*ancestors, node)
+    met: list[tuple[int, tuple[Node, ...], _Picture | None]] = [
+        (reader.met[id(e)], (*where[e.id][0], where[e.id][1]), None) for e in reader.elements
+    ]
+    met += [(p.met, p.path, p) for p in pictures]
+    for _, path, picture in sorted(met, key=lambda m: m[0]):
         into = top
         for step in path:
             if id(step) not in lines:
@@ -485,6 +531,8 @@ def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -
                     into.append(line)
             if line := lines[id(step)]:
                 into = line.lines
+        if picture:
+            into.append(_Open(None, PICTURE, picture.name, in_page(picture.node), []))
     for button in synthetic:
         under[button.closes].lines.insert(0, _Open(button.id, "", "", False, []))
     return tuple(line.closed() for line in top)

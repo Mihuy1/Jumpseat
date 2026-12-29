@@ -1498,9 +1498,12 @@ Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
   control again are unchanged. The observation also carries an outline and has no Items.
 - **A switch in the menu,** off by default, saved, read once when a Request starts. Cloud models only for now.
 - **Both lists and the switch stay** after the comparison, until the user decides.
+- **Picture descriptions** that add something are written as lines without a number, as they were missing from the list.
+- **At most 30,000 characters,** plain text and picture descriptions left out first, then controls, from the end. Addresses,
+  long texts and text out of view come on top, as with the Grouped list, so that they never push a control out.
 
-**Trade-offs.** Two readers have to be kept up. The Plain list keeps visible controls even on long pages. The
-saved-window coverage check counts exclusions by role and reason.
+**Trade-offs.** Two readers have to be kept up. A list over the limit loses what is at its end, also a dialog that a page
+puts there. The saved-window coverage check counts exclusions by role and reason.
 **Not tried** on real apps or sites, or with a real model.
 
 ## 65. A runner for the list comparison that refuses what it doesn't know

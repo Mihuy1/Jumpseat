@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 from fake import FakeDesktop, Watched, call, click, finish, go_to, last, run
 
+from jumpseat import listing
 from jumpseat.agent.loop import changes
 from jumpseat.agent.tabs import hide
 from jumpseat.desktop import plain
@@ -284,3 +285,17 @@ def test_the_plain_list_hides_an_entry_that_only_its_own_text_tells_apart():
 
     left = hide(obs, Never(sites=("mybank.example",)))
     assert [e.name for e in left.elements] == ["Today", "news.example", "Reload"]
+
+
+def test_the_plain_list_keeps_pictures_but_not_one_outside_the_page_that_names_a_blocked_tab():
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    page = node("AXWebArea", 100, node("AXImage", 100, desc="Chart of mybank.example", web=True), web=True)
+    root = node("AXWindow", 0, node("AXImage", 0, desc="mybank.example"), node("AXImage", 40, desc="A kettle"), page)
+    read = plain.read([root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = listing.describe(hide(obs, Never(sites=("mybank.example",)))).text
+    assert left.splitlines()[1:] == ['image "A kettle"', "page", '  image "Chart of mybank.example"']
