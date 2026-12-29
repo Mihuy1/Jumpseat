@@ -799,7 +799,8 @@ class Agent:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
             try:
                 answer = self.model.complete(
-                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
+                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url,
+                             plain_list=bool(obs.outline) and not why),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
                            targets=targets),
                     stop=self.desktop.stop, **how)

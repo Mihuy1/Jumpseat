@@ -270,7 +270,9 @@ class _Reader(_Builder):
         box = _union([r for _, _, _, r in leaves])
         first = leaves[0][0]
         holder = Node("AXStaticText", box, box, value=joined, web=node.web, ref=first.ref)
-        self._record_text(holder, joined, joined, (*path, node), context, row)
+        e = self._record_text(holder, joined, joined, (*path, node), context, row)
+        if e is not None and len(leaves) > 1:
+            e.handle.text_refs = tuple(n.ref for n, *_ in leaves)
         add_images()
         return True
 
@@ -294,6 +296,8 @@ class _Reader(_Builder):
                     first.name = clean(joined, 200)
                     first.full = clean(joined, MAX_FULL) if len(joined) > len(first.name) else ""
                     first.rect = _union([e.rect for e in group])
+                    first.handle.text_refs = tuple(
+                        ref for e in group for ref in (e.handle.text_refs or (e.handle.ref,)))
                     if _says_something(first.name):
                         merged.append(first)
                 else:

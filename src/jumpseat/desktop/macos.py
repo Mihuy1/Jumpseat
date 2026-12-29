@@ -295,6 +295,10 @@ class MacDesktop:
     def look_at(self, element: Element) -> Look | None:
         if element.secure:
             return None
+        if element.handle.text_refs:
+            pieces = _text_fragments(element.handle.text_refs)
+            rect = _union([box for _, _, box in pieces])
+            return rect and (rect, "\n".join(text for _, text, _ in pieces))
         error, got = ax.get_many(element.handle.ref, ["AXPosition", "AXSize", "AXTitle", "AXValue", "AXDescription"])
         if error == ax.INVALID_ELEMENT:
             raise StaleTarget("it is gone")
@@ -308,8 +312,9 @@ class MacDesktop:
     def written(self, element: Element, words: str = "", last: bool = False) -> Written | None:
         if element.secure or element.handle is None:
             return None
-        pieces = [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
-                  if (rect := ax.rect_from(got))]
+        pieces = (_text_fragments(element.handle.text_refs) if element.handle.text_refs else
+                  [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
+                   if (rect := ax.rect_from(got))])
         texts = [text for _, text, _ in pieces]
         if words:
             hits = spans.best(spans.find(texts, words))
@@ -349,7 +354,7 @@ class MacDesktop:
         if hit is None:
             return False
         theirs, own = _upward(hit), _upward(handle.ref)
-        if any(r == handle.ref for r in theirs) or any(r == hit for r in own):
+        if any(r == handle.ref or r in handle.text_refs for r in theirs) or any(r == hit for r in own):
             return False
         page = next((ax.frame(r) for r in own if ax.get(r, "AXRole") == "AXWebArea"), None)
         shared = next((ax.frame(r) for r in own if any(r == t for t in theirs)), None)
@@ -1389,6 +1394,20 @@ def _texts_in(ref: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
             yield ref, got
         elif depth < 8:
             waiting += [(kid, depth + 1) for kid in got.get("AXChildren") or []]
+
+
+def _text_fragments(refs: tuple[Any, ...]) -> list[tuple[Any, str, Rect]]:
+    """Look up only the fragments that contributed to a joined Plain list text."""
+    pieces = []
+    for ref in refs:
+        error, got = ax.get_many(ref, ["AXPosition", "AXSize", "AXValue", "AXTitle", "AXDescription"])
+        rect = ax.rect_from(got)
+        text = next((value for attr in ("AXValue", "AXTitle", "AXDescription")
+                     if isinstance(value := got.get(attr), str) and value.strip()), "")
+        if error or rect is None or not text:
+            raise StaleTarget("it is gone")
+        pieces.append((ref, text, rect))
+    return pieces
 
 
 def _hit(root: Any, x: float, y: float) -> Any:
