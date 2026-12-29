@@ -172,7 +172,7 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
         Request("B1", "bleeping", "Go to the Tutorials page", at("bleepingcomputer.com", "^/tutorials/?$"), bleeping),
         Request("B2", "bleeping", "Search for ransomware", at("bleepingcomputer.com", "search", "ransomware"), bleeping),
         Request("L1", "yle", "Open the sports section", at("yle.fi", "^/urheilu/?$"), yle),
-        Request("L2", "yle", "Show the weather", at("yle.fi", "^/saa/?$"), yle),
+        Request("L2", "yle", "Open the weather page", at("yle.fi", "^/saa/?$"), yle),
         Request("G1", "gigantti", "Search for headphones", at("gigantti.fi", "search|haku", "headphones|kuulokkeet"), gigantti),
         Request("G2", "gigantti", "Open the first product", led_to("gigantti.fi", r"^(/product/[^?]+)"),
                 f"{gigantti}search?SearchTerm=headphones", first(r"^(/product/[^?]+)")),
