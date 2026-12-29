@@ -1569,3 +1569,9 @@ Built on 2026-12-29. See [evals.md](evals.md#the-screen-list-comparison).
 
 **Trade-offs.** A harmless control that isn't listed is refused too, the same for both lists. **Not tried** on real apps or
 sites: the start states, the names the guard expects in each app and the addresses that count as right.
+
+**Amendment, 2026-12-29.** The owner chose to allow clicks by default and refuse those that look harmful, so ordinary
+headlines and navigation can be tried without listing every harmless control in advance. Discord still allows only
+approved servers and their text channels. Keys and typing remain restricted. The [current rules](evals.md#the-screen-list-comparison)
+also cover destination checks, cookie banners and signed-in sites. A harmful control with an unfamiliar label can still
+get through.

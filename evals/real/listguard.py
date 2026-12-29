@@ -1,8 +1,8 @@
 """What the Screen list comparison lets through, in code and below the model. Nothing here reads the Mac: it is told what is in
 front and what a control is, so the dry run and the tests go through the same checks as a real run.
 
-Everything is refused that is not known to be harmless: each place lists what may be clicked and which keys may be pressed,
-and typing goes only into a search field. An unknown control, a window that can't be read, another app or page, all refused.
+Clicks are allowed by default unless they look harmful. Discord allows only approved servers and their text channels.
+Each place lists allowed keys. Only search fields accept typing. Unreadable windows and unexpected apps or sites stop a run.
 The model is not asked to behave."""
 from __future__ import annotations
 
@@ -173,14 +173,16 @@ def _address(url: str, hosts: tuple[str, ...]) -> str:
 def _web(c: Control, guard: Guard) -> str:
     if not c.page:
         return "only what is in the web page, not the browser's own tabs and buttons"
-    if c.href and not c.href.endswith("#") and (why := _address(c.href, guard.place.hosts)):
+    if c.href and c.href != "#" and (why := _address(c.href, guard.place.hosts)):
         return why
     name = c.name.strip()
     if guard.place.name in _SIGNED_IN and c.role == "button" and not name:
         return "an unnamed button on a signed-in site"
     if c.role == "link":
-        short = len(name.split()) <= (SHORTER if _CONTENT.search(urlsplit(c.href).path) else SHORT)
-        acts = _TO_CART.search(name) or short and _HARMFUL.search(name)
+        content = _CONTENT.search(urlsplit(c.href).path)
+        short = len(name.split()) <= (SHORTER if content else SHORT)
+        leading_action = guard.place.name in _SIGNED_IN and not content and _HARMFUL.match(name)
+        acts = _TO_CART.search(name) or short and _HARMFUL.search(name) or leading_action
         return "it may buy, post, send, change or delete" if acts else ""
     if guard.is_field(c):
         return ""
@@ -224,16 +226,19 @@ def _maps(c: Control, guard: Guard) -> str:
     return ""
 
 
-def _discord(c: Control, guard: Guard) -> str:
+def _discord(c: Control, guard: Guard, url: str = "") -> str:
     name = re.sub(r"^(unread( messages)?, |\d+ mentions?, )+|, \d+ mentions?$", "", c.name, flags=re.IGNORECASE)
     in_rail = "Servers" in c.inside
-    if not in_rail and name == "Text icon" and any(i.endswith(" (text channel)") for i in c.inside):
-        return ""  # the picture in a channel's link
-    if not in_rail and c.role in ("link", "row", "text") and name.endswith(" (text channel)"):
-        # A link in a message can be given any name.
-        if c.href and not re.match(r"https://discord\.com/channels/\d+/\d+$", c.href):
+    icon = name == "Text icon" and any(i.endswith(" (text channel)") for i in c.inside)
+    if not in_rail and (icon or c.role in ("link", "row", "text") and name.endswith(" (text channel)")):
+        if not c.href:
+            return "" if "Channels" in c.inside else "outside the channel list"
+        # A link in a message can be given any name, even that of a channel.
+        destination = re.fullmatch(r"https://discord\.com/channels/(\d+)/\d+", c.href)
+        if not destination:
             return "not a text channel"
-        return ""  # of an approved server, as the window's title is checked first
+        current = re.match(r"https://discord\.com/channels/(\d+)/", url)
+        return "another server" if current and current[1] != destination[1] else ""
     if in_rail and c.role in ("button", "row", "text"):
         name = re.sub(r", voice call active$", "", name, flags=re.IGNORECASE)  # others are in a call: this only opens the server
         return "" if name.casefold() in (s.name.casefold() for s in guard.servers) else "not an approved server"
@@ -397,7 +402,9 @@ class Guard:
                 return "an unknown control"
             if control.role == "slider":
                 return "sliders are refused"
-            if why := self.place.click(control, self):
+            why = (_discord(control, self, front.url) if self.place.name == "Discord"
+                   else self.place.click(control, self))
+            if why:
                 return why
         return ""
 

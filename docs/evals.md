@@ -178,7 +178,9 @@ The private file maps words to invented stand-ins and whole texts to made-up rep
 `replace` runs once across all text fields including URLs, window titles and `current`, ignoring case, with the same stand-in
 each time. It refuses stand-ins that still contain a private word. `texts` swaps whole texts by tree number (a string, or an
 object of node text fields such as `{"value": "..."}`) before `replace` runs, including blanked editable fields whose `value`
-is `null`, and checks that tree numbers and shape stay identical so right answers still hold.
+is `null`. Replacing a whole field value clears descendant text as well, unless explicitly replaced. Redact old
+windows again before running the comparison, and repeat redaction whenever the private rules change. The runner checks
+the redaction version and the rules digest. Redaction checks that tree numbers and shape stay identical so right answers still hold.
 
 Inspect either list for a redacted window, run Gemini 3.8 Flash (`flash38`) and GPT-6 Luna (`luna`) concurrently, and print the
 summary table with Plain list misses:
@@ -246,7 +248,8 @@ on the first Request of each place. It is started and stopped by the runner, and
 
 A run ends as soon as the right result is on screen, looked at several times a second, and fails after 45 seconds (not counting
 the wait for a rate limit) or 8 Actions. Right is read from the page's address, the window's title or the app's own controls,
-never from what the model says. A captcha ends the run, is not answered and does not count: running the same command again
+never from what the model says. Search results must contain the requested terms in the site's search parameter. For
+example, both “USB-C cable” and “USB C cable” count. A captcha ends the run, is not answered and does not count: running the same command again
 repeats it, as it does a run that the service didn't answer. A touch of the mouse or keyboard throws the run away and waits
 for two idle minutes.
 
@@ -257,14 +260,18 @@ for two idle minutes.
   reporting, blocking, editing, deleting, discarding, uploading, downloading, installing, calling, signing in/up/out, account,
   profile, password/privacy settings, accepting all cookies, or captchas — English and Finnish) or leads off-site, to a
   private/acting address, or to a file download. Nothing in the browser's own tabs or toolbar. On X and Reddit (signed-in
-  Chrome), unnamed buttons are also refused.
+  Chrome), unnamed buttons and long links starting with a harmful action are also refused. Long post and comment
+  headlines stay clickable. A trailing `#` does not exempt a destination from checks. During setup, cookie refusals
+  are limited to the recorded window and site. Generic labels require nearby consent wording or the paired
+  AGREE and DISAGREE buttons on Bleeping Computer.
 - **Keys and typing:** typing goes only into a search field, Return only when one has the keyboard, and each place has a short
   list of keys. No menus, sliders, double-clicks or password fields. No other app, address or website is opened.
 - **System Settings, Podcasts, Maps, Obsidian:** clicks are allowed by default, refusing window/tab close buttons, harmful
   controls, private System Settings pages, controls that change system settings, and controls that edit, create or delete
   notes in Obsidian. Notes are still checked afterward and any edited note fails the run.
 - **Discord:** no typing and no key presses at all. Only approved servers, their text channels and scrolling. No voice channels
-  or private messages.
+  or private messages. A channel address must match the current server ID when both IDs are known. Without an address
+  the channel must be inside the channel list. Setup uses the same checks.
 - **Always:** nothing is read or sent when another app, Spotlight, a macOS prompt or a window that can't be read is in front.
   What was read is checked once more before a model gets it, as the window may have changed meanwhile.
 

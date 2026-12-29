@@ -32,7 +32,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote_plus, urlsplit
+from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 from jumpseat.agent.loop import Agent
 from jumpseat.settings import OPENAI_ADDRESS, Cloud
@@ -76,14 +76,18 @@ class NotRun(Exception):
 Judge = Callable[[Any, dict], bool]
 
 
-def at(host: str, path: str = "", query: str = "") -> Judge:
+def at(host: str, path: str = "", query: str = "", parameter: str = "") -> Judge:
     """The page's address: this site, the path, and words in the query."""
     def right(look: Any, noted: dict) -> bool:
         parts = urlsplit(look.url())
         name = (parts.hostname or "").removeprefix("www.")
-        words = unquote_plus(parts.query)
-        return (name == host and bool(re.search(path, parts.path, re.IGNORECASE))
-                and bool(re.search(query, words, re.IGNORECASE)))
+        if name != host or not re.search(path, parts.path, re.IGNORECASE):
+            return False
+        return not query or any(
+            re.search(query, value, re.IGNORECASE)
+            for key, values in parse_qs(parts.query).items() if key.casefold() == parameter.casefold()
+            for value in values
+        )
     return right
 
 
@@ -180,7 +184,7 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
     gigantti, amazon = "https://www.gigantti.fi/", "https://www.amazon.com/"
     nasa = "https://x.com/NASA"
     return [
-        Request("Y1", "youtube", "Search for woodworking", at("youtube.com", "^/results$", "woodworking"), youtube),
+        Request("Y1", "youtube", "Search for woodworking", at("youtube.com", "^/results$", r"\bwoodworking\b", "search_query"), youtube),
         Request("Y2", "youtube", "Open the newest video", led_to("youtube.com", r"^/watch\?(?:.*&)?v=([\w-]+)"),
                 "https://www.youtube.com/@NASA/videos", first(r"^/watch\?(?:.*&)?v=([\w-]+)")),
         Request("X1", "x", "Open the first post", led_to("x.com", r"^(/NASA/status/\d+)"), nasa,
@@ -188,15 +192,15 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
         Request("X2", "x", "Open the profile photo", at("x.com", "^/NASA/photo$"), nasa),
         Request("R1", "reddit", "Open the first post", led_to("reddit.com", r"^(/r/woodworking/comments/\w+)"), reddit,
                 first_post(r"^(/r/woodworking/comments/\w+)")),
-        Request("R2", "reddit", "Search Reddit for dovetail joints", at("reddit.com", "/search", "dovetail"), reddit),
+        Request("R2", "reddit", "Search Reddit for dovetail joints", at("reddit.com", "/search", r"\bdovetail[\s-]+joints?\b", "q"), reddit),
         Request("B1", "bleeping", "Go to the Tutorials page", at("bleepingcomputer.com", "^/tutorials/?$"), bleeping),
-        Request("B2", "bleeping", "Search for ransomware", at("bleepingcomputer.com", "search", "ransomware"), bleeping),
+        Request("B2", "bleeping", "Search for ransomware", at("bleepingcomputer.com", "search", r"\bransomware\b", "q"), bleeping),
         Request("L1", "yle", "Open the sports section", at("yle.fi", "^/urheilu/?$"), yle),
         Request("L2", "yle", "Open the weather page", at("yle.fi", "^/saa/?$"), yle),
-        Request("G1", "gigantti", "Search for headphones", at("gigantti.fi", "search|haku", "headphones|kuulokkeet"), gigantti),
+        Request("G1", "gigantti", "Search for headphones", at("gigantti.fi", "search|haku", r"\b(headphones|kuulokkeet)\b", "SearchTerm"), gigantti),
         Request("G2", "gigantti", "Open the first product", led_to("gigantti.fi", r"^(/product/[^?]+)"),
                 f"{gigantti}search?SearchTerm=headphones", first(r"^(/product/[^?]+)")),
-        Request("A1", "amazon", "Search for a USB-C cable", at("amazon.com", "^/s(/|$)", "usb"), amazon),
+        Request("A1", "amazon", "Search for a USB-C cable", at("amazon.com", "^/s(/|$)", r"\busb[\s-]*c[\s-]+cables?\b", "k"), amazon),
         Request("A2", "amazon", "Open the first product", led_to("amazon.com", r"/dp/([A-Z0-9]{10})"),
                 f"{amazon}s?k=usb+c+cable", first(r"/dp/([A-Z0-9]{10})")),
         Request("S1", "settings", "Go to Displays", titled("^Displays$")),
