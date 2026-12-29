@@ -582,3 +582,12 @@ def test_list_service_models_gemini_and_cerebras():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_google_gets_tool_names_it_enforces_and_the_local_server_the_schema_as_it_is():
+    made = prompt.schema(ids=frozenset({1, 2}), cloud=True)
+    sent = json_format("action", made, cloud=True)["json_schema"]["schema"]
+    tools = sent["properties"]["tool_call"]["anyOf"]
+    assert {"type": "string", "enum": ["click"]} in [t["properties"]["tool_name"] for t in tools]
+    assert "const" not in str(sent)
+    assert json_format("action", made)["json_schema"]["schema"] is made

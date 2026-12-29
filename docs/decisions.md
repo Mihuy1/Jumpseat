@@ -1539,7 +1539,7 @@ wrong answer.
 The misses with the Plain list:
 
 - **Gemini, three times:** it said the right thing and gave the number of something else. It did so with the Grouped list
-  too, so the list is not the cause.
+  too, so the list is not the cause. The [cause](#66-tool-names-that-google-holds-an-answer-to) was found later the same day.
 - **Luna, a folder in a notes app:** the arrows of folders have no name, and each comes just before its folder's name. Luna took
   the arrow after the name, which is the next folder's. Fixed since: such a button now says which text it is
   [beside](screen-list.md#the-plain-list).
@@ -1555,7 +1555,27 @@ decision. The lists were not compared again after the fixes.
 or the post above a comment, instead of what the button belongs to; and "OK" was not asked about when only the text of its own
 block said "delete", which the Grouped list did notice.
 
-**Not tried** with real clicks on real apps or sites.
+**After all fixes, 2026-12-29,** the same Requests and windows, with two more reviews' fixes, headings on one line, `→ same`
+for a repeated address, two alike cards as `group` lines, and the tool names of decision 66:
+
+| Model | List | Right | Picks | Questions | Mean input tokens |
+|---|---|---|---|---|---|
+| Gemini 3.8 Flash | Grouped | 91/96 | 84/84 | 7/12 | 4,823 |
+| Gemini 3.8 Flash | Plain | 95/96 | 84/84 | 11/12 | 5,266 |
+
+GPT-6 Luna, asked more of them than before (87) and only with the Plain list: 85 right. Its schema already had the names.
+
+**With real clicks, 2026-12-29,** before those last changes, with the [runner](evals.md#the-screen-list-comparison) in 12 apps
+and sites. Runs stopped by something else, and their partners, are left out:
+
+| Model | Grouped list | Plain list |
+|---|---|---|
+| Gemini 3.8 Flash, two rounds | 44 of 46, 11.8 s | 45 of 46, 12.4 s |
+| GPT-6 Luna | 12 of 12, 5.4 s | 12 of 12, 5.2 s |
+| Holo, five Requests | 5 of 5, 7.3 s | 5 of 5, 6.7 s |
+
+On four more sites the Plain list got 10 of 10 and the Grouped list 8 of 10. On one of them the search field is inside a
+combobox without a name. The Grouped list leaves it out, so neither cloud model could search there.
 
 ## 65. A runner for the list comparison that refuses what it doesn't know
 
@@ -1575,3 +1595,18 @@ headlines and navigation can be tried without listing every harmless control in 
 approved servers and their text channels. Keys and typing remain restricted. The [current rules](evals.md#the-screen-list-comparison)
 also cover destination checks, cookie banners and signed-in sites. A harmful control with an unfamiliar label can still
 get through.
+
+## 66. Tool names that Google holds an answer to
+
+2026-12-29. Gemini often said the right thing and gave the number of something else: "Click the Hide Member List button", with
+the number of the search field. The number always belonged to a field, list, checkbox or slider.
+
+- **The cause was the schema.** Each tool's form fixes its name with `const`, which Google's service doesn't seem to enforce. An
+  answer could say `click` and go on in the form of `type_in_field`, where only the numbers of fields are allowed. On saved
+  windows, all 20 such answers were wrong, and 233 of 234 answers in the right form were right.
+- **Cloud services now get an `enum` with one value instead.** OpenAI, OpenRouter and Cerebras already did. Holo's server gets
+  the same schema as before.
+- **On the six windows with most of these misses,** three times each: 76 of 81 before, 81 of 81 after. On all 96 Requests no
+  number was wrong any more, with either list.
+
+**Trade-offs.** None known. Google accepted it for all saved windows, also the largest.

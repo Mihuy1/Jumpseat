@@ -408,12 +408,27 @@ def _strict_schema(schema: dict, provider: str) -> dict:
     return normalized
 
 
-def json_format(name: str, schema: dict, *, provider: str = "") -> dict:
+def _const_as_enum(node: Any) -> Any:
+    """Google leaves `const` out of what it holds an answer to. Every tool's name is one: without it an answer can say "click"
+    and go on in the form of another tool, where only the numbers of fields are allowed."""
+    if isinstance(node, dict):
+        out = {k: _const_as_enum(v) for k, v in node.items() if k != "const"}
+        if "const" in node:
+            out["enum"] = [node["const"]]
+            if "type" not in out and (kind := _value_type(node["const"])):
+                out["type"] = kind
+        return out
+    if isinstance(node, list):
+        return [_const_as_enum(v) for v in node]
+    return node
+
+
+def json_format(name: str, schema: dict, *, provider: str = "", cloud: bool = False) -> dict:
     if provider in STRICT_PROVIDERS:
         normalized = _strict_schema(schema, provider)
         return {"type": "json_schema",
                 "json_schema": {"name": name, "strict": True, "schema": normalized}}
-    return {"type": "json_schema", "json_schema": {"name": name, "schema": schema}}
+    return {"type": "json_schema", "json_schema": {"name": name, "schema": _const_as_enum(schema) if cloud else schema}}
 
 
 def _responses_input(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -697,7 +712,7 @@ class Model:
                                    effort=effort)
         provider = _provider(self.host)
         constraint: dict[str, Any] = {
-            "response_format": json_format("action", schema, provider=provider),
+            "response_format": json_format("action", schema, provider=provider, cloud=bool(self.host)),
         }
         if thinking:
             effort = _adapt_effort(provider, self._extra.get("model", ""), thinking)
@@ -734,7 +749,7 @@ class Model:
                 messages,
                 60,
                 stop,
-                response_format=json_format("point", POINT_SCHEMA, provider=_provider(self.host)),
+                response_format=json_format("point", POINT_SCHEMA, provider=_provider(self.host), cloud=bool(self.host)),
             )
         try:
             point = json.loads(answer)
