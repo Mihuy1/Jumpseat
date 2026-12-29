@@ -148,6 +148,57 @@ captures and exits unsuccessfully if a read fails, there are no saved windows, o
 control that was left out because the list was too long counts as `over-limit`. The
 check runs offline and prints only counts, roles and reasons. Keep the saved windows in ignored `runs/` and out of CI.
 
+## Compare Grouped and Plain lists on saved windows
+
+`evals.real.parsing_compare` runs single-decision Requests on saved Current windows with both the Grouped list and the Plain
+list, without real clicks. Both Screen lists, the cloud prompt and the Actions come from the app's own code (`MacDesktop.observe`'s
+Grouped path, `desktop/plain.py`, `listing.describe` with `listing.MORE`, `special.offered`, `special.targets`, and
+`agent/prompt.py`).
+
+First replace personal details with a private JSON file stored under ignored `runs/`:
+
+    uv run python -m evals.real.parsing_compare redact --src runs/parsing --out runs/parsing-redacted --private runs/private.json
+
+The private file maps words to invented stand-ins and whole texts to made-up replacements by tree number:
+
+```json
+{
+  "replace": {
+    "Real Name": "Alex Rivera",
+    "real@example.com": "alex@example.test"
+  },
+  "texts": {
+    "window_stem": {
+      "42": "Invented replacement text for node 42"
+    }
+  }
+}
+```
+
+`replace` runs once across all text fields including URLs, window titles and `current`, ignoring case, with the same stand-in
+each time. It refuses stand-ins that still contain a private word. `texts` swaps whole texts by tree number (a string, or an
+object of node text fields such as `{"value": "..."}`) before `replace` runs, including blanked editable fields whose `value`
+is `null`, and checks that tree numbers and shape stay identical so right answers still hold.
+
+Inspect either list for a redacted window, run Gemini 3.8 Flash (`flash38`) and GPT-6 Luna (`luna`) concurrently, and print the
+summary table with Plain list misses:
+
+    uv run python -m evals.real.parsing_compare show runs/parsing-redacted/sample.json --list plain
+    uv run python -m evals.real.parsing_compare run --windows runs/parsing-redacted --tasks runs/tasks1.json runs/tasks2.json \
+        --private runs/private.json --out runs/parsing-results.jsonl --models flash38,luna --concurrency 4
+    uv run python -m evals.real.parsing_compare summary runs/parsing-results.jsonl
+
+Task files are JSON arrays. Each entry has `screen`, `request`, an optional `luna` boolean (for `--luna`), and either `right`
+(a list of tree numbers for Action Requests) or `answer` (a list of required words/phrases for question Requests, judged in code
+from the model's final answer text, ignoring case and extra whitespace).
+
+`run` refuses windows without a redaction marker, windows or Requests/answers that still contain a word from `replace`, and any
+output path outside `runs/`. It alternates which Screen list goes first per Request, saves finished rows as they arrive so
+rerunning the same command resumes, and coordinates per-model cooldowns on rate limits. Exhausted rate limits and service
+errors go to `<out>.lost.jsonl` with `counts: false` so they never count as wrong and retry on resume. `summary` prints right
+answers, `app_ok` (after the app's own corrections), input tokens and seconds per model and list, followed by every Plain list
+miss with expected and chosen tree numbers and lines for manual explanation.
+
 ## The user's own requests
 
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all
