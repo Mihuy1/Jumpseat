@@ -6,6 +6,9 @@ from fake import FakeDesktop, Watched, call, click, finish, go_to, last, run
 
 from jumpseat.agent.loop import changes
 from jumpseat.agent.tabs import hide
+from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import Node, tab_places
+from jumpseat.listing import NESTING
 from jumpseat.never import Never
 from jumpseat.types import Address, Area, Capture, Element, Image, Item, Observation, Rect
 
@@ -243,3 +246,26 @@ def test_the_main_part_of_the_address(site, name, hidden):
 def test_words_match_whole(word, name, hidden):
     never = Never(tab_words=(word,))
     assert never and never.tab(name) == hidden and not never.site("https://netbank.example")
+
+
+def test_the_plain_list_hides_them_also_in_container_lines(ask):
+    def node(role, x, y, *kids, w=100, h=20, **attrs):
+        rect = Rect(x, y, w, h)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    close = node("AXButton", 180, 0, w=16, h=16, subrole="AXCloseButton")
+    tabs = (node("AXRadioButton", 0, 0, subrole="AXTabButton", title="News", value=1),
+            node("AXRadioButton", 100, 0, close, subrole="AXTabButton", title="MyBank – Log in", value=0))
+    strip = node("AXTabGroup", 0, 0, *tabs, w=600, h=30, title="Netbank")
+    named = node("AXGroup", 0, 30, node("AXButton", 0, 30, title="Reload"), w=800, title="MyBank – Log in")
+    page = node("AXWebArea", 0, 60, node("AXLink", 20, 200, title="Read more", web=True), w=800, h=540,
+                title="News", web=True)
+    root = node("AXWindow", 0, 0, strip, named, page, w=800, h=600, title="News - Chrome")
+    read = plain.read([root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=tab_places([root]))
+
+
+    r = ask(FakeDesktop(obs), finish(), host="cloud.example")
+    # The tab group and the group named after the tab lose their names; the hidden tab goes with its close button.
+    assert f'{NESTING}\ngroup\n  1 tab "News", selected\n    5 button "Close"\ngroup\n  3 button "Reload"\n' \
+        'page\n  4 link "Read more"' in r.model.prompts[0]

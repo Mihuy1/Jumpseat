@@ -1487,3 +1487,18 @@ to cover "to google something"), and in Phase 4 with Gemini 3.8 Flash (`medium`)
 cases on the new paths, `-11.7%` prompt tokens and `-72.5%` reasoning tokens vs Phase 1).
 **Not tried:** repeated attempts for variance, `search_web` with `engine: "default"` in a live benchmark case, real
 apps and sites.
+
+## 64. A second Screen list, the Plain list, to compare with the Grouped list
+
+Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
+
+- **Why:** joining controls into Items has caused many bugs: a control disappears, gets another name or can't be picked
+  separately. The Plain list keeps every control by itself and shows by indentation what it is inside.
+- **A reader of its own** (`desktop/plain.py`) makes the same elements as the Grouped list's, so clicking, typing and checking a
+  control again are unchanged. The observation also carries an outline and has no Items.
+- **A switch in the menu,** off by default, saved, read once when a Request starts. Cloud models only for now.
+- **Both are kept until compared.** Then one is deleted.
+
+**Trade-offs.** Two readers have to be kept up meanwhile. This first step still misses controls, see the list of what is not done.
+**Not tried** on real apps or sites, or with a real model.
+

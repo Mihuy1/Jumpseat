@@ -8,7 +8,7 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str    # use: "cloud" or "local"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str    # use: "cloud" or "local"; screen_list: "grouped" or "plain"
 class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
@@ -137,6 +137,9 @@ class InputWatcher:
 - `Element.nameless` marks a button or link without a name. `MacDesktop.include_unnamed` says whether to read them; the agent
   turns it off for a local model.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
+- `MacDesktop.plain_list` says to read for the Plain list; the agent sets it once when a Request starts. Such an observation
+  has `Observation.outline`: a tree of `Line`s, each writing one element or naming a container (`kind`, `name`). It has no
+  Items; `areas` holds single elements. Without an outline the Grouped list is written.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`

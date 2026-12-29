@@ -102,7 +102,8 @@ class Agent:
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
-                 memory: Memory | None = None, draws: bool = False, host: str | None = None) -> None:
+                 memory: Memory | None = None, draws: bool = False, host: str | None = None,
+                 screen_list: str = "grouped") -> None:
         """`model`: None when there is no planning model, and then only Instant Actions are done."""
         self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
         if hasattr(desktop, "include_unnamed"):
@@ -114,6 +115,7 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the request before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
+        self.screen_list = screen_list  # "grouped" or "plain"; read when a Request starts
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._reset_instant()
@@ -156,6 +158,8 @@ class Agent:
         self._pictured = False  # the last decision was made with a screenshot
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
+        if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request. Cloud only for now
+            self.desktop.plain_list = bool(host) and self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
@@ -770,6 +774,7 @@ class Agent:
         if more and not why:
             obs.column = self._column(obs)
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
+        screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         targets = special.targets(obs, shown.ids) if cloud and not why else None
@@ -804,7 +809,7 @@ class Agent:
                 bad = answer if isinstance(error, ValueError) else ""
                 self._trace.write("decision", screen=seen, answer=bad, error=str(error),
                                   model_seconds=round(time.monotonic() - began, 2),
-                                  screenshot=bool(image_url))
+                                  screenshot=bool(image_url), list=screen_list)
                 if again:
                     if isinstance(error, Garbled):
                         raise
@@ -833,7 +838,7 @@ class Agent:
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
-                          screenshot=bool(image_url))
+                          screenshot=bool(image_url), list=screen_list)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action

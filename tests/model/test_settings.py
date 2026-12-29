@@ -293,3 +293,11 @@ def test_how_long_a_request_is_remembered(config):
     assert settings.parse(format_toml(changed)).remember_seconds == 30
     with pytest.raises(settings.SettingsError, match="0 to 3600"):
         settings.parse('remember_seconds = "long"')
+
+
+def test_screen_list_setting_defaults_to_grouped_and_round_trips(config):
+    assert parse("").screen_list == "grouped"
+    with pytest.raises(SettingsError, match=r'Line 1 .*screen_list must be "grouped" or "plain"'):
+        parse('screen_list = "minimal"\n')
+    save(Settings(screen_list="plain"))
+    assert load().screen_list == "plain"

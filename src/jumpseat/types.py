@@ -195,6 +195,17 @@ class Area:
     entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
 
 
+@dataclass(frozen=True, slots=True)
+class Line:
+    """A line of the Plain list, with what is indented under it. It writes an element or names a container."""
+
+    element: int | None = None  # id of the element; None: a container
+    kind: str = ""  # of a container, such as "navigation" or "dialog"
+    name: str = ""  # of a container, as the app or website names it
+    page: bool = False  # a container named by what is in a web page, and not a title
+    lines: tuple[Line, ...] = ()
+
+
 @dataclass(slots=True)
 class Passage:
     """A piece of text in a column of a page, in view or not."""
@@ -298,6 +309,7 @@ class Observation:
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
+    outline: tuple[Line, ...] = ()  # read for the Plain list, then there are no Items; () for the Grouped list
 
     column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
     position: Position | None = None  # of the main part, filled in by the agent for a cloud model; None: not known

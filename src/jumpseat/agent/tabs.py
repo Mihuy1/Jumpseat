@@ -5,10 +5,11 @@ address, once it is in front."""
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from dataclasses import replace
 
 from ..never import Never
-from ..types import Address, Area, Element, Item, Observation, Rect
+from ..types import Address, Area, Element, Item, Line, Observation, Rect
 
 LISTS = ("tabs", "dialog")  # where a browser shows tabs as something else, such as its tab search
 
@@ -31,6 +32,9 @@ def hide(obs: Observation, never: Never) -> Observation:
         if (opener := obs.by_id(entry.open)) and is_tab(opener) and (
                 opener.id in gone or any(map(never.tab, (entry.title, *entry.details)))):
             gone |= {i: e for i in _ids(entry) if (e := obs.by_id(i))}
+    for line in _walk(obs.outline):  # what is inside a tab goes with it
+        if line.element in gone:
+            gone |= {i: e for inner in _walk(line.lines) if (i := inner.element) and (e := obs.by_id(i))}
     around = [e for e in gone.values() if e.role != "text"]
     gone |= {e.id: e for e in obs.elements  # its close button, or when it was used
              if not e.page and e.role != "tab" and (e.closes in gone or any(
@@ -44,7 +48,30 @@ def hide(obs: Observation, never: Never) -> Observation:
         elements=[replace(e, context="") if browser and not e.page and never.tab(e.context) else e
                   for e in obs.elements if e.id not in gone],
         areas=tuple(Area(a.name, entries) for a in obs.areas if (entries := _left(a, gone))),
+        outline=_lines_left(obs.outline, gone, never if browser else None),
     )
+
+
+def _walk(lines: tuple[Line, ...]) -> Iterator[Line]:
+    for line in lines:
+        yield line
+        yield from _walk(line.lines)
+
+
+def _lines_left(lines: tuple[Line, ...], gone: dict[int, Element], never: Never | None) -> tuple[Line, ...]:
+    """`never`: in a browser, a title outside the page loses its name when that names a blocked tab."""
+    left = []
+    for line in lines:
+        if line.element in gone:
+            continue
+        inner = _lines_left(line.lines, gone, never)
+        if line.element is None:
+            if not inner:
+                continue
+            if never and not line.page and never.tab(line.name):
+                line = replace(line, name="")
+        left.append(replace(line, lines=inner))
+    return tuple(left)
 
 
 def _ids(entry: int | Item) -> tuple[int, ...]:

@@ -81,6 +81,19 @@ def group(roots: list[Node], elements: list[Element], where: Where) -> tuple[Are
         elif item.open not in done:
             done.add(item.open)
             areas.setdefault(place.of(item.open), []).append(item)
+    return _in_order(areas)
+
+
+def areas(roots: list[Node], elements: list[Element], where: Where) -> tuple[Area, ...]:
+    """The areas with every element by itself and no items, for the Plain list."""
+    place = _Places(roots, where)
+    found: dict[str, list[int | Item]] = {}
+    for element in elements:
+        found.setdefault(place.of(element.id), []).append(element.id)
+    return _in_order(found)
+
+
+def _in_order(areas: dict[str, list[int | Item]]) -> tuple[Area, ...]:
     order = sorted(areas, key=lambda name: ORDER.index(name) if name in ORDER else len(ORDER))
     return tuple(Area(name, tuple(areas[name])) for name in order)
 

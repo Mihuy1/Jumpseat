@@ -612,3 +612,40 @@ def test_app_icon_and_macos_identity_set_jumpseat_name_and_icon(monkeypatch, app
     assert main_menu.itemAtIndex_(0).title() == "Jumpseat"
     assert app_submenu.title() == "Jumpseat"
     assert quit_item.title() == "Quit Jumpseat"
+
+
+def test_app_run_saves_the_screen_list_chosen_in_the_menu_for_the_next_request(
+    world, app, config, monkeypatch, until
+):
+    class Lock:
+        def unlock(self):
+            pass
+
+    settings.save(settings.Settings(screen_list="plain"))
+    monkeypatch.setattr(single, "acquire", lambda: Lock())
+    monkeypatch.setattr(native, "before_app", lambda: None)
+    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
+    before_widgets = set(app.topLevelWidgets())
+
+    def verify_wiring():
+        until(lambda: world.server.started == 1)
+        from jumpseat.ui.menu import Menu
+
+        menu = next(w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu))
+        until(lambda: menu.controller.state.mode == "ready")
+        assert menu.plain_list.isChecked()
+        menu.controller.request("one")
+        until(lambda: world.goals == ["one"] and menu.controller.state.mode in ("done", "check"))
+        assert world.agent.screen_list == "plain"
+
+        menu.plain_list.trigger()
+        assert not menu.plain_list.isChecked()
+        assert settings.parse(config.read_text(encoding="utf-8")).screen_list == "grouped"
+        menu.controller.request("two")
+        until(lambda: world.goals == ["one", "two"] and menu.controller.state.mode in ("done", "check"))
+        assert world.agent.screen_list == "grouped"
+
+    errors, safety = _run_with_callback(app, verify_wiring)
+    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
+    _assert_no_errors(errors, safety)
+    assert code == 0

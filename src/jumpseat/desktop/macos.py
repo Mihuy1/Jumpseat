@@ -27,6 +27,7 @@ from ..types import (
     Column,
     DesktopError,
     Element,
+    Line,
     Look,
     Observation,
     Position,
@@ -37,7 +38,16 @@ from ..types import (
     Uncertain,
     Written,
 )
-from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen, macos_scroll
+from . import (
+    grouping,
+    macos_apps,
+    macos_input,
+    macos_page,
+    macos_read,
+    macos_screen,
+    macos_scroll,
+    plain,
+)
 from . import macos_ax as ax
 from .macos_keys import (
     COMMAND,
@@ -116,6 +126,7 @@ class MacDesktop:
     """Create it on the main thread: only there does macOS reveal the keyboard layout."""
 
     include_unnamed = True
+    plain_list = False  # read for the Plain list, not the Grouped list
 
     def __init__(
         self, stop: StopToken | None = None,
@@ -154,22 +165,28 @@ class MacDesktop:
             cut |= not _web_ready(roots)
         macos_read.mark_tab_lists(roots, _page_address)
         window = self._window_rect(front)
-        elements, shortened, where = read_tree(roots, macos_screen.usable(window), unnamed=self.include_unnamed)
+        usable = macos_screen.usable(window)
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         bundle = running.bundleURL() if running else None
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
-        # Areas are made without them: the list writes each under its tab.
-        closers = close_buttons(elements, where, browser=address is not Address.NONE)
-        for element in (*elements, *closers):
+        if self.plain_list:
+            read = plain.read(roots, usable, browser=address is not Address.NONE)
+            elements, shortened, outline, areas = read.elements, read.shortened, read.outline, read.areas
+        else:
+            elements, shortened, where = read_tree(roots, usable, unnamed=self.include_unnamed)
+            outline, areas = (), grouping.group(roots, elements, where)
+            # Areas are made without them: the list writes each under its tab.
+            elements = [*elements, *close_buttons(elements, where, browser=address is not Address.NONE)]
+        for element in elements:
             element.handle.window_key = front.key
         self._seen_window = front.key
         return Observation(
             app=str(running.localizedName() or "") if running else "",
             app_id=str(running.bundleIdentifier() or "") if running else "",
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
-            elements=[*elements, *closers],
+            elements=elements,
             window_key=front.key,
             window_rect=window,
             dialog=next((d for r in roots if (d := dialog_text(r))), ""),
@@ -183,7 +200,8 @@ class MacDesktop:
             loading=macos_read.loading(roots) if browser else None,
             texts=macos_read.texts(roots) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
-            areas=grouping.group(roots, elements, where),
+            areas=areas,
+            outline=outline,
             tabs=_tabs(front, roots),
             menu_items=_menu_items(roots),
         )
@@ -203,6 +221,7 @@ class MacDesktop:
         return Observation(
             app="Spotlight", app_id=macos_read.SPOTLIGHT_ID, window="Spotlight",
             elements=elements, window_key=front.key, window_rect=front.rect,
+            outline=tuple(Line(e.id) for e in elements) if self.plain_list else (),
             secure_input=ax.secure_input(), truncated=front.focus is None,
         )
 

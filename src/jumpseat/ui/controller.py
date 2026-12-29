@@ -97,11 +97,15 @@ class Controller(QObject):
         approve: str = "some",
         read_approve: Callable[[], str | None] | None = None,
         save_approve: Callable[[str], str | None] | None = None,
+        read_screen_list: Callable[[], str | None] | None = None,
+        save_screen_list: Callable[[str], str | None] | None = None,
     ) -> None:
         super().__init__()
         self.parts, self._clock = parts, clock
         self._read_approve = read_approve
         self._save_approve = save_approve
+        self._save_screen_list = save_screen_list
+        self.screen_list = (read_screen_list() if read_screen_list else None) or "grouped"
         self.state = PanelState()
         self.gate = TakeoverGate(clock)
         self.desktop: Any = None
@@ -628,6 +632,7 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
+            self._agent.screen_list = self.screen_list  # not changed later: a Request keeps the list it began with
             if request.deferred:
                 outcome = self._agent.run(request.goal, instant_actions=False)
             else:
@@ -762,6 +767,15 @@ class Controller(QObject):
             title="Approval mode not saved",
         )
         self._show(notice)
+
+    def set_screen_list(self, screen_list: str) -> None:
+        """For the next Request on. Which list the running one uses stays as it is."""
+        self.screen_list = screen_list
+        if self._save_screen_list and (error := self._save_screen_list(screen_list)):
+            log.warning("Could not save the Screen list choice: %s", error)
+        if self._task:  # the click on our own menu is no reason to pause
+            self.gate.panel_used()
+            self.desktop.stop.cut_pause_short()
 
     def switch_approval(self) -> None:
         self.set_approval("nothing" if self.approve == "some" else "some", cut_pause=True)

@@ -78,6 +78,12 @@ class Menu(QMenu):
             action.triggered.connect(lambda _=False, mode=mode: self._approve(mode))
             self.addAction(action)
         self.addSeparator()
+        # Temporary, while the two kinds of Screen list are compared.
+        self.plain_list = self.addAction("Plain list (cloud models, for testing)")
+        self.plain_list.setCheckable(True)
+        self.plain_list.triggered.connect(
+            lambda checked: controller.set_screen_list("plain" if checked else "grouped"))
+        self.addSeparator()
         on_settings = open_settings or (lambda: native.open_text(settings.path()))
         self.settings = self.addAction("Settings…", on_settings)
         self.settings.setShortcut(QKeySequence(QKeySequence.StandardKey.Preferences))
@@ -100,6 +106,7 @@ class Menu(QMenu):
         self.stop.setVisible(state.can_stop)
         self.retry.setVisible(self.controller.can_retry)
         self.modes[self.controller.approve].setChecked(True)
+        self.plain_list.setChecked(self.controller.screen_list == "plain")
         for action in self._rerun_actions:
             action.setEnabled(not running)
         if self._was_running and not running:

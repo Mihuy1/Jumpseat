@@ -29,11 +29,11 @@ def make_desktop() -> Any:
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
                dry_run: bool = False, *, never: Never, memory: Any = None, draws: bool = False,
-               host: str | None = None) -> Any:
+               host: str | None = None, screen_list: str = "grouped") -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run, never=never, memory=memory, draws=draws, host=host)
+                 dry_run=dry_run, never=never, memory=memory, draws=draws, host=host, screen_list=screen_list)
 
 
 class ChosenModel:
@@ -58,6 +58,10 @@ class ChosenModel:
         """Of the cloud service the settings name, "" for the model on this Mac. Known before it is ready."""
         settings = self._settings
         return settings.cloud.host if settings and settings.use == "cloud" else ""
+
+    @property
+    def screen_list(self) -> str:
+        return self._settings.screen_list if self._settings else Settings().screen_list
 
     @property
     def remember_seconds(self) -> int:
@@ -240,11 +244,26 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
         except SettingsError as error:
             return str(error)
 
+    def _read_screen_list() -> str | None:
+        try:
+            return read_existing_settings().screen_list
+        except SettingsError:
+            return None
+
+    def _save_screen_list(screen_list: str) -> str:
+        try:
+            save_settings(replace(read_existing_settings(), screen_list=screen_list))
+            return ""
+        except SettingsError as error:
+            return str(error)
+
     actions = setup_actions if setup_actions is not None else real_setup_actions()
     controller = Controller(
         parts or real_parts(dry_run),
         read_approve=_read_approve,
         save_approve=_save_approve,
+        read_screen_list=_read_screen_list,
+        save_screen_list=_save_screen_list,
     )
     settings_window: SettingsWindow | None = None
     onboarding_window: OnboardingWindow | None = None

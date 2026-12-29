@@ -9,6 +9,13 @@
 
 A number in front means it can be clicked or typed into. Screen text is always inside quotes or
 brackets on a single line, so a page can't write lines or areas of its own.
+
+That is the Grouped list. An observation with an outline is written as the Plain list instead: every
+element by itself, indented under what it is inside.
+
+    page
+      navigation
+        12 link "History"
 """
 from __future__ import annotations
 
@@ -17,7 +24,7 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from urllib.parse import urlsplit
 
-from .types import Column, Element, Item, Observation, number
+from .types import Column, Element, Item, Line, Observation, number
 
 LIMIT = 6000  # characters
 MAX_TEXT = 160
@@ -32,6 +39,7 @@ CUT = {"edge": "partly out of view", "folded": "partly folded away"}
 BEYOND = {"above": "above, not on screen", "below": "below, not on screen", "folded": "folded, not on screen"}
 OPEN_IT = '(to show any of this, first click "show more", or use click_by_sight for "show more" if it is not in the list)'
 KEEP = 5  # entries an outer area keeps as long as others have more
+NESTING = "A line indented under another is inside it, two spaces for each level."
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,6 +71,8 @@ def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
     """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
     model gets them, and with them the close buttons of tabs and where links lead, which come on top of `limit` too: what
     else can be clicked is the same with and without."""
+    if obs.outline:
+        return _plain_list(obs, cloud=bool(more))
     closers = {e.closes: e for e in obs.elements if e.closes} if more else {}
     elements = {e.id: e for e in obs.elements}
     areas = obs.areas or ()
@@ -241,6 +251,31 @@ def _part_name(e: Element, title: str, parts: list[Element], main: Element | Non
 def _same(a: str, b: str) -> bool:
     a, b = a.casefold().rstrip("…"), b.casefold().rstrip("…")
     return bool(a) and (a.startswith(b) or b.startswith(a))
+
+
+# --- the Plain list --------------------------------------------------------------------------------
+
+
+def _plain_list(obs: Observation, *, cloud: bool) -> Listing:
+    elements = {e.id: e for e in obs.elements}
+    out, ids = [NESTING], set()
+
+    def write(line: Line, indent: str) -> None:
+        if line.element is None:
+            out.append(indent + line.kind + (f' "{_plain(line.name)}"' if line.name else ""))
+        else:
+            e = elements.get(line.element)
+            if e is None or e.closes and not cloud:
+                return
+            out.append(indent + (f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True)))
+            if _usable(e):
+                ids.add(e.id)
+        for inner in line.lines:
+            write(inner, indent + "  ")
+
+    for line in obs.outline:
+        write(line, "")
+    return Listing("\n".join(out), frozenset(ids))
 
 
 # --- out of view -----------------------------------------------------------------------------------
