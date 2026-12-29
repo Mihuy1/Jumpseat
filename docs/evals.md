@@ -153,6 +153,7 @@ check runs offline and prints only counts, roles and reasons. Keep the saved win
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --reddit (lists of posts), --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
     uv run python -m evals.real.appbench --out DIR      # two planning models in eleven Mac apps, real input: only when asked for
+    uv run python -m evals.real.listbench --dry-run      # the Screen list comparison's blocks; without --dry-run real input, only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
@@ -179,6 +180,58 @@ of 3; Luna passed 1 of 3 searching in Podcasts and Gemini 3 of 3. "Open its page
 request: the app wasn't found in the results. Its check first accepted another app's page and was corrected afterwards, for
 both models. "What's the weather?" is not judged: Luna asked for the place, Gemini chose the web. Requests whose start state
 or guard was wrong were run again in full. The folder request in Finder and the Discord channel request were not run.
+
+### The Screen list comparison
+
+`listbench` runs each Request with the Grouped list and with the Plain list, one right after the other from the same start
+state, taking turns at going first. There are two Requests in each of 12 places: YouTube, X, Reddit, Bleeping Computer, Yle,
+Gigantti, Amazon, System Settings, Discord, Obsidian, Podcasts and Maps. Gemini 3.8 Flash does all 24 (48 runs) and GPT-6 Luna
+the first of each place (24 runs). The runner is built and tested with pretend windows; it has **not been run on a real app or
+site**.
+
+A run ends as soon as the right result is on screen, looked at several times a second, and fails after 45 seconds (not counting
+the wait for a rate limit) or 8 Actions. Right is read from the page's address, the window's title or the app's own controls,
+never from what the model says. A captcha ends the run, is not answered and does not count: running the same command again
+repeats it, as it does a run that the service didn't answer. A touch of the mouse or keyboard throws the run away and waits
+for two idle minutes.
+
+`listguard.py` checks every input and every question to a model, and refuses what it doesn't know:
+
+- **Websites:** only links of the same site, its search field and search button, and refusing cookies. Nothing in the browser's
+  own tabs or toolbar. No page for signing in, buying, writing or private things, no other site and no other window.
+- **Keys and typing:** typing goes only into a search field, Return only when one has the keyboard, and each place has a short
+  list of keys. No menus, sliders, double-clicks or password fields. No other app, address or website is opened.
+- **System Settings:** the pages in the sidebar, back and forward. No setting is changed.
+- **Discord:** no typing and no key presses at all. Only approved servers, their text channels and scrolling. No voice channels
+  or private messages.
+- **Obsidian:** only the test's own vault, its notes, the file list and search. Notes can't be edited, and a run that changed
+  one anyway counts as failed.
+- **Always:** nothing is read or sent when another app, Spotlight, a macOS prompt or a window that can't be read is in front.
+
+`--dry-run` sends each kind of blocked input through the same checks on pretend windows, without touching the Mac.
+
+Before a real run:
+
+1. List the Discord servers that may be used in `runs/approved_servers.toml`, which git ignores. The first is where Discord
+   starts and needs a text channel for one Request; a Request goes to the second. Without the file, everything in Discord is
+   refused. The names are in no other file of the repository.
+
+       [[server]]
+       name = "Example Club"
+       channel = "general"
+
+       [[server]]
+       name = "Second Club"
+
+2. In Obsidian, open the folder `runs/plainlist-vault` as a vault once (create the folder first if it isn't there). The runner
+   writes its invented notes into it.
+3. Close Discord, Obsidian, System Settings, Podcasts and Maps: an app somebody else opened is not quit, and its Requests are
+   not run.
+
+Websites open in Chrome for Testing with a new profile each run, signed in nowhere. If a site asks for a captcha there,
+`--browser chrome` uses one new window of the user's own Chrome instead and leaves the other windows and tabs alone. That
+Chrome is signed in as the user, and what its window shows, bookmarks included, is sent to the model. Results go to
+`runs/listbench/`, or to `--out`, which holds window contents.
 
 `whose` has six requests about settings with a site in front that has its own: three name the Mac or System Settings, or
 ask to "open settings and" change the appearance, and three name the site or page. Other apps are pretended, so for the Mac's
