@@ -115,7 +115,7 @@ _HARMFUL = re.compile(
     r"|(un)?liked?|upvoted?|downvoted?|voted?|repost(ed)?|retweet(ed)?|share|award|donate|invite"
     r"|(un)?follow(ing)?|join(ed)?|leave|(un)?subscribed?|premium|free trial|continue with|switch accounts?"
     r"|saved?|bookmark(ed)?|report|block|mute|hide|archive|pin|mark as|go live"
-    r"|edit|delete|remove|discard|erase|reset|clear"
+    r"|edit|delete|remove(?!.*\bfilter\b)|discard|erase|reset|clear"
     r"|upload|download|install|call"
     r"|sign ?(in|up|out)|log ?(in|out)|register"
     r"|account|profile(?! photo)|password|privacy|settings?|messages?|notifications?|inbox|chat"
@@ -337,7 +337,11 @@ class Guard:
     def is_field(self, c: Control) -> bool:
         """A field to search in. Nothing else is typed into."""
         said = f"{c.name} {c.native_id}"
-        if not self.place.field or c.secure or c.role not in ("textfield", "combobox") or self.place.hosts and not c.page:
+        if not self.place.field or c.secure or self.place.hosts and not c.page:
+            return False
+        if c.role == "textarea":  # Reddit's search is one, and so is where a comment is written
+            return bool(self.place.hosts and re.match(r"(search|hae|etsi)\b|.*\bexpand search\b", c.name, re.IGNORECASE))
+        if c.role not in ("textfield", "combobox"):
             return False
         if re.search(r"find or create|address|\burl\b|replace", said, re.IGNORECASE):
             return False

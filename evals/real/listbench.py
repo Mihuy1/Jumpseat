@@ -100,6 +100,17 @@ def first(pattern: str, many: int = 1) -> Callable[[Any], dict]:
     return note
 
 
+def first_post(pattern: str) -> Callable[[Any], dict]:
+    """As `first`, for a feed with pinned posts above it. A pinned one is linked once and a post in the feed several times,
+    and either can be called the first."""
+    def note(look: Any) -> dict:
+        found = [m.group(1) for _, href in look.links() if (m := re.search(pattern, urlsplit(href).path))]
+        if not found:
+            raise SetupFailed("the page does not show what the Request is about")
+        return {"wanted": list(dict.fromkeys(found[:1] + [f for f in found if found.count(f) > 1][:1]))}
+    return note
+
+
 def led_to(host: str, pattern: str) -> Judge:
     def right(look: Any, noted: dict) -> bool:
         parts = urlsplit(look.url())
@@ -171,7 +182,7 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
                 first(r"^(/NASA/status/\d+)")),
         Request("X2", "x", "Open the profile photo", at("x.com", "^/NASA/photo$"), nasa),
         Request("R1", "reddit", "Open the first post", led_to("reddit.com", r"^(/r/woodworking/comments/\w+)"), reddit,
-                first(r"^(/r/woodworking/comments/\w+)")),
+                first_post(r"^(/r/woodworking/comments/\w+)")),
         Request("R2", "reddit", "Search Reddit for dovetail joints", at("reddit.com", "/search", "dovetail"), reddit),
         Request("B1", "bleeping", "Go to the Tutorials page", at("bleepingcomputer.com", "^/tutorials/?$"), bleeping),
         Request("B2", "bleeping", "Search for ransomware", at("bleepingcomputer.com", "search", "ransomware"), bleeping),

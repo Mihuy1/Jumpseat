@@ -595,3 +595,16 @@ def test_what_changes_a_signed_in_account_is_refused(name):
     guard = listguard.Guard(listguard.PLACES["x"], "browser")
     assert listguard._web(listguard.Control("button", name, page=True), guard)
     assert not listguard._web(listguard.Control("button", "Close", page=True), guard)
+
+
+def test_a_search_field_of_several_lines_is_typed_into_but_a_comment_is_not():
+    guard = Guard(listguard.PLACES["reddit"], "browser")
+    assert guard.is_field(Control("textarea", "Search Reddit", page=True))
+    assert not guard.is_field(Control("textarea", "Join the conversation", page=True))
+    assert not guard.is_field(Control("textarea", "", page=True))
+
+
+def test_the_first_post_is_the_pinned_one_or_the_first_in_the_feed():
+    links = [("", f"https://www.reddit.com/r/w/comments/{i}/x/") for i in ("pin1", "pin2", "a", "a", "b", "b")]
+    note = listbench.first_post(r"^/r/w/comments/(\w+)")
+    assert note(SimpleNamespace(links=lambda: links)) == {"wanted": ["pin1", "a"]}
