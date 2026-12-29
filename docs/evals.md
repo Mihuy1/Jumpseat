@@ -211,6 +211,7 @@ instructions are shorter than in the app and the same for both lists. The result
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
     uv run python -m evals.real.appbench --out DIR      # two planning models in eleven Mac apps, real input: only when asked for
     uv run python -m evals.real.listbench --dry-run      # the Screen list comparison's blocks; without --dry-run real input, only when asked for
+    uv run python -m evals.real.reading runs/reading/tasks.json --out runs/reading/first   # `read_page` on long pages, with and without; real input in Chrome, only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal

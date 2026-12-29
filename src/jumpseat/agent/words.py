@@ -343,6 +343,8 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.SELECT_OPTION:
             return Phrase(*(f"{verb} {quote(action.text)} in {name_of(element, obs)}"
                             for verb in ("Select", "Selecting", "Selected")))
+        case Kind.READ:
+            return Phrase("Read more of the page", "Reading more of the page", "Read more of the page")
         case Kind.SCREENSHOT:
             return Phrase("Take a screenshot", "Taking a screenshot", "Took a screenshot")
     return Phrase(action.text, action.text, action.text)

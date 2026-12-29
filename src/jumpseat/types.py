@@ -388,6 +388,7 @@ class Kind(StrEnum):
     SCROLL_TO_TEXT = "scroll_to_text"  # bring a named place of a page into view
     LOOK = "look"  # find by sight, then click
     SCREENSHOT = "screenshot"  # view the current window without clicking
+    READ = "read_page"  # cloud only: more of the page's text comes with the next Screen list
     SLIDE = "slide"  # put a slider at a value
     CLOSE_TABS = "close_tabs"
     CLICK_ALL = "click_all"  # click several things, one after the other

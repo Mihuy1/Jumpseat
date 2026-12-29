@@ -1610,3 +1610,30 @@ the number of the search field. The number always belonged to a field, list, che
   number was wrong any more, with either list.
 
 **Trade-offs.** None known. Google accepted it for all saved windows, also the largest.
+
+## 67. Reading more of a long page only when asked
+
+Built on 2026-12-29. See [agent.md](agent.md#actions).
+
+- **Why not a higher limit:** the list is sent again at every step. On a long Reddit story with its comments, 17.8 screens, the list
+  was 5,830 tokens for GPT-6 Luna with the limit of 8,000 characters and 12,088 without one. "Click upvote" shouldn't pay for that.
+- **Why not screenshots:** one is about 1,250 tokens for Luna and 1,090 for Gemini 3.6 Flash and shows one screen. The same page
+  as text is about 7,800 tokens; as screenshots about 22,500, with a scroll and a decision for each.
+- **`read_page`** gives up to 30,000 characters to one decision. It is offered only while the list leaves text out.
+- **A long paragraph out of view is now cut, not left out.** Before, one that was longer than the room left was missing entirely.
+
+**Trade-offs.** One more decision when the text is needed. The model has to answer from the text at once or write down what it needs.
+
+**Tried on 2026-12-29** with real pages in Chrome (`evals/real/reading.py`), GPT-6 Luna and Gemini 3.8 Flash, one try each:
+
+| Reddit, BBC and CNN | With | Without |
+|---|---|---|
+| Highlighting a passage that was only described: right | 5 of 6 | 3 of 6, one of them only a single word of it |
+| Mean seconds / input tokens in all | 10.1 / 15,400 | 20.8 / 25,800 |
+| Summing up a BBC or CNN article: mean seconds / input tokens | 6.6 / 14,900 | 4.9 / 5,900 |
+
+- Without the tool the models scrolled to look for the passage. Two of Flash's three times without it include an answer that was cut off and asked for again.
+- Summaries of the articles used all of the text with the tool, and about the first half without, which the answers didn't say.
+- Reddit's comments took longer to sum up with the tool, 16.7 and 19.0 s, than without, 15.7 and 11.2 s.
+- The one miss, by Luna on the BBC page, was the same in kind with and without: another number that was in the list seemed to fit, so it didn't read on.
+- On X the few replies that were loaded fitted in the list, so the tool wasn't offered.

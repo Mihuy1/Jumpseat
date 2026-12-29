@@ -102,7 +102,13 @@ it as you would from the list, and keep in thought what you still need from it l
 - Things with a number are in view. Under a heading that ends in "not on screen" is text of the page that is further up, \
 further down or folded away. Read it like the rest to answer a question. It can't be clicked, and it may not be all \
 there is.
-- If what you need is likely further on, scroll. If it is likely folded away, or a text is cut short, click "show more", \
+- read_page clicks nothing and scrolls nothing: it gives you far more of the text of the page, on and off screen. It is \
+offered while the page has more text than the list shows. Use it when the request needs that text, such as to sum up a \
+long page or its comments, or to find a passage that the user describes and the list doesn't have. The text comes with \
+the next screen only: answer or mark from it at once, or keep in thought what you still need. Don't use it when what you \
+need is in the list already, or when the user gives the very words to go to: scroll_to_text looks for those in the whole page.
+- If what you need is likely further on and read_page is not offered or did not show it, scroll. If it is likely folded \
+away, or a text is cut short, click "show more", \
 or use click_by_sight for "show more" if that is not in the list, which is common.
 
 Answering
@@ -153,7 +159,7 @@ or what comes before or after one, use scroll_to_text on that text: that scrolls
 says scroll, go, jump or take me there. Never guess how many screens or what percentage away a place is.
 - Choose the text by what it is, not only by its words: the same words may also appear in a summary, a menu or a link that \
 leads there. For a place after or past something, take the first heading or text that follows it. If nothing in the \
-list is it, scroll on and check again.
+list is it, use read_page if it is offered, otherwise scroll on and check again.
 - Examples. The text is in the list under "below, not on screen".
 "Go to the pricing part." with the heading "Pricing" listed: """ + text_call("Pricing") + """
 "Take me past the introduction." with "Introduction", its text and then the heading "Installing" listed: \
@@ -308,7 +314,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None,
            to_text: bool = True, double_click: bool = True, search_web: bool = True,
            local_drawing_prompt: bool = False,
-           targets: dict[Kind, frozenset[int]] | None = None) -> dict:
+           targets: dict[Kind, frozenset[int]] | None = None, reads: bool = False) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
@@ -318,6 +324,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     `search_web`: allow cloud web search. `targets`: what a cloud model could close, click as a group and type in, from
     `special.targets`. A tool with nothing to work on is left out, and typing takes only the ids of fields. None: not
     known, so all are offered.
+    `reads`: the page has more text than the list shows, so a cloud model can ask for it.
     `local_drawing_prompt` keeps the historical inline tools Holo sees when drawing."""
     drawing = draws and not blocked
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT)]
@@ -385,6 +392,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     ]
     if cloud and screenshot:
         here.append(_tool("inspect_screen"))
+    if cloud and reads:
+        here.append(_tool("read_page"))
     if cloud and search_web:
         here.append(_tool("search_web", query=NAME, engine={"enum": ["default", "google"]}))
     return {
@@ -672,6 +681,8 @@ def _action(call: dict[str, Any], cloud: bool) -> Action:
             return Action(Kind.LOOK, text=str(call["target"]).strip())
         case "screenshot":
             return Action(Kind.SCREENSHOT)
+        case "read_page" if cloud:
+            return Action(Kind.READ)
         case "ask":
             return Action(Kind.ASK, text=str(call["question"]).strip())
         case "finish" if cloud:

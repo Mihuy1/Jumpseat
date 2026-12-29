@@ -158,6 +158,8 @@ class Agent:
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
+        self._reading: tuple | None = None  # the page whose text the next decision gets more of
+        self._unread = False  # the last Screen list left text of the page out, and `read_page` was offered
         self._last_observed = None
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
@@ -301,10 +303,14 @@ class Agent:
         self._pending_image, self._pending_place = "", None
         if self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
             self._last = None
-        if self._turns and self._turns[-1][1].startswith(ATTACHED):
-            self._turns[-1] = self._turns[-1][0], NOT_ATTACHED
-            self._trace.write("result", text=NOT_ATTACHED)
-            taken = max(i for i, (step, _) in enumerate(self._tried) if step[0] == Kind.SCREENSHOT)
+        self._take_back(Kind.SCREENSHOT, ATTACHED, NOT_ATTACHED)
+
+    def _take_back(self, kind: Kind, said: str, instead: str) -> None:
+        """What the last step promised for the next screen won't come."""
+        if self._turns and self._turns[-1][1].startswith(said):
+            self._turns[-1] = self._turns[-1][0], instead
+            self._trace.write("result", text=instead)
+            taken = max(i for i, (step, _) in enumerate(self._tried) if step[0] == kind)
             del self._tried[taken]
 
     def _event(self, kind: str, text: str = "", **data: object) -> None:
@@ -776,13 +782,20 @@ class Agent:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
         cloud = bool(getattr(self.model, "host", ""))
         more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
+        reading = self._reading  # until something came of the decision: after a pause it is made again
+        if reading and (why or reading != _screenshot_place(obs)):
+            reading = self._reading = None
+            self._take_back(Kind.READ, READING, NOT_READ)
+        if reading:  # read anew, so it is what the page says now
+            more = listing.READ
         main = main_text(obs) if more and not why else None
         if more and not why:
-            obs.column = self._column(obs, main)
+            obs.column = self._column(obs, main, SEARCH if reading else 0.25)
         limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
         screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
+        self._unread = shown.unread and not reading
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
@@ -809,7 +822,7 @@ class Agent:
                     messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url,
                              plain_list=bool(obs.outline) and not why),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
-                           targets=targets),
+                           targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
                 action = parse(answer, cloud=cloud)
                 break
@@ -855,6 +868,8 @@ class Agent:
         """Everything that is sent to the computer goes through here."""
         if action.kind == Kind.SCROLL_TO_TEXT:
             return self._scroll_to_text(action, obs)
+        if action.kind == Kind.READ:
+            return self._read_page(action, obs)
         if action.kind == Kind.SEARCH_WEB:
             return self._search_web(action, obs)
         if action.kind in special.KINDS:
@@ -969,6 +984,18 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _read_page(self, action: Action, obs: Observation) -> Outcome | None:
+        """Only notes that the next decision gets more text: `_decide` reads it then."""
+        if not self._unread:
+            raise DesktopError("there is no more text to get from here. Scroll if you need what is further on")
+        if self.dry_run:
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {phrase(action, obs).ask}.")
+        self._event("status", phrase(action, obs).doing)
+        self._tried.append((_step(action, None), _things(obs)))
+        self._note(READING)
+        self._reading = _screenshot_place(obs)
+        return None
 
     def _search_browser(self, obs: Observation) -> tuple[AppRef, bool]:
         """Allowed browser for `search_web`, and whether it must be activated first."""
@@ -2986,7 +3013,7 @@ class Agent:
     # --- telling ------------------------------------------------------------------------------------
 
     def _note(self, text: str) -> None:
-        text, self._hint = text + self._hint, ""
+        text, self._hint, self._reading = text + self._hint, "", None
         self._turns.append((self._answer, text))
         self._trace.write("result", text=text)
 
@@ -3064,6 +3091,10 @@ NO_SCREENSHOT = ("a screenshot could show something that is off limits, so I too
 ATTACHED = "Took a screenshot. It comes with the next screen only"
 NOT_ATTACHED = ("Took a screenshot, but the screen may have changed since, so you did not get to see it. Take another one "
                 "if you still need it")
+
+
+READING = "Read more of the page. Its text comes with the next screen only"
+NOT_READ = "The page changed before more of it could be read, so you did not get its text"
 
 
 def _place_of(obs: Observation) -> tuple:

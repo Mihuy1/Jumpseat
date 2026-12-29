@@ -141,6 +141,7 @@ A cloud model is offered some tools only when the Screen list has something for 
 - `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
+- `read_page`: a web page whose text doesn't all fit in the list, or could not all be read in the time.
 - `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
 
 In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
@@ -163,6 +164,7 @@ In a window that was only partly read, the first three go by what is listed. The
 | `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
 | `click_by_sight(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
+| `read_page()` | Gives the single next decision up to 30,000 characters of the page's text, not 8,000. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
 | `ask(question)` | Ends the Request with a question for the user |
 | `finish()` | Ends completed work and reports the verified result. Cloud only |
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
@@ -188,6 +190,17 @@ such as the app or document coming to the front, a folder opening, or the matchi
 selects the result, the Action stays unverified. The agent skips another double-click on the same item in the same
 place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
 A later successful Action on a different item leaves the original double-click unverified.
+
+**Reading more of a page** (`read_page`, cloud only). The Screen list has room for 8,000 characters of long texts and text out of view, at
+every step. For a summary of a long page, or a passage the user only describes, the model can ask for more. Nothing is
+scrolled or clicked. Words the user gives are left to `scroll_to_text`, which looks through the whole loaded page.
+
+- The page is read again for the next decision, for up to 1.5 s instead of 0.25 s, and the list gets up to 30,000 characters (`READ` in `listing.py`).
+  Later decisions get the usual list, so the model is told to answer at once or keep what it needs in its thought.
+- It isn't offered in the decision that gets the text. If even that wasn't all, the list says `(there is more)` and the model has to scroll on.
+- When the window, its title, page or dialog is another one by then, the usual list comes and the model is told that it did not get the text.
+- When the user interrupts that decision, it is made again, with the text read again.
+- It has only what the page has loaded: comments that load while scrolling are not in it.
 
 **Seeing the window** (`inspect_screen`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
 it never asks, and a Request that only needed it ends as an answer without actions.
