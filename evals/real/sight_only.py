@@ -72,7 +72,7 @@ def schema() -> dict:
         prompt._tool("scroll", direction={"enum": ["up", "down"]}),
         prompt._tool("open", name=prompt.NAME, url=prompt.NAME),
         prompt._tool("ask", question=prompt.TEXT),
-        prompt._tool("answer", asked_to_know={"const": True}, content=prompt.ANSWER),
+        prompt._tool("answer", asked_to_know={"const": True}, content=prompt.LOCAL_ANSWER),
         prompt._tool("answer", asked_to_know={"const": False}, content={"type": "string", "maxLength": 10}),
     ]
     return {"type": "object",

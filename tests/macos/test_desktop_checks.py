@@ -13,7 +13,7 @@ if sys.platform != "darwin":
 
 from jumpseat.desktop import macos, macos_ax, macos_read
 from jumpseat.desktop.macos_tree import Handle, Node
-from jumpseat.types import AppRef, DesktopError, Element, Rect, StaleTarget, Uncertain
+from jumpseat.types import AppRef, DesktopError, Element, Line, Rect, StaleTarget, Uncertain
 
 APP, OTHER = 11, 22
 SPOT = Rect(10, 10, 100, 20)
@@ -429,3 +429,21 @@ def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkey
         with pytest.raises(StaleTarget):
             world.desktop.click(seen)
     assert bool(world.sent) is clicked
+
+
+@pytest.mark.parametrize("plain_list", [False, True])
+def test_the_window_is_read_for_the_list_that_was_asked_for(world, monkeypatch, plain_list):
+    link = Node("AXLink", Rect(20, 20, 100, 20), Rect(20, 20, 100, 20), title="Home")
+    root = Node("AXWindow", Rect(0, 0, 800, 600), Rect(0, 0, 800, 600), title="Notes", kids=[link])
+    monkeypatch.setattr(macos.MacDesktop, "_read", lambda self, front, deadline: ([root], False))
+    monkeypatch.setattr(macos, "NSRunningApplication", SimpleNamespace(
+        runningApplicationWithProcessIdentifier_=lambda pid: None))
+    monkeypatch.setattr(world.desktop._web, "enable", lambda pid, app: False)
+    monkeypatch.setattr(world, "text", lambda value: str(value or ""), raising=False)
+    world.desktop.plain_list = plain_list
+
+    seen = world.desktop.observe()
+
+    assert [(e.id, e.name, e.handle.window_key) for e in seen.elements] == [(1, "Home", f"{APP}:1")]
+    assert seen.outline == ((Line(1),) if plain_list else ())
+    assert [a.name for a in seen.areas] == ["main content"]

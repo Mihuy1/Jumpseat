@@ -30,8 +30,16 @@ Something a person sees as one thing, such as a video with its title, channel an
 _Avoid_: Element, card, row
 
 **Screen list**:
-The written description of the current window: its areas, its items and its controls.
+The written description of the current window that the planning model reads. It is either a Grouped list or a Plain list.
 _Avoid_: Accessibility tree, element list
+
+**Grouped list**:
+A Screen list that sorts the window into areas and joins what belongs together into Items.
+_Avoid_: Current list, normal list
+
+**Plain list**:
+A Screen list that keeps every control separate and shows by indentation what each one is inside.
+_Avoid_: Minimal list, raw list
 
 ### Doing it
 

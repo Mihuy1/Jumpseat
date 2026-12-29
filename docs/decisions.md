@@ -1420,6 +1420,10 @@ in 23 of 54 trials, and 31 were reported done with it out of view.
 drawn, all 12 amounts still by amount. **Not tried:** real sites, spoken Requests, Mac apps, and a real model on a Request
 with a second step.
 
+**Amended 2026-12-29.** A search copied from a description can miss even when the passage is there.
+Allow its actual wording on a retry (see [agent.md](agent.md#scrolling-to-a-named-place)). Keep the check
+against substituting another heading for a missing name.
+
 ## 61. `scroll_to_text` can highlight what it brings into view
 
 Built on 2026-12-28, at the user's request, so that a planning model that picks the tool for "show me" still marks the place.
@@ -1487,3 +1491,174 @@ to cover "to google something"), and in Phase 4 with Gemini 3.8 Flash (`medium`)
 cases on the new paths, `-11.7%` prompt tokens and `-72.5%` reasoning tokens vs Phase 1).
 **Not tried:** repeated attempts for variance, `search_web` with `engine: "default"` in a live benchmark case, real
 apps and sites.
+
+## 64. A second Screen list, the Plain list, to compare with the Grouped list
+
+Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
+
+- **Why:** joining controls into Items has caused many bugs: a control disappears, gets another name or can't be picked
+  separately. The Plain list keeps every control by itself and shows by indentation what it is inside.
+- **A reader of its own** (`desktop/plain.py`) makes the same elements as the Grouped list's, so clicking, typing and checking a
+  control again are unchanged. The observation also carries an outline and has no Items.
+- **A switch in the menu,** off by default, saved, read once when a Request starts. For cloud models and Holo.
+- **Both lists and the switch stay** after the comparison, until the user decides.
+- **Picture descriptions** that add something are written as lines without a number, as they were missing from the list.
+- **At most 30,000 characters,** plain text and picture descriptions left out first, then controls, from the end. Addresses,
+  long texts and text out of view come on top, as with the Grouped list, so that they never push a control out.
+- **At most 12,000 characters for Holo,** whose context is smaller, and no addresses or text out of view. The same prompt.
+- **What is in an open menu or dialog is shortened last,** as with the Grouped list: a dialog at the end of a long page would
+  otherwise be the first to lose its buttons.
+- **Holo sees the close buttons of tabs** in the Plain list, though not in the Grouped list. The list is meant to keep every
+  control, and code already handles a click on one: it checks a tab's name that the model says, and selects a tab first when
+  its button is hidden. A click that only says "Close" goes to the number given, as with any other control.
+
+**Trade-offs.** Two readers have to be kept up. A list over the limit loses what is at its end, also a box over the page
+that the page doesn't call a dialog. The saved-window coverage check counts exclusions by role and reason.
+
+**Holo, tried once on 2026-12-29** on made-up windows with a fake desktop, plugged in, one decision each. All six picked the
+right thing:
+
+| Request | Grouped list | Plain list |
+|---|---|---|
+| Open a video (first question after the server started for Grouped) | 5.8 s, 1,627 tokens | 3.3 s, 1,742 tokens |
+| Close a background tab | 2.6 s, 1,622 tokens: clicked the tab | 2.7 s, 1,737 tokens: clicked its close button |
+| Press a button in a dialog at the end of a long page | 5.3 s, 3,161 tokens, 5,874 characters | 9.3 s, 5,395 tokens, 11,999 characters |
+
+A full Plain list is about twice as long as a full Grouped list, so on long pages Holo is slower.
+
+**Both cloud models on saved windows, 2026-12-29,** with personal details replaced: one decision per Request, no clicks,
+without the instructions for drawing (`evals/real/parsing_compare.py`). "Picks" are Requests to use something, "questions"
+ask what the window says:
+
+| Model | List | Right | Picks | Questions | Mean input tokens | Mean / median seconds |
+|---|---|---|---|---|---|---|
+| Gemini 3.8 Flash | Grouped | 85/96 | 78/84 | 7/12 | 4,823 | 4.86 / 4.01 |
+| Gemini 3.8 Flash | Plain | 93/96 | 81/84 | 12/12 | 5,318 | 4.65 / 4.02 |
+| GPT-6 Luna | Grouped | 40/46 | 33/34 | 7/12 | 4,878 | 2.19 / 1.94 |
+| GPT-6 Luna | Plain | 43/46 | 31/34 | 12/12 | 5,310 | 2.11 / 1.98 |
+
+With the Grouped list, most missed questions ended in asking for a screenshot, scrolling or a click: an extra step, not a
+wrong answer.
+
+The misses with the Plain list:
+
+- **Gemini, three times:** it said the right thing and gave the number of something else. It did so with the Grouped list
+  too, so the list is not the cause. The [cause](#66-tool-names-that-google-holds-an-answer-to) was found later the same day.
+- **Luna, a folder in a notes app:** the arrows of folders have no name, and each comes just before its folder's name. Luna took
+  the arrow after the name, which is the next folder's. Fixed since: such a button now says which text it is
+  [beside](screen-list.md#the-plain-list).
+- **Luna, an episode to continue:** it picked the episode's picture, not its Play button. Nothing in the list ties the two
+  together.
+- **Luna, the newest episode of a show:** it opened the show first, although the episode was listed. A detour.
+
+One more answer from Gemini was first counted as wrong (92/96, 80/84). It gave the right link, but used `open_link`, which is
+not offered in a window that was only partly read. The app would have asked it to click instead, which takes one more
+decision. The lists were not compared again after the fixes.
+
+**Fixed after a review the same day,** only for the Plain list: a confirmation could name the first thing in a group,
+or the post above a comment, instead of what the button belongs to; and "OK" was not asked about when only the text of its own
+block said "delete", which the Grouped list did notice.
+
+**After all fixes, 2026-12-29,** the same Requests and windows, with two more reviews' fixes, headings on one line, `→ same`
+for a repeated address, two alike cards as `group` lines, and the tool names of decision 66:
+
+| Model | List | Right | Picks | Questions | Mean input tokens |
+|---|---|---|---|---|---|
+| Gemini 3.8 Flash | Grouped | 91/96 | 84/84 | 7/12 | 4,823 |
+| Gemini 3.8 Flash | Plain | 95/96 | 84/84 | 11/12 | 5,266 |
+
+GPT-6 Luna, asked more of them than before (87) and only with the Plain list: 85 right. Its schema already had the names.
+
+**With real clicks, 2026-12-29,** before those last changes, with the [runner](evals.md#the-screen-list-comparison) in 12 apps
+and sites. Runs stopped by something else, and their partners, are left out:
+
+| Model | Grouped list | Plain list |
+|---|---|---|
+| Gemini 3.8 Flash, two rounds | 44 of 46, 11.8 s | 45 of 46, 12.4 s |
+| GPT-6 Luna | 12 of 12, 5.4 s | 12 of 12, 5.2 s |
+| Holo, five Requests | 5 of 5, 7.3 s | 5 of 5, 6.7 s |
+
+On four more sites the Plain list got 10 of 10 and the Grouped list 8 of 10. On one of them the search field is inside a
+combobox without a name. The Grouped list leaves it out, so neither cloud model could search there.
+
+## 65. A runner for the list comparison that refuses what it doesn't know
+
+Built on 2026-12-29. See [evals.md](evals.md#the-screen-list-comparison).
+
+- **Blocks in code, below the model:** each place lists what may be clicked and which keys may be pressed. The older
+  benchmark partly listed what may not be clicked; here anything unknown is refused.
+- **Success is read from the app or page,** and a run ends as soon as it is there, so that test runs take no longer than needed.
+- **The guard reads nothing of the Mac itself,** so the dry run and the tests use the same checks as a real run.
+- **Discord server names stay in a file under `runs/`,** as they are private.
+
+**Trade-offs.** A harmless control that isn't listed is refused too, the same for both lists. **Not tried** on real apps or
+sites: the start states, the names the guard expects in each app and the addresses that count as right.
+
+**Amendment, 2026-12-29.** The owner chose to allow clicks by default and refuse those that look harmful, so ordinary
+headlines and navigation can be tried without listing every harmless control in advance. Discord still allows only
+approved servers and their text channels. Keys and typing remain restricted. The [current rules](evals.md#the-screen-list-comparison)
+also cover destination checks, cookie banners and signed-in sites. A harmful control with an unfamiliar label can still
+get through.
+
+## 66. Tool names that Google holds an answer to
+
+2026-12-29. Gemini often said the right thing and gave the number of something else: "Click the Hide Member List button", with
+the number of the search field. The number always belonged to a field, list, checkbox or slider.
+
+- **The cause was the schema.** Each tool's form fixes its name with `const`, which Google's service doesn't seem to enforce. An
+  answer could say `click` and go on in the form of `type_in_field`, where only the numbers of fields are allowed. On saved
+  windows, all 20 such answers were wrong, and 233 of 234 answers in the right form were right.
+- **Cloud services now get an `enum` with one value instead.** OpenAI, OpenRouter and Cerebras already did. Holo's server gets
+  the same schema as before.
+- **On the six windows with most of these misses,** three times each: 76 of 81 before, 81 of 81 after. On all 96 Requests no
+  number was wrong any more, with either list.
+
+**Trade-offs.** None known. Google accepted it for all saved windows, also the largest.
+
+## 67. Reading more of a long page only when asked
+
+Built on 2026-12-29. See [agent.md](agent.md#actions).
+
+- **Why not a higher limit:** the list is sent again at every step. On a long Reddit story with its comments, 17.8 screens, the list
+  was 5,830 tokens for GPT-6 Luna with the limit of 8,000 characters and 12,088 without one. "Click upvote" shouldn't pay for that.
+- **Why not screenshots:** one is about 1,250 tokens for Luna and 1,090 for Gemini 3.6 Flash and shows one screen. The same page
+  as text is about 7,800 tokens; as screenshots about 22,500, with a scroll and a decision for each.
+- **`read_page`** gives up to 30,000 characters to one decision. It is offered only while the list leaves text out.
+- **A long paragraph out of view is now cut, not left out.** Before, one that was longer than the room left was missing entirely.
+
+**Trade-offs.** One more decision when the text is needed. The model has to answer from the text at once or write down what it needs.
+
+**Tried on 2026-12-29** with real pages in Chrome (`evals/real/reading.py`), GPT-6 Luna and Gemini 3.8 Flash, one try each:
+
+| Reddit, BBC and CNN | With | Without |
+|---|---|---|
+| Highlighting a passage that was only described: right | 5 of 6 | 3 of 6, one of them only a single word of it |
+| Mean seconds / input tokens in all | 10.1 / 15,400 | 20.8 / 25,800 |
+| Summing up a BBC or CNN article: mean seconds / input tokens | 6.6 / 14,900 | 4.9 / 5,900 |
+
+- Without the tool the models scrolled to look for the passage. Two of Flash's three times without it include an answer that was cut off and asked for again.
+- Summaries of the articles used all of the text with the tool, and about the first half without, which the answers didn't say.
+- Reddit's comments took longer to sum up with the tool, 16.7 and 19.0 s, than without, 15.7 and 11.2 s.
+- The one miss, by Luna on the BBC page, was the same in kind with and without: another number that was in the list seemed to fit, so it didn't read on.
+- On X the few replies that were loaded fitted in the list, so the tool wasn't offered.
+
+**Amended 2026-12-29.** Some services drop the schema’s length limit. Ask for the main points first and
+keep whole sentences within 680 characters, leaving room for the label. The Chrome runner identifies
+its window before visiting the site so it can close it even on a redirect. A browser dialog taking the
+place of the page as the main text stops the comparison.
+
+**Tried again** with the same two models. All six summaries with the tool ended at a sentence. One
+went over the limit and lost its last sentence. Seven of eight highlights found the right comment or
+passage, two of them only the start of the comment. On CNN with the tool, Flash spent most of the
+2,000 tokens on thinking twice and returned no usable mark. That limit is separate from the panel’s.
+
+## 68. The Plain list is the default
+
+Decided by the user on 2026-12-29, after the comparisons in [entry 64](#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list)
+and trying it by hand.
+
+- **For every planning model,** cloud and Holo.
+- **No switch in the menu.** It was only there for comparing the two.
+- **The Grouped list's code stays for now.** `screen_list = "grouped"` in `config.toml` still chooses it, and the benchmarks use it.
+
+**Trade-offs.** On long pages the Plain list is about twice as long, so Holo is slower there.

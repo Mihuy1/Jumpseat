@@ -195,6 +195,23 @@ class Area:
     entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
 
 
+PICTURE = "image"  # `Line.kind` of a picture's description: there is nothing to act on and nothing under it
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    """A line of the Plain list, with what is indented under it. It writes an element, names a container or describes a
+    picture."""
+
+    element: int | None = None  # id of the element; None: a container or a picture
+    kind: str = ""  # of a container, such as "navigation" or "dialog", or PICTURE
+    # Of a container, as the app or website names it; of a picture, its description; of a control without a name, the text
+    # that shares a container with it and no other control.
+    name: str = ""
+    page: bool = False  # named by what is in a web page, and not a title
+    lines: tuple[Line, ...] = ()
+
+
 @dataclass(slots=True)
 class Passage:
     """A piece of text in a column of a page, in view or not."""
@@ -298,6 +315,7 @@ class Observation:
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
+    outline: tuple[Line, ...] = ()  # read for the Plain list, then there are no Items; () for the Grouped list
 
     column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
     position: Position | None = None  # of the main part, filled in by the agent for a cloud model; None: not known
@@ -370,6 +388,7 @@ class Kind(StrEnum):
     SCROLL_TO_TEXT = "scroll_to_text"  # bring a named place of a page into view
     LOOK = "look"  # find by sight, then click
     SCREENSHOT = "screenshot"  # view the current window without clicking
+    READ = "read_page"  # cloud only: more of the page's text comes with the next Screen list
     SLIDE = "slide"  # put a slider at a value
     CLOSE_TABS = "close_tabs"
     CLICK_ALL = "click_all"  # click several things, one after the other

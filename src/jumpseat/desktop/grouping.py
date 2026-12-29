@@ -16,7 +16,7 @@ file. Then:
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 
 from ..types import Area, Element, Item, Observation, Rect
@@ -81,6 +81,19 @@ def group(roots: list[Node], elements: list[Element], where: Where) -> tuple[Are
         elif item.open not in done:
             done.add(item.open)
             areas.setdefault(place.of(item.open), []).append(item)
+    return _in_order(areas)
+
+
+def areas(roots: list[Node], elements: list[Element], where: Where) -> tuple[Area, ...]:
+    """The areas with every element by itself and no items, for the Plain list."""
+    place = _Places(roots, where)
+    found: dict[str, list[int | Item]] = {}
+    for element in elements:
+        found.setdefault(place.of(element.id), []).append(element.id)
+    return _in_order(found)
+
+
+def _in_order(areas: dict[str, list[int | Item]]) -> tuple[Area, ...]:
     order = sorted(areas, key=lambda name: ORDER.index(name) if name in ORDER else len(ORDER))
     return tuple(Area(name, tuple(areas[name])) for name in order)
 
@@ -94,15 +107,22 @@ def main_text(obs: Observation) -> Element | None:
     ids = {i for entry in area.entries for i in ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
     there = [e for e in obs.elements if e.id in ids and not e.secure and not e.editable]
     texts = [e for e in there if e.role == "text"] or there
+    if not texts:
+        return None
+    spans: dict[tuple[float, float], int] = defaultdict(int)
+    for e in texts:
+        spans[e.rect.x, e.rect.w] += len(e.full or e.name)
+    items = list(spans.items())
 
-    def beside(a: Rect, b: Rect) -> bool:
-        return min(a.x + a.w, b.x + b.w) - max(a.x, b.x) < min(a.w, b.w) / 2
+    def beside(ax: float, aw: float, bx: float, bw: float) -> bool:
+        return min(ax + aw, bx + bw) - max(ax, bx) < min(aw, bw) / 2
 
-    def said(e: Element) -> int:
-        return sum(len(o.full or o.name) for o in texts if not beside(e.rect, o.rect))
-
+    said = {
+        (ax, aw): sum(weight for (bx, bw), weight in items if not beside(ax, aw, bx, bw))
+        for (ax, aw), _ in items
+    }
     # Of texts that share a column the longest: a narrow one could be in two.
-    return max(texts, key=lambda e: (said(e), len(e.full or e.name)), default=None)
+    return max(texts, key=lambda e: (said[e.rect.x, e.rect.w], len(e.full or e.name)))
 
 
 def _shown(node: Node) -> bool:

@@ -407,7 +407,7 @@ def test_cerebras_request_parameters_and_effort_adaptation(service):
     assert service.requests[-1][2]["reasoning_effort"] == "high"
 
 
-def test_google_keeps_existing_unmodified_request(service):
+def test_google_gets_the_schema_with_only_its_fixed_values_rewritten(service):
     schema = prompt.schema(ids=frozenset({1, 2}), cloud=True)
     m = provider_model(service, "https://generativelanguage.googleapis.com/v1beta/openai",
                        "gemini-3.5-flash-lite", thinking="minimal", tier="priority")
@@ -418,7 +418,9 @@ def test_google_keeps_existing_unmodified_request(service):
     assert body["reasoning_effort"] == "minimal"
     assert body["service_tier"] == "priority"
     assert "strict" not in body["response_format"]["json_schema"]
-    assert body["response_format"]["json_schema"]["schema"] == schema
+    sent = body["response_format"]["json_schema"]["schema"]
+    assert sent == json_format("action", schema, cloud=True)["json_schema"]["schema"]
+    assert sent["properties"]["request_complete"] == schema["properties"]["request_complete"]
 
 
 @pytest.mark.parametrize("address, model_name, expected_effort", [
@@ -582,3 +584,12 @@ def test_list_service_models_gemini_and_cerebras():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_google_gets_tool_names_it_enforces_and_the_local_server_the_schema_as_it_is():
+    made = prompt.schema(ids=frozenset({1, 2}), cloud=True)
+    sent = json_format("action", made, cloud=True)["json_schema"]["schema"]
+    tools = sent["properties"]["tool_call"]["anyOf"]
+    assert {"type": "string", "enum": ["click"]} in [t["properties"]["tool_name"] for t in tools]
+    assert "const" not in str(sent)
+    assert json_format("action", made)["json_schema"]["schema"] is made

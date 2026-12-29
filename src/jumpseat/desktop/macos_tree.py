@@ -6,7 +6,7 @@ anywhere. `macos_read` produces the nodes.
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from itertools import islice
@@ -127,6 +127,7 @@ class Handle:
     row_name: str = ""
     row_text: str = ""  # of the row it is or is in, see `row_text`
     window_key: str = ""
+    text_refs: tuple[Any, ...] = ()  # source fragments of a joined Plain list text
 
 
 def clean(text: Any, limit: int = MAX_NAME) -> str:
@@ -233,7 +234,13 @@ def _from_id(node: Node, role: str) -> str:
 
 def dialog_text(root: Node) -> str:
     """Title of the modal dialog in this tree, or its first words. "" when there is none."""
-    for node in root.walk():
+    def public(node: Node) -> Iterator[Node]:
+        if not node.secure:
+            yield node
+            for kid in node.kids:
+                yield from public(kid)
+
+    for node in public(root):
         # Chromium calls its main area and its info bars dialogs; inside a window, only sheets
         # and dialogs of a web page are.
         nested = node is not root and not node.web
@@ -241,7 +248,7 @@ def dialog_text(root: Node) -> str:
             title = clean(node.title or node.desc)
             generic = title.lower() in ("", "alert", "dialog", "sheet")
             # The names of tabs are no message.
-            texts = [t for n in node.walk() if is_text(n) and not n.tab_list and (t := own_text(n))]
+            texts = [t for n in public(node) if is_text(n) and not n.tab_list and (t := own_text(n))]
             said = [] if generic else [title]  # a permission request is titled with the app's name only
             said += [t for t in texts if t != title][:3]
             return clean(" ".join(said) or title or "dialog", 300)
@@ -772,13 +779,16 @@ def _without_repeats(
 ) -> list[Element]:
     """Drop labels that only repeat a control's name, and the same control listed twice. A heading says what the things under
     it are, so it only goes when the control lies over it, not for one beside it, such as a tab or an entry of a menu."""
-    controls = [e for e in elements if e.role != "text"]
+    by_name: dict[str, list[Element]] = defaultdict(list)
+    for e in elements:
+        if e.role != "text":
+            by_name[_norm(e.name)].append(e)
     out: list[Element] = []
     seen: list[Element] = []
     for e in elements:
         if e.role == "text":
             near = intersect if any(n.role == "AXHeading" for n in nodes[id(e)].walk()) else _near
-            if any(_norm(c.name) == _norm(e.name) and near(c.rect, e.rect) for c in controls):
+            if any(near(c.rect, e.rect) for c in by_name.get(_norm(e.name), ())):
                 continue
         elif any(
             s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8

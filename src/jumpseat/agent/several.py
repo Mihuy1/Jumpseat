@@ -5,12 +5,13 @@ A tab's close button is known by its tab: they are all called "Close"."""
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from ..desktop.base import Desktop
 from ..types import Element, Observation
 from .addresses import plain
 from .approval import CONTENT
-from .words import item_of, name_of, quote
+from .words import Surroundings, name_of, quote, surround_of
 
 NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 ASIDE = {"close", "tab", "tabs"}  # they say what is done, not which one it is
@@ -21,21 +22,21 @@ def _words(text: str) -> set[str]:
     return set(plain(text).split())
 
 
-def _about(e: Element, obs: Observation) -> set[str]:
+def _about(e: Element, owners: Surroundings) -> set[str]:
     if e.closes:
         return _words(e.context)
-    item = item_of(e, obs)
-    return _words(" ".join([e.name, e.value or "", e.context, *([item.title, *item.details] if item else [])]))
+    owner = owners.of(e)
+    return _words(" ".join([e.name, e.value or "", e.context, *([owner.title, *owner.details] if owner else [])]))
 
 
-def _fits(said: str, e: Element, among: list[Element], obs: Observation) -> tuple[bool, list[Element]]:
+def _fits(said: str, e: Element, among: list[Element], owners: Surroundings) -> tuple[bool, list[Element]]:
     """Whether what the model calls `e` fits it, and which of `among` fit it better."""
     wanted = _words(said) - NOT_NAMES - ASIDE
-    about = _about(e, obs)
+    about = _about(e, owners)
     if not wanted or not about:
         return True, []  # nothing to go by
     score = len(wanted & about)
-    scores = {o.id: len(wanted & _about(o, obs)) for o in among}
+    scores = {o.id: len(wanted & _about(o, owners)) for o in among}
     best = max(scores.values(), default=0)
     better = [o for o in among if scores[o.id] == best] if best > score else []
     return bool(score) and not better, better
@@ -55,10 +56,11 @@ def meant(said: str, target: Element, obs: Observation, ids: frozenset[int]) -> 
 
     if not _words(said) - NOT_NAMES - ASIDE or named(target):
         return target
+    owners = Surroundings(obs)
     others = _like(target, obs, ids)
     if exact := [o for o in others if named(o)]:  # "Reddit", with the number of "Bread : Reddit": either may be meant
-        return exact[0] if len(exact) == 1 and not _words(said) & _about(target, obs) - NOT_NAMES - ASIDE else None
-    fits, better = _fits(said, target, others, obs)
+        return exact[0] if len(exact) == 1 and not _words(said) & _about(target, owners) - NOT_NAMES - ASIDE else None
+    fits, better = _fits(said, target, others, owners)
     return target if fits or not better else None
 
 
@@ -73,8 +75,9 @@ def unnamed(picks: list[Element]) -> str:
 
 def misnamed(picks: list[tuple[Element, str]], obs: Observation, ids: frozenset[int]) -> str:
     """Why nothing of a group is clicked: a name and a number that don't go together. "" when all do."""
+    owners = Surroundings(obs)
     for e, said in picks:
-        fits, better = _fits(said, e, _like(e, obs, ids), obs)
+        fits, better = _fits(said, e, _like(e, obs, ids), owners)
         if not fits:
             other = f", and {better[0].id} is {quote(_about_said(better[0], obs), NAME)}" if len(better) == 1 else ""
             return f"number {e.id} is {quote(_about_said(e, obs), NAME)}, not {quote(said, NAME)}{other}"
@@ -82,7 +85,10 @@ def misnamed(picks: list[tuple[Element, str]], obs: Observation, ids: frozenset[
 
 
 def _about_said(e: Element, obs: Observation) -> str:
-    return e.context if e.closes else (item_of(e, obs).title if item_of(e, obs) else e.name)
+    if e.closes:
+        return e.context
+    owner = surround_of(e, obs)
+    return owner.title if owner and owner.title else e.name
 
 
 def anchor(e: Element, obs: Observation) -> Element:
@@ -100,16 +106,16 @@ def alone_in_front(tab: Element, obs: Observation) -> bool:
     return tab.selected and sum(is_tab(e) and e.selected for e in obs.elements) == 1
 
 
-def _key(e: Element, obs: Observation) -> tuple:
+def _key(e: Element, obs: Surroundings) -> tuple:
     """What it is. A tab without numbers: unread counts and times change by themselves. Anything else exactly, with
     the title and details of its item: mails of one sender differ in those only, and lists reuse their rows."""
     if is_tab(e):
         return e.role, e.secure, re.sub(r"\d+", "", e.name).strip(), re.sub(r"\d+", "", e.context).strip()
-    item = item_of(e, obs)
-    return e.role, e.secure, e.name, e.context, (item.title, item.details) if item else ()
+    owner = obs.of(e)
+    return e.role, e.secure, e.name, e.context, (owner.title, owner.details) if owner else ()
 
 
-def _alike(a: Element, before: Observation, b: Element, now: Observation) -> bool:
+def _alike(a: Element, before: Surroundings, b: Element, now: Surroundings) -> bool:
     """For two that the app says are one and the same: whether it still shows the same thing. A tab may be renamed
     a little, such as when it starts to play."""
     if not is_tab(a) or not is_tab(b):
@@ -118,26 +124,31 @@ def _alike(a: Element, before: Observation, b: Element, now: Observation) -> boo
     return a.secure == b.secure and (a.name == b.name or len(x & y) * 2 > min(len(x), len(y)))
 
 
-def find(desktop: Desktop, e: Element, before: Observation, now: Observation) -> Element | None:
+def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
+         only: Callable[[Element], bool] | None = None) -> Element | None:
     """`e` of `before` as it is in `now`, wherever it has moved. None when it is gone, or when it could be one of
     two: then nothing may be clicked."""
     if e.closes:
         tab = find(desktop, before.by_id(e.closes), before, now)
         return tab and next((o for o in now.elements if o.closes == tab.id), None)
-    same = [o for o in now.elements if desktop.same(e, o) and _alike(e, before, o, now)]
+    old, new = Surroundings(before), Surroundings(now)
+    keep = only or (lambda _: True)
+    same = [o for o in now.elements if keep(o) and desktop.same(e, o) and _alike(e, old, o, new)]
     if same:
         return same[0] if len(same) == 1 else None
-    was, found = ([o for o in seen.elements if _key(o, seen) == _key(e, before)] for seen in (before, now))
+    key = _key(e, old)
+    was, found = ([o for o in seen.obs.elements if keep(o) and _key(o, seen) == key] for seen in (old, new))
     return found[0] if len(was) == 1 and len(found) == 1 else None
 
 
 def still_there(desktop: Desktop, e: Element, before: Observation, now: Observation, clicked: list[Element]) -> bool:
     """Whether a thing that was to disappear is still on screen. `clicked`: all that were so far, `e` among them."""
-    if any(desktop.same(e, o) and _alike(e, before, o, now) for o in now.elements):
+    old, new = Surroundings(before), Surroundings(now)
+    if any(desktop.same(e, o) and _alike(e, old, o, new) for o in now.elements):
         return True
-    key = _key(e, before)
-    was, found = (sum(_key(o, seen) == key for o in seen.elements) for seen in (before, now))
-    return found > was - sum(_key(o, before) == key for o in clicked)  # another of this name may not be it
+    key = _key(e, old)
+    was, found = (sum(_key(o, seen) == key for o in seen.obs.elements) for seen in (old, new))
+    return found > was - sum(_key(o, old) == key for o in clicked)  # another of this name may not be it
 
 
 def order(targets: list[Element], obs: Observation) -> list[Element]:

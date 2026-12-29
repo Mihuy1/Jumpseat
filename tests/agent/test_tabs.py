@@ -4,8 +4,12 @@ from dataclasses import replace
 import pytest
 from fake import FakeDesktop, Watched, call, click, finish, go_to, last, run
 
+from jumpseat import listing
 from jumpseat.agent.loop import changes
 from jumpseat.agent.tabs import hide
+from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import Node, tab_places
+from jumpseat.listing import NESTING
 from jumpseat.never import Never
 from jumpseat.types import Address, Area, Capture, Element, Image, Item, Observation, Rect
 
@@ -243,3 +247,74 @@ def test_the_main_part_of_the_address(site, name, hidden):
 def test_words_match_whole(word, name, hidden):
     never = Never(tab_words=(word,))
     assert never and never.tab(name) == hidden and not never.site("https://netbank.example")
+
+
+def test_the_plain_list_hides_them_also_in_container_lines(ask):
+    def node(role, x, y, *kids, w=100, h=20, **attrs):
+        rect = Rect(x, y, w, h)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    close = node("AXButton", 180, 0, w=16, h=16, subrole="AXCloseButton")
+    tabs = (node("AXRadioButton", 0, 0, subrole="AXTabButton", title="News", value=1),
+            node("AXRadioButton", 100, 0, close, subrole="AXTabButton", title="MyBank – Log in", value=0))
+    strip = node("AXTabGroup", 0, 0, *tabs, w=600, h=30, title="Netbank")
+    named = node("AXGroup", 0, 30, node("AXButton", 0, 30, title="Reload"), w=800, title="MyBank – Log in")
+    page = node("AXWebArea", 0, 60, node("AXLink", 20, 200, title="Read more", web=True), w=800, h=540,
+                title="News", web=True)
+    root = node("AXWindow", 0, 0, strip, named, page, w=800, h=600, title="News - Chrome")
+    read = plain.read([root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=tab_places([root]))
+
+    r = ask(FakeDesktop(obs), finish(), host="cloud.example")
+    # The tab group and the group named after the tab lose their names; the hidden tab goes with its close button.
+    assert f'{NESTING}\ngroup\n  1 tab "News", selected\n    5 button "Close"\ngroup\n  3 button "Reload"\n' \
+        'page\n  4 link "Read more"' in r.model.prompts[0]
+
+
+def test_the_plain_list_hides_an_entry_that_only_its_own_text_tells_apart():
+    """A browser's tab search writes the title on the button and the address in it."""
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    popup = node("AXWindow", 0, node("AXButton", 0, node("AXStaticText", 0, value="mybank.example"), title="Log in"),
+                 node("AXButton", 40, node("AXStaticText", 40, value="news.example"), title="Today"))
+    root = node("AXWindow", 100, node("AXButton", 100, title="Reload"))
+    read = plain.read([popup, root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = hide(obs, Never(sites=("mybank.example",)))
+    assert [e.name for e in left.elements] == ["Today", "news.example", "Reload"]
+
+
+def test_the_plain_list_keeps_pictures_but_not_one_outside_the_page_that_names_a_blocked_tab():
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    page = node("AXWebArea", 100, node("AXImage", 100, desc="Chart of mybank.example", web=True), web=True)
+    root = node("AXWindow", 0, node("AXImage", 0, desc="mybank.example"), node("AXImage", 40, desc="A kettle"), page)
+    read = plain.read([root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = listing.describe(hide(obs, Never(sites=("mybank.example",)))).text
+    assert left.splitlines()[1:] == ['image "A kettle"', "page", '  image "Chart of mybank.example"']
+
+
+def test_plain_list_tab_search_joined_text_and_heading_stay_hidden():
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    wrapped = node("AXGroup", 0, node("AXStaticText", 0, value="MyBank", web=True, tab_list=True),
+                   web=True, tab_list=True)
+    entry = node("AXButton", 0, wrapped, title="Open tab", web=True, tab_list=True)
+    heading = node("AXHeading", 40, title="MyBank Vault", web=True, tab_list=True)
+    tab_search = node("AXWebArea", 0, entry, heading, web=True, tab_list=True)
+    popup = node("AXWindow", 0, tab_search)
+    root = node("AXWindow", 100, node("AXButton", 100, title="Reload"))
+    read = plain.read([popup, root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = hide(obs, Never(sites=("mybank.example",)))
+    assert [e.name for e in left.elements] == ["Reload"]

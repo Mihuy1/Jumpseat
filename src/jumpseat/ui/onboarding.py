@@ -572,6 +572,7 @@ class OnboardingWindow(QMainWindow):
                 cloud_models=cloud_models,
                 speech=self.speech_form.draft_speech(),
                 remember_seconds=current.remember_seconds,
+                screen_list=current.screen_list,
             )
             settings.save(updated)
         except settings.SettingsError as error:

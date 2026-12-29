@@ -742,16 +742,14 @@ class Controller(QObject):
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
 
-    def _show_approve_save_error(self, save_error: str) -> None:
+    def _show_save_error(self, title: str, save_error: str) -> bool:
         safe = (
             self.state.mode in {Mode.READY, Mode.DONE, Mode.CHECK}
             and not self.state.typing
             and not self.state.can_retry
         )
         if not safe:
-            self._pending_approve_error = save_error
-            return
-        self._pending_approve_error = ""
+            return False
         notice = replace(
             states.show(
                 self.state,
@@ -759,9 +757,16 @@ class Controller(QObject):
                 f"Changed for this session only — could not save config.toml: {save_error}",
                 heard="",
             ),
-            title="Approval mode not saved",
+            title=title,
         )
         self._show(notice)
+        return True
+
+    def _show_approve_save_error(self, save_error: str) -> None:
+        if self._show_save_error("Approval mode not saved", save_error):
+            self._pending_approve_error = ""
+        else:
+            self._pending_approve_error = save_error
 
     def switch_approval(self) -> None:
         self.set_approval("nothing" if self.approve == "some" else "some", cut_pause=True)

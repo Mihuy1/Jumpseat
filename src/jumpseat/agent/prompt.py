@@ -102,7 +102,13 @@ it as you would from the list, and keep in thought what you still need from it l
 - Things with a number are in view. Under a heading that ends in "not on screen" is text of the page that is further up, \
 further down or folded away. Read it like the rest to answer a question. It can't be clicked, and it may not be all \
 there is.
-- If what you need is likely further on, scroll. If it is likely folded away, or a text is cut short, click "show more", \
+- read_page clicks nothing and scrolls nothing: it gives you far more of the text of the page, on and off screen. It is \
+offered while the page has more text than the list shows. Use it when the request needs that text, such as to sum up a \
+long page or its comments, or to find a passage that the user describes and the list doesn't have. The text comes with \
+the next screen only: answer or mark from it at once, or keep in thought what you still need. Don't use it when what you \
+need is in the list already, or when the user gives the very words to go to: scroll_to_text looks for those in the whole page.
+- If what you need is likely further on and read_page is not offered or did not show it, scroll. If it is likely folded \
+away, or a text is cut short, click "show more", \
 or use click_by_sight for "show more" if that is not in the list, which is common.
 
 Answering
@@ -121,7 +127,8 @@ that was all the user asked for is complete. It is false when any part still has
 question you still have to answer, or what this action only prepares, such as closing something that is in the way. It \
 is true for finish and answer.
 - finish ends a request when the outputs confirm that all of the work is done and the user is owed no answer.
-- answer ends a request by telling the user what they asked to know: one or two short sentences in content. If you \
+- answer ends a request by telling the user what they asked to know: one or two short sentences in content. \
+For a summary, give the main points first in up to four complete sentences. Keep content under 500 characters. If you \
 could not find it, say so there. Never put a completion claim in content: Jumpseat reports which actions worked.
 
 Scrolling
@@ -153,7 +160,7 @@ or what comes before or after one, use scroll_to_text on that text: that scrolls
 says scroll, go, jump or take me there. Never guess how many screens or what percentage away a place is.
 - Choose the text by what it is, not only by its words: the same words may also appear in a summary, a menu or a link that \
 leads there. For a place after or past something, take the first heading or text that follows it. If nothing in the \
-list is it, scroll on and check again.
+list is it, use read_page if it is offered, otherwise scroll on and check again.
 - Examples. The text is in the list under "below, not on screen".
 "Go to the pricing part." with the heading "Pricing" listed: """ + text_call("Pricing") + """
 "Take me past the introduction." with "Introduction", its text and then the heading "Installing" listed: \
@@ -279,7 +286,9 @@ NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never e
 # Without it, twice as fast and clearly worse. Holo writes until it is cut off, and at 120 or 160 it says
 # more often that a request is complete when it isn't.
 THOUGHT = {"type": "string", "maxLength": 200}
-ANSWER = {"type": "string", "maxLength": 300}
+LOCAL_ANSWER = {"type": "string", "maxLength": 300}
+LONGEST_ANSWER = 680  # room for "Answer: " in the panel and terminal
+ANSWER = {"type": "string", "maxLength": LONGEST_ANSWER}
 SHORT = {"type": "string", "maxLength": 60}
 
 
@@ -308,7 +317,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None,
            to_text: bool = True, double_click: bool = True, search_web: bool = True,
            local_drawing_prompt: bool = False,
-           targets: dict[Kind, frozenset[int]] | None = None) -> dict:
+           targets: dict[Kind, frozenset[int]] | None = None, reads: bool = False) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
     the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
@@ -318,6 +327,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     `search_web`: allow cloud web search. `targets`: what a cloud model could close, click as a group and type in, from
     `special.targets`. A tool with nothing to work on is left out, and typing takes only the ids of fields. None: not
     known, so all are offered.
+    `reads`: the page has more text than the list shows, so a cloud model can ask for it.
     `local_drawing_prompt` keeps the historical inline tools Holo sees when drawing."""
     drawing = draws and not blocked
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT)]
@@ -326,7 +336,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     else:
         marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if drawing else {}
         leave += [
-            _tool("answer", asked_to_know={"const": True}, content=ANSWER, **marks),
+            _tool("answer", asked_to_know={"const": True}, content=LOCAL_ANSWER, **marks),
             _tool("answer", asked_to_know={"const": False}, content={"type": "string", "maxLength": 10}, **marks),
         ]
     detailed = cloud or local_drawing_prompt
@@ -385,6 +395,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     ]
     if cloud and screenshot:
         here.append(_tool("inspect_screen"))
+    if cloud and reads:
+        here.append(_tool("read_page"))
     if cloud and search_web:
         here.append(_tool("search_web", query=NAME, engine={"enum": ["default", "google"]}))
     return {
@@ -403,9 +415,24 @@ def _system(rules: str, draws: bool) -> str:
     return f"{rules}\n<output_format>\n{json.dumps(shape)}\n</output_format>"
 
 
+PLAIN_IMAGES = ('\n- An image "..." line describes a picture without a number: read it like text, '
+                "and use click_by_sight if you need to click it.")
+_AFTER_INSPECT = "it as you would from the list, and keep in thought what you still need from it later."
+
+
+def _with_plain_images(system: str) -> str:
+    assert _AFTER_INSPECT in system
+    return system.replace(_AFTER_INSPECT, _AFTER_INSPECT + PLAIN_IMAGES, 1)
+
+
 SYSTEM = _system(RULES, False)
 SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
+SYSTEM_PLAIN_CLOUD = _with_plain_images(SYSTEM_CLOUD)
 SYSTEM_DRAWS = CLOUD_RULES + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT + DRAWING_CLOUD + SCREENSHOT_MARKS
+SYSTEM_PLAIN_DRAWS = _with_plain_images(SYSTEM_DRAWS.replace(SHOW_PLACE, """
+- For a whole area in view, answer with a mark: use the kind or title of a section in the list in area, or an area you \
+infer, such as "sidebar". Set id to 0 and leave words empty. When a kind is repeated use the section's title if unique.
+- One named heading, result, passage or section to bring into view: scroll_to_text with highlight true."""))
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True)
 
 
@@ -456,12 +483,15 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
 
 def messages(request: str, turns: list[tuple[str, str]], seen: str,
              before: str = "", draws: bool = False, cloud: bool = False,
-             image_url: str = "") -> list[dict[str, Any]]:
+             image_url: str = "", *, plain_list: bool = False) -> list[dict[str, Any]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
     given in full. `before`: about the request before this one. `image_url`: optional PNG data URL
     attached to this single observation only."""
     if cloud:
-        system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
+        if plain_list:
+            system = SYSTEM_PLAIN_DRAWS if draws else SYSTEM_PLAIN_CLOUD
+        else:
+            system = SYSTEM_DRAWS if draws else SYSTEM_CLOUD
     else:
         system = SYSTEM_LOCAL_DRAWS if draws else SYSTEM
     out: list[dict[str, Any]] = [_says("system", system), _says("user", before + request)]
@@ -654,6 +684,8 @@ def _action(call: dict[str, Any], cloud: bool) -> Action:
             return Action(Kind.LOOK, text=str(call["target"]).strip())
         case "screenshot":
             return Action(Kind.SCREENSHOT)
+        case "read_page" if cloud:
+            return Action(Kind.READ)
         case "ask":
             return Action(Kind.ASK, text=str(call["question"]).strip())
         case "finish" if cloud:

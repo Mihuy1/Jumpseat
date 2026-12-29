@@ -141,6 +141,7 @@ A cloud model is offered some tools only when the Screen list has something for 
 - `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
+- `read_page`: a web page whose text doesn't all fit in the list, or could not all be read in the time.
 - `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
 
 In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
@@ -163,6 +164,7 @@ In a window that was only partly read, the first three go by what is listed. The
 | `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
 | `click_by_sight(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
+| `read_page()` | Gives the single next decision up to 30,000 characters of the page's text, not 8,000. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
 | `ask(question)` | Ends the Request with a question for the user |
 | `finish()` | Ends completed work and reports the verified result. Cloud only |
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
@@ -172,7 +174,8 @@ In a window that was only partly read, the first three go by what is listed. The
 words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
 that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
-an address or the site's name before it, gives way to the title too.
+an address or the site's name before it, gives way to the title too. For the [Plain list](screen-list.md#the-plain-list),
+there are no Items, so the Item-based correction (`means_item`) does not run; the name checks stay.
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
@@ -187,6 +190,17 @@ such as the app or document coming to the front, a folder opening, or the matchi
 selects the result, the Action stays unverified. The agent skips another double-click on the same item in the same
 place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
 A later successful Action on a different item leaves the original double-click unverified.
+
+**Reading more of a page** (`read_page`, cloud only). The Screen list has room for 8,000 characters of long texts and text out of view, at
+every step. For a summary of a long page, or a passage the user only describes, the model can ask for more. Nothing is
+scrolled or clicked. Words the user gives are left to `scroll_to_text`, which looks through the whole loaded page.
+
+- The page is read again for the next decision, for up to 1.5 s instead of 0.25 s, and the list gets up to 30,000 characters (`READ` in `listing.py`).
+  Later decisions get the usual list, so the model is told to answer at once or keep what it needs in its thought.
+- It isn't offered in the decision that gets the text. If even that wasn't all, the list says `(there is more)` and the model has to scroll on.
+- When the window, its title, page or dialog is another one by then, the usual list comes and the model is told that it did not get the text.
+- When the user interrupts that decision, it is made again, with the text read again.
+- It has only what the page has loaded: comments that load while scrolling are not in it.
 
 **Seeing the window** (`inspect_screen`, cloud only). For what the Screen list can't say, such as what a photo or chart shows. It only reads, so
 it never asks, and a Request that only needed it ends as an answer without actions.
@@ -432,7 +446,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 ### Scrolling to a named place
 
-`scroll_to_text(on, highlight)`, cloud only (decisions 59 and 60). For a Request that names a place by what is there ("scroll
+`scroll_to_text(on, highlight)`, cloud only (decisions 60 and 61). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
 heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
@@ -458,6 +472,9 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 - **A failed search stays unverified** through a later click, relative scroll or text answer. A successful
   `scroll_to_text` or an answer that draws a mark can clear the miss. If the missing name appears verbatim
   in the Request but is absent from the text Jumpseat could read, a replacement must contain that name.
+  Quoted or capitalized words count as names, as does a destination with at most three other words
+  in the Request (“scroll to reviews”). Other words in a longer description can be guesses. A retry
+  can use the page’s wording. This can miss a lowercase name in a long Request.
   This prevents swapping “Reviews” for “Comments”. A duplicate name still allows a retry with a unique title.
   This conservative check can reject a synonym or a second destination. Clicking a link to the right section
   alone can also leave the Request at "Please check".
@@ -490,7 +507,10 @@ without a specific place to mark. For showing one section, heading, result or pa
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
   may be named loosely ("main" for "main content") if just one area fits. Words that aren't on the screen are a mark without a place,
-  also with an id, unless they are what the list says of that thing. Of a table row and the link in it, the link counts.
+  also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
+- **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
+  inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
+  kinds or narrow a text search. Words near a number are looked for in the same card or section first. Equally good matches are left unmarked. Text out of view is brought into view as below.
 - **Words may go on over several texts** that follow each other in one area and column (`spans.py`), such as a heading and its lines. Never
   across entries, columns or large gaps. Spaces, line breaks and capitals don't count.
 - **Words on the screen twice**, with no id to go by: the one more than twice as close to the other sure marks than any other. Else none.
@@ -521,7 +541,10 @@ in `agent/reveal.py`). A cloud answer with an empty `marks` list leaves the page
 - **If a fold was scrolled inside after all**, because nothing showed before that it is one, it is scrolled back to its start.
 - **Words that weren't read:** in a long page there is one longer search, up to 1.5 s.
 
-At most 600 characters are kept (the schema allows 300, which a cloud service may ignore). It is plain text, cleaned like everything in the panel.
+Cloud models are asked for one or two short sentences, up to four for a summary, under 500 characters.
+The cloud schema allows 680 and Holo’s allows 300. If a service goes over 680, Jumpseat keeps through the
+last sentence that fits. If none fits, such as in a long list, it cuts there and ends with “…”. The next Request
+gets the same cleaned answer the panel showed.
 It can be wrong, and a page can influence it. If a password first comes up in a reply or during an action,
 the log loses the earlier words too.
 

@@ -11,11 +11,12 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
                     Instant Action? (whole Request, on this computer) ── yes ─→ 3, 4, 5 once ─→ done
                                         │ no
                                         ▼
-      ┌──────────→ 1. Look: the front window as a grouped list
+      ┌──────────→ 1. Look: the front window as a Screen list
       │                                 ▼
       │            2. Decide: the model picks one action, e.g. click 14, or says it is finished ─→ done
       │                 └─ click_by_sight "red button" (Holo: look) → screenshot → model points at it
       │                 └─ inspect_screen → image of the window comes with the next decision (cloud only)
+      │                 └─ read_page → more of the page's text comes with the next decision (cloud only)
       │                                 ▼
       │            3. Approvals (plain code): go on / ask / blocked
       │                                 ▼
@@ -35,7 +36,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
 | `settings.py` | Validates settings, defines cloud services and atomically saves commented TOML | `never.py` |
 | `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
-| `listing.py` | Writes the screen as a grouped list for the model | `types.py` |
+| `listing.py` | Writes the screen for the model, as the Grouped list or the Plain list | `types.py` |
 | `agent/instant/` | Recognizes a whole Request as one Action from JSON word lists and patterns; nothing is sent from here | `types.py`, `desktop.resolve_app` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text: trims silence, then runs the chosen local Speech model or asks Gemini; the catalog, languages and downloads. The microphone itself is in a helper process | audio, the `[speech]` settings |

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
@@ -13,12 +13,14 @@ from .. import spans
 from ..desktop.base import Desktop
 from ..listing import BEYOND
 from ..types import (
+    PICTURE,
     Area,
     Column,
     DesktopError,
     Drawing,
     Element,
     Item,
+    Line,
     Look,
     Mark,
     Observation,
@@ -256,6 +258,14 @@ class _Places:
         said = set(name.split())
         if not said:
             return None
+        if self.now.outline and (wanted := _letters(name)):
+            sections = [line for line in _lines(self.now.outline) if line.element is None
+                        and line.kind != PICTURE and wanted in (
+                _letters(line.kind), _letters(line.name), _letters(f"{line.kind} {line.name}"))]
+            if sections:
+                if len(sections) != 1:
+                    return None
+                return Area(name, tuple(line.element for line in _lines(sections[0].lines) if line.element is not None))
         found = [a for a in self.now.areas if a.name.casefold() == name] or [
             a for a in self.now.areas
             if (has := set(a.name.casefold().split())) and (said <= has or has <= said)]
@@ -264,7 +274,8 @@ class _Places:
     def _area(self, name: str) -> list[Part] | None:
         if area := self._named(name):
             return [Part(e) for i in area.entries
-                    for e in (self._inside(i) if isinstance(i, Item) else [self.now.by_id(i)]) if e]
+                    for e in (self._inside(i) if isinstance(i, Item) else [self.now.by_id(i)])
+                    if e and (not self.now.outline or not (e.secure or e.unshown))]
         return None
 
     def _in_area(self, found: list[Element], name: str) -> list[Element]:
@@ -282,31 +293,49 @@ class _Places:
         where = next((w for w, title in BEYOND.items() if area in (w, title.casefold())), "")
         if where:
             return self._read(words, where) or self._read(words, "")
-        hits = {id(e): spans.find([e.full or e.name], words) for e in self.now.elements if not e.secure}
+        plain = bool(self.now.outline)
+        hits = {id(e): spans.find([e.full or e.name], words) for e in self.now.elements
+                if not e.secure and (not plain or not e.unshown)}
         whole = any(h.whole for found in hits.values() for h in found)
         found = [e for e in self.now.elements if any(h.whole or not whole for h in hits.get(id(e), ()))]
         if not any(_letters(e.full or e.name) == _letters(words) for e in found) and (heading := self._heading(words)):
             return heading  # called just this, while what is in view only mentions it
-        # A table row says what the link in it says: the innermost one counts.
-        found = [e for e in found if not any(_holds(e.rect, o.rect) for o in found)]
+        if not plain:
+            # A Grouped list row says what the link in it says: the innermost one counts.
+            found = [e for e in found if not any(_holds(e.rect, o.rect) for o in found)]
         if not found:
             return self._over_several(words) or self._read(words, "")
         free = [e for e in found if e is near or not any((self.shape, _letters(words)) == (shape, said) and e is thing
                                             for shape, said, thing in self.taken)]
-        e = self._chosen(free or found, near, area)
+        e = self._chosen(free or found, near, area, words)
         if e is None:
             return None
         return [Part(e, "" if _letters(words) == _letters(e.full or e.name) else words)]
 
-    def _chosen(self, found: list[Element], near: Element | None, area: str) -> Element | None:
-        """In the same item as `near` if there is one, else the nearest to it. Without `near`, the only one there is in the
-        area, or the one that is clearly closest to the other marks."""
-        if near:
+    def _chosen(self, found: list[Element], near: Element | None, area: str, words: str) -> Element | None:
+        """A numbered thing or its nearest match. Without a number, a unique match in the area or near another mark."""
+        plain = bool(self.now.outline)
+        if near and not plain:
             if (item := self.items.get(near.id)) and (
                     inside := [e for e in found if any(e is o for o in self._inside(item))]):
                 return min(inside, key=lambda e: (len(e.full or e.name), e.role != "text"))
             return min(found, key=lambda e: math.dist(e.rect.center, near.rect.center))
+        if near is not None and any(e is near for e in found):
+            return near
         found = self._in_area(found, area)
+        if plain:
+            said = _letters(words)
+            found = [e for e in found if _letters(e.full or e.name) == said] or found
+        if near:
+            # In the same card or section first: the next one's price may be closer than its own.
+            shared = {e.id: _shared(self.now.outline, near.id, e.id) for e in found}
+            found = [e for e in found if shared[e.id] == max(shared.values())]
+
+            def distance(e: Element) -> float:
+                return math.dist(e.rect.center, near.rect.center)
+
+            first, *rest = sorted(found, key=distance)
+            return None if rest and math.isclose(distance(first), distance(rest[0])) else first
         if len(found) > 1:
             if not self.sure:
                 return None
@@ -358,6 +387,21 @@ class _Places:
         found = _quoted([p.text for p in passages], words, lambda i: passages[i].element,
                         lambda a, b: _joined(passages[a], passages[b]))
         return found[0] if len(found) == 1 else None
+
+
+def _lines(lines: tuple[Line, ...]) -> Iterator[Line]:
+    for line in lines:
+        yield line
+        yield from _lines(line.lines)
+
+
+def _shared(lines: tuple[Line, ...], a: int, b: int) -> int:
+    """How many lines the two are both under, or are themselves."""
+    for line in lines:
+        ids = {inner.element for inner in _lines((line,))}
+        if a in ids and b in ids:
+            return 1 + _shared(line.lines, a, b)
+    return 0
 
 
 def _quoted(texts: list[str], words: str, element: Callable[[int], Element],

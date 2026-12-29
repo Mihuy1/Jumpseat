@@ -710,6 +710,7 @@ def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_fin
         ),
         never=Never(apps=("Discord",), sites=("mybank.example",)),
         approve="nothing",
+        screen_list="grouped",
     )
     settings.save(original)
     before_text = config.read_text(encoding="utf-8")
@@ -753,7 +754,7 @@ def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_fin
         app.processEvents()
         saved = settings.parse(config.read_text(encoding="utf-8"))
         assert saved.use == "local"
-        assert saved.approve == "nothing"
+        assert saved.approve == "nothing" and saved.screen_list == "grouped"
         assert saved.never.apps == ("Discord",)
         assert saved.never.sites == ("mybank.example",)
         assert reloaded == [True]

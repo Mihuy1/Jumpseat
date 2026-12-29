@@ -137,12 +137,81 @@ It exits 1 if the processed cloud report changed and shows the listing diff agai
 A change can be intentional. Check that the post and photo remain distinguishable before accepting it.
 The eval measures representation only. It cannot establish where an actual click navigates.
 
+## Check Plain list coverage on saved windows
+
+Run the check on a private folder of Current window captures from `evals.real.parsing capture`.
+
+    uv run python -m evals.real.plain_coverage runs/parsing
+
+The check compares source controls with the numbered Plain list and totals them by role and reason. It also counts incomplete
+captures and exits unsuccessfully if a read fails, there are no saved windows, or a control is missing without a reason. A
+control that was left out because the list was too long counts as `over-limit`. The
+check runs offline and prints only counts, roles and reasons. Keep the saved windows in ignored `runs/` and out of CI.
+
+## Compare Grouped and Plain lists on saved windows
+
+`evals.real.parsing_compare` runs single-decision Requests on saved Current windows with both the Grouped list and the Plain
+list, without real clicks. Both Screen lists, the cloud prompt and the Actions come from the app's own code (`MacDesktop.observe`'s
+Grouped path, `desktop/plain.py`, `listing.describe` with `listing.MORE`, `special.offered`, `special.targets`, and
+`agent/prompt.py`).
+
+First replace personal details with a private JSON file stored under ignored `runs/`:
+
+    uv run python -m evals.real.parsing_compare redact --src runs/parsing --out runs/parsing-redacted --private runs/private.json
+
+The private file maps words to invented stand-ins and whole texts to made-up replacements by tree number:
+
+```json
+{
+  "replace": {
+    "Real Name": "Alex Rivera",
+    "real@example.com": "alex@example.test"
+  },
+  "texts": {
+    "window_stem": {
+      "42": "Invented replacement text for node 42"
+    }
+  }
+}
+```
+
+`replace` runs once across all text fields including URLs, window titles and `current`, ignoring case, with the same stand-in
+each time. It refuses stand-ins that still contain a private word. `texts` swaps whole texts by tree number (a string, or an
+object of node text fields such as `{"value": "..."}`) before `replace` runs, including blanked editable fields whose `value`
+is `null`. Replacing a whole field value clears descendant text as well, unless explicitly replaced. Redact old
+windows again before running the comparison, and repeat redaction whenever the private rules change. The runner checks
+the redaction version and the rules digest. Redaction checks that tree numbers and shape stay identical so right answers still hold.
+
+Inspect either list for a redacted window, run Gemini 3.8 Flash (`flash38`) and GPT-6 Luna (`luna`) concurrently, and print the
+summary table with Plain list misses:
+
+    uv run python -m evals.real.parsing_compare show runs/parsing-redacted/sample.json --list plain
+    uv run python -m evals.real.parsing_compare run --windows runs/parsing-redacted --tasks runs/tasks1.json runs/tasks2.json \
+        --private runs/private.json --out runs/parsing-results.jsonl --models flash38,luna --concurrency 4
+    uv run python -m evals.real.parsing_compare summary runs/parsing-results.jsonl
+
+Task files are JSON arrays. Each entry has `screen`, `request`, an optional `luna` boolean (for `--luna`), and either `right`
+(a list of tree numbers for Action Requests) or `answer` (a list of required words/phrases for question Requests, judged in code
+from the model's final answer text, ignoring case and extra whitespace).
+
+`run` refuses windows without a redaction marker, windows or Requests/answers that still contain a word from `replace`, and any
+output path outside `runs/`. It alternates which Screen list goes first per Request, saves finished rows as they arrive so
+rerunning the same command resumes, and coordinates per-model cooldowns on rate limits. Exhausted rate limits and service
+errors go to `<out>.lost.jsonl` with `counts: false` so they never count as wrong and retry on resume. `summary` prints right
+answers, `app_ok` (after the app's own corrections), input tokens and seconds per model and list, followed by every Plain list
+miss with expected and chosen tree numbers and lines for manual explanation. A listed link picked with a tool that was not
+offered is right but not `app_ok`, as the app would ask for a click first. The drawing instructions are left out, so the
+instructions are shorter than in the app and the same for both lists. The results are in
+[decision 64](decisions.md#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list).
+
 ## The user's own requests
 
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --reddit (lists of posts), --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
     uv run python -m evals.real.appbench --out DIR      # two planning models in eleven Mac apps, real input: only when asked for
+    uv run python -m evals.real.listbench --dry-run      # the Screen list comparison's blocks; without --dry-run real input, only when asked for
+    uv run python -m evals.real.reading runs/reading/tasks.json --out runs/reading/first   # `read_page` on long pages, with and without; real input in Chrome, only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
@@ -169,6 +238,77 @@ of 3; Luna passed 1 of 3 searching in Podcasts and Gemini 3 of 3. "Open its page
 request: the app wasn't found in the results. Its check first accepted another app's page and was corrected afterwards, for
 both models. "What's the weather?" is not judged: Luna asked for the place, Gemini chose the web. Requests whose start state
 or guard was wrong were run again in full. The folder request in Finder and the Discord channel request were not run.
+
+### The Screen list comparison
+
+`listbench` runs each Request with the Grouped list and with the Plain list, one right after the other from the same start
+state, taking turns at going first. There are two Requests in each of 12 places: YouTube, X, Reddit, Bleeping Computer, Yle,
+Gigantti, Amazon, System Settings, Discord, Obsidian, Podcasts and Maps. Gemini 3.8 Flash does all 24 (48 runs) and GPT-6 Luna
+the first of each place (24 runs). The agent is made as the app makes it, with drawing on for the cloud models. `--models holo` runs the local model instead,
+on the first Request of each place. It is started and stopped by the runner, and only while the Mac is plugged in.
+
+A run ends as soon as the right result is on screen, looked at several times a second, and fails after 45 seconds (not counting
+the wait for a rate limit) or 8 Actions. Right is read from the page's address, the window's title or the app's own controls,
+never from what the model says. Search results must contain the requested terms in the site's search parameter. For
+example, both “USB-C cable” and “USB C cable” count. A captcha ends the run, is not answered and does not count: running the same command again
+repeats it, as it does a run that the service didn't answer. A touch of the mouse or keyboard throws the run away and waits
+for two idle minutes.
+
+`listguard.py` checks every input and every question to a model:
+
+- **Websites:** clicks inside the web page are allowed by default and refused when the control looks harmful (buying, cart,
+  checkout, posting, commenting, replying, sending, liking, voting, reposting, following, joining, subscribing, saving,
+  reporting, blocking, editing, deleting, discarding, uploading, downloading, installing, calling, signing in/up/out, account,
+  profile, password/privacy settings, accepting all cookies, or captchas — English and Finnish) or leads off-site, to a
+  private/acting address, or to a file download. Nothing in the browser's own tabs or toolbar. On X and Reddit (signed-in
+  Chrome), unnamed buttons and long links starting with a harmful action are also refused. Long post and comment
+  headlines stay clickable. A trailing `#` does not exempt a destination from checks. During setup, cookie refusals
+  are limited to the recorded window and site. Generic labels require nearby consent wording or the paired
+  AGREE and DISAGREE buttons on Bleeping Computer.
+- **Keys and typing:** typing goes only into a search field, Return only when one has the keyboard, and each place has a short
+  list of keys. No menus, sliders, double-clicks or password fields. No other app, address or website is opened.
+- **System Settings, Podcasts, Maps, Obsidian:** clicks are allowed by default, refusing window/tab close buttons, harmful
+  controls, private System Settings pages, controls that change system settings, and controls that edit, create or delete
+  notes in Obsidian. Notes are still checked afterward and any edited note fails the run.
+- **Discord:** no typing and no key presses at all. Only approved servers, their text channels and scrolling. No voice channels
+  or private messages. A channel address must match the current server ID when both IDs are known. Without an address
+  the channel must be inside the channel list. Setup uses the same checks.
+- **Always:** nothing is read or sent when another app, Spotlight, a macOS prompt or a window that can't be read is in front.
+  What was read is checked once more before a model gets it, as the window may have changed meanwhile.
+
+`--dry-run` sends each kind of blocked input through the same checks on pretend windows, without touching the Mac.
+
+Before a real run:
+
+1. List the Discord servers that may be used in `runs/approved_servers.toml`, which git ignores. The first is where Discord
+   starts and needs a text channel for one Request; a Request goes to the second. Without the file, everything in Discord is
+   refused. The names are in no other file of the repository.
+
+       [[server]]
+       name = "Example Club"
+       channel = "general"
+
+       [[server]]
+       name = "Second Club"
+
+2. In Obsidian, open the folder `~/.jumpseat-listbench/plainlist-vault` as a vault once (create the folder first if it isn't there). The runner
+   writes its invented notes into it.
+3. Close Discord, Obsidian, System Settings, Podcasts and Maps: an app somebody else opened is not quit, and its Requests are
+   not run.
+
+By default (`--browser auto`), X and Reddit open in a new window of the user's own Chrome (leaving other windows and tabs
+alone) and the other websites open in Chrome for Testing with a fresh signed-out profile each run. If a site in the test
+browser shows a captcha in `--browser auto` mode and Chrome is open, the runner repeats that run once in a new window of the
+user's Chrome and records which browser was used. `--browser test` or `--browser chrome` forces one browser for all websites.
+For a run in the user's Chrome, including `reading.py`, a temporary page with a unique title waits until the
+runner knows the new window's number. Only that window is closed, also after a redirect, a touch or a failed start.
+Cleanup waits for a late window and stops the benchmark if it cannot confirm the window closed.
+In `reading.py`, give a task `"arms": ["with"]` or `"arms": ["without"]` to try just one way. A captcha ends the run.
+So does a browser dialog or menu taking the place of the page as the main text. The decision trace says
+whether `read_page` was offered.
+When Chrome is needed, it must be open already (starting it can bring back old windows, which could be taken for the test's);
+the runner checks this before starting. That Chrome is signed in as the user, and what its window shows, bookmarks included,
+is sent to the model. Results go to `runs/listbench/`, or to `--out`, which holds window contents.
 
 `whose` has six requests about settings with a site in front that has its own: three name the Mac or System Settings, or
 ask to "open settings and" change the appearance, and three name the site or page. Other apps are pretended, so for the Mac's

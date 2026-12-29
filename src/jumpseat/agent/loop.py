@@ -41,14 +41,15 @@ from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background
-from .prompt import messages, not_complete, observation, parse, schema
+from .prompt import LONGEST_ANSWER, messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, item_of, name_of, phrase, quote
+from .words import Phrase, Surroundings, item_of, name_of, phrase, quote, surround_of
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
+FRESH_LOOK = 0.3  # seconds a just-verified observation can be reused when no confirmation was asked
 RECHECK_DRIFT = 36  # points a uniquely matched button may drift on one bounded recheck
 STABLE_SPOT = 2  # points a rechecked button may shift between fresh and settled reads
 STUCK = 5  # tries in a row that changed nothing visible, then the request ends
@@ -102,7 +103,8 @@ class Agent:
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
-                 memory: Memory | None = None, draws: bool = False, host: str | None = None) -> None:
+                 memory: Memory | None = None, draws: bool = False, host: str | None = None,
+                 screen_list: str = "plain") -> None:
         """`model`: None when there is no planning model, and then only Instant Actions are done."""
         self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
         if hasattr(desktop, "include_unnamed"):
@@ -114,8 +116,10 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the request before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
+        self.screen_list = screen_list  # or "grouped"; read when a Request starts
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
+        self._last_observed: tuple[Observation, float] | None = None
         self._reset_instant()
 
     def _reset_instant(self) -> None:
@@ -154,8 +158,13 @@ class Agent:
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
+        self._reading: tuple | None = None  # the page whose text the next decision gets more of
+        self._unread = False  # the last Screen list left text of the page out, and `read_page` was offered
+        self._last_observed = None
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
+        if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
+            self.desktop.plain_list = self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
@@ -294,10 +303,14 @@ class Agent:
         self._pending_image, self._pending_place = "", None
         if self._last is not None and self._last[0].kind == Kind.SCREENSHOT:
             self._last = None
-        if self._turns and self._turns[-1][1].startswith(ATTACHED):
-            self._turns[-1] = self._turns[-1][0], NOT_ATTACHED
-            self._trace.write("result", text=NOT_ATTACHED)
-            taken = max(i for i, (step, _) in enumerate(self._tried) if step[0] == Kind.SCREENSHOT)
+        self._take_back(Kind.SCREENSHOT, ATTACHED, NOT_ATTACHED)
+
+    def _take_back(self, kind: Kind, said: str, instead: str) -> None:
+        """What the last step promised for the next screen won't come."""
+        if self._turns and self._turns[-1][1].startswith(said):
+            self._turns[-1] = self._turns[-1][0], instead
+            self._trace.write("result", text=instead)
+            taken = max(i for i, (step, _) in enumerate(self._tried) if step[0] == kind)
             del self._tried[taken]
 
     def _event(self, kind: str, text: str = "", **data: object) -> None:
@@ -322,7 +335,9 @@ class Agent:
                 self._silent = obs.window_key
         if obs.secure_input or (obs.focused and obs.focused.secure):
             self._trace.conceal()
-        return hide(obs, self.never)
+        result = hide(obs, self.never)
+        self._last_observed = (result, time.monotonic())
+        return result
 
     def _blocked_place(self, obs: Observation) -> str:
         return approval.blocked_place(obs, self.never)
@@ -352,7 +367,7 @@ class Agent:
             text = self._asked = action.text or "I’m not sure what you mean."
             return Outcome("needs_user", f"{why} {text}" if why else text)
         if action.kind == Kind.DONE:
-            answer = clean(action.text, LONGEST_ANSWER).strip()
+            answer = action.text
             if why:
                 return (self._ended("unverified", why, answer) if self._did
                         else Outcome("done" if answer else "refused", why, answer=answer))
@@ -530,7 +545,7 @@ class Agent:
         # A retry can use another title to disambiguate a repeated site name. If the literal
         # destination was absent altogether, a different heading is not evidence of success.
         name = plain(action.text)
-        if not found and not moved and now and name and f" {name} " in f" {plain(self._request)} ":
+        if not found and not moved and now and _named(self._request, name):
             texts = [e.full or e.name for e in now.elements if not e.secure]
             if now.column:
                 texts.extend(p.text for p in now.column.passages)
@@ -767,15 +782,25 @@ class Agent:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""
         cloud = bool(getattr(self.model, "host", ""))
         more = listing.MORE if cloud else 0  # long texts in full, for a cloud model
+        reading = self._reading  # until something came of the decision: after a pause it is made again
+        if reading and (why or reading != _screenshot_place(obs)):
+            reading = self._reading = None
+            self._take_back(Kind.READ, READING, NOT_READ)
+        if reading:  # read anew, so it is what the page says now
+            more = listing.READ
+        main = main_text(obs) if more and not why else None
         if more and not why:
-            obs.column = self._column(obs)
-        shown = listing.Listing("", frozenset()) if why else listing.describe(obs, more=more)
+            obs.column = self._column(obs, main, SEARCH if reading else 0.25)
+        limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
+        shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
+        screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
+        self._unread = shown.unread and not reading
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
-            obs.position = scrolling.where(self.desktop, obs)
+            obs.position = scrolling.where(self.desktop, obs, main=main)
         seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)),
                            cloud)
         began = time.monotonic()
@@ -794,17 +819,20 @@ class Agent:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
             try:
                 answer = self.model.complete(
-                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url),
+                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url,
+                             plain_list=bool(obs.outline) and not why),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
-                           targets=targets),
+                           targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
                 action = parse(answer, cloud=cloud)
+                if action.kind == Kind.DONE:
+                    action = replace(action, text=_answer_text(action.text))
                 break
             except (Garbled, ValueError) as error:
                 bad = answer if isinstance(error, ValueError) else ""
                 self._trace.write("decision", screen=seen, answer=bad, error=str(error),
                                   model_seconds=round(time.monotonic() - began, 2),
-                                  screenshot=bool(image_url))
+                                  screenshot=bool(image_url), list=screen_list)
                 if again:
                     if isinstance(error, Garbled):
                         raise
@@ -833,7 +861,7 @@ class Agent:
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
-                          screenshot=bool(image_url))
+                          screenshot=bool(image_url), list=screen_list, read_page=self._unread)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -842,6 +870,8 @@ class Agent:
         """Everything that is sent to the computer goes through here."""
         if action.kind == Kind.SCROLL_TO_TEXT:
             return self._scroll_to_text(action, obs)
+        if action.kind == Kind.READ:
+            return self._read_page(action, obs)
         if action.kind == Kind.SEARCH_WEB:
             return self._search_web(action, obs)
         if action.kind in special.KINDS:
@@ -956,6 +986,18 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _read_page(self, action: Action, obs: Observation) -> Outcome | None:
+        """Only notes that the next decision gets more text: `_decide` reads it then."""
+        if not self._unread:
+            raise DesktopError("there is no more text to get from here. Scroll if you need what is further on")
+        if self.dry_run:
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {phrase(action, obs).ask}.")
+        self._event("status", phrase(action, obs).doing)
+        self._tried.append((_step(action, None), _things(obs)))
+        self._note(READING)
+        self._reading = _screenshot_place(obs)
+        return None
 
     def _search_browser(self, obs: Observation) -> tuple[AppRef, bool]:
         """Allowed browser for `search_web`, and whether it must be activated first."""
@@ -1538,7 +1580,11 @@ class Agent:
             raise Halt("stopped", f"You didn’t allow it: {words.ask}")
         old = obs
         self.desktop.stop.check()
-        obs, element = refresh()
+        fresh_enough = (not granted and self._last_observed is not None
+                        and self._last_observed[0] is obs
+                        and time.monotonic() - self._last_observed[1] < FRESH_LOOK)
+        if not fresh_enough:
+            obs, element = refresh()
         if question(element, obs) != granted or (granted and _fields(obs) != _fields(old)):
             self._revalidation_failed("special_approval_changed", old, obs)
             raise DesktopError(f"{CHANGED} on this step")
@@ -2318,9 +2364,19 @@ class Agent:
                 self._revalidation_failed("tab_close_target_unmatched", obs, fresh)
                 return None
         elif element is not None:
-            now = next((e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)), None)
-            if now is None:
+            nearby = [e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)]
+            if not nearby:
                 return self._recheck_moved_button(action, obs, fresh, element, goal, question)
+            # Nested links can share both their name and their rectangle. A re-render may replace the handle, and the app may
+            # change what follows the "?", as adverts and counted links do by themselves.
+            matches = [e for e in nearby if e.href == element.href]
+            if len(nearby) > 1 or not matches:
+                same = [e for e in nearby if self.desktop.same(element, e)]
+                matches = [e for e in same if e.href.partition("?")[0] == element.href.partition("?")[0]] if same else matches
+            if len(matches) != 1:
+                self._revalidation_failed("target_unmatched", obs, fresh)
+                return None
+            now = matches[0]
         else:
             now = None
         if approval.blocked(action, fresh, now, goal, self.never):
@@ -2959,7 +3015,7 @@ class Agent:
     # --- telling ------------------------------------------------------------------------------------
 
     def _note(self, text: str) -> None:
-        text, self._hint = text + self._hint, ""
+        text, self._hint, self._reading = text + self._hint, "", None
         self._turns.append((self._answer, text))
         self._trace.write("result", text=text)
 
@@ -3016,7 +3072,6 @@ DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "
         Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox",
         Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
-LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
 OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "
                               "please now just the a an my this that app website site page tab window browser"))
@@ -3037,6 +3092,35 @@ NO_SCREENSHOT = ("a screenshot could show something that is off limits, so I too
 ATTACHED = "Took a screenshot. It comes with the next screen only"
 NOT_ATTACHED = ("Took a screenshot, but the screen may have changed since, so you did not get to see it. Take another one "
                 "if you still need it")
+
+
+READING = "Read more of the page. Its text comes with the next screen only"
+NOT_READ = "The page changed before more of it could be read, so you did not get its text"
+
+
+def _answer_text(text: str) -> str:
+    """Some services ignore maxLength. Keep whole sentences, including any closing quotes."""
+    text = clean(text, len(text)).strip()
+    if len(text) <= LONGEST_ANSWER:
+        return text
+    ends = (m.end() for m in re.finditer(r"""[.!?。！？]["'”’)]*(?=\s|$)""", text) if m.end() <= LONGEST_ANSWER)
+    end = max(ends, default=0)
+    return text[:end] if end else clean(text, LONGEST_ANSWER)  # a long list may have no full stop at all
+
+
+def _named(request: str, name: str) -> bool:
+    """A search copied from a description like 'where ...' can still be a guess at the page's words."""
+    if not name or f" {name} " not in f" {plain(request)} ":
+        return False
+    # A short instruction and its destination ("scroll to reviews") need no quotation marks.
+    # In a longer description the model can have picked out just a few words to try.
+    if len(plain(request).split()) <= len(name.split()) + 3:
+        return True
+    quoted = re.findall(r"""(?<!\w)["“‘'«](.+?)["”’'»](?!\w)""", request)
+    if any(f" {name} " in f" {plain(q)} " for q in quoted):
+        return True
+    pattern = r"\b" + r"\W+".join(name.split()) + r"\b"
+    return any(any(c.isupper() for c in m.group()) for m in re.finditer(pattern, request, re.IGNORECASE))
 
 
 def _place_of(obs: Observation) -> tuple:
@@ -3075,9 +3159,25 @@ def _readable_for_recheck(element: Element, obs: Observation) -> bool:
 
 
 def _button_places(obs: Observation, peers: list[Element]) -> dict[int, list[tuple]]:
-    """Describe same-name buttons by area and item without relying on observation-local IDs."""
+    """Describe same-name buttons by area and item or outline group without relying on observation-local IDs."""
     ids = {e.id for e in peers}
     places: defaultdict[int, list[tuple]] = defaultdict(list)
+    if obs.outline:
+        areas_by_id: defaultdict[int, list[str]] = defaultdict(list)
+        for area in obs.areas:
+            for entry in area.entries:
+                if not isinstance(entry, Item) and entry in ids:
+                    areas_by_id[entry].append(area.name)
+        owners = Surroundings(obs)
+        for e in peers:
+            owner = owners.of(e)
+            area_names = areas_by_id.get(e.id) or ([""] if owner is not None else [])
+            for area_name in area_names:
+                if owner is not None:
+                    places[e.id].append(((area_name, owner.title, owner.details), False))
+                else:
+                    places[e.id].append(((area_name,), False))
+        return places
     for area in obs.areas:
         for entry in area.entries:
             if isinstance(entry, Item):
@@ -3267,9 +3367,9 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     wanted = _words(re.split(r"\b(?:in|on|at|from|under|near)\b", said)[0]) - NOT_NAMES
     if not wanted or target is None or target.nameless:  # of that one it says what it does
         return False
-    item = item_of(target, obs)
+    owner = surround_of(target, obs)
     about = [target.name, target.value or "", target.context]
-    about += [item.title, *item.details] if item else []
+    about += [owner.title, *owner.details] if owner else []
     if wanted & _words(" ".join(about)):
         return False
     return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
@@ -3282,8 +3382,8 @@ def missed_words(said: str, found: Element | None, obs: Observation, point: tupl
     wanted = _words(said) - NOT_NAMES
     if not wanted or found is None or not found.name.strip():
         return ""
-    item = item_of(found, obs)
-    called = _words(" ".join([found.name, found.value or "", found.context, item.title if item else ""]))
+    owner = surround_of(found, obs)
+    called = _words(" ".join([found.name, found.value or "", found.context, owner.title if owner else ""]))
     if len(wanted & called) * 2 > len(wanted):
         return ""
     written = [e for e in obs.elements if any(h.whole for h in spans.find([e.full or e.name], said))]
@@ -3313,7 +3413,7 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
     if target is None or target.nameless or not wanted or (
             wanted & _words(f"{target.name} {target.value or ''} {target.context}")):
         return None
-    if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
+    if (owner := surround_of(target, obs)) and wanted & _words(" ".join([owner.title, *owner.details])):
         return None
     found = [e for e in obs.elements if e.id in ids and not e.closes and plain(e.name) == plain(said)]
     return found[0] if len(found) == 1 else None
@@ -3324,6 +3424,8 @@ def means_item(said: str, target: Element | None, obs: Observation,
     """The model says the title of an item but gives the number of a control in it, such as "More":
     what opens the item. None when what it says fits the control too. A link there may repeat the title, as an address or
     after the site's name, and leads somewhere else: the title alone means the item."""
+    if obs.outline:
+        return None
     item = item_of(target, obs) if target else None
     if item is None or item.open == target.id or item.open not in ids:
         return None

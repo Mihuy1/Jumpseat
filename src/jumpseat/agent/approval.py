@@ -9,7 +9,16 @@ from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
-from .words import item_of, name_of, phrase
+from .words import (
+    agree_around,
+    item_of,
+    name_of,
+    named_around,
+    nested_captions,
+    phrase,
+    quote,
+    surround_of,
+)
 
 SOME, NOTHING = "some", "nothing"
 NO_LIST = Never()
@@ -265,6 +274,10 @@ def _is_search(e: Element) -> bool:
 
 
 def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
+    if e and e.nameless and obs.outline:
+        for caption in nested_captions(e, obs):
+            if found := SERIOUS.search(caption):
+                return f"The control contains {quote(caption)}. This may {_verb(found[0])}."
     label = (e.name if e else "").strip() or looked_for.strip()
     item = item_of(e, obs) if e else None
     words = label.split()
@@ -282,7 +295,13 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
     ):
         return "This may send what is written there."
     if AGREES.match(label):
-        around = " ".join([item.title if item else "", e.context if e else "", obs.dialog])
+        if obs.outline:
+            owner = surround_of(e, obs) if e else None
+            parts = [owner.title, *owner.details] if owner else []
+            parts += [named_around(e, obs), agree_around(e, obs)] if e else []
+        else:
+            parts = [item.title if item else ""]
+        around = " ".join([*parts, e.context if e else "", obs.dialog])
         if found := SERIOUS.search(around):
             return f"This may {_verb(found[0])}."
     return ""

@@ -27,6 +27,7 @@ from ..types import (
     Column,
     DesktopError,
     Element,
+    Line,
     Look,
     Observation,
     Position,
@@ -37,7 +38,16 @@ from ..types import (
     Uncertain,
     Written,
 )
-from . import grouping, macos_apps, macos_input, macos_page, macos_read, macos_screen, macos_scroll
+from . import (
+    grouping,
+    macos_apps,
+    macos_input,
+    macos_page,
+    macos_read,
+    macos_screen,
+    macos_scroll,
+    plain,
+)
 from . import macos_ax as ax
 from .macos_keys import (
     COMMAND,
@@ -116,6 +126,7 @@ class MacDesktop:
     """Create it on the main thread: only there does macOS reveal the keyboard layout."""
 
     include_unnamed = True
+    plain_list = False  # read for the Plain list, not the Grouped list
 
     def __init__(
         self, stop: StopToken | None = None,
@@ -129,6 +140,7 @@ class MacDesktop:
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
         self._last_press: Any = None
+        self._observe_surfaces: list[macos_read.Surface] | None = None
         atexit.register(self.close)
 
     def close(self) -> None:
@@ -139,37 +151,48 @@ class MacDesktop:
 
     @_pooled
     def observe(self) -> Observation:
-        front = self._front()
-        if isinstance(front, Spotlight):
-            return self._observe_spotlight(front)
-        deadline = time.monotonic() + macos_read.BUDGET
-        fresh = self._web.enable(front.pid, front.app)
-        roots, cut = self._read(front, deadline)
-        if fresh and not _web_ready(roots):
-            wait_until = time.monotonic() + 1
-            while time.monotonic() < wait_until and not _web_ready(roots):
-                self.stop.wait(0.1)
-                deadline = time.monotonic() + macos_read.BUDGET
-                roots, cut = self._read(front, deadline)
-            cut |= not _web_ready(roots)
-        macos_read.mark_tab_lists(roots, _page_address)
-        window = self._window_rect(front)
-        elements, shortened, where = read_tree(roots, macos_screen.usable(window), unnamed=self.include_unnamed)
+        self._observe_surfaces = macos_read.surfaces()
+        try:
+            front = self._front()
+            if isinstance(front, Spotlight):
+                return self._observe_spotlight(front)
+            deadline = time.monotonic() + macos_read.BUDGET
+            fresh = self._web.enable(front.pid, front.app)
+            roots, cut = self._read(front, deadline)
+            if fresh and not _web_ready(roots):
+                self._observe_surfaces = None
+                wait_until = time.monotonic() + 1
+                while time.monotonic() < wait_until and not _web_ready(roots):
+                    self.stop.wait(0.1)
+                    deadline = time.monotonic() + macos_read.BUDGET
+                    roots, cut = self._read(front, deadline)
+                cut |= not _web_ready(roots)
+            macos_read.mark_tab_lists(roots, _page_address)
+            window = self._window_rect(front)
+        finally:
+            self._observe_surfaces = None
+        usable = macos_screen.usable(window)
         running = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
         bundle = running.bundleURL() if running else None
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
-        # Areas are made without them: the list writes each under its tab.
-        closers = close_buttons(elements, where, browser=address is not Address.NONE)
-        for element in (*elements, *closers):
+        if self.plain_list:
+            read = plain.read(roots, usable, browser=address is not Address.NONE)
+            elements, shortened, outline, areas = read.elements, read.shortened, read.outline, read.areas
+        else:
+            elements, shortened, where = read_tree(roots, usable, unnamed=self.include_unnamed)
+            outline, areas = (), grouping.group(roots, elements, where)
+            # Areas are made without them: the list writes each under its tab.
+            elements = [*elements, *close_buttons(elements, where, browser=address is not Address.NONE)]
+        for element in elements:
             element.handle.window_key = front.key
         self._seen_window = front.key
         return Observation(
             app=str(running.localizedName() or "") if running else "",
             app_id=str(running.bundleIdentifier() or "") if running else "",
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
-            elements=[*elements, *closers],
+            elements=elements,
             window_key=front.key,
             window_rect=window,
             dialog=next((d for r in roots if (d := dialog_text(r))), ""),
@@ -183,7 +206,8 @@ class MacDesktop:
             loading=macos_read.loading(roots) if browser else None,
             texts=macos_read.texts(roots) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
-            areas=grouping.group(roots, elements, where),
+            areas=areas,
+            outline=outline,
             tabs=_tabs(front, roots),
             menu_items=_menu_items(roots),
         )
@@ -203,6 +227,7 @@ class MacDesktop:
         return Observation(
             app="Spotlight", app_id=macos_read.SPOTLIGHT_ID, window="Spotlight",
             elements=elements, window_key=front.key, window_rect=front.rect,
+            outline=tuple(Line(e.id) for e in elements) if self.plain_list else (),
             secure_input=ax.secure_input(), truncated=front.focus is None,
         )
 
@@ -221,7 +246,7 @@ class MacDesktop:
                 return "", Address.OTHER if none else Address.NONE, ()
             return "", Address.UNREADABLE, ()
         main = max(pages, key=lambda p: p.visible.w * p.visible.h)
-        known = {id(p): _page_address(p.ref) for p in pages}
+        known = {id(p): p.href or _page_address(p.ref) for p in pages}
         addresses = tuple(filter(None, known.values()))
         here = known[id(main)]
         url = here if here.lower().startswith(("http://", "https://")) else ""
@@ -240,7 +265,8 @@ class MacDesktop:
         cut = False
         if front.window is None and self._hangs(front):
             return roots, True
-        found = macos_read.find_roots(front, macos_read.surfaces())
+        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        found = macos_read.find_roots(front, surfaces)
         for ref, clip in found:
             root, short = macos_read.walk(ref, clip, deadline=deadline)
             cut |= short
@@ -256,7 +282,8 @@ class MacDesktop:
             return front.rect
         if front.window is not None and (rect := ax.frame(front.window)):
             return rect
-        return next((s.rect for s in macos_read.surfaces() if s.id == front.window_id), None)
+        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        return next((s.rect for s in surfaces if s.id == front.window_id), None)
 
     @_pooled
     def window_key(self) -> str:
@@ -276,6 +303,10 @@ class MacDesktop:
     def look_at(self, element: Element) -> Look | None:
         if element.secure:
             return None
+        if element.handle.text_refs:
+            pieces = _text_fragments(element.handle.text_refs)
+            rect = _union([box for _, _, box in pieces])
+            return rect and (rect, "\n".join(text for _, text, _ in pieces))
         error, got = ax.get_many(element.handle.ref, ["AXPosition", "AXSize", "AXTitle", "AXValue", "AXDescription"])
         if error == ax.INVALID_ELEMENT:
             raise StaleTarget("it is gone")
@@ -289,8 +320,9 @@ class MacDesktop:
     def written(self, element: Element, words: str = "", last: bool = False) -> Written | None:
         if element.secure or element.handle is None:
             return None
-        pieces = [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
-                  if (rect := ax.rect_from(got))]
+        pieces = (_text_fragments(element.handle.text_refs) if element.handle.text_refs else
+                  [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
+                   if (rect := ax.rect_from(got))])
         texts = [text for _, text, _ in pieces]
         if words:
             hits = spans.best(spans.find(texts, words))
@@ -330,7 +362,7 @@ class MacDesktop:
         if hit is None:
             return False
         theirs, own = _upward(hit), _upward(handle.ref)
-        if any(r == handle.ref for r in theirs) or any(r == hit for r in own):
+        if any(r == handle.ref or r in handle.text_refs for r in theirs) or any(r == hit for r in own):
             return False
         page = next((ax.frame(r) for r in own if ax.get(r, "AXRole") == "AXWebArea"), None)
         shared = next((ax.frame(r) for r in own if any(r == t for t in theirs)), None)
@@ -338,14 +370,16 @@ class MacDesktop:
 
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
-        if spotlight := macos_read.spotlight(pid):
+        if spotlight := macos_read.spotlight(pid, screen=self._observe_surfaces):
             return spotlight
         if pid == os.getpid():  # our own panel is not what the user is talking about
-            others = (s.pid for s in macos_read.surfaces() if s.layer == 0 and s.pid != pid)
+            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            others = (s.pid for s in surfaces if s.layer == 0 and s.pid != pid)
             pid = next(others, pid)
         front = macos_read.front(pid)
         if front.window is None:  # games and some toolkits have windows AX knows nothing about
-            top = (s.id for s in macos_read.surfaces() if s.pid == pid and s.layer == 0)
+            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            top = (s.id for s in surfaces if s.pid == pid and s.layer == 0)
             front.window_id = next(top, 0)
         return front
 
@@ -1370,6 +1404,20 @@ def _texts_in(ref: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
             yield ref, got
         elif depth < 8:
             waiting += [(kid, depth + 1) for kid in got.get("AXChildren") or []]
+
+
+def _text_fragments(refs: tuple[Any, ...]) -> list[tuple[Any, str, Rect]]:
+    """Look up only the fragments that contributed to a joined Plain list text."""
+    pieces = []
+    for ref in refs:
+        error, got = ax.get_many(ref, ["AXPosition", "AXSize", "AXValue", "AXTitle", "AXDescription"])
+        rect = ax.rect_from(got)
+        text = next((value for attr in ("AXValue", "AXTitle", "AXDescription")
+                     if isinstance(value := got.get(attr), str) and value.strip()), "")
+        if error or rect is None or not text:
+            raise StaleTarget("it is gone")
+        pieces.append((ref, text, rect))
+    return pieces
 
 
 def _hit(root: Any, x: float, y: float) -> Any:

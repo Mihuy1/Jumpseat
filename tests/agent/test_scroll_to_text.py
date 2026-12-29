@@ -252,3 +252,20 @@ def test_a_named_site_that_occurs_twice_still_allows_retrying_with_its_title():
     texts[30] = texts[90] = "Rootbound Journal"
     r = cloud(Page(texts), to("Rootbound Journal"), last(to(PLACE)), request="Go to Rootbound Journal")
     assert r.outcome.status == "done"
+
+
+@pytest.mark.parametrize("request_text, guess, retry", [
+    ("Highlight the part where they hire people for the team", "they hire people", last(to(PLACE, highlight=True))),
+    ("Näytä kohta uusien työntekijöiden palkkaamisesta tähän tiimiin", "palkkaamisesta", shows(mark(words=PLACE, shape="box"))),
+])
+def test_a_description_is_not_the_name_of_the_passage(request_text, guess, retry):
+    page = Page()
+    r = cloud(page, to(guess, highlight=True), retry, request=request_text)
+    assert r.outcome.status == "done" and marked(page, r.outcome) == [PLACE]
+
+
+@pytest.mark.parametrize("said", ['Highlight the part that says "open positions" here', "scroll to open positions"])
+def test_a_literal_destination_still_has_to_match(said):
+    page = Page()
+    r = cloud(page, to("Open positions"), shows(mark(words=PLACE)), request=said)
+    assert r.outcome.status == "unverified" and r.outcome.drawing is None

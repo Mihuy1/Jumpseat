@@ -29,11 +29,11 @@ def make_desktop() -> Any:
 
 def make_agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str = "some",
                dry_run: bool = False, *, never: Never, memory: Any = None, draws: bool = False,
-               host: str | None = None) -> Any:
+               host: str | None = None, screen_list: str = "plain") -> Any:
     from .agent.loop import Agent
 
     return Agent(desktop, model, on_event=on_event, confirm=confirm, mode=mode,
-                 dry_run=dry_run, never=never, memory=memory, draws=draws, host=host)
+                 dry_run=dry_run, never=never, memory=memory, draws=draws, host=host, screen_list=screen_list)
 
 
 class ChosenModel:
@@ -58,6 +58,10 @@ class ChosenModel:
         """Of the cloud service the settings name, "" for the model on this Mac. Known before it is ready."""
         settings = self._settings
         return settings.cloud.host if settings and settings.use == "cloud" else ""
+
+    @property
+    def screen_list(self) -> str:
+        return self._settings.screen_list if self._settings else Settings().screen_list
 
     @property
     def remember_seconds(self) -> int:
@@ -184,7 +188,8 @@ def real_parts(dry_run: bool = False) -> Parts:
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
         memory.seconds = chosen.remember_seconds
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
-                          memory=memory, draws=bool(getattr(model, "host", "")))  # only tried with cloud models
+                          memory=memory, draws=bool(getattr(model, "host", "")),  # only tried with cloud models
+                          screen_list=chosen.screen_list)
 
     def instant(desktop: Any, on_event: Any, confirm: Any, mode: str) -> Any:
         """An agent without a planning model, for while there is none. The settings are read here,
@@ -192,7 +197,7 @@ def real_parts(dry_run: bool = False) -> Parts:
         never = chosen.reload_never()
         memory.seconds = chosen.remember_seconds
         return make_agent(desktop, None, on_event, confirm, mode, dry_run, never=never,
-                          memory=memory, host=chosen.host)
+                          memory=memory, host=chosen.host, screen_list=chosen.screen_list)
 
     return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
                  make_recorder, make_watcher, loading_text, permission_problem,
