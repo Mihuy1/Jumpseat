@@ -55,6 +55,7 @@ NOTES = {
 }
 MODELS = {"flash38": Cloud(model="gemini-3.8-flash", thinking="medium", tier=""),
           "luna": Cloud(OPENAI_ADDRESS, "gpt-6-luna", thinking="medium", tier="", auth="chatgpt")}
+LOCAL = "holo"  # the app's local model, only when asked for: `--models holo`
 LISTS = ("grouped", "plain")
 SECONDS, ACTIONS = 45, 8  # a run fails after either
 EVERY = 0.4  # seconds between two looks at whether the right result is there
@@ -239,8 +240,8 @@ def plan(all_requests: list[Request], models: tuple[str, ...] = tuple(MODELS),
 
 
 def agent(desktop: Any, model: Any, job: Job, runs: Path | None = None) -> Agent:
-    """As the app makes it for a cloud model, which can draw, so that the instructions are the app's too."""
-    return Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=True,
+    """As the app makes it, so that the instructions are the app's too: only a cloud model can draw."""
+    return Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=job.model != LOCAL,
                  max_actions=ACTIONS, max_seconds=SECONDS, runs=runs, screen_list=job.screen_list)
 
 
@@ -555,7 +556,7 @@ def main() -> None:
         p.error("--out holds window contents: put it under runs/ or outside the repository")
     everything = requests(listguard.approved(SERVERS_FILE))
     only, models, lists = (tuple(filter(None, v.split(","))) for v in (args.only, args.models, args.lists))
-    unknown = [*(set(only) - {r.key for r in everything}), *(set(models) - set(MODELS)), *(set(lists) - set(LISTS))]
+    unknown = [*(set(only) - {r.key for r in everything}), *(set(models) - {*MODELS, LOCAL}), *(set(lists) - set(LISTS))]
     if unknown:
         p.error(f"no such request, model or list: {', '.join(sorted(unknown))}")
     jobs = [j for j in plan(everything, models, lists) if not only or j.request.key in only]

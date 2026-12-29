@@ -24,6 +24,7 @@ import Quartz
 from jumpseat.desktop import macos_apps, macos_read
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop.macos import MacDesktop
+from jumpseat.model.server import ModelServer
 from jumpseat.types import Element, StopToken
 
 from . import appbench, listbench, listguard
@@ -515,6 +516,7 @@ def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore
     VAULT.mkdir(parents=True, exist_ok=True)
     awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # so that things are put back
+    local: ModelServer | None = None
     mac = appbench.Mac(out)
     mac.watcher.start()
     try:
@@ -523,7 +525,12 @@ def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore
         try:
             if not restore_only:
                 appbench.sound("set volume output muted true")
-                clients = {name: Timed.open_cloud(listbench.MODELS[name]) for name in models}
+                if listbench.LOCAL in models:
+                    if "AC Power" not in subprocess.check_output(["pmset", "-g", "batt"], text=True):
+                        sys.exit("The local model is only tested plugged in.")
+                    local = ModelServer()
+                clients = {name: Timed(local.start()) if local and name == listbench.LOCAL
+                           else Timed.open_cloud(listbench.MODELS[name]) for name in models}
                 listbench.drive(
                     jobs, already,
                     lambda job: run_job(
@@ -541,6 +548,8 @@ def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore
                 if not mac.touched:
                     break
     finally:
+        if local is not None:
+            local.stop()
         mac.watcher.stop()
         mac.hands.close()
         awake.terminate()
