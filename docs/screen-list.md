@@ -3,7 +3,7 @@
 What the model reads about the current window. `desktop/grouping.py` groups the elements, `listing.py` writes them out.
 Both are pure code. Neither has rules for single sites or apps: no class names, addresses or site words.
 
-There are two kinds of Screen list while they are compared. This page describes the Grouped list, the default, up to
+There are two kinds of Screen list, and both stay until the user decides between them. This page describes the Grouped list, the default, up to
 [the Plain list](#the-plain-list).
 
     ## main content
@@ -187,34 +187,38 @@ Every element has its own line, indented two spaces under what it is inside, and
           32 button "More actions"
           text "22h ago"
 
-An unnamed container gets a `group` line when at least three unnamed siblings have the same accessibility role and kinds
-of contents. Each needs a control and at least three things inside it. A wrapper around just one control or section is
+An unnamed container gets a `group` line when it is one of at least three similar ones side by side. Similar means the same
+accessibility role and at least half of the kinds of contents in common, so a post with a checkbox still counts among posts
+without one. Each needs a control and at least three things inside it. A wrapper around just one control or section is
 flattened. Siblings out of view count toward the threshold. Each visible control stays on its own numbered line.
 
 `desktop/plain.py` reads controls separately, including those inside buttons, links, rows and tabs. Nameless buttons and
 links get numbers, and repeated names and links to different addresses keep their own lines. An exact double is shown once
 when a control directly inside another has the same kind, full name and address, including when both addresses are absent.
-Any controls inside the duplicate still get their own lines. The [areas](#areas) are still worked out for Instant Actions,
-scrolling and Blocked tabs. An article can contain several offers, each on its own line.
+Two controls with neither a name nor an address are never taken for doubles. Any controls inside the duplicate still get
+their own lines. The [areas](#areas) are still worked out for Instant Actions, scrolling and Blocked tabs. An article can
+contain several offers, each on its own line.
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
-such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in
-`group "Comments"`. A heading wraps its link or text, including when it only has a title. A web table row used for layout
-gets a `row` container line without a number. The list omits empty rows,
-empty containers, scroll bars, splitters and the window's own buttons. An element needs at least four points visible in both
-dimensions to be listed. A name that only repeats the window's title is left out.
+such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
+"Comments"`. A heading wraps its link or text. Its title is written as text when nothing in it has a name. A web table row
+used for layout gets a `row` container line without a number. The list omits empty rows, empty containers, scroll bars with
+their buttons, splitters and the window's own buttons. An element needs at least four points visible in both dimensions to be
+listed. A name that only repeats the window's title is left out.
 
-Split text pieces on a web page are joined into one `text` line only when there is no control, container line or password field
-among them (up to 300 characters), so a named section that holds only text keeps its line and name. Text that only repeats the
-shown name (or reported value) of the control it is in is left out; if the control's name was cut short at 120 characters, text
-missing from the shown part is kept. Text inside an editable field that reports no value is listed under the field, never as its
-`value`, so a hint such as "Search" is not mistaken for a value and checks after typing work as before.
+Split text pieces on a web page are joined into one `text` line only when there is no control (in view or not), container
+line or password field among them (up to 300 characters), so a named section that holds only text keeps its line and name.
+Text that only repeats the shown name (or reported value) of the control it is in is left out. Only whole words and numbers
+count, so a badge "3" in "Room 13" stays. If the control's name was cut short at 120 characters, text missing from the shown
+part is kept. Text inside an editable field that reports no value is listed under the field, never as its `value`, so a hint
+such as "Search" is not mistaken for a value and checks after typing work as before.
 
 A password field is listed without a number, and nothing in it is read, including nested password fields and password fields
-inside dialogs. A browser tab's close button is written once under
-its tab. If the browser hides that button, Jumpseat can select the tab and close it. A tab of a Blocked site is left out with
-everything under it, and a title outside the page that names it is removed from its container's line. Quotes, brackets and
-line breaks in screen text are replaced as in the Grouped list.
+inside dialogs. A browser tab's close button is written once under its tab. If the browser hides that button, Jumpseat can
+select the tab and close it. A tab of a Blocked site is left out with everything under it, as is an entry of the browser's
+tab search when only the text in it names the site, and a title outside the page that names it is removed from its
+container's line. Quotes, brackets and line breaks in screen text are replaced as in the Grouped list.
 
-A length limit, link addresses, long texts and text out of view are planned. Confirmations use a control's own name and its
-nearest named surroundings.
+A length limit, link addresses, long texts and text out of view are planned. Until then a text line stops at 160 characters,
+also one joined from shorter pieces. What a picture shows, as its page describes it, is written only as part of the name of a
+control that has no other name. Confirmations use a control's own name and its nearest named surroundings.

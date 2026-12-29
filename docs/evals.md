@@ -197,16 +197,20 @@ for two idle minutes.
 
 `listguard.py` checks every input and every question to a model, and refuses what it doesn't know:
 
-- **Websites:** only links of the same site, its search field and search button, and refusing cookies. Nothing in the browser's
-  own tabs or toolbar. No page for signing in, buying, writing or private things, no other site and no other window.
+- **Websites:** only links of the same site, its search field, search and menu buttons, and refusing cookies. Nothing in the
+  browser's own tabs or toolbar. No page for signing in, buying, writing or private things, no other site and no other window.
+  Another name under the site, such as `studio.` or `accounts.`, counts as another site, and so does a link that passes on to
+  one. A link with a short name such as "Share" is refused by its name.
 - **Keys and typing:** typing goes only into a search field, Return only when one has the keyboard, and each place has a short
   list of keys. No menus, sliders, double-clicks or password fields. No other app, address or website is opened.
-- **System Settings:** the pages in the sidebar, back and forward. No setting is changed.
+- **System Settings:** the pages in the sidebar, back, forward and search. No setting is changed, and private pages such as
+  Apple Account, Wi-Fi or Privacy are neither opened nor read.
 - **Discord:** no typing and no key presses at all. Only approved servers, their text channels and scrolling. No voice channels
   or private messages.
 - **Obsidian:** only the test's own vault, its notes, the file list and search. Notes can't be edited, and a run that changed
   one anyway counts as failed.
 - **Always:** nothing is read or sent when another app, Spotlight, a macOS prompt or a window that can't be read is in front.
+  What was read is checked once more before a model gets it, as the window may have changed meanwhile.
 
 `--dry-run` sends each kind of blocked input through the same checks on pretend windows, without touching the Mac.
 
@@ -229,8 +233,8 @@ Before a real run:
    not run.
 
 Websites open in Chrome for Testing with a new profile each run, signed in nowhere. If a site asks for a captcha there,
-`--browser chrome` uses one new window of the user's own Chrome instead and leaves the other windows and tabs alone. That
-Chrome is signed in as the user, and what its window shows, bookmarks included, is sent to the model. Results go to
+`--browser chrome` uses one new window of the user's own Chrome instead and leaves the other windows and tabs alone. Chrome
+has to be open already: starting it can bring back old windows, which could be taken for the test's. That Chrome is signed in as the user, and what its window shows, bookmarks included, is sent to the model. Results go to
 `runs/listbench/`, or to `--out`, which holds window contents.
 
 `whose` has six requests about settings with a site in front that has its own: three name the Mac or System Settings, or

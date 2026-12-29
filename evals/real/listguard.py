@@ -10,10 +10,10 @@ import re
 import time
 import tomllib
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
 from jumpseat.agent.approval import combo as normal
 from jumpseat.types import DesktopError, Element
@@ -23,6 +23,7 @@ ROLES = frozenset({"button", "textfield", "textarea", "checkbox", "radio", "link
 SCROLLING = frozenset({"pageup", "pagedown", "home", "end", "escape"})
 IN_A_FIELD = frozenset({"return", "delete", "up", "down", "left", "right", "cmd+a"})
 SHORT = 4  # words: a link with a longer name is a headline, not a button that does something
+SHORTER = 2  # the same for a link to a video, post or product, whose title can be short
 
 
 class Refused(DesktopError):
@@ -82,8 +83,8 @@ def approved(path: Path) -> tuple[Server, ...]:
 
 def server_of(title: str) -> tuple[str, str]:
     """The text channel and server a Discord window title names, or two empty strings."""
-    parts = re.sub(r" - Discord$", "", title).split(" | ")
-    return (parts[0][1:], parts[1]) if len(parts) == 2 and parts[0].startswith("#") else ("", "")
+    channel, bar, server = re.sub(r"^\(\d+\) | - Discord$", "", title).partition(" | ")  # it may start with a count
+    return (channel[1:], server) if bar and channel.startswith("#") else ("", "")
 
 
 # --- captchas -----------------------------------------------------------------------------------------------------------------
@@ -110,10 +111,15 @@ _ACTION = re.compile(
     r"|downvote|comment|send|share|save|report|edit|delete|remove|download|install|sign ?(in|up|out)|log ?(in|out)|accept|agree"
     r"|osta|ostos\w*|tilaa|lähetä|julkaise|kirjaudu|rekisteröidy|poista|muokkaa|hyväksy|kommentoi|maksa|kassalle|seuraa|jaa)\b",
     re.IGNORECASE)
+# In a name of any length: shops put the product's name behind it.
+_TO_CART = re.compile(r"\badd to (my )?(cart|basket|bag|list|wish ?list)\b|\blisää (osto)?s?kori(in)?\b", re.IGNORECASE)
+# Links to these open a video, post or product.
+_CONTENT = re.compile(r"^/watch$|^/[^/]+/status/\d+/?$|^/r/[^/]+/comments/\w+|^/product/|/dp/[A-Z0-9]{10}(/|$)")
 _PRIVATE_PATH = re.compile(
     r"/(log-?in|sign-?in|sign-?up|register|log-?out|sign-?out|account|cart|basket|ostoskori|checkout|kassa|buy|purchase|orders?"
-    r"|wishlist|subscribe|compose|intent|share|submit|delete|edit|settings|messages?|inbox|notifications|bookmarks|chat|ap)"
-    r"(/|\.|$)", re.IGNORECASE)
+    r"|order-history|your-?(account|orders)|my-?(account|orders)|gp/css|oma-?tili|kirjaudu|premium_sign_up|paid_memberships"
+    r"|feed/(history|subscriptions|library|you)|wishlist|subscribe|compose|intent|share|submit|delete|edit|settings|messages?"
+    r"|inbox|notifications|bookmarks|chat|ap)(/|\.|$)", re.IGNORECASE)
 _ACTING_QUERY = re.compile(r"add-?to-?(cart|basket)|[?&](action|op)=(add|buy|delete|remove|follow|like|vote|logout)",
                            re.IGNORECASE)
 _FILE = re.compile(r"\.(exe|msi|dmg|pkg|zip|iso|apk|appimage|deb)$", re.IGNORECASE)
@@ -131,12 +137,17 @@ def _address(url: str, hosts: tuple[str, ...]) -> str:
     try:
         parts = urlsplit(url)
         host = (parts.hostname or "").lower()
+        onward = [urljoin(url, v) for _, v in parse_qsl(parts.query) if re.match(r"/|https?:", v, re.IGNORECASE)]
     except ValueError:
         return "an address that can't be read"
-    if parts.scheme not in ("http", "https") or not any(host == h or host.endswith("." + h) for h in hosts):
+    # Other names under the site are often for accounts or sellers, and no Request needs one.
+    if parts.scheme not in ("http", "https") or host.removeprefix("www.") not in hosts:
         return "not a page of this site"
-    if _PRIVATE_PATH.search(parts.path) or _ACTING_QUERY.search(url):
+    if _PRIVATE_PATH.search(unquote(parts.path)) or _ACTING_QUERY.search(url):
         return "a page for signing in, buying, writing or private things"
+    for address in onward:  # a link can pass on to another one, as adverts do
+        if why := _address(address, hosts):
+            return why
     return "a file to download" if _FILE.search(parts.path) else ""
 
 
@@ -146,17 +157,23 @@ def _web(c: Control, guard: Guard) -> str:
     if c.role == "link":
         if c.href.endswith("#") or (why := _address(c.href, guard.place.hosts)):
             return why or "it leads nowhere, so it may do something"
-        short = len(c.name.split()) <= SHORT
-        return "it may buy, post, send, change or delete" if short and _ACTION.search(c.name) else ""
+        short = len(c.name.split()) <= (SHORTER if _CONTENT.search(urlsplit(c.href).path) else SHORT)
+        acts = _TO_CART.search(c.name) or short and _ACTION.search(c.name)
+        return "it may buy, post, send, change or delete" if acts else ""
     if guard.is_field(c) or c.role == "button" and _BUTTON.fullmatch(c.name.strip()):
         return ""
     return "not a known control: only links of this site, its search and refusing cookies"
 
 
+_PRIVATE_SETTINGS = re.compile(r"apple ?(account|id)|icloud|wallet|internet ?accounts|password|users|family|privacy|touch ?id"
+                               r"|wi-?fi|network|vpn", re.IGNORECASE)
+
+
 def _settings(c: Control, guard: Guard) -> str:
-    if re.search(r"apple ?(account|id)|icloud|wallet|internet ?accounts|password|users|family|privacy|touch ?id|wi-?fi"
-                 r"|network|vpn", f"{c.name} {c.native_id}", re.IGNORECASE):
+    if _PRIVATE_SETTINGS.search(f"{c.name} {c.native_id}"):
         return "a private page"
+    if re.search(r"\b(erase|reset|restart|shut ?down|sign (in|out)|turn (on|off))\b", c.name, re.IGNORECASE):
+        return "it changes something"
     sidebar = any(i.casefold() == "sidebar" for i in c.inside) or c.native_id.startswith("com.apple.settings.")
     if c.role in ("row", "button", "text") and sidebar or c.role == "button" and c.name in ("Go Back", "Go Forward", "Back"):
         return ""
@@ -178,7 +195,7 @@ def _maps(c: Control, guard: Guard) -> str:
         return ""
     if re.search(r"UserLocation|AddButton|Favorite|MoreButton|LabeledValueActionRow", c.native_id) or re.search(
             r"^(add|pin|more|tracking|favou?rite|report|share|call|website)|guide|current location|my location|reserve|tickets",
-            c.name, re.IGNORECASE):
+            c.name, re.IGNORECASE) or _ACTION.search(c.name):
         return "saves something, leaves the app or asks for the location"
     if c.role in ("row", "button", "text") and "helsinki" in c.name.casefold():
         return ""
@@ -192,6 +209,9 @@ def _discord(c: Control, guard: Guard) -> str:
     name = re.sub(r"^(unread, |\d+ mentions?, )+|, \d+ mentions?$", "", c.name, flags=re.IGNORECASE)
     in_rail = "Servers" in c.inside
     if not in_rail and c.role in ("link", "row", "text") and name.endswith(" (text channel)"):
+        # A link in a message can be given any name.
+        if c.href and not re.match(r"https://discord\.com/channels/\d+/\d+$", c.href):
+            return "not a text channel"
         return ""  # of an approved server, as the window's title is checked first
     if in_rail and c.role in ("button", "row", "text"):
         return "" if name.casefold() in (s.name.casefold() for s in guard.servers) else "not an approved server"
@@ -226,7 +246,7 @@ class Place:
 
 
 def _site(name: str, host: str) -> Place:
-    return Place(name, _web, hosts=(host,), keys=SCROLLING | {"cmd+["}, field=r"^(search|hae|etsi)\b|\bsearch\b")
+    return Place(name, _web, hosts=(host,), keys=SCROLLING | {"cmd+["}, field=r"^(search|find anything|hae|etsi)\b|\bsearch\b")
 
 
 PLACES: dict[str, Place] = {
@@ -286,6 +306,8 @@ class Guard:
                 return "no file of approved servers: everything in Discord is refused"
             if server_of(front.window)[1].casefold() not in (s.name.casefold() for s in self.servers):
                 return "Discord does not show a text channel of an approved server"
+        if self.place.name == "System Settings" and _PRIVATE_SETTINGS.search(front.window):
+            return "a private page"
         if self.place.name == "Obsidian" and not (self.vault and re.fullmatch(
                 rf"(?:.* - )?{re.escape(self.vault)} - Obsidian(?: v?[\d.]+)?", front.window)):
             return "Obsidian does not show the test's own notes"
@@ -318,7 +340,7 @@ class Guard:
             field_ = control or front.focused
             if field_ is None or not self.is_field(field_):
                 return "only a search field is typed into"
-            return "a line break in the text" if "\n" in text or "\r" in text else ""
+            return "" if text.isprintable() else "a line break or Tab in the text"
         return "not used in this test"
 
     def why_not_click(self, front: Front, target: Control | None, under: Control | None, related: bool = True,
@@ -383,7 +405,7 @@ class Gated:
         self.guard.halted = self.guard.halted or why
         self.stop.stop(f"the test ended it: {why}")
 
-    def may_look(self) -> None:
+    def may_look(self) -> Front:
         end = time.monotonic() + self.patience
         while why := self.guard.why_not_look(front := self.front_facts()):
             self.guard.prompt |= front.prompt
@@ -391,14 +413,19 @@ class Gated:
                 self.halt(why)
                 raise NotSent(f"the test sent nothing: {why}")
             time.sleep(0.1)
+        return front
 
     def observe(self) -> Any:
-        self.may_look()
-        seen = super().observe()
-        if seen.app_id != self.guard.app:
-            self.halt("an unexpected app came to the front")
-            raise NotSent("the test sent nothing: another app came to the front")
-        return seen
+        end = time.monotonic() + self.patience
+        while True:
+            front, seen = self.may_look(), super().observe()
+            # What was read may be another window or page than the one that was looked at before.
+            read = replace(front, app=seen.app_id, window=seen.window, url=seen.url or front.url)
+            if not (why := self.guard.why_not_look(read)):
+                return seen
+            if why == "captcha" or time.monotonic() > end:
+                self.halt(why)
+                raise NotSent(f"the test sent nothing: {why}")
 
     def capture(self, alone: bool = False) -> Any:
         """Only the window itself, never what else happens to be over it, such as a notification."""
@@ -419,6 +446,7 @@ class Gated:
 
     def click(self, element: Element, count: int = 1) -> None:
         front, target = self.front_facts(), self.facts(element)
+        self.guard.prompt |= front.prompt
         direct = count == 1 and self.directly(element)
         under, related = (None, True) if direct else self.beneath(element, *self._point(element))
         self._ask(self.guard.why_not_click(front, target, under, related, direct, count),
@@ -454,7 +482,9 @@ class Gated:
         self._ask("key presses without a field are refused", f"type keys {text[:40]}")
 
     def key(self, combo: str) -> None:
-        self._input("key", text=normal(combo))
+        pressed = normal(combo)
+        # `normal` leaves out a modifier it doesn't know, such as fn, which would be sent all the same.
+        self._input("key", text=pressed if pressed.count("+") == combo.count("+") else combo)
         super().key(combo)
         self.after()
 

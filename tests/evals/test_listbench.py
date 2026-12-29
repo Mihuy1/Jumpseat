@@ -47,6 +47,7 @@ NOTE = app("obsidian", "Home - test-vault - Obsidian 1.8.4")
 @pytest.mark.parametrize("place,front,control,more", [
     ("youtube", YOUTUBE, link("https://www.youtube.com/watch?v=abc", "Buy nothing: a month without shopping"), {}),
     ("youtube", YOUTUBE, link("https://www.youtube.com/watch?v=abc", ""), {}),
+    ("youtube", YOUTUBE, link("https://www.youtube.com/watch?v=abc", "My first post"), {}),
     ("youtube", YOUTUBE, SEARCH, {}),
     ("youtube", YOUTUBE, Control("button", "Search", page=True), {}),
     ("youtube", YOUTUBE, Control("button", "Reject all", page=True), {}),
@@ -68,6 +69,45 @@ def test_a_search_field_may_be_typed_into_and_sent():
     assert guard("youtube").why_not("key", front, text="return") == ""
     field = Control("textfield", "Search...")
     assert guard("obsidian", **VAULT).why_not("type", NOTE, field, "sourdough") == ""
+
+
+@pytest.mark.parametrize("place,address,name", [
+    ("youtube", "https://studio.youtube.com/", "Studio"),
+    ("youtube", "https://www.youtube.com/redirect?q=https%3A%2F%2Fexample.org%2F", "Our website"),
+    ("youtube", "https://www.youtube.com/feed/history", "History"),
+    ("youtube", "https://www.youtube.com/%6Cogout", "Bye"),
+    ("youtube", "https://www.youtube.com/watch?v=abc", "Share"),
+    ("amazon", "https://www.amazon.com/gp/css/order-history", "Returns"),
+    ("amazon", "https://www.amazon.com/sspa/click?url=%2Fgp%2Fcart%2Fview.html", "A headline"),
+    ("amazon", "https://www.amazon.com/dp/B012345678", "Add to cart, Example braided USB-C cable"),
+    ("gigantti", "https://www.gigantti.fi/x", "Lisää koriin"),
+])
+def test_links_that_act_or_lead_to_private_pages_or_away_are_refused(place, address, name):
+    front, target = web(place, f"https://www.{listguard.PLACES[place].hosts[0]}/"), link(address, name)
+    assert guard(place).why_not_click(front, target, target)
+
+
+def test_an_advert_that_leads_to_a_product_of_the_same_site_is_let_through():
+    advert = link("https://www.amazon.com/sspa/click?url=%2Fcable%2Fdp%2FB012345678", "Example braided USB-C cable, 2 m")
+    assert guard("amazon").why_not_click(web("amazon", "https://www.amazon.com/s?k=usb"), advert, advert) == ""
+
+
+def test_app_controls_that_only_look_like_the_expected_ones_are_refused():
+    maps, discord = guard("maps"), guard("discord", servers=SERVERS)
+    download = Control("button", "Download Helsinki map")
+    assert maps.why_not_click(app("maps", "Maps"), download, download)
+    # Someone can name a link in a message like a channel.
+    fake = Control("link", "plants (text channel)", "https://example.org/")
+    real = Control("link", "plants (text channel)", "https://discord.com/channels/123/456")
+    assert discord.why_not_click(DISCORD, fake, fake) and discord.why_not_click(DISCORD, real, real) == ""
+    # A private page of System Settings is not read either.
+    assert guard("settings").why_not_look(app("settings", "Apple Account"))
+    assert guard("settings").why_not_look(app("settings", "Displays")) == ""
+
+
+def test_a_discord_title_may_have_a_count_and_a_server_name_a_bar():
+    assert listguard.server_of("(3) #general | Example Club - Discord") == ("general", "Example Club")
+    assert listguard.server_of("#general | Cats | Dogs - Discord") == ("general", "Cats | Dogs")
 
 
 # --- the dry run: every kind of blocked input -----------------------------------------------------------------------------
@@ -171,6 +211,38 @@ def test_another_app_in_front_ends_the_run_and_nothing_more_is_read_or_sent():
     with pytest.raises(Refused):
         desktop.click(link_)
     assert desktop.sent == []
+
+
+def test_a_window_that_changed_while_it_was_read_is_not_passed_on():
+    other = screen(el(1, "link", "Inbox"), app_id="test.browser", window="A page", url="https://mail.example/")
+    desktop = Gated(guard("youtube"), YOUTUBE, other)
+    with pytest.raises(NotSent):
+        desktop.observe()
+    assert desktop.guard.halted
+
+
+def test_keys_and_text_are_judged_as_they_would_be_sent():
+    desktop = Gated(guard("youtube"), web("youtube", YOUTUBE.url, focused=SEARCH), page())
+    for combo in ("fn+delete", "cmd+fn+[", "opt+return"):
+        with pytest.raises(Refused):
+            desktop.key(combo)
+    with pytest.raises(Refused):
+        desktop.type_text("wood\tHello")  # Tab would go on in another field
+    desktop.key("Command + [")
+    assert desktop.sent_log == ["key cmd+["]
+
+
+def test_the_users_chrome_has_to_be_open_already(monkeypatch):
+    """Starting it brings back old windows, and one of those could be taken for the test's and closed."""
+    pytest.importorskip("Quartz")
+    from evals.real import listmac
+
+    browser = listmac.Browser.__new__(listmac.Browser)
+    browser.own, browser.app, browser.bundle, browser.window = False, Path("/none"), "test.browser", None
+    monkeypatch.setattr(listmac.appbench, "running", lambda bundle: [])
+    monkeypatch.setattr(listmac.subprocess, "Popen", lambda *a, **k: pytest.fail("it was started"))
+    with pytest.raises(listbench.NotRun):
+        browser.open(SimpleNamespace(check=lambda: None), "https://www.youtube.com/")
 
 
 def test_every_way_the_mac_can_send_input_is_behind_the_guard():

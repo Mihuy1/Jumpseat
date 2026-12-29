@@ -264,8 +264,23 @@ def test_the_plain_list_hides_them_also_in_container_lines(ask):
     read = plain.read([root], browser=True)
     obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=tab_places([root]))
 
-
     r = ask(FakeDesktop(obs), finish(), host="cloud.example")
     # The tab group and the group named after the tab lose their names; the hidden tab goes with its close button.
     assert f'{NESTING}\ngroup\n  1 tab "News", selected\n    5 button "Close"\ngroup\n  3 button "Reload"\n' \
         'page\n  4 link "Read more"' in r.model.prompts[0]
+
+
+def test_the_plain_list_hides_an_entry_that_only_its_own_text_tells_apart():
+    """A browser's tab search writes the title on the button and the address in it."""
+    def node(role, y, *kids, **attrs):
+        rect = Rect(0, y, 300, 20)
+        return Node(role, rect, rect, kids=list(kids), **attrs)
+
+    popup = node("AXWindow", 0, node("AXButton", 0, node("AXStaticText", 0, value="mybank.example"), title="Log in"),
+                 node("AXButton", 40, node("AXStaticText", 40, value="news.example"), title="Today"))
+    root = node("AXWindow", 100, node("AXButton", 100, title="Reload"))
+    read = plain.read([popup, root], browser=True)
+    obs = window(NEWS, elements=read.elements, outline=read.outline, areas=read.areas, tabs=())
+
+    left = hide(obs, Never(sites=("mybank.example",)))
+    assert [e.name for e in left.elements] == ["Today", "news.example", "Reload"]

@@ -11,7 +11,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
                     Instant Action? (whole Request, on this computer) ── yes ─→ 3, 4, 5 once ─→ done
                                         │ no
                                         ▼
-      ┌──────────→ 1. Look: the front window as a grouped list
+      ┌──────────→ 1. Look: the front window as a Screen list
       │                                 ▼
       │            2. Decide: the model picks one action, e.g. click 14, or says it is finished ─→ done
       │                 └─ click_by_sight "red button" (Holo: look) → screenshot → model points at it

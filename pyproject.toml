@@ -48,6 +48,7 @@ extend-select = ["TID251"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # for `evals`, also when only some tests are run
 markers = [
     "live: posts real input into a test app (macOS, opt in)",
     "model: needs a running model server",

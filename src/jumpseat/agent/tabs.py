@@ -32,6 +32,11 @@ def hide(obs: Observation, never: Never) -> Observation:
         if (opener := obs.by_id(entry.open)) and is_tab(opener) and (
                 opener.id in gone or any(map(never.tab, (entry.title, *entry.details)))):
             gone |= {i: e for i in _ids(entry) if (e := obs.by_id(i))}
+    for line in _walk(obs.outline):  # an entry whose name doesn't tell, but something written in it does
+        if (e := obs.by_id(line.element or 0)) and is_tab(e) and any(
+                (inner := obs.by_id(i.element or 0)) and not inner.page and never.tab(inner.name)
+                or not i.page and never.tab(i.name) for i in _walk(line.lines)):
+            gone[e.id] = e
     for line in _walk(obs.outline):  # what is inside a tab goes with it
         if line.element in gone:
             gone |= {i: e for inner in _walk(line.lines) if (i := inner.element) and (e := obs.by_id(i))}

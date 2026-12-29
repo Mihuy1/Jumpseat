@@ -214,13 +214,16 @@ class Browser:
         mac.check()
         if self.own and appbench.running(self.bundle):
             raise NotRun("the test browser is running already")
+        if not self.own and not appbench.running(self.bundle):
+            # Starting it can bring back the user's windows, and one of them would be taken for the test's and closed.
+            raise NotRun("open Chrome first")
         before = window_numbers(self.bundle)
         if self.own:
             self.profile = tempfile.mkdtemp(prefix="jumpseat-listbench-")
             subprocess.run(["open", "-n", "-a", str(self.app), "--args", f"--user-data-dir={self.profile}", "--no-first-run",
                             "--no-default-browser-check", "--force-renderer-accessibility", "--disable-features=Translate",
                             "--window-size=1500,940", url], check=True)
-        else:  # hands the address to the Chrome that runs, or starts it
+        else:  # hands the address to the Chrome that runs
             subprocess.Popen([str(self.app / "Contents/MacOS/Google Chrome"), "--new-window", url],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             time.sleep(1)

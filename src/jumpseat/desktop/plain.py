@@ -1,7 +1,8 @@
 """Read the Current window for the Plain list, with one element per control and an outline of its surroundings."""
 from __future__ import annotations
 
-from collections import defaultdict
+import re
+from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from functools import cache
@@ -98,6 +99,8 @@ class _Reader(_Builder):
         self.omitted: dict[Node, str] = {}
         self.tab_buttons: dict[int, list[tuple[Node, Element]]] = {}
         self.raw: dict[int, str] = {}
+        self.controls = 0  # met so far, also those that aren't listed
+        self.after: dict[int, int] = {}  # id(text element) -> how many controls came before it
 
     def visit(
         self, node: Node, path: tuple[Node, ...], context: str, row: Node | None,
@@ -106,17 +109,16 @@ class _Reader(_Builder):
     ) -> None:
         parent = path[-1] if path else None
         role = _role(node, parent)
+        self.controls += bool(role or node.secure)
         if node.secure:  # no names or text from inside the field
             name = clean(node.title or node.desc or node.label or node.placeholder)
             self.record(node, role or "textfield", name, path, context, row)
             return
 
         signature = None
-        scroll_arrow = node.subrole in ("AXIncrementArrow", "AXDecrementArrow") and any(
-            n.role == "AXScrollBar" for n in path)
-        if node.role in IGNORED_ROLES or scroll_arrow:
+        if node.role in IGNORED_ROLES or any(n.role == "AXScrollBar" for n in path):
             self.omitted[node] = "accessibility-part"
-        elif node.subrole in IGNORED_SUBROLES and not (in_page(node) or tab and node.subrole == "AXCloseButton"):
+        elif node.subrole in IGNORED_SUBROLES and parent and parent.role == "AXWindow" and not in_page(node):
             self.omitted[node] = "window-control"
         elif role == "row" and _layout_row(node, path):
             self.omitted[node] = "layout-row"
@@ -126,7 +128,7 @@ class _Reader(_Builder):
                 self.omitted[node] = "empty-row"
             else:
                 signature = (role, name, node.href)
-                if signature == direct:
+                if (name or node.href) and signature == direct:  # else nothing says that they are the same
                     self.omitted[node] = "exact-double"
                 elif (e := self.record(node, role, name, path, context, row)) is not None:
                     cut = len(name) > MAX_NAME and e.name.endswith("…")
@@ -140,9 +142,10 @@ class _Reader(_Builder):
         elif role == "tab":
             tab = None
         elif node.role == "AXHeading":
+            before = len(self.elements)
             for kid in node.kids if node.web else in_reading_order(node.kids):
                 self.visit(kid, (*path, node), context, row, signature, tab, control)
-            if (not _has_shown_child(node) and (name := own_text(node, maxsize))
+            if (not any(e.name for e in self.elements[before:]) and (name := own_text(node, maxsize))
                     and not (parent and parent.role == "AXWindow" and clean(name) == clean(parent.title))
                     and not _repeats_control(name, control)):
                 leaf = Node("AXStaticText", node.rect, node.visible, value=_raw_text(node),
@@ -188,6 +191,7 @@ class _Reader(_Builder):
             self.nodes[id(e)] = node
         if e is not None:
             self.raw[id(e)] = raw
+            self.after[id(e)] = self.controls
         return e
 
     def _visible_text(self, node: Node) -> Rect | None:
@@ -247,7 +251,7 @@ class _Reader(_Builder):
                 return
             if len(group) == 1:
                 e = group[0]
-                if len(e.name) >= 2:
+                if _says_something(e.name):
                     merged.append(e)
             else:
                 pieces = [(self.raw.get(id(e), e.name), e.full or e.name) for e in group]
@@ -257,15 +261,16 @@ class _Reader(_Builder):
                     first.name = clean(joined, 200)
                     first.full = clean(joined, MAX_FULL) if len(joined) > len(first.name) else ""
                     first.rect = _union([e.rect for e in group])
-                    if len(first.name) >= 2:
+                    if _says_something(first.name):
                         merged.append(first)
                 else:
-                    merged.extend(e for e in group if len(e.name) >= 2)
+                    merged.extend(e for e in group if _says_something(e.name))
             group.clear()
 
         for e in self.elements:
             if e.role == "text" and e.page:
-                if group and self.paths[id(group[-1])] != self.paths[id(e)]:
+                if group and (self.paths[id(group[-1])] != self.paths[id(e)]
+                              or self.after[id(group[-1])] != self.after[id(e)]):
                     flush()
                 group.append(e)
             else:
@@ -382,6 +387,20 @@ def _norm_text(text: str) -> str:
     return " ".join(str(text).casefold().split())
 
 
+def _says_something(text: str) -> bool:
+    """Not a lone "·" or "|" between other texts. A lone digit can be a score."""
+    return len(text) >= 2 or text.isalnum()
+
+
+def _has_words(text: str, words: str) -> bool:
+    """Whether `words` are in `text` as whole words and numbers: "3" is not in "Room 13" or "4.3"."""
+    before = r"(?<!\w)" if words[0].isalnum() else ""
+    after = r"(?!\w)" if words[-1].isalnum() else ""
+    before += r"(?<!\d[.,:])" if words[0].isdecimal() else ""
+    after += r"(?![.,:]\d)" if words[-1].isdecimal() else ""
+    return words in text and bool(re.search(before + re.escape(words) + after, text))
+
+
 def _repeats_control(text: str, control: _Control | None) -> bool:
     if control is None:
         return False
@@ -389,13 +408,10 @@ def _repeats_control(text: str, control: _Control | None) -> bool:
     needle = _norm_text(text)
     if not needle:
         return True
-    if role in INPUTS and value:
-        hay = _norm_text(value)
-        if hay and needle in hay:
-            return True
+    if role in INPUTS and value and _has_words(_norm_text(value), needle):
+        return True
     shown_part = shown[:-1].rstrip() if cut else shown
-    hay = _norm_text(shown_part)
-    return bool(hay and needle in hay)
+    return _has_words(_norm_text(shown_part), needle)
 
 
 def _join_pieces(pieces: list[tuple[str, str]]) -> str:
@@ -420,18 +436,6 @@ def _union(rects: list[Rect]) -> Rect:
     x1 = max(r.x + r.w for r in rects)
     y1 = max(r.y + r.h for r in rects)
     return Rect(x0, y0, x1 - x0, y1 - y0)
-
-
-def _has_shown_child(node: Node) -> bool:
-    stack = [(node, kid) for kid in node.kids]
-    while stack:
-        parent, n = stack.pop()
-        if n.secure or _is_ignored(n):
-            continue
-        if _is_shown(n) and (is_text(n) or _role(n, parent)):
-            return True
-        stack.extend((n, kid) for kid in n.kids)
-    return False
 
 
 def _has_control_or_container(node: Node, reader: _Reader) -> bool:
@@ -487,7 +491,8 @@ def _outline(reader: _Reader, synthetic: list[Element], where: grouping.Where) -
 
 
 def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
-    """Find unnamed sibling blocks with matching roles and kinds of contents."""
+    """Find unnamed sibling blocks with the same role and at least half of the kinds of contents in common: one post can have
+    a control that the next has not."""
 
     @cache
     def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str]]:
@@ -518,14 +523,15 @@ def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
         ]
         if len(siblings) < 3:
             continue
-        similar: dict[tuple[str, str, frozenset[str]], list[Node]] = defaultdict(list)
+        rich: dict[tuple[str, str], list[tuple[Node, frozenset[str]]]] = defaultdict(list)
         for sibling in siblings:
             count, entries, kinds = contents(sibling, parent)
             if count >= 3 and entries > 1 and kinds - {"text"}:
-                similar[sibling.role, sibling.subrole, kinds].append(sibling)
-        for cohort in similar.values():
-            if len(cohort) >= 3:
-                cards.update(cohort)
+                rich[sibling.role, sibling.subrole].append((sibling, kinds))
+        for cohort in rich.values():
+            made = Counter(kinds for _, kinds in cohort)
+            like = {a: sum(n for b, n in made.items() if 2 * len(a & b) >= len(a | b)) for a in made}
+            cards.update(sibling for sibling, kinds in cohort if like[kinds] >= 3)
     contents.cache_clear()
     return cards
 

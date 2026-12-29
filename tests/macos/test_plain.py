@@ -138,7 +138,7 @@ def test_only_direct_exact_doubles_disappear_and_their_children_stay():
         web("AXLink", web("AXButton", title="Save"), title="Browse", href=category),
         web("AXLink", title="Browse", href=related),
         web("AXLink", title="Browse"),
-        web("AXLink", web("AXLink")),
+        web("AXLink", web("AXLink", href=related), href=related),
         web("AXGroup", web("AXLink", title="Browse", href=category)),
         title="Browse", href=category,
     )
@@ -152,7 +152,7 @@ def test_only_direct_exact_doubles_disappear_and_their_children_stay():
         '    4 link "Browse"', '    5 link without a name', '    6 link "Browse"',
     ]
     assert shown.ids == set(range(1, 10))
-    assert [e.href for e in obs.elements if e.role == "link"] == [category, related, "", "", category, category]
+    assert [e.href for e in obs.elements if e.role == "link"] == [category, related, "", related, category, category]
 
 
 def test_a_layout_row_keeps_its_links_and_empty_rows_and_window_parts_go():
@@ -409,3 +409,58 @@ def test_nested_password_field_and_password_in_dialog_leak_nothing():
     ]
     assert shown.ids == {2}
     assert "secret" not in repr([(e.name, e.value, e.context, e.full) for e in obs.elements])
+
+
+def test_a_badge_that_is_only_part_of_a_word_or_number_in_the_name_stays():
+    def button(name, badge, y, make=web):
+        return make("AXButton", 0, y, 90, 20, text(badge, y=y), title=name) if make is node else web(
+            "AXButton", text(badge, y=y, web=True), title=name, y=y)
+
+    shown, _ = listed(window(
+        button("Room 13", "3", 0), button("10 comments", "1", 30), button("Rated 4.5", "5", 60),
+        button("Restore", "store", 90), button("Room 3", "3", 120), button("Mail 12", "2", 150, node),
+        web("AXGroup", text("·", y=180, web=True), y=180),
+    ))
+
+    assert [line.strip() for line in shown.text.splitlines() if "text" in line] == [
+        'text "3"', 'text "1"', 'text "5"', 'text "store"', 'text "2"']
+
+
+def test_a_button_without_a_name_inside_another_is_no_double():
+    shown, obs = listed(window(web("AXWebArea", web(
+        "AXGroup", web("AXButton", ref="menu"), web("AXButton", title="Save"), pressable=True, ref="card"))))
+
+    assert [obs.by_id(i).handle.ref for i in sorted(shown.ids)] == ["card", "menu", None]
+
+
+def test_all_of_a_scroll_bar_goes_but_a_close_button_that_is_not_the_windows_stays():
+    shown, _ = listed(window(
+        node("AXScrollBar", 0, 0, 20, 100, node("AXButton", subrole="AXIncrementPage")),
+        node("AXButton", subrole="AXCloseButton"),
+        node("AXGroup", 0, 40, 200, 40, node("AXButton", 0, 40, 20, 20, subrole="AXCloseButton", title="Close panel")),
+    ))
+
+    assert shown.text.splitlines()[1:] == ['1 button "Close panel"']
+
+
+def test_a_heading_keeps_its_name_when_only_a_nameless_link_is_in_it():
+    shown, _ = listed(window(web("AXWebArea", web("AXHeading", web("AXLink"), title="Overview"))))
+
+    assert shown.text.splitlines()[1:] == ["page", "  heading", "    1 link without a name", '    text "Overview"']
+
+
+def test_text_is_not_joined_across_a_control_that_is_out_of_view():
+    shown, _ = listed(window(web(
+        "AXWebArea", text("Do not", web=True), web("AXButton", title="Undo", visible=None), text("delete this", web=True))))
+
+    assert shown.text.splitlines()[1:] == ["page", '  text "Do not"', '  text "delete this"']
+
+
+def test_a_card_with_one_more_kind_of_control_is_still_one_of_the_cards():
+    def post(*more):
+        return web("AXGroup", web("AXLink", title="Title"), web("AXButton", title="Share"), text("Morning", web=True), *more)
+
+    shown, _ = listed(window(web(
+        "AXWebArea", post(), post(web("AXCheckBox", title="Done")), post(), post(web("AXPopUpButton", title="Sort")))))
+
+    assert shown.text.splitlines().count("  group") == 4

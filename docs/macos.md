@@ -8,6 +8,7 @@
 | `macos_read.py` | Walks the accessibility tree within a time budget |
 | `macos_tree.py` | Turns that tree into the element list. Pure code, testable anywhere |
 | `grouping.py` | Groups those elements into areas and items. Pure code, see [screen-list.md](screen-list.md) |
+| `plain.py` | Reads the same tree for the Plain list instead: every control by itself, and what it is inside. Pure code, see [screen-list.md](screen-list.md#the-plain-list) |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
 | `macos_scroll.py` | How far a part is scrolled and moving it: a page by its texts, a native window by its scroll bar (decision 48) |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |

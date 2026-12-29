@@ -7,7 +7,8 @@
     uv run python -m evals.real.listbench --out DIR --restore        # only put things back after a crash
 
 Before a real run: `runs/approved_servers.toml` names the Discord servers that may be used (two, the first with a `channel`),
-`runs/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed. See docs/evals.md.
+`runs/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed.
+For `--browser chrome`, Chrome is open. See docs/evals.md.
 
 Gemini 3.8 Flash does both Requests of a place with both lists, GPT-6 Luna the first one. A run ends as soon as the right
 result is on screen, read from the app or page, and fails after 45 seconds or 8 actions. A captcha ends it without counting
