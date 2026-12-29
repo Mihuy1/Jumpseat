@@ -446,3 +446,22 @@ def test_special_targets_ignores_disabled_and_secure_elements_even_if_in_shown()
         Kind.CLICK_ALL: frozenset(),
         Kind.TYPE: frozenset(),
     }
+
+
+def test_same_control_preserves_plain_list_surroundings():
+    from jumpseat.agent import special
+    from jumpseat.types import Line
+
+    before = screen(
+        el(1, "text", "Newsletter A"),
+        el(2, "checkbox", "Select", checked=False, handle="cb1", page=True),
+        outline=(Line(None, "group", "", True, (Line(1, page=True), Line(2, page=True))),),
+    )
+    swapped = screen(
+        el(1, "text", "Different Item B"),
+        el(2, "checkbox", "Select", checked=False, handle="cb1", page=True),
+        outline=(Line(None, "group", "", True, (Line(1, page=True), Line(2, page=True))),),
+    )
+    desktop = FakeDesktop(before)
+    assert special.same_control(desktop, before.by_id(2), before, swapped) is None
+    assert special.same_control(desktop, before.by_id(2), before, before) == before.by_id(2)

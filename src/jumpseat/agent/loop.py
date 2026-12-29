@@ -3346,7 +3346,7 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
     if target is None or target.nameless or not wanted or (
             wanted & _words(f"{target.name} {target.value or ''} {target.context}")):
         return None
-    if (item := item_of(target, obs)) and wanted & _words(" ".join([item.title, *item.details])):
+    if (owner := surround_of(target, obs)) and wanted & _words(" ".join([owner.title, *owner.details])):
         return None
     found = [e for e in obs.elements if e.id in ids and not e.closes and plain(e.name) == plain(said)]
     return found[0] if len(found) == 1 else None

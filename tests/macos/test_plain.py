@@ -596,3 +596,15 @@ def test_visible_text_beyond_the_shortened_field_value_stays():
     field = web("AXTextArea", text("last sentence", web=True), value="x " * 80 + "last sentence", editable=True)
     shown, _ = listed(window(web("AXWebArea", field)))
     assert 'text "last sentence"' in shown.text
+
+
+def test_tell_twins_apart_ignores_tab_closers_and_stops_at_webarea():
+    tab_close = node("AXButton", 100, 10, 16, 16, subrole="AXCloseButton", title="Close")
+    tab = node("AXRadioButton", 10, 5, 120, 28, tab_close, subrole="AXTabButton", title="News", value=1)
+    tabgroup = node("AXTabGroup", 0, 0, 800, 36, tab)
+    hdr = text("Skip to main content Home Sports", web=True, y=50)
+    page_close = web("AXButton", title="Close", y=400)
+    page = web("AXWebArea", hdr, web("AXGroup", page_close, y=350, h=100), title="News", y=40, h=760)
+    read = plain.read([window(tabgroup, page, title="News - Chrome")], browser=True)
+    pc = next(e for e in read.elements if e.page and e.name == "Close")
+    assert pc.context == ""

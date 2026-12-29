@@ -7,6 +7,8 @@ from typing import NamedTuple
 from ..types import PICTURE, Action, Element, Item, Kind, Line, Observation, number
 
 OWNER_KINDS = ("row", "article", "group")
+AGREE_KINDS = ("popover", "form", "section")
+AGREE_LIMITS = {"popover": (12, 600), "form": (6, 400), "section": (6, 400)}  # (max controls, max text chars)
 TEXT_LIKE = ("text", "link", "row", "checkbox", "radio", "tab")
 
 
@@ -107,6 +109,54 @@ def named_around(element: Element, obs: Observation) -> str:
     """The name of the nearest container with one, which the element's context may leave out for a text."""
     path = _path_to(obs.outline, element.id) or ()
     return next((line.name for line in reversed(path[:-1]) if line.element is None and line.name), "")
+
+
+def agree_around(element: Element, obs: Observation) -> str:
+    """Text of the nearest enclosing popover or small form/section, for judging agreeing buttons like OK/Confirm."""
+    path = _path_to(obs.outline, element.id)
+    if not path:
+        return ""
+    elements = {e.id: e for e in obs.elements}
+    for ancestor in reversed(path[:-1]):
+        if ancestor.element is None and ancestor.kind in ("dialog", "page", "main"):
+            return ""
+        if ancestor.element is not None or ancestor.kind not in AGREE_KINDS:
+            continue
+        if ancestor.kind != "popover" and _has_cards(ancestor, elements):
+            return ""
+        max_controls, max_chars = AGREE_LIMITS[ancestor.kind]
+        controls, chars, texts = 0, 0, []
+        if ancestor.name.strip():
+            texts.append(ancestor.name.strip())
+            chars += len(texts[-1])
+        stack = list(reversed(ancestor.lines))
+        while stack:
+            line = stack.pop()
+            if line.element is None and line.kind == "dialog":
+                continue
+            if line.element is not None:
+                el = elements.get(line.element)
+                if el is None or el.secure:
+                    continue
+                if el.role != "text":
+                    controls += 1
+                    if controls > max_controls:
+                        return ""
+                elif name := el.name.strip():
+                    chars += len(name)
+                    if chars > max_chars:
+                        return ""
+                    texts.append(name)
+            elif line.kind == "heading":
+                if heading := _heading_text(line, elements):
+                    chars += len(heading)
+                    if chars > max_chars:
+                        return ""
+                    texts.append(heading)
+                continue
+            stack.extend(reversed(line.lines))
+        return " ".join(texts)
+    return ""
 
 
 def _path_to(lines: tuple[Line, ...], target_id: int) -> tuple[Line, ...] | None:

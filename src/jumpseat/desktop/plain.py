@@ -80,7 +80,6 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     for root in roots:
         reader.visit(root, (), "", None)
     reader.merge_texts()
-    reader.tell_twins_apart()
     closers = reader.close_tabs(browser)
     ordinary = [e for e in reader.elements if not e.closes]
     # Reserve the late numbers for tab close buttons regardless of whether the browser shows them.
@@ -93,6 +92,7 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     where = {e.id: (reader.paths[id(e)], reader.nodes[id(e)]) for e in reader.elements}
     controls = {where[e.id][1] for e in reader.elements if e.role not in ("row", "text")}
     _label_from_neighbours([e for e in reader.elements if e.role != "text" or controls.isdisjoint(where[e.id][0])])
+    reader.tell_twins_apart()
     return Read(
         elements, False, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
         grouping.areas(roots, ordinary, where), where, reader.omitted,
@@ -169,7 +169,7 @@ class _Reader(_Builder):
                     and not (parent and parent.role == "AXWindow" and clean(name) == clean(parent.title))
                     and not _repeats_control(name, control)):
                 leaf = Node("AXStaticText", node.rect, node.visible, value=_raw_text(node),
-                            web=node.web, ref=node.ref)
+                            web=node.web, tab_list=node.tab_list, ref=node.ref)
                 self._record_text(leaf, _raw_text(node), name, (*path, node), context, row)
             return
         elif is_text(node):
@@ -273,7 +273,7 @@ class _Reader(_Builder):
             return False
         box = _union([r for _, _, _, r in leaves])
         first = leaves[0][0]
-        holder = Node("AXStaticText", box, box, value=joined, web=node.web, ref=first.ref)
+        holder = Node("AXStaticText", box, box, value=joined, web=node.web, tab_list=node.tab_list, ref=first.ref)
         e = self._record_text(holder, joined, joined, (*path, node), context, row)
         if e is not None and len(leaves) > 1:
             e.handle.text_refs = tuple(n.ref for n, *_ in leaves)
@@ -339,7 +339,7 @@ class _Reader(_Builder):
         """As in the Grouped list, the context of controls that are called the same is the text of the largest block that
         holds only one of them, and of a control without a name the nearest text. It is not written in the list, but
         confirmations, Serious actions and checking a control again go by it."""
-        controls = [e for e in self.elements if e.role not in ("text", "row")]
+        controls = [e for e in self.elements if e.role not in ("text", "row") and not e.closes]
         total = Counter(_called(e) for e in controls)
         held = Counter((id(n), _called(e)) for e in controls for n in self.paths[id(e)])
 
@@ -351,7 +351,7 @@ class _Reader(_Builder):
             if total[_called(e)] < 2 and not (e.nameless and not e.context):
                 continue
             for ancestor in reversed(self.paths[id(e)]):
-                if held[id(ancestor), _called(e)] > 1 or e.nameless and ancestor.role in ("AXWindow", "AXWebArea"):
+                if held[id(ancestor), _called(e)] > 1 or ancestor.role in ("AXWindow", "AXWebArea"):
                     break
                 if (text := around(ancestor)) and text != e.name:
                     e.context = text

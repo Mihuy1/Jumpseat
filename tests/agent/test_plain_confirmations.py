@@ -582,3 +582,34 @@ def test_repeated_delete_uses_the_preceding_heading_once():
     obs = plain_obs(card_page([article]))
     assert [words.name_of(e, obs) for e in find_els(obs, "button", "Delete")] == [
         "“Delete” in “First”", "“Delete” in “Second”", "“Delete”"]
+
+
+def test_means_named_respects_plain_list_card_owner():
+    nav = node("AXGroup", 0, 0, node("AXLink", 0, 0, title="Pricing", web=True), subrole="AXLandmarkNavigation", web=True)
+    card = block(80, node("AXHeading", 0, 80, said(80, "Pricing"), web=True), press(110, "Select"),
+                 subrole="AXDocumentArticle")
+    obs = plain_obs(node("AXWindow", 0, 0, node("AXWebArea", 0, 0, nav, card, w=800, h=600, web=True), w=800, h=600))
+    select = find_el(obs, "button", "Select")
+    ids = frozenset(e.id for e in obs.elements if e.role != "text")
+    assert loop.means_named("Pricing", select, obs, ids) is None
+
+
+def test_agree_button_checks_popover_and_small_form_not_long_form():
+    pop = node("AXPopover", 0, 0, node("AXStaticText", 0, 0, value="Delete this project permanently?", web=False),
+               node("AXButton", 0, 30, title="Confirm", web=False), w=300, h=100)
+    obs_pop = plain_obs(node("AXWindow", 0, 0, pop, w=800, h=600))
+    confirm = find_el(obs_pop, "button", "Confirm")
+    assert "delete" in approval.question(Action(Kind.CLICK, id=confirm.id), obs_pop, confirm).casefold()
+
+    small_form = block(0, said(0, "Delete your account?"), press(30, "Confirm"), subrole="AXLandmarkForm")
+    obs_small = plain_obs(card_page([small_form]))
+    confirm_small = find_el(obs_small, "button", "Confirm")
+    assert "delete" in approval.question(Action(Kind.CLICK, id=confirm_small.id), obs_small, confirm_small).casefold()
+
+    # A long form (>6 controls) with a Serious word far from an OK button must not trigger false confirmations.
+    fields = [node("AXTextField", 0, 40 * i, title=f"Field {i}", editable=True, web=True) for i in range(7)]
+    long_form = block(0, said(0, "Note: old entries are deleted after 90 days"), *fields, press(320, "OK"),
+                      subrole="AXLandmarkForm")
+    obs_long = plain_obs(card_page([long_form]))
+    ok_btn = find_el(obs_long, "button", "OK")
+    assert approval.question(Action(Kind.CLICK, id=ok_btn.id), obs_long, ok_btn) == ""

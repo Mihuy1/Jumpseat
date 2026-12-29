@@ -242,7 +242,7 @@ Confirmations, Serious action checks, group actions and moved-button rechecks re
 control belongs to from the outline: the nearest `row`, `article` or `group` around it (its heading, container name, or first
 words). A container holding two or more cards or rows is ignored, so a control beside cards uses only its own name. Without
 a `row`, `article` or `group`, confirmations use only the control's own name, while Serious action checks for agreeing buttons
-still check the control's context, the nearest named container and the dialog. A dialog inside a card doesn't belong to the
+still check the control's context, the nearest named container, the nearest enclosing `popover` or small `form`/`section` (at most 6 controls and 400 characters for a `form`/`section`, 12 controls and 600 characters for a `popover`), and the dialog. A dialog inside a card doesn't belong to the
 card. A control's own name is never what it belongs to.
 
 If another control of the same name is in the same `article` or `group`, the heading or first words may be about that one.
