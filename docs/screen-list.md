@@ -181,19 +181,22 @@ Every element has its own line, indented two spaces under what it is inside, and
         23 button "More actions"
         text "20h ago"
 
-`desktop/plain.py` reads it, with the roles, names and states of the Grouped list, but without its filters that drop or rename one
-control because of another. There are no Items. The [areas](#areas) are still worked out for Instant Actions, scrolling and
-blocked tabs, but not written.
+`desktop/plain.py` reads controls separately, including those inside buttons, links, rows and tabs. Nameless buttons and
+links get numbers, and repeated names and links to different addresses keep their own lines. An exact double is shown once
+when a control directly inside another has the same kind, full name and address, including when both addresses are absent.
+Any controls inside the duplicate still get their own lines. The [areas](#areas) are still worked out for Instant Actions,
+scrolling and Blocked tabs. An article can contain several offers, each on its own line.
 
 A line is an element, or a container that holds one: `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, the landmarks
 (`navigation`, `main` and so on) and `article` always; a list, table or other block only when the app or website names it, as in
-`group "Comments"`. A name that only repeats the window's title is left out. Containers with nothing in them have no line, and
-the contents of the rest move up a level.
+`group "Comments"`. A web table row used for layout gets a `row` container line without a number. The list omits empty rows,
+empty containers, scroll bars, splitters and the window's own buttons. An element needs at least four points visible in both
+dimensions to be listed. A name that only repeats the window's title is left out.
 
-A password field is listed without a number, and nothing in it is read. The close button of a browser's tab is written under
-its tab. A tab of a blocked site is left out with everything under it, and a title outside the page that names it is removed
-from its container's line. Quotes, brackets and line breaks in screen text are replaced as in the Grouped list.
+A password field is listed without a number, and nothing in it is read. A browser tab's close button is written once under
+its tab. If the browser hides that button, Jumpseat can select the tab and close it. A tab of a Blocked site is left out with
+everything under it, and a title outside the page that names it is removed from its container's line. Quotes, brackets and
+line breaks in screen text are replaced as in the Grouped list.
 
-Not done yet: controls inside links, tabs and most buttons are not read; no filtering of empty rows and similar; no joining of
-exact doubles; no lines for unnamed repeated blocks; no length limit beyond 600 elements; no link addresses, long texts or text
-out of view. Confirmations say only a control's own name and its nearest named surroundings, and highlighting has no Items to mark.
+Lines for unnamed repeated blocks, joining split sentences, a length limit, link addresses, long texts and text out of view
+are planned. Confirmations use a control's own name and its nearest named surroundings.

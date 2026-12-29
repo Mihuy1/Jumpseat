@@ -1497,9 +1497,10 @@ Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
 - **A reader of its own** (`desktop/plain.py`) makes the same elements as the Grouped list's, so clicking, typing and checking a
   control again are unchanged. The observation also carries an outline and has no Items.
 - **A switch in the menu,** off by default, saved, read once when a Request starts. Cloud models only for now.
-- **Both are kept until compared.** Then one is deleted.
+- **Both lists stay available** after the comparison.
 
-**Trade-offs.** Two readers have to be kept up meanwhile. This first step still misses controls, see the list of what is not done.
+**Trade-offs.** Two readers have to be kept up meanwhile. The Plain list keeps visible controls even on long pages. The
+saved-window coverage check counts exclusions by role and reason.
 **Not tried** on real apps or sites, or with a real model.
 
 ## 65. A runner for the list comparison that refuses what it doesn't know

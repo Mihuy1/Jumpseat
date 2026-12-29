@@ -137,6 +137,16 @@ It exits 1 if the processed cloud report changed and shows the listing diff agai
 A change can be intentional. Check that the post and photo remain distinguishable before accepting it.
 The eval measures representation only. It cannot establish where an actual click navigates.
 
+## Check Plain list coverage on saved windows
+
+Run the check on a private folder of Current window captures from `evals.real.parsing capture`.
+
+    uv run python -m evals.real.plain_coverage runs/parsing
+
+The check compares source controls with the numbered Plain list and totals them by role and reason. It also counts incomplete
+captures and exits unsuccessfully if a read fails, there are no saved windows, or a control is missing without a reason. The
+check runs offline and prints only counts, roles and reasons. Keep the saved windows in ignored `runs/` and out of CI.
+
 ## The user's own requests
 
     uv run python -m evals.real.run --set user          # also: extra, sight, sight2, long, sliders, whose, several, all

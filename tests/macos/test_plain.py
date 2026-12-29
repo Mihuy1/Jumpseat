@@ -92,14 +92,114 @@ def test_text_on_screen_cannot_make_lines_of_its_own():
 
 
 def test_the_close_button_of_a_tab_is_written_once_under_its_tab():
-    close = node("AXButton", 80, 0, 16, 16, subrole="AXCloseButton")
+    close = node("AXButton", 80, 0, 16, 16, subrole="AXCloseButton", ref="close-one")
+    mute = node("AXButton", 60, 0, 16, 16, title="Mute tab")
     tabs = node(
         "AXTabGroup", 0, 0, 300, 30,
-        node("AXRadioButton", 0, 0, 100, 30, close, subrole="AXTabButton", title="One", value=1),
+        node("AXRadioButton", 0, 0, 100, 30, mute, close, subrole="AXTabButton", title="One", value=1),
         node("AXRadioButton", 100, 0, 100, 30, subrole="AXTabButton", title="Two", value=0),
     )
-    shown, obs = listed(window(tabs))
+    shown, obs = listed(window(tabs), browser=True)
 
-    assert shown.text.splitlines()[1:] == ['1 tab "One", selected', '  3 button "Close"', '2 tab "Two"']
-    assert shown.ids == {1, 2, 3}
-    assert [(a.name, a.entries) for a in obs.areas] == [("tabs", (1, 2))]
+    assert shown.text.splitlines()[1:] == [
+        '1 tab "One", selected', '  2 button "Mute tab"', '  4 button "Close"',
+        '3 tab "Two"', '  5 button "Close"',
+    ]
+    assert shown.ids == {1, 2, 3, 4, 5}
+    assert [(e.closes, e.handle.ref, e.unshown) for e in obs.elements if e.closes] == [
+        (1, "close-one", False), (3, None, True),
+    ]
+    assert [(a.name, a.entries) for a in obs.areas] == [("tabs", (1, 2, 3))]
+
+
+def test_nested_button_link_and_unnamed_row_have_independent_targets():
+    field = web("AXTextField", value="Draft", ref="field")
+    link = web("AXLink", field, title="Open draft", ref="link")
+    button = web("AXButton", link, ref="button")
+    row = web("AXRow", button, ref="row")
+
+    shown, obs = listed(window(web("AXWebArea", row)))
+
+    assert shown.text.splitlines()[1:] == [
+        "page", '  1 row', '    2 button without a name', '      3 link "Open draft"',
+        '        4 textfield, value "Draft"',
+    ]
+    assert shown.ids == {1, 2, 3, 4}
+    assert [obs.by_id(i).handle.ref for i in sorted(shown.ids)] == ["row", "button", "link", "field"]
+
+
+def test_only_direct_exact_doubles_disappear_and_their_children_stay():
+    category = "https://example.test/category"
+    related = "https://example.test/related"
+    long = "Long label " * 20
+    outer = web(
+        "AXLink",
+        web("AXLink", web("AXButton", title="Save"), title="Browse", href=category),
+        web("AXLink", title="Browse", href=related),
+        web("AXLink", title="Browse"),
+        web("AXLink", web("AXLink")),
+        web("AXGroup", web("AXLink", title="Browse", href=category)),
+        title="Browse", href=category,
+    )
+    shown, obs = listed(window(web(
+        "AXWebArea", outer, web("AXLink", title="Browse", href=category),
+        web("AXButton", web("AXButton", title=long + "B"), title=long + "A"),
+    )))
+
+    assert shown.text.splitlines()[1:8] == [
+        'page', '  1 link "Browse"', '    2 button "Save"', '    3 link "Browse"',
+        '    4 link "Browse"', '    5 link without a name', '    6 link "Browse"',
+    ]
+    assert shown.ids == set(range(1, 10))
+    assert [e.href for e in obs.elements if e.role == "link"] == [category, related, "", "", category, category]
+
+
+def test_a_layout_row_keeps_its_links_and_empty_rows_and_window_parts_go():
+    row = web("AXRow", web("AXLink", title="Tea"), web("AXLink", title="Coffee"))
+    data_row = web("AXRow", web("AXLink", web("AXButton", title="Pin"), title="Order"))
+    shown, _ = listed(window(
+        node("AXButton", subrole="AXCloseButton", title="Close window"),
+        node("AXButton", subrole="AXMinimizeButton"), node("AXButton", subrole="AXZoomButton"),
+        node("AXScrollBar", 0, 0, 20, 100, node("AXButton", subrole="AXIncrementArrow")),
+        node("AXSplitter", title="Divider"),
+        web("AXWebArea", web("AXTable", row, data_row, web("AXRow"), web("AXGroup", title="Empty"),
+                            web("AXButton", title="Offscreen", visible=None))),
+    ))
+
+    assert shown.text.splitlines()[1:] == [
+        'page', '  row', '    1 link "Tea"', '    2 link "Coffee"',
+        '  3 row', '    4 link "Order"', '      5 button "Pin"',
+    ]
+    assert shown.ids == {1, 2, 3, 4, 5}
+
+
+def test_an_article_does_not_make_one_offer_the_title_of_the_others():
+    def offer(title):
+        return web("AXGroup", web("AXLink", title=title), web("AXButton", title="Add"))
+
+    shown, obs = listed(window(web("AXWebArea", web(
+        "AXGroup", offer("Tent"), offer("Paddle"), offer("Cooler"), subrole="AXDocumentArticle",
+    ))))
+
+    assert shown.text.splitlines()[1:] == [
+        'page', '  article', '    1 link "Tent"', '    2 button "Add"', '    3 link "Paddle"',
+        '    4 button "Add"', '    5 link "Cooler"', '    6 button "Add"',
+    ]
+    assert shown.ids == {1, 2, 3, 4, 5, 6}
+    assert all(not e.context for e in obs.elements)
+
+
+def test_the_plain_reader_does_not_cap_visible_controls():
+    shown, _ = listed(window(web("AXWebArea", *(web("AXButton") for _ in range(601)))))
+
+    assert shown.ids == set(range(1, 602))
+
+
+def test_a_nameless_field_can_get_its_label_from_plain_text_beside_it():
+    shown, obs = listed(window(
+        text("Email:"), node("AXTextField", x=80),
+        node("AXButton", 0, 70, 60, 16, text("Clear", y=70)), node("AXTextField", x=80, y=70),
+    ))
+
+    assert shown.text.splitlines()[1:3] == ['text "Email:"', '2 textfield "Email"']
+    assert [e.name for e in obs.elements if e.role == "textfield"] == ["Email", ""]
