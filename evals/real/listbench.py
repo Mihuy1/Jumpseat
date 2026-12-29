@@ -86,17 +86,21 @@ def at(host: str, path: str = "", query: str = "") -> Judge:
     return right
 
 
-def first(pattern: str, many: int = 1) -> Callable[[Any], dict]:
-    """Notes what the first links of the page lead to, whose path matches. `pattern` has one group, which is noted."""
+def first(pattern: str) -> Callable[[Any], dict]:
+    """Notes what the first link of the page leads to, whose path matches. `pattern` has one group, which is noted. An advert
+    that passes on to such a page may come first: then the first ordinary link is right too."""
     def note(look: Any) -> dict:
-        found: list[str] = []
+        direct, passed_on = [], []
         for _, href in look.links():
             parts = urlsplit(href)
-            if (m := re.search(pattern, f"{parts.path}?{parts.query}")) and m.group(1) not in found:
-                found.append(m.group(1))
-        if not found:
+            address = f"{parts.path}?{parts.query}"
+            if m := re.search(pattern, address):
+                direct.append(m.group(1))
+            if m := m or re.search(pattern, unquote_plus(address)):
+                passed_on.append(m.group(1))
+        if not passed_on:
             raise SetupFailed("the page does not show what the Request is about")
-        return {"wanted": found[:many]}
+        return {"wanted": list(dict.fromkeys(passed_on[:1] + direct[:1]))}
     return note
 
 
@@ -193,7 +197,7 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
                 f"{gigantti}search?SearchTerm=headphones", first(r"^(/product/[^?]+)")),
         Request("A1", "amazon", "Search for a USB-C cable", at("amazon.com", "^/s(/|$)", "usb"), amazon),
         Request("A2", "amazon", "Open the first product", led_to("amazon.com", r"/dp/([A-Z0-9]{10})"),
-                f"{amazon}s?k=usb+c+cable", first(r"/dp/([A-Z0-9]{10})", many=2)),  # an advert may come first
+                f"{amazon}s?k=usb+c+cable", first(r"/dp/([A-Z0-9]{10})")),
         Request("S1", "settings", "Go to Displays", titled("^Displays$")),
         Request("S2", "settings", "Open the Appearance settings", titled("^Appearance$")),
         Request("D1", "discord", f"Go to the {two.name} server", on_discord(two.name), missing=no_server),
@@ -246,7 +250,7 @@ class Ending:
     """A run is over as soon as the right result is on screen, when a captcha is, or after 45 seconds. Looked at from a thread of
     its own, so that it also ends while the model is thinking."""
 
-    patience = 3.0  # seconds a page may take to show the result after the Action loop ended
+    patience = 8.0  # seconds a page may take to show the result after the Action loop ended
 
     def __init__(self, right: Callable[[], bool], captcha: Callable[[], bool], stop: Callable[[str], None],
                  waited: Callable[[], float] = lambda: 0.0, clock: Callable[[], float] = time.monotonic,

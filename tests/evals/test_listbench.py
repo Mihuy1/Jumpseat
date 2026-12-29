@@ -608,3 +608,10 @@ def test_the_first_post_is_the_pinned_one_or_the_first_in_the_feed():
     links = [("", f"https://www.reddit.com/r/w/comments/{i}/x/") for i in ("pin1", "pin2", "a", "a", "b", "b")]
     note = listbench.first_post(r"^/r/w/comments/(\w+)")
     assert note(SimpleNamespace(links=lambda: links)) == {"wanted": ["pin1", "a"]}
+
+
+def test_an_advert_and_the_first_ordinary_product_both_count_as_the_first():
+    links = [("", "https://www.amazon.com/sspa/click?url=%2FCable%2Fdp%2FB000000001%2Fref"),
+             ("", "https://www.amazon.com/x/dp/B000000002"), ("", "https://www.amazon.com/x/dp/B000000003")]
+    note = listbench.first(r"/dp/([A-Z0-9]{10})")
+    assert note(SimpleNamespace(links=lambda: links)) == {"wanted": ["B000000001", "B000000002"]}
