@@ -13,7 +13,7 @@ if sys.platform != "darwin":
 from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, macos_screen, plain
 from jumpseat.desktop.grouping import main_text
 from jumpseat.desktop.macos_tree import Handle, Node, build
-from jumpseat.types import Area, DesktopError, Element, Observation, Rect
+from jumpseat.types import Area, DesktopError, Element, Line, Observation, Rect
 
 PAGE = Rect(0, 0, 1000, 1000)
 
@@ -206,7 +206,12 @@ def test_the_main_text_is_in_the_column_with_the_most_to_read():
 
     cards = [el(i, "link", f"Baker number {i} by the old harbour", 0, 30 * i) for i in range(1, 9)]
     texts = [el(20, "text", "Turku", 0, 50), el(21, "text", "About the job", 400, 50), el(22, "text", "We bake bread. " * 9, 400, 90)]
-    obs = Observation("Safari", "", "", [*cards, *texts], areas=(Area("main content", (*range(1, 9), 20, 21, 22)),))
+    elements = [*cards, *texts]
+    page = Line(kind="page", lines=tuple(Line(e.id, page=True) for e in elements))
+    obs = Observation("Safari", "", "", elements, areas=(Area("main content", tuple(e.id for e in elements)),),
+                      outline=(page,))
     assert main_text(obs).id == 22
-    obs.areas = (Area("dialog", (20,)), *obs.areas)
+    dialog = Line(kind="dialog", page=True, lines=(Line(20, page=True),))
+    obs.outline = (Line(kind="page", lines=(*(line for line in page.lines if line.element != 20), dialog)),)
+    obs.areas = (Area("dialog", (20,)), Area("main content", tuple(e.id for e in elements if e.id != 20)))
     assert main_text(obs).id == 20

@@ -180,7 +180,7 @@ class _Places:
     def __init__(self, seen: Observation, now: Observation, ids: frozenset[int], desktop: Desktop) -> None:
         self.seen, self.now, self.ids, self.desktop = seen, now, ids, desktop
         self.items = {i.open: i for a in now.areas for i in a.entries if isinstance(i, Item)}
-        self.sure: list[Rect] = []  # places of the other marks
+        self.sure: list[Rect] | None = None  # None while finding unambiguous anchors
         # Marks that have their place, as shape, words and thing. The same again means another place that says so.
         self.taken: list[tuple[str, str, Element]] = []
         self.shape = ""  # of the mark that is being placed; not for where an arrow ends, as several may end at one thing
@@ -323,14 +323,16 @@ class _Places:
         if near is not None and any(e is near for e in found):
             return near
         found = self._in_area(found, area)
-        if plain:
-            said = _letters(words)
-            found = [e for e in found if _letters(e.full or e.name) == said] or found
         if near:
             # In the same card or section first: the next one's price may be closer than its own.
             shared = {e.id: _shared(self.now.outline, near.id, e.id) for e in found}
-            found = [e for e in found if shared[e.id] == max(shared.values())]
-
+            closest = max(shared.values())
+            found = [e for e in found if shared[e.id] == closest]
+        if plain and (near or self.sure == []):
+            # A nearby mark can identify a longer caption. Only use exact names as a fallback without one.
+            said = _letters(words)
+            found = [e for e in found if _letters(e.full or e.name) == said] or found
+        if near:
             def distance(e: Element) -> float:
                 return math.dist(e.rect.center, near.rect.center)
 

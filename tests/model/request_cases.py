@@ -11,44 +11,52 @@ from jumpseat.types import AppRef, Area, Element, Item, Observation, Rect
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "agent"))
 
+from fake import plain
+
 
 class Page:
-    """Builds an observation area by area."""
+    """Builds a Plain list observation area by area."""
 
     def __init__(self, app, window, url="", app_id="", dialog=""):
         self.about = {"app": app, "window": window, "url": url, "app_id": app_id or f"org.{app}",
                           "dialog": dialog, "window_key": f"{app}:1"}
         self.elements, self.areas = [], []
+        self.web = False
 
     def _add(self, spec):
         role, name, more = (*spec, {})[:3]
         id = len(self.elements) + 1
         self.elements.append(Element(id, role, name, Rect(10, 24 * id, 200, 20),
-                                     editable=role in ("textfield", "textarea"), **more))
+                                     editable=role in ("textfield", "textarea"), page=self.web, **more))
         return id
 
     def area(self, name, *entries):
-        """A tuple is one element, a list an item: [title, details, *parts]."""
+        """A tuple is one element, a list a group: [title, details, *parts]."""
         out = []
         for e in entries:
             if isinstance(e, list):
                 title, details, *parts = e
-                out.append(Item(title, tuple(details), self._add(("link", title)),
-                                tuple(self._add(p) for p in parts)))
+                link = self._add(("link", title))
+                texts = [self._add(("text", d)) for d in details]
+                controls = [self._add(p) for p in parts]
+                out.append(Item(title, (), link, tuple(texts + controls)))
             else:
                 out.append(self._add(e))
         self.areas.append(Area(name, tuple(out)))
         return self
 
     def done(self):
-        return Observation(elements=self.elements, areas=tuple(self.areas), **self.about)
+        tabs = tuple((e.name, e.rect) for e in self.elements if e.role == "tab" and not e.page)
+        return plain(Observation(elements=self.elements, areas=tuple(self.areas), tabs=tabs, **self.about))
 
 
 def browser(title, url, *tabs):
     page = Page("Safari", title, url, "com.apple.Safari")
-    return page.area("toolbar", ("button", "Back"), ("button", "Reload"),
-                     ("textfield", "smart search field", {"value": url}), ("button", "New Tab"),
-                     *[("tab", t, {"selected": i == 0}) for i, t in enumerate((title, *tabs))])
+    page.area("toolbar", ("button", "Back"), ("button", "Reload"),
+              ("textfield", "smart search field", {"value": url}), ("button", "New Tab"))
+    page.area("tabs", *[("tab", t, {"selected": i == 0}) for i, t in enumerate((title, *tabs))])
+    page.web = True
+    return page
 
 
 @dataclass
@@ -88,13 +96,13 @@ NEWS = browser("Kaleva News", "https://news.example/", "Gmail", "(2) Mastodon").
     ["Rare owl nests in city hall roof", ["Nature", "4 hours ago"]],
     ["Chip maker opens plant in Oulu", ["Business", "5 hours ago"]]).done()
 SHOP_START = browser("Lampwright", "https://lampwright.example/").area(
-    "toolbar", ("textfield", "Search products"), ("link", "Cart")).area(
+    "top bar", ("textfield", "Search products"), ("link", "Cart")).area(
     "main content", ["Brass desk lamp", ["79 €"]], ["Paper floor lamp", ["129 €"]]).done()
 SHOP_TYPED = browser("Lampwright", "https://lampwright.example/").area(
-    "toolbar", ("textfield", "Search products", {"value": "green lamp"}), ("link", "Cart")).area(
+    "top bar", ("textfield", "Search products", {"value": "green lamp"}), ("link", "Cart")).area(
     "main content", ["Brass desk lamp", ["79 €"]], ["Paper floor lamp", ["129 €"]]).done()
 SHOP_FOUND = browser("green lamp - Lampwright", "https://lampwright.example/s?q=green+lamp").area(
-    "toolbar", ("textfield", "Search products", {"value": "green lamp"}), ("link", "Cart")).area(
+    "top bar", ("textfield", "Search products", {"value": "green lamp"}), ("link", "Cart")).area(
     "main content", ("text", "2 results for green lamp"), ["Green banker’s lamp", ["99 €"]],
     ["Green clip lamp", ["25 €"]]).done()
 MUSIC = Page("Spotify", "Home", app_id="com.spotify.client").area(
@@ -102,7 +110,7 @@ MUSIC = Page("Spotify", "Home", app_id="com.spotify.client").area(
     ("row", "Running 2026"), ("row", "Rainy Sunday"), ("row", "Discover Weekly")).area(
     "main content", ["Hold the Girl", ["Album", "Rina Sawayama"], ("button", "Play")],
     ["Blue Weekend", ["Album", "Wolf Alice"], ("button", "Play")]).area(
-    "playbar", ("button", "Previous"), ("button", "Pause"), ("button", "Next"),
+    "toolbar", ("button", "Previous"), ("button", "Pause"), ("button", "Next"),
     ("button", "Shuffle")).done()
 MUSIC_SEARCH = Page("Spotify", "Search", app_id="com.spotify.client").area(
     "main content", ("textfield", "What do you want to play?", {"focused": True}),
@@ -156,7 +164,7 @@ CASES = [
          {("set_text", "Search products", "green lamp"): SHOP_TYPED, ("key", "return"): SHOP_FOUND}),
     Case("skip this song", MUSIC, [("click", "Next")],
          {("click", "Next"): Page("Spotify", "Home - Delicious Things", app_id="com.spotify.client")
-          .area("playbar", ("text", "Delicious Things"), ("button", "Pause"), ("button", "Next")).done()}),
+          .area("toolbar", ("text", "Delicious Things"), ("button", "Pause"), ("button", "Next")).done()}),
     Case("Go to search and look for Björk", MUSIC,
          [("click", "Search"), ("set_text", "What do you want to play?", "Björk"), ("key", "return")],
          {("click", "Search"): MUSIC_SEARCH, ("key", "return"): MUSIC_RESULTS}),
@@ -181,7 +189,7 @@ CASES = [
           ("click", "Green clip lamp"): page_of("Green clip lamp")}),
     Case("open Spotify and play Blue Weekend", FINDER, [("open", "Spotify"), ("click", "Play")],
          {("open", "Spotify"): MUSIC, ("click", "Play"): Page(
-             "Spotify", "Blue Weekend", app_id="com.spotify.client").area("playbar", (
+             "Spotify", "Blue Weekend", app_id="com.spotify.client").area("toolbar", (
                  "text", "Now playing: Blue Weekend, Wolf Alice"), ("button", "Pause")).done()},
          (SPOTIFY,)),
     Case("click the red buoy on the map", MAP, [("click_at", 50, 60)],
@@ -191,7 +199,7 @@ CASES = [
 
 # Written after the prompt was settled on CASES, and never used to change it.
 TRAINS = browser("Departures - Railboard", "https://railboard.example/helsinki", "Reddit").area(
-    "toolbar", ("link", "Arrivals"), ("link", "Departures"), ("button", "Language: English")).area(
+    "top bar", ("link", "Arrivals"), ("link", "Departures"), ("button", "Language: English")).area(
     "main content", ["IC 27 to Kuopio", ["10:19", "Track 7", "On time"], ("button", "Follow")],
     ["S 45 to Oulu", ["10:52", "Track 9", "12 min late"], ("button", "Follow")],
     ["IC 961 to Turku", ["11:03", "Track 4", "On time"], ("button", "Follow")]).done()

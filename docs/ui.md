@@ -205,6 +205,9 @@ is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; 
 
 ## Onboarding and Settings
 
+The Screen list defaults to the [Plain list](screen-list.md#the-plain-list). Only `config.toml` offers the Grouped list.
+The menu and Settings have no switch for it.
+
 Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
 interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a
 regular macOS app; closing the last one returns it to accessory background mode (`native.leave_interactive`). Both

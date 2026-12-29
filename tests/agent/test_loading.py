@@ -4,7 +4,7 @@ import threading
 import time
 
 import pytest
-from fake import FakeDesktop, call, el, finish, run, screen
+from fake import FakeDesktop, call, changed_screen, el, finish, run, screen
 
 from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent, _unfilled
 from jumpseat.agent.trace import Trace
@@ -121,8 +121,8 @@ def test_a_tab_that_was_open_already():
                 for i, n in enumerate(names)]
 
     first, then = page(20, "https://site.test/"), page(3)
-    first.elements += tabs("One", "One", "Two")
-    then.elements += tabs("Two", "One", "Two")
+    first = changed_screen(first, elements=first.elements + tabs("One", "One", "Two"))
+    then = changed_screen(then, elements=then.elements + tabs("Two", "One", "Two"))
     assert settled((0, then), first=first)[1] < 0.8
 
 

@@ -338,8 +338,8 @@ class Gated(listguard.Gated, FakeDesktop):
         return False
 
 
-def page(*elements):
-    return screen(*elements, app_id="test.browser", window="A page", url="https://www.youtube.com/")
+def page(*elements, grouped=False):
+    return screen(*elements, app_id="test.browser", window="A page", url="https://www.youtube.com/", grouped=grouped)
 
 
 def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
@@ -359,12 +359,14 @@ def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
 
 @pytest.mark.parametrize("screen_list", listbench.LISTS)
 def test_the_model_gets_the_instructions_that_the_app_gives_with_each_list(screen_list):
-    desktop, model = FakeDesktop(page(el(1, "button", "Play", page=True))), FakeModel(click(1))
+    desktop = FakeDesktop(page(el(1, "button", "Play", page=True), grouped=screen_list == "grouped"))
+    model = FakeModel(click(1))
     desktop.plain_list = False
     model.host = "cloud.example"
     listbench.agent(desktop, model, listbench.Job(listbench.requests()[0], "luna", screen_list)).run("play it")
     assert desktop.plain_list is (screen_list == "plain")
-    assert model.all_messages[0][0]["content"] == prompt.messages("", [], "", draws=True, cloud=True)[0]["content"]
+    assert model.all_messages[0][0]["content"] == prompt.messages(
+        "", [], "", draws=True, cloud=True, plain_list=screen_list == "plain")[0]["content"]
 
 
 def test_another_app_in_front_ends_the_run_and_nothing_more_is_read_or_sent():

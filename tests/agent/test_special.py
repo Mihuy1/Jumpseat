@@ -3,7 +3,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, call, click, el, finish, last, run, screen
+from fake import FakeDesktop, call, changed_screen, click, el, finish, last, run, screen
 
 from jumpseat.agent import loop, prompt
 from jumpseat.never import Never
@@ -66,11 +66,11 @@ def test_open_link_waits_for_the_destination_and_clicks_only_once(route, clock, 
     before = web(LINK)
     arrived = web(url=GITHUB, window="Delayed issues · GitHub", loading=False)
     if route == "new tab":
-        arrived.elements = [el(2, "tab", "Project"), el(3, "tab", "Delayed issues", selected=True)]
+        arrived = changed_screen(arrived, elements=[el(2, "tab", "Project"), el(3, "tab", "Delayed issues", selected=True)])
     elif route == "app switch":
         before = screen(LINK, app="Discord", app_id="discord", window="Channel")
-    early = replace(before, elements=[LINK, el(4, "button", "Early change")])
-    blank = replace(arrived, url="", address=Address.UNREADABLE, loading=True, elements=[])
+    early = changed_screen(before, elements=[LINK, el(4, "button", "Early change")])
+    blank = changed_screen(arrived, url="", address=Address.UNREADABLE, loading=True, elements=[])
 
     class Delayed(FakeDesktop):
         def observe(self):
@@ -173,8 +173,10 @@ def test_open_link_can_verify_a_literal_url_label_and_respects_the_blocked_defau
 
 
 def test_open_link_checks_the_link_meant_by_the_title():
+    # Grouped list: tests means_item redirecting a part id to the Item opener.
     photo = el(2, "link", "Photo - Delayed issues", href="https://images.test/a")
-    before = web(LINK, photo, url="https://feed.test", areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),))
+    before = web(LINK, photo, url="https://feed.test", areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),),
+                 grouped=True)
     for target in (LINK, photo):
         d = FakeDesktop(before, {("click", target.name): web(url=target.href)})
         r = run(d, action("open_link", target.name, id=2), host=HOST)
@@ -184,8 +186,9 @@ def test_open_link_checks_the_link_meant_by_the_title():
 
 
 def test_the_title_with_the_number_of_an_unnamed_arrow_means_the_title():
+    # Grouped list: tests means_item.
     arrow = el(2, "link", "", href="https://feed.test/vote")
-    obs = web(LINK, arrow, areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),))
+    obs = web(LINK, arrow, areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),), grouped=True)
     ids = frozenset({1, 2})
     assert loop.means_item(LINK.name, arrow, obs, ids) is LINK
     assert loop.means_item(f"upvote {LINK.name}", arrow, obs, ids) is None

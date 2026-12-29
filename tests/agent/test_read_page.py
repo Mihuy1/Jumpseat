@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from fake import FakeDesktop, Watched, call, el, run, screen
+from fake import FakeDesktop, Watched, call, changed_screen, el, run, screen
 
 from jumpseat import listing
 from jumpseat.agent.prompt import schema
@@ -96,7 +96,7 @@ def test_a_paragraph_that_does_not_fit_is_cut_and_not_left_out():
 def test_a_long_text_in_view_is_whole_only_after_reading():
     whole = "start " * 1500 + "end of it"
     wall = replace(TITLE, name=whole[:199] + "…", full=whole[:3999] + "…")
-    seen = replace(PAGE, elements=[wall], column=Column(Rect(0, 0, 500, 500), [Passage(whole, wall, wall.rect)]))
+    seen = changed_screen(PAGE, elements=[wall], areas=(Area("main content", (1,)),), column=Column(Rect(0, 0, 500, 500), [Passage(whole, wall, wall.rect)]))
     before, after = (listing.describe(seen, more=n) for n in (listing.MORE, listing.READ))
     assert before.unread and "end of it" not in before.text
     assert not after.unread and "end of it" in after.text

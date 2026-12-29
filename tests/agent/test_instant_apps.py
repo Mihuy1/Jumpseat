@@ -139,6 +139,12 @@ def test_open_precedence_current_window_control_or_item_defers():
     )
     assert apps.recognize("open slack", obs_item, desktop=desktop) is None
 
+    # A large section title is not a thing to open.
+    links = [el(i, "link", f"Article {i}", page=True) for i in range(1, 21)]
+    section = Item("Slack", (), 1, tuple(range(2, 21)))
+    large = screen(*links, areas=(Area("main content", (section,)),))
+    assert apps.recognize("open slack", large, desktop=desktop) is not None
+
     # Plain passive text does not block opening the app
     text_only = Element(3, "text", "Mail", Rect(20, 200, 80, 20), page=True)
     obs_text = screen(text_only, address=Address.WEBSITE)

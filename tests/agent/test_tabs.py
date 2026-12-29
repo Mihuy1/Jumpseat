@@ -2,7 +2,8 @@
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, Watched, call, click, finish, go_to, last, run
+from fake import FakeDesktop, Watched, call, changed_screen, click, finish, go_to, last, run
+from fake import plain as as_plain
 
 from jumpseat import listing
 from jumpseat.agent.loop import changes
@@ -23,16 +24,17 @@ def tab(id, name, x, w=100, **more):
     return Element(id, "tab", name, Rect(x, 10, w, 30), **more)
 
 
-def window(*tabs, page=(), **more):
+def window(*tabs, page=(), grouped=False, **more):
     """A browser with some tabs, the first in front, and a page under them."""
     first = replace(tabs[0], selected=True)
     elements = [first, *tabs[1:], Element(90, "link", "Read more", Rect(20, 200, 80, 20), page=True), *page]
     more.setdefault("tabs", tuple((t.name, t.rect) for t in tabs))
-    return Observation("Chrome", "com.google.Chrome", **{
+    obs = Observation("Chrome", "com.google.Chrome", **{
         "window": "News", "elements": elements, "window_key": "1:1", "url": "https://news.example/",
         "address": Address.WEBSITE, "areas": (
             Area("main content", tuple(e.id for e in elements if e.page)),
             Area("tabs", tuple(t.id for t in tabs))), **more})
+    return obs if grouped else as_plain(obs)
 
 
 NEWS, PHOTOS = tab(1, "News", 100), tab(4, "Photoshop tips", 400)
@@ -110,7 +112,7 @@ def test_open_with_the_address_is_refused():
 @pytest.mark.parametrize("name", ["MyBank – Log in", "Welcome"])
 def test_the_page_is_blocked_once_the_tab_is_in_front(ask, mode, name):
     """Whether its name matches or not."""
-    there = replace(IN_FRONT, window=name, elements=[replace(IN_FRONT.elements[0], name=name)])
+    there = window(tab(1, name, 100), window=name, url=IN_FRONT.url)
     desktop = Screen(START, {("key", "ctrl+tab"): there})
     r = ask(desktop, call("press_keys", keys="ctrl+tab"), call("look", target="balance"), mode=mode)
     assert "a window that the user has blocked is in front now" in r.model.prompts[1]
@@ -118,17 +120,18 @@ def test_the_page_is_blocked_once_the_tab_is_in_front(ask, mode, name):
 
 
 def test_a_harmless_page_whose_name_matches_goes_on_working(ask):
-    front = window(replace(BANK, id=1), NEWS, window="MyBank reviews")
+    front = window(BANK, NEWS, window="MyBank reviews")
     r = ask(FakeDesktop(front), last(click(90)))
     assert r.sent == [("click", "Read more")] and "Address: https://news.example/" in r.model.prompts[0]
 
 
 def test_items_areas_and_contexts_agree():
     """A list of tabs in the browser, bookmarks, and a page that says the same words."""
+    # Grouped list: tests tabs.hide pruning Grouped Items in areas.
     def e(id, role, name, y=300, **more):
         return Element(id, role, name, Rect(10, y, 100, 20), **more)
 
-    obs = window(NEWS, BANK, page=[
+    obs = window(NEWS, BANK, grouped=True, page=[
         e(10, "button", "Close", 12, context="MyBank – Log in"),
         e(20, "row", "Welcome", 300), e(21, "button", "Close", 330, context="Welcome"),
         e(30, "row", "Weather", 360), e(31, "button", "Close MyBank", 400), e(32, "button", "Pin", 430),
@@ -153,7 +156,9 @@ def test_items_areas_and_contexts_agree():
 def test_the_close_button_goes_with_its_tab():
     close = Element(9, "button", "Close", Rect(280, 15, 15, 15))
     obs = window(NEWS, BANK, page=[close], areas=(Area("tabs", (1, 2, 9)),))
-    assert [e.id for e in hide(obs, NEVER).elements] == [1, 90]
+    left = hide(obs, NEVER)
+    assert [(e.id, e.closes) for e in left.elements] == [(1, 0), (90, 0), (91, 1)]
+    assert '1 tab "News", selected\n  91 button "Close"' in listing.describe(left).text
 
 
 # In pictures
@@ -179,7 +184,7 @@ def test_covered_in_a_picture(ask):
     ((("MyBank", Rect(float("nan"), 10, 100, 30)),), []),
 ])
 def test_no_picture_when_a_place_is_not_known(ask, tabs, elements):
-    desktop = Screen(replace(START, tabs=tabs, elements=elements, areas=()))
+    desktop = Screen(changed_screen(START, tabs=tabs, elements=elements, areas=()))
     r = ask(desktop, call("look", target="Logo"), finish())
     assert desktop.captures == 0 and not r.model.pictures and r.sent == []
     assert "could show something that is off limits" in r.model.prompts[1]

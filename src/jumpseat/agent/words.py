@@ -39,7 +39,7 @@ def item_of(element: Element, obs: Observation) -> Item | None:
 class Surroundings:
     """An index for one observation, shared while checking several controls in it."""
 
-    def __init__(self, obs: Observation) -> None:
+    def __init__(self, obs: Observation, *, max_elements: int | None = None) -> None:
         self.obs = obs
         self.elements = {e.id: e for e in obs.elements} if obs.outline else {}
         self.paths: dict[int, tuple[Line, ...]] = {}
@@ -52,7 +52,10 @@ class Surroundings:
                 if line.element is not None:
                     self.paths[line.element] = here
                 if line.lines:
+                    start = len(self.paths)
                     visit(line.lines, here)
+                    if max_elements is not None and len(self.paths) - start > max_elements:
+                        self.multiple[id(line)] = True
 
         visit(obs.outline, ())
 

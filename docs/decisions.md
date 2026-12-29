@@ -1662,3 +1662,13 @@ and trying it by hand.
 - **The Grouped list's code stays for now.** `screen_list = "grouped"` in `config.toml` still chooses it, and the benchmarks use it.
 
 **Trade-offs.** On long pages the Plain list is about twice as long, so Holo is slower there.
+
+## 69. Use nearby controls and marks to resolve Plain list names
+
+- **Open.** An enabled control can stand for its row, article or group. An exact match for that title
+  gives the Current window priority over an app. Skip containers with several cards or more than 16
+  elements inside. This keeps a large section from claiming an app name and bounds the work per control.
+  A large card can still match by the control's own name.
+- **Drawing.** A numbered control gives its own card or section priority. With words alone, prefer an
+  exact name over a longer caption. When another mark clearly identifies the nearby caption, use that
+  instead. A phrase that occurs in several places cannot pick itself as the guide for other marks.

@@ -18,7 +18,7 @@ from jumpseat.agent import loop
 from jumpseat.agent.prompt import messages, observation
 from jumpseat.model import key
 from jumpseat.model.client import Model, ModelError
-from jumpseat.types import Capture, DesktopError, Element, Observation, Rect, StopToken
+from jumpseat.types import Capture, DesktopError, Element, Line, Observation, Rect, StopToken
 
 KEY = "AIza-secret_123"
 MESSAGES = [{"role": "user", "content": "Hi"}]
@@ -154,7 +154,8 @@ class Desk:
         self.stop = StopToken()
 
     def observe(self):
-        return Observation("Safari", "com.apple.Safari", "Start", [Element(1, "button", "Go", Rect(0, 0, 10, 10))])
+        return Observation("Safari", "com.apple.Safari", "Start", [Element(1, "button", "Go", Rect(0, 0, 10, 10))],
+                           outline=(Line(1),))
 
     def resolve_app(self, name):
         raise DesktopError("no apps here")
