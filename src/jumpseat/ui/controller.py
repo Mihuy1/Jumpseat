@@ -56,6 +56,7 @@ class Parts:
 class Request:
     goal: str
     stop: StopToken = field(default_factory=StopToken)  # the task takes it over when it starts
+    screen_list: str = ""  # chosen on first launch, kept while waiting for the planning model
     deferred: bool = False  # it is no Instant Action, so it waits for the planning model
 
 
@@ -613,11 +614,12 @@ class Controller(QObject):
         self.gate.start()
         self._next = None
         self._greeted = self._greeted or model is not None  # if not, getting ready is still to be said
+        if not request.screen_list:
+            request = replace(request, screen_list=self.screen_list)
         self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        screen_list = self.screen_list
-        self._task = threading.Thread(target=self._run, args=(request, model, screen_list), name="agent",
+        self._task = threading.Thread(target=self._run, args=(request, model), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -627,7 +629,7 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, request: Request, model: Any, screen_list: str) -> None:
+    def _run(self, request: Request, model: Any) -> None:
         try:
             if model is None:
                 self._agent = self.parts.instant(self.desktop, self._forward, self._confirm, self.approve)
@@ -635,7 +637,7 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            self._agent.screen_list = screen_list  # not changed later: a Request keeps the list it began with
+            self._agent.screen_list = request.screen_list
             if request.deferred:
                 outcome = self._agent.run(request.goal, instant_actions=False)
             else:

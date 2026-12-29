@@ -590,3 +590,9 @@ def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_wha
         '  3 button "Settings"', '  text "Sunny today"', '  image "Sunny"', '  text "We bread"', '  image "heart"',
     ]
     assert shown.ids == {1, 2, 3}
+
+
+def test_visible_text_beyond_the_shortened_field_value_stays():
+    field = web("AXTextArea", text("last sentence", web=True), value="x " * 80 + "last sentence", editable=True)
+    shown, _ = listed(window(web("AXWebArea", field)))
+    assert 'text "last sentence"' in shown.text

@@ -225,7 +225,7 @@ listed. A name that only repeats the window's title is left out.
 
 Split text pieces on a web page are joined into one `text` line only when there is no control (in view or not), container
 line or password field among them (up to 300 characters), so a named section that holds only text keeps its line and name.
-Text that only repeats the shown name (or reported value) of the control it is in is left out. Only whole words and numbers
+Text that only repeats the shown name (or the visible first 100 characters of a reported value) of the control it is in is left out. Only whole words and numbers
 count, so a badge "3" in "Room 13" stays. If the control's name was cut short at 120 characters, text missing from the shown
 part is kept. Text inside an editable field that reports no value is listed under the field, never as its `value`, so a hint
 such as "Search" is not mistaken for a value and checks after typing work as before.
