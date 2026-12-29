@@ -14,7 +14,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
-from ..settings import SettingsError, Speech
+from ..settings import SCREEN_LISTS, SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
 from ..voice.audio import VoiceError
 from ..voice.download import SpeechDownload
@@ -73,6 +73,7 @@ class Controller(QObject):
     focus_answers = Signal()
     approval_changed = Signal()
     approval_save_failed = Signal(str)
+    screen_list_changed = Signal()
 
     _voice_loaded = Signal(str)  # an error message, or ""
     _voice_progress = Signal(int)
@@ -106,6 +107,7 @@ class Controller(QObject):
         self._save_approve = save_approve
         self._save_screen_list = save_screen_list
         self.screen_list = (read_screen_list() if read_screen_list else None) or "grouped"
+        self._pending_screen_list_error = ""
         self.state = PanelState()
         self.gate = TakeoverGate(clock)
         self.desktop: Any = None
@@ -614,7 +616,8 @@ class Controller(QObject):
         self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        self._task = threading.Thread(target=self._run, args=(request, model), name="agent",
+        screen_list = self.screen_list
+        self._task = threading.Thread(target=self._run, args=(request, model, screen_list), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -624,7 +627,7 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, request: Request, model: Any) -> None:
+    def _run(self, request: Request, model: Any, screen_list: str) -> None:
         try:
             if model is None:
                 self._agent = self.parts.instant(self.desktop, self._forward, self._confirm, self.approve)
@@ -632,7 +635,7 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            self._agent.screen_list = self.screen_list  # not changed later: a Request keeps the list it began with
+            self._agent.screen_list = screen_list  # not changed later: a Request keeps the list it began with
             if request.deferred:
                 outcome = self._agent.run(request.goal, instant_actions=False)
             else:
@@ -747,16 +750,14 @@ class Controller(QObject):
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
 
-    def _show_approve_save_error(self, save_error: str) -> None:
+    def _show_save_error(self, title: str, save_error: str) -> bool:
         safe = (
             self.state.mode in {Mode.READY, Mode.DONE, Mode.CHECK}
             and not self.state.typing
             and not self.state.can_retry
         )
         if not safe:
-            self._pending_approve_error = save_error
-            return
-        self._pending_approve_error = ""
+            return False
         notice = replace(
             states.show(
                 self.state,
@@ -764,15 +765,35 @@ class Controller(QObject):
                 f"Changed for this session only — could not save config.toml: {save_error}",
                 heard="",
             ),
-            title="Approval mode not saved",
+            title=title,
         )
         self._show(notice)
+        return True
+
+    def _show_approve_save_error(self, save_error: str) -> None:
+        if self._show_save_error("Approval mode not saved", save_error):
+            self._pending_approve_error = ""
+        else:
+            self._pending_approve_error = save_error
+
+    def _show_screen_list_save_error(self, save_error: str) -> None:
+        if self._show_save_error("Screen list not saved", save_error):
+            self._pending_screen_list_error = ""
+        else:
+            self._pending_screen_list_error = save_error
 
     def set_screen_list(self, screen_list: str) -> None:
         """For the next Request on. Which list the running one uses stays as it is."""
+        if screen_list not in SCREEN_LISTS or screen_list == self.screen_list:
+            return
         self.screen_list = screen_list
-        if self._save_screen_list and (error := self._save_screen_list(screen_list)):
-            log.warning("Could not save the Screen list choice: %s", error)
+        save_error = self._save_screen_list(screen_list) or "" if self._save_screen_list else ""
+        if not save_error:
+            self._pending_screen_list_error = ""
+        self.screen_list_changed.emit()
+        if save_error:
+            log.warning("Could not save the Screen list choice: %s", save_error)
+            self._show_screen_list_save_error(save_error)
         if self._task:  # the click on our own menu is no reason to pause
             self.gate.panel_used()
             self.desktop.stop.cut_pause_short()
@@ -874,6 +895,8 @@ class Controller(QObject):
             self._show(states.ready(self.state, self._ready_hint()))
             if self._pending_approve_error:
                 self._show_approve_save_error(self._pending_approve_error)
+            elif self._pending_screen_list_error:
+                self._show_screen_list_save_error(self._pending_screen_list_error)
 
     def _lingered(self) -> None:
         if not self.state.small and self.being_read():
