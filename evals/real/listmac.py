@@ -4,6 +4,7 @@ Setting up is done by code with fixed steps of its own, never by the model. What
 real desktop behind `listguard`. The pieces for apps, touches and putting things back are `appbench`'s."""
 from __future__ import annotations
 
+import html
 import json
 import os
 import re
@@ -255,6 +256,18 @@ class Browser:
             raise SystemExit(f"{self.app} is not installed")
         self.window: int | None = None
         self.profile = ""
+        self.marker: Path | None = None
+        self.before: set[int] = set()
+
+    def _identify(self) -> int:
+        """A new window can also be the user's. Our temporary page waits here until we know its number."""
+        assert self.marker
+        for window in appbench.windows(self.bundle):
+            number = ax.window_id(window)
+            if number and number not in self.before and self.marker.stem in (ax.get(window, "AXTitle") or ""):
+                self.window = number
+                return number
+        return 0
 
     def our_page(self, site: str) -> Any:
         if front_app() != self.bundle or (window := focused_window()) is None or ax.window_id(window) != self.window:
@@ -271,23 +284,33 @@ class Browser:
         if not self.own and not appbench.running(self.bundle):
             # Starting it can bring back the user's windows, and one of them would be taken for the test's and closed.
             raise NotRun("open Chrome first")
-        before = window_numbers(self.bundle)
+        self.before = window_numbers(self.bundle)
         if self.own:
             self.profile = tempfile.mkdtemp(prefix="jumpseat-listbench-")
             subprocess.run(["open", "-n", "-a", str(self.app), "--args", f"--user-data-dir={self.profile}", "--no-first-run",
                             "--no-default-browser-check", "--force-renderer-accessibility", "--disable-features=Translate",
                             "--window-size=1500,940", url], check=True)
-        else:  # hands the address to the Chrome that runs
-            subprocess.Popen([str(self.app / "Contents/MacOS/Google Chrome"), "--new-window", url],
+        else:
+            with tempfile.NamedTemporaryFile(prefix="jumpseat-", suffix=".html", delete=False) as page:
+                self.marker = Path(page.name)
+                page.write(f'<title>{self.marker.stem}</title><meta http-equiv="refresh" content="1">'.encode())
+            subprocess.Popen([str(self.app / "Contents/MacOS/Google Chrome"), "--new-window", self.marker.as_uri()],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            time.sleep(1)
+            if not appbench.wait_for(self._identify, 15):
+                raise SetupFailed("could not identify the new Chrome window")
+            mac.check()
+            # Replace atomically so a reload never sees a blank page. A redirect cannot change the window number.
+            with tempfile.NamedTemporaryFile(dir=self.marker.parent, delete=False) as target:
+                target.write(f'<meta http-equiv="refresh" content="0;url={html.escape(url)}">'.encode())
+            os.replace(target.name, self.marker)
             subprocess.run(["open", "-a", str(self.app)], check=True)
         site = (urlsplit(url).hostname or "").removeprefix("www.")
 
         def ready() -> int:
+            mac.check()
             if front_app() != self.bundle or (window := focused_window()) is None:
                 return 0
-            if (number := ax.window_id(window)) in before:
+            if not (number := ax.window_id(window)) or number in self.before or (not self.own and number != self.window):
                 return 0
             self.window = number  # it is the test's: closed also when the site doesn't come
             obs = mac.hands.observe()  # makes the browser show its page to accessibility
@@ -324,10 +347,25 @@ class Browser:
             appbench.wait_for(lambda: not appbench.running(self.bundle), 10)
             shutil.rmtree(self.profile, ignore_errors=True)
             self.profile = ""
-        elif not self.own and self.window is not None:
-            for window in appbench.windows(self.bundle):
-                if ax.window_id(window) == self.window and (button := ax.get(window, "AXCloseButton")) is not None:
-                    ax.perform(button, "AXPress", 1.0)
+        elif self.marker:
+            try:
+                if not self.window and not appbench.wait_for(self._identify, 15):
+                    raise SystemExit("could not find the test window to close it")
+
+                def closed() -> bool:
+                    if self.window not in window_numbers(self.bundle):
+                        return True
+                    for window in appbench.windows(self.bundle):
+                        if ax.window_id(window) == self.window and (button := ax.get(window, "AXCloseButton")) is not None:
+                            ax.perform(button, "AXPress", 1.0)
+                            break
+                    return False
+
+                if not appbench.wait_for(closed):
+                    raise SystemExit("could not close the test window")
+            finally:
+                self.marker.unlink(missing_ok=True)
+                self.marker = None
         self.window = None
 
 
@@ -514,10 +552,12 @@ def _run_once(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None
         raise NotRun(str(error)) from None
     finally:
         mac.desktop = model.desktop = model.agent = None
-        if desktop is not None:
-            desktop.close()
-        if place.hosts and browser is not None:
-            browser.close()
+        try:
+            if desktop is not None:
+                desktop.close()
+        finally:
+            if place.hosts and browser is not None:
+                browser.close()
 
 
 def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None, servers: tuple[Server, ...], out: Path,

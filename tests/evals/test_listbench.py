@@ -708,3 +708,26 @@ def test_browser_open_polls_full_window_after_settle_and_retries_transient_page(
 
     assert browser.open(SimpleNamespace(check=lambda: None), "https://bleepingcomputer.com/") == 1
     assert pressed == ["btn"]
+
+
+def test_close_finds_a_late_test_window_and_leaves_both_users_windows(monkeypatch, tmp_path):
+    pytest.importorskip("Quartz")
+    from evals.real import listmac
+
+    browser = listmac.Browser.__new__(listmac.Browser)
+    browser.own, browser.bundle, browser.window = False, "test.browser", None
+    browser.before, browser.marker = {1}, tmp_path / "jumpseat-test.html"
+    titles = {1: "jumpseat-test", 2: "User"}
+
+    def windows(bundle):
+        current = list(titles)
+        titles.setdefault(3, "jumpseat-test")
+        return current
+
+    monkeypatch.setattr(listmac.appbench, "windows", windows)
+    monkeypatch.setattr(listmac, "window_numbers", lambda bundle: set(titles))
+    monkeypatch.setattr(listmac.ax, "window_id", lambda window: window)
+    monkeypatch.setattr(listmac.ax, "get", lambda window, key: titles[window] if key == "AXTitle" else window)
+    monkeypatch.setattr(listmac.ax, "perform", lambda button, *_: titles.pop(button))
+    browser.close()
+    assert set(titles) == {1, 2}

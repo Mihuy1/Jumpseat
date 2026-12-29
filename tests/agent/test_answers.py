@@ -128,3 +128,10 @@ def test_a_late_secret_erases_earlier_words_too(runs, reply):
     run(FakeDesktop(LIST), click(1), reply, request="read my note")
     log = next(runs.glob("*.jsonl")).read_text()
     assert "concealed" in log and all(word not in log for word in ("1234", "read my note", "Tom"))
+
+
+def test_a_summary_that_overshoots_the_panel_ends_at_the_last_whole_sentence():
+    fits = "The ferry runs daily. " * 28 + "They said “Even on Sunday.”"
+    text = fits + " This last sentence is much too long to fit." * 4
+    r = run(FakeDesktop(LIST), call("answer", content=text), host="model.test")
+    assert r.outcome.answer == fits

@@ -41,7 +41,7 @@ from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background
-from .prompt import messages, not_complete, observation, parse, schema
+from .prompt import LONGEST_ANSWER, messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
@@ -367,7 +367,7 @@ class Agent:
             text = self._asked = action.text or "I’m not sure what you mean."
             return Outcome("needs_user", f"{why} {text}" if why else text)
         if action.kind == Kind.DONE:
-            answer = clean(action.text, LONGEST_ANSWER).strip()
+            answer = action.text
             if why:
                 return (self._ended("unverified", why, answer) if self._did
                         else Outcome("done" if answer else "refused", why, answer=answer))
@@ -545,7 +545,7 @@ class Agent:
         # A retry can use another title to disambiguate a repeated site name. If the literal
         # destination was absent altogether, a different heading is not evidence of success.
         name = plain(action.text)
-        if not found and not moved and now and name and f" {name} " in f" {plain(self._request)} ":
+        if not found and not moved and now and _named(self._request, name):
             texts = [e.full or e.name for e in now.elements if not e.secure]
             if now.column:
                 texts.extend(p.text for p in now.column.passages)
@@ -825,6 +825,8 @@ class Agent:
                            targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
                 action = parse(answer, cloud=cloud)
+                if action.kind == Kind.DONE:
+                    action = replace(action, text=_answer_text(action.text))
                 break
             except (Garbled, ValueError) as error:
                 bad = answer if isinstance(error, ValueError) else ""
@@ -859,7 +861,7 @@ class Agent:
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
-                          screenshot=bool(image_url), list=screen_list)
+                          screenshot=bool(image_url), list=screen_list, read_page=self._unread)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -3070,7 +3072,6 @@ DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "
         Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox",
         Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
-LONGEST_ANSWER = 600  # characters; a cloud service may ignore the limit in the schema
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
 OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "
                               "please now just the a an my this that app website site page tab window browser"))
@@ -3095,6 +3096,31 @@ NOT_ATTACHED = ("Took a screenshot, but the screen may have changed since, so yo
 
 READING = "Read more of the page. Its text comes with the next screen only"
 NOT_READ = "The page changed before more of it could be read, so you did not get its text"
+
+
+def _answer_text(text: str) -> str:
+    """Some services ignore maxLength. Keep whole sentences, including any closing quotes."""
+    text = clean(text, len(text)).strip()
+    if len(text) <= LONGEST_ANSWER:
+        return text
+    ends = (m.end() for m in re.finditer(r"""[.!?。！？]["'”’)]*(?=\s|$)""", text) if m.end() <= LONGEST_ANSWER)
+    end = max(ends, default=0)
+    return text[:end] if end else clean(text, LONGEST_ANSWER)  # a long list may have no full stop at all
+
+
+def _named(request: str, name: str) -> bool:
+    """A search copied from a description like 'where ...' can still be a guess at the page's words."""
+    if not name or f" {name} " not in f" {plain(request)} ":
+        return False
+    # A short instruction and its destination ("scroll to reviews") need no quotation marks.
+    # In a longer description the model can have picked out just a few words to try.
+    if len(plain(request).split()) <= len(name.split()) + 3:
+        return True
+    quoted = re.findall(r"""(?<!\w)["“‘'«](.+?)["”’'»](?!\w)""", request)
+    if any(f" {name} " in f" {plain(q)} " for q in quoted):
+        return True
+    pattern = r"\b" + r"\W+".join(name.split()) + r"\b"
+    return any(any(c.isupper() for c in m.group()) for m in re.finditer(pattern, request, re.IGNORECASE))
 
 
 def _place_of(obs: Observation) -> tuple:

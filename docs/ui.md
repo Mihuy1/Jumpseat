@@ -162,6 +162,7 @@ changes nothing. The problem itself goes to the log. Tapping never needs a micro
 
 The answer to a question of the user stands below what was done and starts with "Answer:". If nothing was done, the title is
 "Answer, no actions". The request isn't repeated. The panel widens if both texts together would be too tall.
+The answer can take 680 characters, leaving room for "Answer:" within the 700 the panel and terminal show.
 In the terminal the answer is on a line of its own.
 
 ### Taking over

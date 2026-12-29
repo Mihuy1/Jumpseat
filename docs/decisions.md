@@ -1420,6 +1420,10 @@ in 23 of 54 trials, and 31 were reported done with it out of view.
 drawn, all 12 amounts still by amount. **Not tried:** real sites, spoken Requests, Mac apps, and a real model on a Request
 with a second step.
 
+**Amended 2026-12-29.** A search copied from a description can miss even when the passage is there.
+Allow its actual wording on a retry (see [agent.md](agent.md#scrolling-to-a-named-place)). Keep the check
+against substituting another heading for a missing name.
+
 ## 61. `scroll_to_text` can highlight what it brings into view
 
 Built on 2026-12-28, at the user's request, so that a planning model that picks the tool for "show me" still marks the place.
@@ -1637,3 +1641,13 @@ Built on 2026-12-29. See [agent.md](agent.md#actions).
 - Reddit's comments took longer to sum up with the tool, 16.7 and 19.0 s, than without, 15.7 and 11.2 s.
 - The one miss, by Luna on the BBC page, was the same in kind with and without: another number that was in the list seemed to fit, so it didn't read on.
 - On X the few replies that were loaded fitted in the list, so the tool wasn't offered.
+
+**Amended 2026-12-29.** Some services drop the schema’s length limit. Ask for the main points first and
+keep whole sentences within 680 characters, leaving room for the label. The Chrome runner identifies
+its window before visiting the site so it can close it even on a redirect. A browser dialog taking the
+place of the page as the main text stops the comparison.
+
+**Tried again** with the same two models. All six summaries with the tool ended at a sentence. One
+went over the limit and lost its last sentence. Seven of eight highlights found the right comment or
+passage, two of them only the start of the comment. On CNN with the tool, Flash spent most of the
+2,000 tokens on thinking twice and returned no usable mark. That limit is separate from the panel’s.

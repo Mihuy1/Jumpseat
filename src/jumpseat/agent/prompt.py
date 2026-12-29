@@ -127,7 +127,8 @@ that was all the user asked for is complete. It is false when any part still has
 question you still have to answer, or what this action only prepares, such as closing something that is in the way. It \
 is true for finish and answer.
 - finish ends a request when the outputs confirm that all of the work is done and the user is owed no answer.
-- answer ends a request by telling the user what they asked to know: one or two short sentences in content. If you \
+- answer ends a request by telling the user what they asked to know: one or two short sentences in content. \
+For a summary, give the main points first in up to four complete sentences. Keep content under 500 characters. If you \
 could not find it, say so there. Never put a completion claim in content: Jumpseat reports which actions worked.
 
 Scrolling
@@ -285,7 +286,9 @@ NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never e
 # Without it, twice as fast and clearly worse. Holo writes until it is cut off, and at 120 or 160 it says
 # more often that a request is complete when it isn't.
 THOUGHT = {"type": "string", "maxLength": 200}
-ANSWER = {"type": "string", "maxLength": 300}
+LOCAL_ANSWER = {"type": "string", "maxLength": 300}
+LONGEST_ANSWER = 680  # room for "Answer: " in the panel and terminal
+ANSWER = {"type": "string", "maxLength": LONGEST_ANSWER}
 SHORT = {"type": "string", "maxLength": 60}
 
 
@@ -333,7 +336,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     else:
         marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if drawing else {}
         leave += [
-            _tool("answer", asked_to_know={"const": True}, content=ANSWER, **marks),
+            _tool("answer", asked_to_know={"const": True}, content=LOCAL_ANSWER, **marks),
             _tool("answer", asked_to_know={"const": False}, content={"type": "string", "maxLength": 10}, **marks),
         ]
     detailed = cloud or local_drawing_prompt

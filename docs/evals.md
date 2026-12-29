@@ -300,6 +300,12 @@ By default (`--browser auto`), X and Reddit open in a new window of the user's o
 alone) and the other websites open in Chrome for Testing with a fresh signed-out profile each run. If a site in the test
 browser shows a captcha in `--browser auto` mode and Chrome is open, the runner repeats that run once in a new window of the
 user's Chrome and records which browser was used. `--browser test` or `--browser chrome` forces one browser for all websites.
+For a run in the user's Chrome, including `reading.py`, a temporary page with a unique title waits until the
+runner knows the new window's number. Only that window is closed, also after a redirect, a touch or a failed start.
+Cleanup waits for a late window and stops the benchmark if it cannot confirm the window closed.
+In `reading.py`, give a task `"arms": ["with"]` or `"arms": ["without"]` to try just one way. A captcha ends the run.
+So does a browser dialog or menu taking the place of the page as the main text. The decision trace says
+whether `read_page` was offered.
 When Chrome is needed, it must be open already (starting it can bring back old windows, which could be taken for the test's);
 the runner checks this before starting. That Chrome is signed in as the user, and what its window shows, bookmarks included,
 is sent to the model. Results go to `runs/listbench/`, or to `--out`, which holds window contents.

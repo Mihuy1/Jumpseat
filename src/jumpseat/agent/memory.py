@@ -82,7 +82,7 @@ def background(last: Last) -> str:
     lines = [f"The user said: {quote(last.request, 300)}"] if last.request else []
     lines.append(f"What you did: {quote(last.did, 600) if last.did else 'nothing'}")
     if last.answer:
-        lines.append(f"Your answer: {quote(last.answer, 300)}")
+        lines.append(f"Your answer: {quote(last.answer, 700)}")
     if last.denied:
         lines.append(f"The user did not allow this: {quote(last.denied, 300)}")
     elif last.asked:

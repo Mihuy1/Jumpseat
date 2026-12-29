@@ -28,6 +28,7 @@ from PIL import ImageDraw
 from jumpseat import listing
 from jumpseat.agent import prompt
 from jumpseat.agent.loop import Agent
+from jumpseat.desktop.grouping import main_text
 from jumpseat.types import DesktopError, StopToken
 
 from . import appbench, listbench
@@ -63,6 +64,15 @@ def without() -> Iterator[None]:
             setattr(prompt, name, text)
 
 
+class ReadingDesktop(Watched):
+    def observe(self):
+        obs = super().observe()
+        main = main_text(obs)
+        if main is not None and not main.page:
+            raise SystemExit("Chrome has a dialog or menu over the page. Stopped without touching it.")
+        return obs
+
+
 def picture(desktop: Watched, outcome, path: Path) -> None:
     """The window as it ended, with the marks as plain boxes."""
     capture = desktop.capture(alone=True)
@@ -83,7 +93,7 @@ def once(mac: appbench.Mac, browser: Browser, model: Timed, name: str, task: dic
         mac.hands.stop = StopToken()
         window = browser.open(mac, task["start"])
         guard = Guard(PLACES[task["place"]], browser.bundle)
-        desktop = mac.desktop = model.desktop = Watched(guard, window, mac.prompts)
+        desktop = mac.desktop = model.desktop = ReadingDesktop(guard, window, mac.prompts)
         model.begin()
         agent = model.agent = Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=True,
                                     max_actions=ACTIONS, max_seconds=SECONDS, runs=folder, screen_list="plain")
@@ -105,9 +115,11 @@ def once(mac: appbench.Mac, browser: Browser, model: Timed, name: str, task: dic
                 "gave_up": model.gave_up, "prompt": guard.prompt}
     finally:
         mac.desktop = model.desktop = model.agent = None
-        if desktop is not None:
-            desktop.close()
-        browser.close()
+        try:
+            if desktop is not None:
+                desktop.close()
+        finally:
+            browser.close()
 
 
 def compare(mac: appbench.Mac, browser: Browser, tasks: list[dict], names: list[str], done: set[tuple], out: Path) -> None:
@@ -115,7 +127,7 @@ def compare(mac: appbench.Mac, browser: Browser, tasks: list[dict], names: list[
     for turn, task, name in ((t + m, task, name) for t, task in enumerate(tasks) for m, name in enumerate(models)):
         for arm in ARMS if turn % 2 == 0 else ARMS[::-1]:  # each model begins with either arm equally often
             label = f"{task['key']} {name} {arm}"
-            if (task["key"], name, arm) in done:
+            if arm not in task.get("arms", ARMS) or (task["key"], name, arm) in done:
                 continue
             while True:
                 mac.quiet()
@@ -130,11 +142,14 @@ def compare(mac: appbench.Mac, browser: Browser, tasks: list[dict], names: list[
                     if not (mac.touched or appbench.locked()):
                         raise
                     continue
-                if mac.touched or appbench.locked():
-                    continue
+                if got["halted"] == "captcha":
+                    mac.log(f"{label}: stopped at a captcha")
+                    return
                 if got["prompt"]:
                     mac.log(f"{label}: macOS asks for a permission: stopped, left for the user")
                     return
+                if mac.touched or appbench.locked():
+                    continue
                 if got["gave_up"]:  # says nothing about the tool, so it is not kept and can be done again
                     mac.log(f"{label}: not kept, the service: {got['gave_up']}")
                     break

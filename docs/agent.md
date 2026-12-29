@@ -446,7 +446,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 ### Scrolling to a named place
 
-`scroll_to_text(on, highlight)`, cloud only (decisions 59 and 60). For a Request that names a place by what is there ("scroll
+`scroll_to_text(on, highlight)`, cloud only (decisions 60 and 61). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
 heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
@@ -472,6 +472,9 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 - **A failed search stays unverified** through a later click, relative scroll or text answer. A successful
   `scroll_to_text` or an answer that draws a mark can clear the miss. If the missing name appears verbatim
   in the Request but is absent from the text Jumpseat could read, a replacement must contain that name.
+  Quoted or capitalized words count as names, as does a destination with at most three other words
+  in the Request (“scroll to reviews”). Other words in a longer description can be guesses. A retry
+  can use the page’s wording. This can miss a lowercase name in a long Request.
   This prevents swapping “Reviews” for “Comments”. A duplicate name still allows a retry with a unique title.
   This conservative check can reject a synonym or a second destination. Clicking a link to the right section
   alone can also leave the Request at "Please check".
@@ -538,7 +541,10 @@ in `agent/reveal.py`). A cloud answer with an empty `marks` list leaves the page
 - **If a fold was scrolled inside after all**, because nothing showed before that it is one, it is scrolled back to its start.
 - **Words that weren't read:** in a long page there is one longer search, up to 1.5 s.
 
-At most 600 characters are kept (the schema allows 300, which a cloud service may ignore). It is plain text, cleaned like everything in the panel.
+Cloud models are asked for one or two short sentences, up to four for a summary, under 500 characters.
+The cloud schema allows 680 and Holo’s allows 300. If a service goes over 680, Jumpseat keeps through the
+last sentence that fits. If none fits, such as in a long list, it cuts there and ends with “…”. The next Request
+gets the same cleaned answer the panel showed.
 It can be wrong, and a page can influence it. If a password first comes up in a reply or during an action,
 the log loses the earlier words too.
 
