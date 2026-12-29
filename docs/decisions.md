@@ -1651,3 +1651,14 @@ place of the page as the main text stops the comparison.
 went over the limit and lost its last sentence. Seven of eight highlights found the right comment or
 passage, two of them only the start of the comment. On CNN with the tool, Flash spent most of the
 2,000 tokens on thinking twice and returned no usable mark. That limit is separate from the panel’s.
+
+## 68. The Plain list is the default
+
+Decided by the user on 2026-12-29, after the comparisons in [entry 64](#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list)
+and trying it by hand.
+
+- **For every planning model,** cloud and Holo.
+- **No switch in the menu.** It was only there for comparing the two.
+- **The Grouped list's code stays for now.** `screen_list = "grouped"` in `config.toml` still chooses it, and the benchmarks use it.
+
+**Trade-offs.** On long pages the Plain list is about twice as long, so Holo is slower there.

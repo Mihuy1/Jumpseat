@@ -27,7 +27,7 @@ TEMPLATE = f"""\
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
-screen_list = "grouped"  # "grouped" or "plain": the two Screen lists being compared.
+screen_list = "plain"  # "plain" or "grouped": how the Current window is written for the planning model.
 remember_seconds = 120  # how long "again" and "the other one" still mean the last Request
 
 # The cloud model. Your Request and the text of the Current window are sent to this address,
@@ -132,7 +132,7 @@ class Settings:
     cloud_models: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
     remember_seconds: int = 120  # how long the last Request is remembered; 0: not at all
-    screen_list: str = "grouped"  # or "plain", see `SCREEN_LISTS`
+    screen_list: str = "plain"  # or "grouped", see `SCREEN_LISTS`
 
 
 def _remember_seconds(value: Any) -> str:
@@ -324,7 +324,7 @@ def parse(text: str) -> Settings:
         cloud_models,
         Speech(speech_use, speech_model, languages),
         data.get("remember_seconds", 120),
-        data.get("screen_list", "grouped"),
+        data.get("screen_list", "plain"),
     )
 
 
@@ -601,7 +601,7 @@ def format_toml(settings: Settings) -> str:
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
-        f'screen_list = {_toml_str(settings.screen_list)}  # "grouped" or "plain", being compared.',
+        f'screen_list = {_toml_str(settings.screen_list)}  # "plain" or "grouped".',
         f'remember_seconds = {settings.remember_seconds}  # how long "again" and "the other one" still mean the last Request',
         "",
         "# The cloud model. Your Request and the text of the Current window are sent to this",

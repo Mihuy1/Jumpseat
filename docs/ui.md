@@ -12,13 +12,12 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
 | Ask for one scroll, tab, app, website or browser step | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
-| Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, Plain list, settings, open logs folder, quit |
+| Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
 | Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
 | Press Esc while speech is turned into text | It is thrown away |
 | Move the mouse or type during a task | It pauses, and goes on after 2 s without input |
 | Choose “Approve some” / “Approve nothing” in the menu | Switches what is asked about first, also for the running task |
-| Choose “Plain list (for testing)” in the menu | Switches the [Screen list](screen-list.md#the-plain-list) from the next Request on (a running one keeps its list even while waiting for the planning model). Off by default, synced across menus, saved without changing other settings; if saving fails, switches for this session and tells you |
 | Press Esc, or choose Stop in the menu, while a request waits | The request is cancelled |
 | Click Allow or Don’t allow | Answers a question |
 | Tap right Option twice during a question | Moves the keyboard to the question, on Don’t allow |

@@ -3,8 +3,8 @@
 What the model reads about the current window. `desktop/grouping.py` groups the elements, `listing.py` writes them out.
 Both are pure code. Neither has rules for single sites or apps: no class names, addresses or site words.
 
-There are two kinds of Screen list, and both stay until the user decides between them. This page describes the Grouped list, the default, up to
-[the Plain list](#the-plain-list).
+There are two kinds of Screen list. [The Plain list](#the-plain-list) is the default. The Grouped list is kept for now and can only be chosen
+in `config.toml`. This page describes the Grouped list up to the Plain list's own section.
 
     ## main content
     48 item "China's Plan to Invade Taiwan" [fern, 910K views]
@@ -172,7 +172,7 @@ Without areas (a backend that doesn't group) it is a plain list of elements.
 
 ## The Plain list
 
-Chosen with **Plain list (for testing)** in the menu, or `screen_list = "plain"` in `config.toml`. The choice is read
+The default. `screen_list = "grouped"` in `config.toml` chooses the Grouped list, from the next start on. The choice is read
 once when a Request starts, and applies to cloud models and Holo. Each decision in the log says which one it used, as
 `"list": "plain"` or `"grouped"`. Holo gets the same format with a [shorter limit](#length), without link addresses, long
 texts in full or text out of view. Its prompt is the same with both lists.

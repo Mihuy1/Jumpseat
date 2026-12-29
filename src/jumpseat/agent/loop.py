@@ -104,7 +104,7 @@ class Agent:
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
                  memory: Memory | None = None, draws: bool = False, host: str | None = None,
-                 screen_list: str = "grouped") -> None:
+                 screen_list: str = "plain") -> None:
         """`model`: None when there is no planning model, and then only Instant Actions are done."""
         self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
         if hasattr(desktop, "include_unnamed"):
@@ -116,7 +116,7 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the request before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
-        self.screen_list = screen_list  # "grouped" or "plain"; read when a Request starts
+        self.screen_list = screen_list  # or "grouped"; read when a Request starts
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None

@@ -8,7 +8,7 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str    # use: "cloud" or "local"; screen_list: "grouped" or "plain"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
 class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 

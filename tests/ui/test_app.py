@@ -64,15 +64,17 @@ def test_signals_are_not_written_to_a_closed_socket_after_quitting(
     assert signal.set_wakeup_fd(-1) == -1
 
 
-def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
+def test_the_screen_list_and_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
     monkeypatch.setattr("jumpseat.model.key.read", lambda host: "k")
     config.parent.mkdir()
-    config.write_text('[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
+    config.write_text('screen_list = "grouped"\n[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
     parts = jumpseat.real_parts()
     with pytest.raises(RuntimeError):  # never an agent that doesn't know the list
         parts.agent(None, None, None, None, "some")
     parts.server().start()
-    never = parts.agent(None, None, None, None, "some").never
+    agent = parts.agent(None, None, None, None, "some")
+    assert agent.screen_list == parts.instant(None, None, None, "some").screen_list == "grouped"
+    never = agent.never
     assert (never.apps, never.sites) == (("Discord",), ("mybank.example",))
     assert never.file == str(config)
 
@@ -612,115 +614,3 @@ def test_app_icon_and_macos_identity_set_jumpseat_name_and_icon(monkeypatch, app
     assert main_menu.itemAtIndex_(0).title() == "Jumpseat"
     assert app_submenu.title() == "Jumpseat"
     assert quit_item.title() == "Quit Jumpseat"
-
-
-def test_app_run_saves_the_screen_list_chosen_in_the_menu_for_the_next_request(
-    world, app, config, monkeypatch, until
-):
-    class Lock:
-        def unlock(self):
-            pass
-
-    settings.save(settings.Settings(screen_list="plain"))
-    monkeypatch.setattr(single, "acquire", lambda: Lock())
-    monkeypatch.setattr(native, "before_app", lambda: None)
-    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
-    before_widgets = set(app.topLevelWidgets())
-
-    def verify_wiring():
-        until(lambda: world.server.started == 1)
-        from jumpseat.ui.menu import Menu
-
-        menu = next(w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu))
-        until(lambda: menu.controller.state.mode == "ready")
-        assert menu.plain_list.isChecked()
-        menu.controller.request("one")
-        until(lambda: world.goals == ["one"] and menu.controller.state.mode in ("done", "check"))
-        assert world.agent.screen_list == "plain"
-
-        menu.plain_list.trigger()
-        assert not menu.plain_list.isChecked()
-        assert settings.parse(config.read_text(encoding="utf-8")).screen_list == "grouped"
-        menu.controller.request("two")
-        until(lambda: world.goals == ["one", "two"] and menu.controller.state.mode in ("done", "check"))
-        assert world.agent.screen_list == "grouped"
-
-    errors, safety = _run_with_callback(app, verify_wiring)
-    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
-    _assert_no_errors(errors, safety)
-    assert code == 0
-
-
-def test_app_run_screen_list_save_keeps_hand_edited_settings_and_reports_broken_file(
-    world, app, config, monkeypatch, until
-):
-    class Lock:
-        def unlock(self):
-            pass
-
-    config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(
-        'use = "cloud"\n'
-        'approve = "nothing"\n'
-        'screen_list = "grouped"\n'
-        'remember_seconds = 45\n'
-        '[cloud]\n'
-        'address = "https://generativelanguage.googleapis.com/v1beta/openai"\n'
-        'model = "gemini-3.5-flash-lite"\n'
-        'thinking = "high"\n'
-        'tier = "custom_tier"\n'
-        '[cloud.models]\n'
-        'gemini = "gemini-3.6-flash"\n'
-        '[local]\n'
-        'model = "9b"\n'
-        '[speech]\n'
-        'use = "local"\n'
-        'model = "parakeet-ultra"\n'
-        'languages = ["fi"]\n'
-        '[never]\n'
-        'apps = ["Notes"]\n'
-        'sites = ["bank.example"]\n'
-        'tab_words = ["Vault"]\n',
-        encoding="utf-8",
-    )
-    before = settings.load()
-    monkeypatch.setattr(single, "acquire", lambda: Lock())
-    monkeypatch.setattr(native, "before_app", lambda: None)
-    monkeypatch.setattr(QtWidgets, "QApplication", lambda argv: app)
-    before_widgets = set(app.topLevelWidgets())
-
-    def verify_wiring():
-        until(lambda: world.server.started == 1)
-        from jumpseat.ui.menu import Menu
-
-        menus = [w for w in app.topLevelWidgets() if w not in before_widgets and isinstance(w, Menu)]
-        assert len(menus) == 2
-        until(lambda: menus[0].controller.state.mode == "ready")
-        menus[0].plain_list.trigger()
-        assert menus[0].plain_list.isChecked() and menus[1].plain_list.isChecked()
-        after = settings.load()
-        assert after.screen_list == "plain"
-        assert after == settings.Settings(
-            use=before.use,
-            cloud=before.cloud,
-            never=before.never,
-            local=before.local,
-            approve=before.approve,
-            cloud_models=before.cloud_models,
-            speech=before.speech,
-            remember_seconds=before.remember_seconds,
-            screen_list="plain",
-        )
-
-        broken = 'screen_list = "grouped"\nbad = [unclosed\n'
-        config.write_text(broken, encoding="utf-8")
-        menus[1].plain_list.trigger()
-        assert not menus[0].plain_list.isChecked() and not menus[1].plain_list.isChecked()
-        assert config.read_text(encoding="utf-8") == broken
-        assert menus[0].controller.state.title == "Screen list not saved"
-        assert "config.toml" in menus[0].controller.state.detail
-
-    errors, safety = _run_with_callback(app, verify_wiring)
-    code = jumpseat.run(world.controller.parts, setup_actions=_fake_actions())
-    _assert_no_errors(errors, safety)
-    assert code == 0

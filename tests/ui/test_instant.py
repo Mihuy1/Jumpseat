@@ -85,10 +85,8 @@ def test_while_the_model_loads_instant_actions_run_and_the_rest_waits(offline, u
     offline.controller.request("Scroll to the comments, please.")
     until(lambda: offline.mode == "loading" and not offline.controller._task)
     assert offline.goals == [] and offline.controller.state.heard == "Scroll to the comments, please."
-    offline.controller.set_screen_list("plain")
     go_on.set()
     until(lambda: offline.goals == ["Scroll to the comments, please."])
-    assert offline.agent.screen_list == "grouped"
     assert offline.desktop.sent == [("open", "Chrome")]
 
 
