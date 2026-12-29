@@ -95,6 +95,7 @@ class Menu(QMenu):
         self.quit = self.addAction("Quit Jumpseat", quit_)
         controller.state_changed.connect(self.refresh)
         controller.approval_changed.connect(self.refresh)
+        controller.screen_list_changed.connect(self.refresh)
         self.aboutToShow.connect(self.refresh_recent)
         self.refresh_recent()
         self.refresh()

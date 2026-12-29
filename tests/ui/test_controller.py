@@ -494,3 +494,69 @@ def test_esc_closes_typing_during_loading_without_leaving_loading(loading, until
     loading.watcher.takeover("esc")
     until(lambda: not loading.controller.state.typing)
     assert loading.mode == "loading"
+
+
+def test_screen_list_switch_keeps_menus_synced_and_running_request_on_its_list(ready, until):
+    saved = []
+    ready.controller._save_screen_list = lambda value: saved.append(value) or ""
+    first = Menu(ready.controller, lambda: None)
+    second = Menu(ready.controller, lambda: None)
+    assert not first.plain_list.isChecked() and not second.plain_list.isChecked()
+
+    ready.script = works_through_pauses
+    ready.controller.request("tidy up")
+    until(lambda: ready.goals == ["tidy up"])
+    ready.now += 5
+    ready.watcher.takeover("mouse")
+    assert ready.desktop.stop.paused
+
+    first.plain_list.trigger()
+    assert ready.controller.screen_list == "plain"
+    assert first.plain_list.isChecked() and second.plain_list.isChecked()
+    assert ready.agent.screen_list == "grouped"
+    assert saved == ["plain"]
+    until(lambda: not ready.desktop.stop.paused, 1)
+
+    ready.controller.set_screen_list("minimal")
+    ready.controller.set_screen_list("plain")
+    assert saved == ["plain"]
+
+    ready.controller.stop_clicked()
+    until(lambda: ready.mode == "stopped")
+    ready.script = lambda *a: Outcome("done", "")
+    ready.controller.request("again")
+    until(lambda: ready.mode == "done")
+    assert ready.agent.screen_list == "plain"
+
+
+def test_failed_screen_list_save_tells_user_and_defers_while_busy(ready, until):
+    from jumpseat.ui import state as states
+    from jumpseat.ui.state import Mode
+
+    first = Menu(ready.controller, lambda: None)
+    second = Menu(ready.controller, lambda: None)
+    ready.controller._save_screen_list = lambda _value: "Read-only config"
+
+    first.plain_list.trigger()
+    assert ready.controller.screen_list == "plain"
+    assert first.plain_list.isChecked() and second.plain_list.isChecked()
+    assert ready.controller.state.title == "Screen list not saved"
+    assert "Read-only config" in ready.controller.state.detail
+
+    # During loading/running, defer the notice until idle rather than clobbering state.
+    ready.controller._show(states.show(ready.controller.state, Mode.LOADING, "Starting"))
+    second.plain_list.trigger()
+    assert ready.controller.screen_list == "grouped"
+    assert not first.plain_list.isChecked() and not second.plain_list.isChecked()
+    assert ready.controller.state.mode is Mode.LOADING
+    ready.controller._idle()
+    assert ready.controller.state.title == "Screen list not saved"
+    assert "Read-only config" in ready.controller.state.detail
+
+    # A later successful save clears any deferred notice.
+    ready.controller._show(states.show(ready.controller.state, Mode.LOADING, "Starting"))
+    first.plain_list.trigger()
+    ready.controller._save_screen_list = lambda _value: ""
+    second.plain_list.trigger()
+    ready.controller._idle()
+    assert ready.controller.state.title != "Screen list not saved"
