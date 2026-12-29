@@ -679,3 +679,32 @@ def test_search_requires_the_requested_terms_in_the_search_parameter():
     assert amazon.right(look("https://amazon.com/s?k=usb+c+cable"), {})
     assert not amazon.right(look("https://amazon.com/s?k=usb+fan&ref=usb-c+cable"), {})
     assert not reddit.right(look("https://reddit.com/search?q=dovetail"), {})
+
+
+def test_browser_open_polls_full_window_after_settle_and_retries_transient_page(monkeypatch):
+    pytest.importorskip("Quartz")
+    from evals.real import listmac
+
+    clock = [0.0]
+    pressed = []
+
+    def fake_sleep(seconds):
+        clock[0] += seconds
+
+    browser = listmac.Browser.__new__(listmac.Browser)
+    browser.own, browser.app, browser.bundle, browser.window, browser.profile = False, Path("/none"), "test.browser", 1, ""
+    monkeypatch.setattr(listmac.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(listmac.time, "sleep", fake_sleep)
+    monkeypatch.setattr(listmac.appbench, "running", lambda bundle: [object()])
+    monkeypatch.setattr(listmac, "window_numbers", lambda bundle: set())
+    monkeypatch.setattr(listmac.subprocess, "Popen", lambda *a, **k: None)
+    monkeypatch.setattr(listmac.subprocess, "run", lambda *a, **k: None)
+    monkeypatch.setattr(listmac.appbench, "wait_for", lambda fn, timeout: 1)
+    monkeypatch.setattr(listmac, "inside", lambda button, area: True)
+    # Page briefly unavailable at t=5s (after 1s Popen + 4s settle), banner appears at t=9s (within 7s poll window).
+    monkeypatch.setattr(browser, "our_page", lambda site: None if clock[0] < 6.0 else "page")
+    monkeypatch.setattr(listmac, "cookie_button", lambda area, site: "btn" if clock[0] >= 9.0 and not pressed else None)
+    monkeypatch.setattr(listmac.ax, "perform", lambda ref, act, timeout: pressed.append(ref))
+
+    assert browser.open(SimpleNamespace(check=lambda: None), "https://bleepingcomputer.com/") == 1
+    assert pressed == ["btn"]
