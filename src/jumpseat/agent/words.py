@@ -34,23 +34,54 @@ def item_of(element: Element, obs: Observation) -> Item | None:
     return next((i for i in items if element.id == i.open or element.id in i.parts), None)
 
 
+class Surroundings:
+    """An index for one observation, shared while checking several controls in it."""
+
+    def __init__(self, obs: Observation) -> None:
+        self.obs = obs
+        self.elements = {e.id: e for e in obs.elements} if obs.outline else {}
+        self.paths: dict[int, tuple[Line, ...]] = {}
+        self.multiple: dict[int, bool] = {}
+        self.owners: dict[int, Surround | None] = {}
+
+        def visit(lines: tuple[Line, ...], path: tuple[Line, ...]) -> None:
+            for line in lines:
+                here = (*path, line)
+                if line.element is not None:
+                    self.paths[line.element] = here
+                if line.lines:
+                    visit(line.lines, here)
+
+        visit(obs.outline, ())
+
+    def of(self, element: Element) -> Surround | None:
+        if not self.obs.outline:
+            item = item_of(element, self.obs)
+            return Surround(item.title, item.details) if item else None
+        if id(element) not in self.owners:
+            self.owners[id(element)] = self._find(element)
+        return self.owners[id(element)]
+
+    def _find(self, element: Element) -> Surround | None:
+        path = self.paths.get(element.id)
+        if path is None:
+            return None
+        for ancestor in reversed(path[:-1]):
+            if ancestor.element is None and ancestor.kind == "dialog":
+                break  # what it asks need not be about the card it is written in
+            if not _is_owner(ancestor, self.elements):
+                continue
+            if id(ancestor) not in self.multiple:
+                self.multiple[id(ancestor)] = _has_cards(ancestor, self.elements)
+            if self.multiple[id(ancestor)]:
+                break  # a larger wrapper around multiple cards, not this control's own card
+            return _surround_from(ancestor, element, self.elements)
+        return Surround(path[-1].name) if element.nameless and path[-1].name else None
+
+
 def surround_of(element: Element, obs: Observation) -> Surround | None:
     """The title and details of what `element` belongs to, from Items or the Plain list outline."""
-    if not obs.outline:
-        item = item_of(element, obs)
-        return Surround(item.title, item.details) if item else None
-    path = _path_to(obs.outline, element.id)
-    if path is None:
-        return None
-    for ancestor in reversed(path[:-1]):
-        if ancestor.element is None and ancestor.kind == "dialog":
-            break  # what it asks need not be about the card it is written in
-        if not _is_owner(ancestor, obs):
-            continue
-        if _has_cards(ancestor, obs):
-            break  # a larger wrapper around multiple cards, not this control's own card
-        return _surround_from(ancestor, element, obs)
-    return Surround(path[-1].name) if element.nameless and path[-1].name else None
+    return Surroundings(obs).of(element)
 
 
 def nested_captions(element: Element, obs: Observation) -> Iterator[str]:
@@ -87,21 +118,21 @@ def _path_to(lines: tuple[Line, ...], target_id: int) -> tuple[Line, ...] | None
     return None
 
 
-def _is_owner(line: Line, obs: Observation) -> bool:
+def _is_owner(line: Line, elements: dict[int, Element]) -> bool:
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         return el is not None and el.role == "row"
     return line.kind in OWNER_KINDS
 
 
-def _is_card_line(line: Line, obs: Observation) -> bool:
+def _is_card_line(line: Line, elements: dict[int, Element]) -> bool:
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         return el is not None and el.role == "row"
     return line.kind in ("row", "article") or (line.kind == "group" and not line.name.strip())
 
 
-def _has_cards(line: Line, obs: Observation) -> bool:
+def _has_cards(line: Line, elements: dict[int, Element]) -> bool:
     """Whether a container wraps multiple cards or rows rather than being one itself."""
     count = 0
 
@@ -110,7 +141,7 @@ def _has_cards(line: Line, obs: Observation) -> bool:
         for child in children:
             if count >= 2:
                 return
-            if _is_card_line(child, obs):
+            if _is_card_line(child, elements):
                 count += 1
                 continue
             walk(child.lines)
@@ -119,13 +150,13 @@ def _has_cards(line: Line, obs: Observation) -> bool:
     return count >= 2
 
 
-def _heading_text(line: Line, obs: Observation) -> str:
+def _heading_text(line: Line, elements: dict[int, Element]) -> str:
     parts: list[str] = []
 
     def walk(children: tuple[Line, ...]) -> None:
         for child in children:
             if child.element is not None:
-                el = obs.by_id(child.element)
+                el = elements.get(child.element)
                 if el is None or el.secure:
                     continue
                 if el.name.strip():
@@ -136,12 +167,12 @@ def _heading_text(line: Line, obs: Observation) -> str:
     return " ".join(parts)
 
 
-def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | None:
+def _surround_from(line: Line, target: Element, elements: dict[int, Element]) -> Surround | None:
     """With another control of the same name in there, the heading or first words may be about that one: then the text of
     the target's own block comes first."""
     row_name = ""
     if line.element is not None:
-        el = obs.by_id(line.element)
+        el = elements.get(line.element)
         row_name = el.name.strip() if el is not None and not el.secure else ""
     heading = preceding = ""
     texts: list[str] = []
@@ -152,7 +183,7 @@ def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | 
         local_heading = ""
         for child in children:
             if child.element is not None:
-                el = obs.by_id(child.element)
+                el = elements.get(child.element)
                 if el is None or el.secure:
                     continue  # never read password fields or anything nested in them
                 if el is target:
@@ -163,7 +194,7 @@ def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | 
                 if not el.closes and el is not target and el.role in TEXT_LIKE and (name := el.name.strip()):
                     texts.append(name)
             elif child.kind == "heading":
-                local_heading = _heading_text(child, obs)
+                local_heading = _heading_text(child, elements)
                 heading = heading or local_heading
                 continue
             walk(child.lines)
