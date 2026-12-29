@@ -144,7 +144,8 @@ Run the check on a private folder of Current window captures from `evals.real.pa
     uv run python -m evals.real.plain_coverage runs/parsing
 
 The check compares source controls with the numbered Plain list and totals them by role and reason. It also counts incomplete
-captures and exits unsuccessfully if a read fails, there are no saved windows, or a control is missing without a reason. The
+captures and exits unsuccessfully if a read fails, there are no saved windows, or a control is missing without a reason. A
+control that was left out because the list was too long counts as `over-limit`. The
 check runs offline and prints only counts, roles and reasons. Keep the saved windows in ignored `runs/` and out of CI.
 
 ## The user's own requests

@@ -14,7 +14,7 @@ There are two kinds of Screen list, and both stay until the user decides between
     12 link "History"
 
 A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Text, disabled controls and
-password fields have no number. Screen text always sits in quotes or brackets on one line, with its own quotes,
+password fields have no number, and neither do the picture descriptions of the Plain list. Screen text always sits in quotes or brackets on one line, with its own quotes,
 brackets and line breaks replaced, so a page can't write lines or areas of its own.
 
 A slider shows its value and, if known, its range and how the app words the value:
@@ -219,6 +219,44 @@ select the tab and close it. A tab of a Blocked site is left out with everything
 tab search when only the text in it names the site, and a title outside the page that names it is removed from its
 container's line. Quotes, brackets and line breaks in screen text are replaced as in the Grouped list.
 
-A length limit, link addresses, long texts and text out of view are planned. Until then a text line stops at 160 characters,
-also one joined from shorter pieces. What a picture shows, as its page describes it, is written only as part of the name of a
-control that has no other name. Confirmations use a control's own name and its nearest named surroundings.
+Confirmations use a control's own name and its nearest named surroundings.
+
+### Picture descriptions
+
+A visible picture that has a description gets a line without a number, under what it is in:
+
+    image "A bench in a workshop"
+
+There is nothing to click on such a line; a picture that can be pressed is a button. The line is left out when the description
+only says again what is in the name (or reported value) of the control it is in, such as the icon that names a button, or
+what a text beside it says (at most 150 points to the side, 30 above or below). Whole words and numbers count, as for text. The
+name of a control beside it doesn't count. A description is cut after 160 characters. Pictures don't count towards the three
+things of a `group`. In a browser, a picture outside the web page that names a Blocked tab is left out.
+
+### Length
+
+The list is at most 30,000 characters (`PLAIN_LIMIT`), for now a safety net. Over it, lines are left out, only as far as
+needed:
+
+1. plain text and picture descriptions, from the end;
+2. then controls, from the end.
+
+Focused and selected controls, texts and fields are never left out, nor is the control they are inside, even if the list then
+stays too long. A container goes with the last line in it. Menus and dialogs are treated like everything else. The last line
+says what is gone, and what is left out has no number that can be picked:
+
+    (too long, left out: 12 texts and 3 controls)
+
+Picture descriptions count as texts. `describe` takes the limit as `limit`.
+
+### What comes on top
+
+The 30,000 characters count the lines as above, with names and texts cut after 160 characters. The close buttons of tabs
+count as controls. These do **not** count, so they never push anything out:
+
+- **link addresses**, up to 3000 characters together, written as in [Where links lead](#where-links-lead);
+- **long texts** in full and then **text above, below and folded away**, without numbers, up to 8000 characters together, as in
+  [Long texts](#long-texts) and [Text that is not on screen](#text-that-is-not-on-screen).
+
+Only cloud models get them. A long text partly in view says so. The whole list can therefore be about 41,000 characters, plus
+what is in use when that alone is over the limit.
