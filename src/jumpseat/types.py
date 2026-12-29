@@ -195,14 +195,18 @@ class Area:
     entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
 
 
+PICTURE = "image"  # `Line.kind` of a picture's description: there is nothing to act on and nothing under it
+
+
 @dataclass(frozen=True, slots=True)
 class Line:
-    """A line of the Plain list, with what is indented under it. It writes an element or names a container."""
+    """A line of the Plain list, with what is indented under it. It writes an element, names a container or describes a
+    picture."""
 
-    element: int | None = None  # id of the element; None: a container
-    kind: str = ""  # of a container, such as "navigation" or "dialog"
-    name: str = ""  # of a container, as the app or website names it
-    page: bool = False  # a container named by what is in a web page, and not a title
+    element: int | None = None  # id of the element; None: a container or a picture
+    kind: str = ""  # of a container, such as "navigation" or "dialog", or PICTURE
+    name: str = ""  # of a container, as the app or website names it; of a picture, its description
+    page: bool = False  # named by what is in a web page, and not a title
     lines: tuple[Line, ...] = ()
 
 

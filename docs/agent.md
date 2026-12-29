@@ -172,7 +172,8 @@ In a window that was only partly read, the first three go by what is listed. The
 words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
 that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
 item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
-an address or the site's name before it, gives way to the title too.
+an address or the site's name before it, gives way to the title too. For the [Plain list](screen-list.md#the-plain-list),
+there are no Items, so the Item-based correction (`means_item`) does not run; the name checks stay.
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at

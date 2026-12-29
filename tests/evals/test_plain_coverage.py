@@ -29,6 +29,10 @@ def test_offline_check_reports_roles_and_reasons_without_snapshot_content(tmp_pa
     assert "button out-of-view 1" in output
     assert "hidden" not in output.lower()
 
+    monkeypatch.setattr(plain_coverage, "describe", lambda *a, **k: Listing("", frozenset(), trimmed=True))
+    assert plain_coverage.main([str(tmp_path)]) == 0
+    assert "link over-limit 1" in capsys.readouterr().out
+
     monkeypatch.setattr(plain_coverage, "describe", lambda *a, **k: Listing("", frozenset()))
     assert plain_coverage.main([str(tmp_path)]) == 1
     assert "link unexplained 1" in capsys.readouterr().out

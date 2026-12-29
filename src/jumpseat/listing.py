@@ -16,6 +16,9 @@ element by itself, indented under what it is inside.
     page
       navigation
         12 link "History"
+      image "A bench in a workshop"
+
+A picture's description has no number.
 """
 from __future__ import annotations
 
@@ -24,9 +27,10 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from urllib.parse import urlsplit
 
-from .types import Column, Element, Item, Line, Observation, number
+from .types import PICTURE, Column, Element, Item, Line, Observation, number
 
 LIMIT = 6000  # characters
+PLAIN_LIMIT = 30_000  # characters of the Plain list; what `more` gives comes on top, as do addresses
 MAX_TEXT = 160
 MAX_VALUE = 100
 MAX_PART = 60  # names of controls inside items
@@ -67,12 +71,14 @@ class _Entry:
     note: str = ""  # what of a text can't be seen; only a cloud model is told
 
 
-def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
-    """`more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
+def describe(obs: Observation, limit: int | None = None, more: int = 0) -> Listing:
+    """`limit`: by default LIMIT, for the Plain list PLAIN_LIMIT.
+    `more`: characters on top of `limit` for long texts, then for the text out of view in `obs.column`. Only a cloud
     model gets them, and with them the close buttons of tabs and where links lead, which come on top of `limit` too: what
-    else can be clicked is the same with and without."""
+    else can be clicked is the same with and without. In the Plain list, close buttons are controls like any other."""
     if obs.outline:
-        return _plain_list(obs, cloud=bool(more))
+        return _plain_list(obs, PLAIN_LIMIT if limit is None else limit, more)
+    limit = LIMIT if limit is None else limit
     closers = {e.closes: e for e in obs.elements if e.closes} if more else {}
     elements = {e.id: e for e in obs.elements}
     areas = obs.areas or ()
@@ -169,11 +175,21 @@ def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT, leads: 
     return f"{head}{e.role}{name}{_leads(e) if leads else ''}{_state(e)}"
 
 
+def _whole(e: Element) -> str:
+    """All of a text that its line cuts short, else ""."""
+    return e.full or (e.name if len(e.name) > MAX_TEXT else "")
+
+
+def _in_full(line: str, full: str, more: int) -> tuple[str, int]:
+    """The line of a long text with up to `more` characters more, and what is left of them."""
+    longer = f'text "{_plain(full, MAX_TEXT + more)}"'
+    return longer, more - (len(longer) - len(line))
+
+
 def _element(e: Element, twin: bool, cloud: bool) -> _Entry:
     if e.role == "text":
         line = f'text "{_plain(e.name)}"'
-        full = e.full or (e.name if len(e.name) > MAX_TEXT else "")
-        return _Entry(line, (), keep=_protected(e), text=True, full=full)
+        return _Entry(line, (), keep=_protected(e), text=True, full=_whole(e))
     unnamed = cloud and e.nameless
     among = f' in "{_plain(e.context, 60)}"' if (twin or unnamed) and e.context else ""
     line = _control(e, cloud=cloud) + among
@@ -256,26 +272,102 @@ def _same(a: str, b: str) -> bool:
 # --- the Plain list --------------------------------------------------------------------------------
 
 
-def _plain_list(obs: Observation, *, cloud: bool) -> Listing:
-    elements = {e.id: e for e in obs.elements}
-    out, ids = [NESTING], set()
+@dataclass(slots=True, eq=False)
+class _Row:
+    """A line of the Plain list."""
 
-    def write(line: Line, indent: str) -> None:
+    indent: str
+    line: str
+    element: Element | None  # None: a container, or a picture
+    picture: bool
+    outer: _Row | None  # the line it is indented under
+    inner: int = 0  # how many lines that are still there are indented under it
+
+    @property
+    def size(self) -> int:
+        return len(self.indent) + len(self.line) + 1
+
+
+def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
+    """`limit`: of the lines as they are written here first. A cloud model, told by `more`, gets addresses, long texts and
+    text out of view on top, so that they never push a control out."""
+    cloud = bool(more)
+    elements = {e.id: e for e in obs.elements}
+    rows: list[_Row] = []
+
+    def write(line: Line, indent: str, outer: _Row | None) -> None:
+        e = None
         if line.element is None:
-            out.append(indent + line.kind + (f' "{_plain(line.name)}"' if line.name else ""))
+            said = line.kind + (f' "{_plain(line.name)}"' if line.name else "")
         else:
             e = elements.get(line.element)
             if e is None or e.closes and not cloud:
                 return
-            out.append(indent + (f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True)))
-            if _usable(e):
-                ids.add(e.id)
+            said = f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True)
+        row = _Row(indent, said, e, line.kind == PICTURE, outer)
+        if outer:
+            outer.inner += 1
+        rows.append(row)
         for inner in line.lines:
-            write(inner, indent + "  ")
+            write(inner, indent + "  ", row)
 
     for line in obs.outline:
-        write(line, "")
-    return Listing("\n".join(out), frozenset(ids))
+        write(line, "", None)
+    rows, told = _shorten(rows, limit)
+    ids = frozenset(row.element.id for row in rows if row.element and _usable(row.element))
+
+    if cloud:
+        cut, room = _cut(obs), ADDRESS_ROOM
+        for row in rows:  # in reading order
+            if (e := row.element) is None:
+                continue
+            if e.role == "text":
+                if (full := _whole(e)) and more > 0:
+                    row.line, more = _in_full(row.line, full, more)
+                row.line += f", {cut[e.id]}" if e.id in cut else ""
+            elif len(led := _control(e, leads=True, cloud=True)) - len(row.line) <= room:
+                room -= len(led) - len(row.line)
+                row.line = led
+
+    out = [NESTING, *(row.indent + row.line for row in rows), *([told] if told else [])]
+    if cloud and obs.column and (beyond := _beyond(obs.column, more)):
+        out.append(beyond)
+    return Listing("\n".join(out), ids, bool(told))
+
+
+def _shorten(rows: list[_Row], limit: int) -> tuple[list[_Row], str]:
+    """The lines that fit, and what to say about the others. Plain text and pictures go first, from the end, then controls
+    from the end. What is focused or selected and fields stay, and so does what they are inside, also over the limit. A
+    container goes with the last line in it."""
+    size = len(NESTING) + sum(row.size for row in rows)
+    if size <= limit:
+        return rows, ""
+    gone: set[_Row] = set()
+    texts = controls = 0
+
+    def told() -> str:
+        return (f"(too long, left out: {texts} text{'s' * (texts != 1)} "
+                f"and {controls} control{'s' * (controls != 1)})")
+
+    for words in (True, False):
+        for row in reversed(rows):
+            if size + 1 + len(told()) <= limit:
+                break
+            e = row.element
+            if words != (row.picture or e is not None and e.role == "text") or e is None and not row.picture:
+                continue
+            if row in gone or row.inner or e is not None and _protected(e):
+                continue
+            texts, controls = texts + words, controls + (not words)
+            while row:
+                gone.add(row)
+                size -= row.size
+                row = row.outer
+                if row:
+                    row.inner -= 1
+                    if row.inner or row.element is not None:
+                        break
+    return [row for row in rows if row not in gone], told() if texts or controls else ""
 
 
 # --- out of view -----------------------------------------------------------------------------------
@@ -409,9 +501,7 @@ def _fit(sections: list[tuple[str, list[_Entry]]], limit: int, more: int,
                     room -= len(entry.parts_led) - len(entry.parts)
                     entry.parts = entry.parts_led
             if entry.full and more > 0:
-                line = f'text "{_plain(entry.full, MAX_TEXT + more)}"'
-                more -= len(line) - len(entry.line)
-                entry.line = line
+                entry.line, more = _in_full(entry.line, entry.full, more)
             entry.line += f", {entry.note}" if entry.note else ""
             if entry.close and entry.ids:
                 entry.parts = f"  of {entry.ids[0]}: {_control(entry.close)}"
