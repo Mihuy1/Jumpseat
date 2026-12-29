@@ -29,10 +29,10 @@ def _make_window(
     *,
     name: str = "sample",
     window_title: str = "Alex's Workspace - Example",
-    url: str = "https://example.test/patrik/notes",
+    url: str = "https://example.test/jordan/notes",
     dialog: str = "",
     current: str = "",
-    note_value: str | None = "Buy sourdough starter for Patrik tomorrow",
+    note_value: str | None = "Buy sourdough starter for Jordan tomorrow",
     extra_kids: list[Node] | None = None,
     address: str = "WEBSITE",
     app: str = "Browser",
@@ -42,7 +42,7 @@ def _make_window(
     """Build an invented saved window dict in parsing.py's format, plus named tree numbers."""
     home_link = Node("AXLink", _rect(0, 0, 100, 25), _rect(0, 0, 100, 25), title="Home", href="https://example.test/home", web=True)
     save_btn = Node("AXButton", _rect(0, 40, 100, 25), _rect(0, 40, 100, 25), title="Save draft", web=True)
-    delete_btn = Node("AXButton", _rect(120, 40, 100, 25), _rect(120, 40, 100, 25), title="Delete Patrik draft", web=True)
+    delete_btn = Node("AXButton", _rect(120, 40, 100, 25), _rect(120, 40, 100, 25), title="Delete Jordan draft", web=True)
     nav = Node("AXGroup", _rect(0, 0, 400, 40), _rect(0, 0, 400, 40), subrole="AXLandmarkNavigation", web=True, kids=[home_link])
     note_field = Node(
         "AXTextArea", _rect(0, 80, 300, 100), _rect(0, 80, 300, 100),
@@ -79,7 +79,7 @@ def _make_window(
     restore_value(encoded)
 
     if not current:
-        current = f"Window: {window_title}\n1 button \"Delete Patrik draft\"\ntext \"Contact patrik@example.org\"\n"
+        current = f"Window: {window_title}\n1 button \"Delete Jordan draft\"\ntext \"Contact jordan@example.org\"\n"
 
     data = {
         "app": app,
@@ -305,16 +305,16 @@ def test_redact_replaces_everywhere_preserving_tree_numbers_and_shape(tmp_path, 
     src = runs / "raw"
     dst = runs / "redacted"
     data, ids = _make_window(
-        window_title="Patrik's Notes - PATRIK",
-        url="https://example.test/patrik/items?owner=PATRIK",
-        note_value="Call Patrik about the secret project",
-        current="Window: Patrik's Notes\n1 button \"Delete Patrik draft\"\nCall Patrik about the secret project\n",
+        window_title="Jordan's Notes - JORDAN",
+        url="https://example.test/jordan/items?owner=JORDAN",
+        note_value="Call Jordan about the secret project",
+        current="Window: Jordan's Notes\n1 button \"Delete Jordan draft\"\nCall Jordan about the secret project\n",
     )
     _write_json(src / "sample.json", data)
     private = _write_json(tmp_path / "private.json", {
         "replace": {
-            "Patrik": "Alex",
-            "patrik@example.org": "alex@example.test",
+            "Jordan": "Alex",
+            "jordan@example.org": "alex@example.test",
         },
         "texts": {
             "sample": {
@@ -326,12 +326,12 @@ def test_redact_replaces_everywhere_preserving_tree_numbers_and_shape(tmp_path, 
     rc = parsing_compare.main(["redact", "--src", str(src), "--out", str(dst), "--private", str(private)])
     assert rc == 0
     stdout = capsys.readouterr().out
-    assert "patrik" not in stdout.lower()
+    assert "jordan" not in stdout.lower()
     assert "secret project" not in stdout.lower()
 
     out_data = json.loads((dst / "sample.json").read_text(encoding="utf-8"))
     raw_text = (dst / "sample.json").read_text(encoding="utf-8")
-    assert "patrik" not in raw_text.lower()
+    assert "jordan" not in raw_text.lower()
     assert "secret project" not in raw_text.lower()
 
     # Same stand-in every time, ignoring case, including URL, window title, and current.
@@ -365,12 +365,12 @@ def test_redact_refuses_standin_containing_private_word_and_bad_out(tmp_path, mo
     src = runs / "raw"
     data, _ = _make_window()
     _write_json(src / "sample.json", data)
-    bad_private = _write_json(tmp_path / "private.json", {"replace": {"Patrik": "Patrik Two"}})
+    bad_private = _write_json(tmp_path / "private.json", {"replace": {"Jordan": "Jordan Two"}})
 
     with pytest.raises(SystemExit):
         parsing_compare.main(["redact", "--src", str(src), "--out", str(runs / "out"), "--private", str(bad_private)])
 
-    good_private = _write_json(tmp_path / "good.json", {"replace": {"Patrik": "Alex"}})
+    good_private = _write_json(tmp_path / "good.json", {"replace": {"Jordan": "Alex"}})
     with pytest.raises(SystemExit):
         parsing_compare.main(["redact", "--src", str(src), "--out", str(tmp_path / "outside"), "--private", str(good_private)])
 
@@ -381,7 +381,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     data, ids = _make_window()
     _write_json(win_dir / "sample.json", data)
     tasks = _write_json(runs / "tasks.json", [{"screen": "sample", "request": "Click save", "right": [ids["save"]]}])
-    private = _write_json(tmp_path / "private.json", {"replace": {"Patrik": "Alex"}})
+    private = _write_json(tmp_path / "private.json", {"replace": {"Jordan": "Alex"}})
     out_file = runs / "results.jsonl"
 
     called = False
@@ -401,7 +401,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     assert rc != 0 and not called
     err = capsys.readouterr().err
     assert "redact" in err.lower()
-    assert "patrik" not in err.lower()
+    assert "jordan" not in err.lower()
 
     # 2. Has redacted marker, but still contains a private word.
     leaking = dict(data, redacted={"version": 1})
@@ -413,7 +413,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     assert rc != 0 and not called
     err = capsys.readouterr().err
     assert "private" in err.lower()
-    assert "patrik" not in err.lower()
+    assert "jordan" not in err.lower()
 
     # 3. Output path outside runs/ is refused.
     with pytest.raises(SystemExit):
@@ -433,7 +433,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     clean_data["redacted"] = {"version": 1}
     _write_json(win_dir / "sample.json", clean_data)
     bad_tasks = _write_json(runs / "bad_tasks.json", [
-        {"screen": "sample", "request": "Open Patrik's draft", "right": [ids2["save"]]},
+        {"screen": "sample", "request": "Open Jordan's draft", "right": [ids2["save"]]},
     ])
     rc = parsing_compare.main([
         "run", "--windows", str(win_dir), "--tasks", str(bad_tasks),
@@ -441,7 +441,7 @@ def test_run_refuses_unredacted_window_and_leaking_window(tmp_path, monkeypatch,
     ])
     assert rc != 0 and not called
     err = capsys.readouterr().err
-    assert "patrik" not in err.lower()
+    assert "jordan" not in err.lower()
 
 
 # --- 4. Concurrent, resumable run with fake models & rate-limit handling ---
@@ -451,14 +451,14 @@ def _setup_redacted_fixture(runs: Path, tmp_path: Path):
     raw_dir = runs / "raw"
     win_dir = runs / "redacted"
     data, ids = _make_window(
-        window_title="Patrik's Notes",
-        url="https://example.test/patrik",
+        window_title="Jordan's Notes",
+        url="https://example.test/jordan",
         note_value="Private draft text",
-        current="Window: Patrik's Notes\n",
+        current="Window: Jordan's Notes\n",
     )
     _write_json(raw_dir / "sample.json", data)
     private = _write_json(tmp_path / "private.json", {
-        "replace": {"Patrik": "Alex"},
+        "replace": {"Jordan": "Alex"},
         "texts": {"sample": {str(ids["note"]): "Remember to water the basil on Friday"}},
     })
     assert parsing_compare.main(["redact", "--src", str(raw_dir), "--out", str(win_dir), "--private", str(private)]) == 0
@@ -546,7 +546,7 @@ def test_run_concurrent_resumable_and_summary(tmp_path, monkeypatch, config, key
         assert f"[{ids['save']}]" in report
         assert "Delete Alex draft" in report
         assert "Save draft" in report
-        assert "Patrik" not in report
+        assert "Jordan" not in report
     finally:
         fake.close()
 
@@ -608,7 +608,7 @@ def test_redact_swaps_blanked_editable_value_and_rejects_unknown_node(tmp_path, 
     data, ids = _make_window(note_value=None)
     _write_json(src / "sample.json", data)
     private = _write_json(tmp_path / "private.json", {
-        "replace": {"Patrik": "Alex"},
+        "replace": {"Jordan": "Alex"},
         "texts": {"sample": {str(ids["note"]): "Editable note invented text"}},
     })
     assert parsing_compare.main(["redact", "--src", str(src), "--out", str(dst), "--private", str(private)]) == 0

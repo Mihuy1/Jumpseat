@@ -9,6 +9,7 @@ import os
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import Quartz
@@ -20,11 +21,16 @@ from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos import MacDesktop
 from jumpseat.types import DesktopError, Element
 
+from . import listguard
+
 CALCULATOR, FINDER = "com.apple.calculator", "com.apple.finder"
 PODCASTS, MAPS, SETTINGS = "com.apple.podcasts", "com.apple.Maps", "com.apple.systempreferences"
 WEATHER, APPSTORE, CLOCK = "com.apple.weather", "com.apple.AppStore", "com.apple.clock"
 DICTIONARY, VSCODE, DISCORD = "com.apple.Dictionary", "com.microsoft.VSCode", "com.hnc.Discord"
-LTT, SAMAGO = "Linus Tech Tips", "Samago"
+LTT = "Linus Tech Tips"
+# The second server is the user's own, so its name comes from a private file that is not in git.
+OTHER_SERVER = next((s.name for s in listguard.approved(Path(__file__).parents[2] / "runs" / "approved_servers.toml")
+                     if s.name.casefold() != LTT.casefold()), "no approved server")
 
 PROMPTS = {"UserNotificationCenter", "SecurityAgent", "CoreServicesUIAgent", "universalAccessAuthWarn", "coreautha"}
 PATIENCE = 3.0  # seconds for the right window to come to the front
@@ -275,7 +281,7 @@ class Guard:
             return "Spotlight is open"
         if (app := front_app()) not in self.apps:
             return f"{app or 'an unknown app'} is in front"
-        if app == DISCORD and not any(f"| {s}".casefold() in window_title().casefold() for s in (LTT, SAMAGO)):
+        if app == DISCORD and not any(f"| {s}".casefold() in window_title().casefold() for s in (LTT, OTHER_SERVER)):
             return "Discord shows something other than the two servers"
         return ""
 
