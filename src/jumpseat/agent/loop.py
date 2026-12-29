@@ -2328,9 +2328,12 @@ class Agent:
             nearby = [e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)]
             if not nearby:
                 return self._recheck_moved_button(action, obs, fresh, element, goal, question)
-            # Nested links can share both their name and their rectangle. A re-render may replace the handle.
-            same = [e for e in nearby if self.desktop.same(element, e)] if len(nearby) > 1 else []
-            matches = [e for e in same or nearby if e.href == element.href]
+            # Nested links can share both their name and their rectangle. A re-render may replace the handle, and the app may
+            # change what follows the "?", as adverts and counted links do by themselves.
+            matches = [e for e in nearby if e.href == element.href]
+            if len(nearby) > 1 or not matches:
+                same = [e for e in nearby if self.desktop.same(element, e)]
+                matches = [e for e in same if e.href.partition("?")[0] == element.href.partition("?")[0]] if same else matches
             if len(matches) != 1:
                 self._revalidation_failed("target_unmatched", obs, fresh)
                 return None

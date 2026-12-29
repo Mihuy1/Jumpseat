@@ -561,6 +561,8 @@ def test_nearby_links_keep_the_chosen_handle_or_unique_address(outline):
     assert matched(first, updated) == "new"
     assert matched(other, updated) is None
     assert matched(first) is None
+    assert matched(replace(target, href="https://example.test/b?count=2")) == "b"
+    assert matched(replace(target, href="https://example.test/c")) is None
 
 
 def test_only_unnamed_parent_asks_about_its_nested_serious_caption():
