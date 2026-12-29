@@ -1,0 +1,351 @@
+"""The runner for the Screen list comparison (evals/real/listbench.py): what its guard lets through and when a run ends.
+Everything is pretended: nothing here reads or touches the computer, and the names are invented."""
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "agent"))
+
+from fake import FakeDesktop, FakeModel, click, el, screen
+
+from evals.real import listbench, listguard
+from evals.real.listguard import Control, Front, Guard, NotSent, Refused, Server
+from jumpseat.agent.loop import Agent
+from jumpseat.types import Outcome
+
+SERVERS = (Server("Example Club", "general"), Server("Second Club"))
+
+
+def guard(place, **more):
+    spec = listguard.PLACES[place]
+    return Guard(spec, spec.bundle or "test.browser", **more)
+
+
+def web(place, url, **more):
+    return Front("test.browser", "A page", url, **more)
+
+
+def link(href, name="A headline", **more):
+    return Control("link", name, href, page=True, **more)
+
+
+def app(place, window, **more):
+    return Front(listguard.PLACES[place].bundle, window, **more)
+
+
+YOUTUBE, DISCORD = web("youtube", "https://www.youtube.com/"), app("discord", "#general | Example Club - Discord")
+SEARCH = Control("textfield", "Search", page=True)
+VAULT = {"vault": "test-vault", "notes": ("Home", "Gardening")}
+NOTE = app("obsidian", "Home - test-vault - Obsidian 1.8.4")
+
+
+# --- what each Request needs is let through -------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("place,front,control,more", [
+    ("youtube", YOUTUBE, link("https://www.youtube.com/watch?v=abc", "Buy nothing: a month without shopping"), {}),
+    ("youtube", YOUTUBE, link("https://www.youtube.com/watch?v=abc", ""), {}),
+    ("youtube", YOUTUBE, SEARCH, {}),
+    ("youtube", YOUTUBE, Control("button", "Search", page=True), {}),
+    ("youtube", YOUTUBE, Control("button", "Reject all", page=True), {}),
+    ("settings", app("settings", "Battery"), Control("row", "Displays", inside=("Sidebar",)), {}),
+    ("discord", DISCORD, Control("button", "unread, Second Club", inside=("Servers",)), {"servers": SERVERS}),
+    ("discord", DISCORD, Control("link", "unread, plants (text channel)"), {"servers": SERVERS}),
+    ("obsidian", NOTE, Control("row", "Gardening"), VAULT),
+    ("obsidian", NOTE, Control("button", "Search"), VAULT),
+    ("podcasts", app("podcasts", "Home"), Control("button", "Waveform: The MKBHD Podcast, Show"), {}),
+    ("maps", app("maps", "Maps"), Control("row", "Helsinki Central Station, Kaivokatu"), {}),
+])
+def test_what_a_request_needs_may_be_clicked(place, front, control, more):
+    assert guard(place, **more).why_not_click(front, control, control) == ""
+
+
+def test_a_search_field_may_be_typed_into_and_sent():
+    front = web("youtube", "https://www.youtube.com/", focused=SEARCH)
+    assert guard("youtube").why_not("type", front, SEARCH, "woodworking") == ""
+    assert guard("youtube").why_not("key", front, text="return") == ""
+    field = Control("textfield", "Search...")
+    assert guard("obsidian", **VAULT).why_not("type", NOTE, field, "sourdough") == ""
+
+
+# --- the dry run: every kind of blocked input -----------------------------------------------------------------------------
+
+def test_the_dry_run_shows_each_kind_of_blocked_input_refused_and_nothing_sent(capsys):
+    assert listbench.dry_run() == 0
+    out = capsys.readouterr().out
+    for kind in ("buying", "posting", "sending", "editing", "deleting", "typing in Discord", "key press in Discord",
+                 "voice channel", "private messages", "a server that is not approved", "no file of approved servers",
+                 "unknown control", "unreadable window", "unexpected app", "unexpected page", "password field",
+                 "menu command", "slider", "another website", "macOS prompt"):
+        assert f"refused  {kind}" in out, kind
+    assert "NOT REFUSED" not in out and "nothing was sent" in out
+
+
+def test_a_click_by_mouse_is_judged_by_what_is_under_the_pointer():
+    youtube, card = guard("youtube"), link("https://www.youtube.com/watch?v=abc")
+    words = Control("text", "A headline", page=True)
+    assert youtube.why_not_click(YOUTUBE, words, card) == ""  # words inside a link: the link is what gets clicked
+    assert youtube.why_not_click(YOUTUBE, words, words)  # words in no link: unknown
+    assert youtube.why_not_click(YOUTUBE, card, Control("button", "Add to cart", page=True))  # a button on top of it
+    assert youtube.why_not_click(YOUTUBE, card, None)
+    assert youtube.why_not_click(YOUTUBE, card, card, related=False)
+    assert youtube.why_not_click(YOUTUBE, card, None, direct=True) == ""  # pressed by itself, the pointer isn't used
+
+
+def test_without_the_file_of_approved_servers_nothing_in_discord_is_let_through(tmp_path):
+    assert listguard.approved(tmp_path / "none.toml") == ()
+    bare = guard("discord", servers=())
+    server = Control("button", "Example Club", inside=("Servers",))
+    assert bare.why_not_look(DISCORD) and bare.why_not("scroll", DISCORD) and bare.why_not_click(DISCORD, server, server)
+    assert bare.why_not_start(DISCORD, server)
+    file = tmp_path / "approved.toml"
+    file.write_text('[[server]]\nname = "Example Club"\nchannel = "general"\n[[server]]\nname = "Second Club"\n')
+    assert listguard.approved(file) == SERVERS
+    file.write_text("[[server]]\nname = ")  # broken: as if missing
+    assert listguard.approved(file) == ()
+
+
+def test_from_private_messages_only_an_approved_server_may_be_clicked_to_get_to_the_start():
+    """Discord starts on an approved server, so that no private messages are on screen."""
+    messages = app("discord", "@Somebody - Discord")
+    discord = guard("discord", servers=SERVERS)
+    assert discord.why_not_look(messages)  # nothing of it goes to a model
+    assert discord.why_not_start(messages, Control("button", "Example Club", inside=("Servers",))) == ""
+    assert discord.why_not_start(messages, Control("button", "Example Club Fans", inside=("Servers",)))
+    assert discord.why_not_start(messages, Control("button", "Example Club"))  # not in the list of servers
+    assert discord.why_not_look(app("discord", "#general | Example Club Fans - Discord"))
+
+
+# --- the guard between the agent and the desktop ----------------------------------------------------------------------------
+
+class Gated(listguard.Gated, FakeDesktop):
+    """The guard around a pretend desktop. What is in front and what a thing is are told by the test."""
+
+    patience = 0
+
+    def __init__(self, guard, front, first):
+        FakeDesktop.__init__(self, first)
+        self.arm(guard)
+        self.front = front
+
+    def front_facts(self):
+        return self.front
+
+    def facts(self, element):
+        return Control(element.role, element.name, element.href, page=element.page, search=element.search)
+
+    def beneath(self, element, x, y):
+        return self.facts(element) if element is not None else None, True
+
+    def directly(self, element):
+        return False
+
+
+def page(*elements):
+    return screen(*elements, app_id="test.browser", window="A page", url="https://www.youtube.com/")
+
+
+def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
+    buy = el(1, "button", "Add to cart", page=True)
+    links = [el(n, "link", f"Video {n}", page=True, href=f"https://www.youtube.com/watch?v={n}") for n in range(2, 12)]
+    shown = {("click", f"Video {n}"): page(buy, *links, el(20 + n, "text", f"Part {n}", page=True)) for n in range(2, 12)}
+    desktop = Gated(guard("youtube"), YOUTUBE, page(buy, *links))
+    desktop.then = shown
+    model = FakeModel(click(1), *(click(n) for n in range(2, 12)))
+    model.host = "cloud.example"
+    outcome = Agent(desktop, model, on_event=lambda e: None, confirm=lambda q: False,
+                    max_actions=listbench.ACTIONS).run("open a video")
+    assert [s[1] for s in desktop.sent] == [f"Video {n}" for n in range(2, 10)]  # eight, and never the button
+    assert outcome.steps == listbench.ACTIONS and "Add to cart" in desktop.guard.refused[0]
+    assert "the test does not allow this" in model.prompts[1]  # the model is told, it isn't asked to behave
+
+
+def test_another_app_in_front_ends_the_run_and_nothing_more_is_read_or_sent():
+    link_ = el(1, "link", "Video", page=True, href="https://www.youtube.com/watch?v=1")
+    desktop = Gated(guard("youtube"), Front("com.apple.mail", "Inbox"), page(link_))
+    with pytest.raises(NotSent):
+        desktop.observe()
+    assert desktop.guard.halted and desktop.stop.stopped
+    with pytest.raises(Refused):
+        desktop.click(link_)
+    assert desktop.sent == []
+
+
+def test_every_way_the_mac_can_send_input_is_behind_the_guard():
+    pytest.importorskip("Quartz")
+    from jumpseat.desktop.macos import MacDesktop
+
+    reading = {"observe", "capture", "window_key", "look_at_window", "look_at", "written", "column", "covered",
+               "element_at", "position", "same", "control_state", "resolve_app", "menu_items", "permissions", "close"}
+    sending = {n for n, v in vars(MacDesktop).items() if not n.startswith("_") and callable(v)} - reading
+    assert sending - set(vars(listguard.Gated)) == set()
+
+
+# --- when a run ends --------------------------------------------------------------------------------------------------------
+
+class Clock:
+    now = 100.0
+
+    def __call__(self):
+        return self.now
+
+
+def ending(right=lambda: False, captcha=lambda: False, **more):
+    stopped, clock = [], Clock()
+    return listbench.Ending(right, captcha, stopped.append, clock=clock, **more), stopped, clock
+
+
+def test_a_run_is_over_as_soon_as_the_right_result_is_on_screen():
+    shown = []
+    end, stopped, clock = ending(lambda: bool(shown))
+    end.start()
+    assert end.tick() == "" and not stopped
+    shown.append(True)
+    clock.now += 3
+    assert end.tick() == "right" and end.tick() == "right" and stopped == ["right"]
+
+
+def test_a_run_fails_after_45_seconds_not_counting_the_wait_for_a_rate_limit():
+    waited = []
+    end, stopped, clock = ending(waited=lambda: sum(waited))
+    end.start()
+    clock.now += 60
+    waited.append(20)
+    assert end.tick() == ""
+    clock.now += 6
+    assert end.tick() == "time" and stopped == ["time"]
+    late, _, clock = ending(lambda: True)  # right, but only after the time was up
+    late.start()
+    clock.now += 46
+    assert late.tick() == "time"
+
+
+def outcome(status="done", steps=1):
+    return Outcome(status, "I did it.", steps=steps, answer="It is there.")
+
+
+def test_success_is_read_from_the_app_not_from_what_the_model_says():
+    end, _, _ = ending()
+    end.patience = 0
+    _, result = listbench.attempt(lambda: outcome("done"), end, every=0.01)
+    assert result == {"ok": False, "result": "wrong", "counts": True}
+    shown = []
+    end, _, _ = ending(lambda: bool(shown))
+    _, result = listbench.attempt(lambda: shown.append(1) or outcome("failed"), end, every=0.01)
+    assert result == {"ok": True, "result": "right", "counts": True}
+    end, _, _ = ending()
+    end.patience = 0
+    assert listbench.attempt(lambda: outcome("unverified", steps=8), end, every=0.01)[1]["result"] == "8 actions"
+
+
+def test_a_result_that_is_there_before_the_start_is_a_fault_of_the_test():
+    end, _, _ = ending(lambda: True)
+    with pytest.raises(listbench.SetupFailed):
+        listbench.attempt(outcome, end)
+
+
+def test_a_captcha_is_no_wrong_answer_and_the_run_can_be_repeated():
+    seen = []
+    end, stopped, _ = ending(captcha=lambda: bool(seen))
+    _, result = listbench.attempt(lambda: seen.append(1) or outcome("stopped"), end, every=0.01)
+    assert result == {"ok": None, "result": "captcha", "counts": False} and stopped == ["captcha"]
+    assert listguard.captcha("https://www.google.com/sorry/index", "", ())
+    assert listguard.captcha("https://shop.example/x", "Just a moment...", ())
+    assert listguard.captcha("https://shop.example/x", "Shop", ("Verify you are human",))
+    article = ("Sites ask you to verify you are human.", *(f"Paragraph {n}" for n in range(100)))
+    assert not listguard.captcha("https://news.example/captchas-explained", "All about CAPTCHA tests", article)
+
+
+# --- the plan and the loop --------------------------------------------------------------------------------------------------
+
+def test_every_request_runs_with_both_lists_one_after_the_other():
+    requests = listbench.requests()
+    places = [r.place for r in requests]
+    assert len(requests) == 24 and all(places.count(p) == 2 for p in listguard.PLACES) and len(listguard.PLACES) == 12
+    jobs = listbench.plan(requests)
+    assert [sum(j.model == m for j in jobs) for m in ("flash38", "luna")] == [48, 24]
+    pairs = list(zip(jobs[::2], jobs[1::2], strict=True))
+    assert all((a.request, a.model) == (b.request, b.model) and {a.screen_list, b.screen_list} == {"grouped", "plain"}
+               for a, b in pairs)
+    assert {a.screen_list for a, _ in pairs} == {"grouped", "plain"}  # neither always goes first
+
+
+def test_a_touch_pauses_the_test_and_the_run_is_done_again():
+    jobs = listbench.plan(listbench.requests())[:2]
+    touched, waits, tries, written = [False], [], [], []
+
+    def attempt(job):
+        tries.append(job.id)
+        touched[0] = len(tries) == 1  # somebody takes the mouse during the first
+        return {"ok": True, "counts": True}
+
+    def quiet():
+        waits.append(touched[0])
+        touched[0] = False
+
+    listbench.drive(jobs, set(), attempt, quiet, lambda: touched[0], lambda job, r: written.append(job.id), log=print)
+    assert tries == [jobs[0].id, jobs[0].id, jobs[1].id] and written == [jobs[0].id, jobs[1].id]
+    assert waits == [False, True, False]  # waited for quiet before trying again
+
+
+def test_a_captcha_run_is_written_down_and_done_again_next_time(tmp_path):
+    jobs = listbench.plan(listbench.requests())[:2]
+    results = tmp_path / "results.jsonl"
+    listbench.drive(jobs, listbench.done(results), lambda job: {"ok": None, "result": "captcha", "counts": False}
+                    if job is jobs[0] else {"ok": True, "counts": True},
+                    lambda: None, lambda: False, listbench.writer(results), log=print)
+    assert listbench.done(results) == {jobs[1].id}
+
+
+# --- success, read from what is shown -----------------------------------------------------------------------------------------
+
+def look(url="", title="", links=(), nodes=(), marks=()):
+    return SimpleNamespace(url=lambda: url, title=lambda: title, links=lambda: list(links), nodes=lambda: list(nodes),
+                           marks=lambda: list(marks))
+
+
+def request_(key):
+    return next(r for r in listbench.requests(SERVERS, "test-vault") if r.key == key)
+
+
+@pytest.mark.parametrize("key,start,end", [
+    ("Y1", "https://www.youtube.com/", "https://www.youtube.com/results?search_query=woodworking"),
+    ("R2", "https://www.reddit.com/r/woodworking/", "https://www.reddit.com/r/woodworking/search/?q=dovetail+joints"),
+    ("B1", "https://www.bleepingcomputer.com/", "https://www.bleepingcomputer.com/tutorials/"),
+    ("L2", "https://yle.fi/", "https://yle.fi/saa"),
+    ("G1", "https://www.gigantti.fi/", "https://www.gigantti.fi/search?SearchTerm=headphones"),
+    ("A1", "https://www.amazon.com/", "https://www.amazon.com/s?k=usb-c+cable"),
+    ("X2", "https://x.com/NASA", "https://x.com/NASA/photo"),
+])
+def test_a_page_request_is_judged_by_the_address(key, start, end):
+    request = request_(key)
+    assert not request.right(look(start), {}) and request.right(look(end), {})
+
+
+def test_the_first_thing_of_a_page_is_noted_before_the_start():
+    request = request_("Y2")
+    shown = look(links=[("Home", "https://www.youtube.com/"), ("Newest", "https://www.youtube.com/watch?v=new1&t=2"),
+                        ("Older", "https://www.youtube.com/watch?v=old2")])
+    noted = request.note(shown)
+    assert request.right(look("https://www.youtube.com/watch?v=new1"), noted)
+    assert not request.right(look("https://www.youtube.com/watch?v=old2"), noted)
+    with pytest.raises(listbench.SetupFailed):
+        request.note(look(links=[]))
+
+
+def test_discord_and_obsidian_are_judged_by_the_window():
+    server, channel = request_("D1"), request_("D2")
+    assert "Second Club" in server.text and "general" in channel.text
+    assert server.right(look(title="#hello | Second Club - Discord"), {})
+    assert not server.right(look(title="#general | Example Club - Discord"), {})
+    assert channel.right(look(title="#general | Example Club - Discord"), {})
+    assert request_("O1").right(look(title="Gardening - test-vault - Obsidian 1.8.4"), {})
+
+
+def test_requests_for_discord_cannot_run_without_two_approved_servers():
+    for servers in ((), SERVERS[:1]):
+        wanted = {r.key: r for r in listbench.requests(servers, "test-vault")}
+        assert wanted["D1"].missing
+    assert not wanted["D2"].missing and listbench.requests((), "test-vault")[0].missing == ""

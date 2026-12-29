@@ -1,0 +1,487 @@
+"""The Mac side of `listbench`: what is in front, the start states and one run, with real input.
+
+Setting up is done by code with fixed steps of its own, never by the model. What the model sends goes through `Watched`, the
+real desktop behind `listguard`. The pieces for apps, touches and putting things back are `appbench`'s."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlsplit
+
+import objc
+import Quartz
+
+from jumpseat.agent.loop import Agent
+from jumpseat.desktop import macos_apps, macos_read
+from jumpseat.desktop import macos_ax as ax
+from jumpseat.desktop.macos import MacDesktop
+from jumpseat.types import Element, StopToken
+
+from . import appbench, listbench, listguard
+from .appguard import Guarded, ancestors, front_app, prompts, spotlight_open
+from .landmark_providers import FATAL
+from .listbench import ACTIONS, NOTES, SECONDS, VAULT, Job, NotRun, SetupFailed
+from .listguard import PLACES, Control, Front, Guard, Server
+
+CHROME = Path("/Applications/Google Chrome.app")
+FIELDS = {"AXTextField": "textfield", "AXTextArea": "textarea", "AXComboBox": "combobox"}
+
+
+# --- reading -----------------------------------------------------------------------------------------------------------------
+
+def walk(root: Any, names: list[str], most: int = 8000) -> Iterator[tuple[Any, dict]]:
+    """An element and everything in it, in reading order, each with the named attributes."""
+    stack, seen = [(root, 0)], 0
+    while stack and seen < most:
+        ref, depth = stack.pop()
+        if ref is None:
+            continue
+        seen += 1
+        got = ax.get_many(ref, names)[1]
+        yield ref, got
+        if depth < 80:
+            stack.extend((c, depth + 1) for c in reversed(ax.get(ref, "AXChildren") or []))
+
+
+def focused_window() -> Any:
+    return ax.get(ax.app_element(ax.frontmost_pid()), "AXFocusedWindow")
+
+
+def read_page(window: Any) -> tuple[str, tuple[str, ...]]:
+    """The address of the web page in a window, and the first of its texts, for telling a captcha."""
+    area = next((ref for ref, got in walk(window, ["AXRole"], 2000) if got.get("AXRole") == "AXWebArea"), None)
+    if area is None:
+        return "", ()
+    texts: list[str] = []
+    for _, got in walk(area, ["AXRole", "AXValue"], 1500):
+        if got.get("AXRole") == "AXStaticText" and got.get("AXValue"):
+            texts.append(str(got["AXValue"]))
+            if len(texts) >= listguard.FEW_TEXTS:
+                break
+    return macos_read.url_text(ax.get(area, "AXURL")), tuple(texts)
+
+
+def facts(e: Element) -> Control:
+    ref = getattr(e.handle, "ref", None)
+    href = macos_read.url_text(ax.get(ref, "AXURL")) if ref is not None else ""
+    inside = tuple(filter(None, [e.context, *ancestors(e)]))
+    return Control(e.role, e.full or e.name, href or e.href, e.native_id, inside, e.page, e.search, e.secure)
+
+
+def focus_facts(seen: list[Element]) -> Control | None:
+    """What has the keyboard: as it was listed, when it was."""
+    ref = ax.get(ax.app_element(ax.frontmost_pid()), "AXFocusedUIElement")
+    if ref is None:
+        return None
+    if listed := next((e for e in seen if getattr(e.handle, "ref", None) == ref), None):
+        return facts(listed)
+    got = ax.get_many(ref, ["AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXPlaceholderValue", "AXIdentifier"])[1]
+    name = got.get("AXDescription") or got.get("AXTitle") or got.get("AXPlaceholderValue") or ""
+    parent, page = ref, False
+    for _ in range(40):
+        if (parent := ax.get(parent, "AXParent")) is None:
+            break
+        page |= ax.get(parent, "AXRole") == "AXWebArea"
+    return Control(FIELDS.get(str(got.get("AXRole")), ""), str(name), native_id=str(got.get("AXIdentifier") or ""), page=page,
+                   search=got.get("AXSubrole") == "AXSearchField", secure=got.get("AXSubrole") == "AXSecureTextField")
+
+
+def front_facts(browser: bool, ours: int | None, known: frozenset[int], seen: list[Element]) -> Front:
+    window = focused_window()
+    url, texts = read_page(window) if browser and window is not None else ("", ())
+    return Front(front_app(), str(ax.get(window, "AXTitle") or "") if window is not None else "", url,
+                 ours is None or window is not None and ax.window_id(window) == ours, window is not None, spotlight_open(),
+                 bool(set(prompts()) - known), focus_facts(seen), texts)
+
+
+def inside(ref: Any, outer: Any) -> bool:
+    for _ in range(40):
+        if ref is None or ref == outer:
+            break
+        ref = ax.get(ref, "AXParent")
+    return ref is not None and ref == outer
+
+
+class Watched(listguard.Gated, MacDesktop):
+    """The real desktop behind the guard."""
+
+    def __init__(self, guard: Guard, window: int | None, known: frozenset[int]) -> None:
+        MacDesktop.__init__(self)
+        self.arm(guard)
+        self.window, self.known = window, known  # `window`: of the browser, the one the runner opened
+        self.seen: list[Element] = []
+        self.played: list[str] = []
+
+    def observe(self):
+        obs = super().observe()
+        self.seen = obs.elements
+        return obs
+
+    def front_facts(self) -> Front:
+        with objc.autorelease_pool():
+            return front_facts(bool(self.guard.place.hosts), self.window, self.known, self.seen)
+
+    def facts(self, element: Element) -> Control:
+        with objc.autorelease_pool():
+            return facts(element)
+
+    def beneath(self, element: Element | None, x: float, y: float) -> tuple[Control | None, bool]:
+        with objc.autorelease_pool():
+            if any(px <= x <= px + w and py <= y <= py + h for px, py, w, h in prompts().values()):
+                return None, False
+            if (under := self.element_at(x, y)) is None:
+                return None, False
+            if element is None:
+                return facts(under), True
+            a, b = getattr(element.handle, "ref", None), getattr(under.handle, "ref", None)
+            return facts(under), a is not None and b is not None and (inside(a, b) or inside(b, a))
+
+    def directly(self, element: Element) -> bool:
+        """Whether `click` presses it without the pointer, as `MacDesktop.click` decides."""
+        handle = element.handle
+        return bool(handle is not None and handle.press and self._last_press != handle.ref
+                    and "AXPress" in ax.actions(handle.ref))
+
+    def after(self) -> None:
+        if self.guard.place.name == "Podcasts":
+            Guarded.pause_podcasts(self)  # playing is noted and stopped at once
+
+
+class Look:
+    """The app or page as code reads it, for judging a run. See `listbench`."""
+
+    def __init__(self, bundle: str) -> None:
+        self.bundle = bundle
+
+    def url(self) -> str:
+        window = appbench.window_of(self.bundle)
+        return read_page(window)[0] if window is not None else ""
+
+    def title(self) -> str:
+        return appbench.title_of(self.bundle)
+
+    def links(self) -> list[tuple[str, str]]:
+        return [(str(got.get("AXDescription") or got.get("AXTitle") or ""), macos_read.url_text(got.get("AXURL")))
+                for _, got in walk(appbench.window_of(self.bundle), ["AXRole", "AXTitle", "AXDescription", "AXURL"])
+                if got.get("AXRole") == "AXLink"]
+
+    def nodes(self) -> list[tuple[str, str, str, str]]:
+        return [(n.role, n.said, n.id, n.value) for n in appbench.nodes(self.bundle)]
+
+    def marks(self) -> list[str]:
+        return appbench.view_marks(self.bundle)
+
+
+# --- the browser --------------------------------------------------------------------------------------------------------------
+
+def window_numbers(bundle: str) -> set[int]:
+    """Of all its windows, also those on other desktops."""
+    pids = {int(a.processIdentifier()) for a in appbench.running(bundle)}
+    return {int(w["kCGWindowNumber"]) for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, 0) or []
+            if w.get("kCGWindowOwnerPID") in pids}
+
+
+class Browser:
+    """Where the websites are: Chrome for Testing with a new profile each time, signed in nowhere, or one new window of the
+    user's own Chrome, whose other windows and tabs are left alone."""
+
+    def __init__(self, which: str) -> None:
+        self.own = which == "test"
+        if self.own:
+            from playwright.sync_api import sync_playwright
+
+            with sync_playwright() as play:
+                self.app = Path(play.chromium.executable_path).parents[2]
+        else:
+            self.app = CHROME
+        self.bundle = macos_apps.bundle_id(self.app)
+        if not self.bundle:
+            raise SystemExit(f"{self.app} is not installed")
+        self.window: int | None = None
+        self.profile = ""
+
+    def open(self, mac: appbench.Mac, url: str) -> int:
+        mac.check()
+        if self.own and appbench.running(self.bundle):
+            raise NotRun("the test browser is running already")
+        before = window_numbers(self.bundle)
+        if self.own:
+            self.profile = tempfile.mkdtemp(prefix="jumpseat-listbench-")
+            subprocess.run(["open", "-n", "-a", str(self.app), "--args", f"--user-data-dir={self.profile}", "--no-first-run",
+                            "--no-default-browser-check", "--force-renderer-accessibility", "--disable-features=Translate",
+                            "--window-size=1500,940", url], check=True)
+        else:  # hands the address to the Chrome that runs, or starts it
+            subprocess.Popen([str(self.app / "Contents/MacOS/Google Chrome"), "--new-window", url],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            time.sleep(1)
+            subprocess.run(["open", "-a", str(self.app)], check=True)
+        site = (urlsplit(url).hostname or "").removeprefix("www.")
+
+        def ready() -> int:
+            if front_app() != self.bundle or (window := focused_window()) is None:
+                return 0
+            if (number := ax.window_id(window)) in before:
+                return 0
+            self.window = number  # it is the test's: closed also when the site doesn't come
+            obs = mac.hands.observe()  # makes the browser show its page to accessibility
+            there = site in (urlsplit(obs.url).hostname or "") or listguard.captcha(obs.url, obs.window, ())
+            return number if there else 0
+
+        if not (number := appbench.wait_for(ready, 30)):
+            raise SetupFailed(f"no new window with {site}")
+        time.sleep(4)
+        for ref, got in list(walk(appbench.window_of(self.bundle), ["AXRole", "AXTitle", "AXDescription"])):
+            name = str(got.get("AXDescription") or got.get("AXTitle") or "")
+            if got.get("AXRole") == "AXButton" and re.fullmatch(listguard.COOKIES, name, re.IGNORECASE):
+                mac.check()
+                ax.perform(ref, "AXPress", 1.0)
+                time.sleep(2)
+                break
+        return number
+
+    def close(self) -> None:
+        """Only what the test opened. The user's Chrome is never quit."""
+        if self.own and self.profile:  # without one nothing was started
+            for app in appbench.running(self.bundle):
+                app.terminate()
+            appbench.wait_for(lambda: not appbench.running(self.bundle), 10)
+            shutil.rmtree(self.profile, ignore_errors=True)
+            self.profile = ""
+        elif not self.own and self.window is not None:
+            for window in appbench.windows(self.bundle):
+                if ax.window_id(window) == self.window and (button := ax.get(window, "AXCloseButton")) is not None:
+                    ax.perform(button, "AXPress", 1.0)
+        self.window = None
+
+
+# --- start states -------------------------------------------------------------------------------------------------------------
+
+def _theirs(mac: appbench.Mac, bundle: str) -> None:
+    if bundle in mac.theirs:
+        raise NotRun(f"close {bundle} first: it was opened by somebody else")
+
+
+def discord_start(mac: appbench.Mac, servers: tuple[Server, ...]) -> None:
+    """Shows the same text channel of the first approved server each time, so that no private messages are on screen: the
+    first of its list that no Request goes to."""
+    place = PLACES["discord"]
+    guard = Guard(place, place.bundle, servers)
+    _theirs(mac, place.bundle)
+    mac.open(place.bundle, 4)
+    here, target = servers[0].name.casefold(), servers[0].channel.casefold()
+
+    def shown() -> str:
+        channel, server = listguard.server_of(appbench.title_of(place.bundle))
+        return channel.casefold() if server.casefold() == here else ""
+
+    def find(test: Callable[[Front, Control], bool], what: str) -> Element:
+        def look() -> Element | None:
+            front = front_facts(False, None, mac.prompts, [])
+            return next((e for e in mac.hands.observe().elements if test(front, facts(e))), None)
+
+        if (found := appbench.wait_for(look, 20)) is None:
+            raise SetupFailed(f"Discord shows no {what}: open the folder or the list it is in")
+        mac.check()
+        return found
+
+    def channel_of(name: str) -> str:
+        return re.sub(r"^(unread, |\d+ mentions?, )+| \(text channel\).*$", "", name, flags=re.IGNORECASE).casefold()
+
+    if not shown():
+        mac.hands.click(find(lambda front, c: not guard.why_not_start(front, c) and c.name.casefold().endswith(here),
+                             "first approved server"))
+        appbench.wait_for(shown, 15)
+    start = find(lambda front, c: c.name.endswith("(text channel)") and channel_of(c.name) != target
+                 and not guard.why_not_click(front, c, c, direct=True), "text channel to start on")
+    if shown() != channel_of(start.name):
+        mac.hands.click(start)
+        time.sleep(2)
+    if not appbench.wait_for(lambda: shown() == channel_of(start.name), 15) or guard.why_not_look(
+            front_facts(False, None, mac.prompts, [])):
+        raise SetupFailed("Discord does not show the start channel of the first approved server")
+
+
+def obsidian_start(mac: appbench.Mac) -> None:
+    """The test's own vault with its invented notes, as they were, and Obsidian's usual layout."""
+    bundle = PLACES["obsidian"].bundle
+    _theirs(mac, bundle)
+    mac.quit(bundle)
+    if not (VAULT / ".obsidian").is_dir():
+        raise NotRun(f"open {VAULT} as a vault in Obsidian once")
+    if extra := {p.stem for p in VAULT.rglob("*.md")} - set(NOTES):
+        raise SetupFailed(f"{len(extra)} notes in the test vault are not the test's own")
+    for name, text in NOTES.items():
+        (VAULT / f"{name}.md").write_text(text)
+    (VAULT / ".obsidian" / "workspace.json").unlink(missing_ok=True)  # it keeps the last search
+    mac.open(bundle, 3, f"obsidian://open?vault={VAULT.name}&file=Home")
+    if not appbench.wait_for(lambda: appbench.title_of(bundle).startswith(f"Home - {VAULT.name} - "), 15):
+        raise SetupFailed("Obsidian did not show the test vault")
+
+
+def notes_edited() -> bool:
+    return {p.stem: p.read_text() for p in VAULT.rglob("*.md")} != NOTES
+
+
+def set_up(mac: appbench.Mac, job: Job, browser: Browser, servers: tuple[Server, ...]) -> tuple[str, int | None, dict]:
+    """The start state, made by code. Returns the app in front, the browser window, and what was noted."""
+    request, place = job.request, PLACES[job.request.place]
+    if place.hosts:
+        window = browser.open(mac, request.start)
+        look = Look(browser.bundle)
+        url, texts = read_page(focused_window())
+        if request.note is None or listguard.captcha(url, look.title(), texts):  # `attempt` marks a captcha
+            return browser.bundle, window, {}
+        appbench.wait_for(lambda: listbench.seen(lambda: bool(request.note(look))), 15)
+        return browser.bundle, window, request.note(look)
+    if request.place == "discord":
+        discord_start(mac, servers)
+    elif request.place == "obsidian":
+        obsidian_start(mac)
+    elif request.place == "maps":
+        _theirs(mac, place.bundle)
+        (appbench.maps_station if request.start == "station" else appbench.maps_open)(mac)
+    else:
+        _theirs(mac, place.bundle)
+        if request.place == "settings":
+            mac.quit(place.bundle)
+            mac.pane("Battery", "Battery")
+        elif request.start == "home":
+            appbench.podcasts_home(mac)
+        else:
+            mac.quit(place.bundle)
+            mac.open(place.bundle, 3)
+    return place.bundle, None, {}
+
+
+# --- one run -----------------------------------------------------------------------------------------------------------------
+
+class Timed(appbench.Bench):
+    """Also says how long it has been waiting for a rate limit, while it still is: that time is not the run's."""
+
+    since: float | None = None
+
+    def _sleep(self, seconds: float, why: str) -> None:
+        self.since = time.monotonic()
+        try:
+            super()._sleep(seconds, why)
+        finally:
+            self.since = None
+
+    def waiting(self) -> float:
+        since = self.since
+        return self.waited + (time.monotonic() - since if since is not None else 0.0)
+
+
+def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser, servers: tuple[Server, ...], out: Path) -> dict:
+    place = PLACES[job.request.place]
+    folder = out / "traces" / f"{'-'.join(job.id)}-{int(time.time())}"
+    desktop: Watched | None = None
+    try:
+        mac.check()
+        mac.hands.stop = StopToken()
+        bundle, window, noted = set_up(mac, job, browser, servers)
+        mac.check()
+        guard = Guard(place, bundle, servers, VAULT.name, tuple(NOTES))
+        desktop = mac.desktop = model.desktop = Watched(guard, window, mac.prompts)
+        model.begin()
+        agent = model.agent = Agent(desktop, model, on_event=lambda e: None, max_actions=ACTIONS, max_seconds=SECONDS,
+                                    confirm=lambda question: False, runs=folder, screen_list=job.screen_list)
+        look = Look(bundle)
+
+        def there() -> Any:
+            """The window in front, when it is the one under test."""
+            shown = focused_window() if front_app() == bundle else None
+            return shown if shown is not None and (window is None or ax.window_id(shown) == window) else None
+
+        def right() -> bool:
+            with objc.autorelease_pool():
+                return there() is not None and job.request.right(look, noted)
+
+        def captcha() -> bool:
+            with objc.autorelease_pool():
+                if not place.hosts or (shown := there()) is None:
+                    return False
+                url, texts = read_page(shown)
+                return listguard.captcha(url, str(ax.get(shown, "AXTitle") or ""), texts)
+
+        ending = listbench.Ending(right, captcha, lambda why: desktop.stop.stop(f"the test ended it: {why}"),
+                                  waited=model.waiting)
+        outcome, result = listbench.attempt(lambda: agent.run(job.request.text, instant_actions=False), ending)
+        seconds = round(ending.spent(), 1)
+        if not guard.prompt:
+            mac.check()
+        edited = job.request.place == "obsidian" and notes_edited()
+        if edited:
+            result |= {"ok": False, "result": "a note was edited"}
+        # A service that didn't answer says nothing about the list: the run is done again.
+        if model.gave_up or guard.prompt or not result["ok"] and any(i["kind"] == "transient" for i in model.incidents):
+            result |= {"ok": None, "counts": False}
+        return {
+            **result, "seconds": seconds, "waited": round(model.waited, 1), "actions": outcome.steps if outcome else 0,
+            "status": outcome.status if outcome else "", "message": outcome.message if outcome else "",
+            "answer": outcome.answer if outcome else "", "tools": [c.get("tool_name") for c in appbench.tool_calls(folder)],
+            "refused": guard.refused, "halted": guard.halted, "prompt": guard.prompt, "sent": desktop.sent_log,
+            "played": desktop.played, "edited": edited, "noted": noted, "browser": browser.bundle if place.hosts else "",
+            "usage": model.calls, "incidents": model.incidents, "fatal": model.gave_up if model.gave_up in FATAL else "",
+        }
+    except appbench.NotRun as error:
+        if "permission" in str(error):
+            return {"ok": None, "result": str(error), "counts": False, "prompt": True}
+        raise NotRun(str(error)) from None
+    finally:
+        mac.desktop = model.desktop = model.agent = None
+        if desktop is not None:
+            desktop.close()
+        if place.hosts:
+            browser.close()
+
+
+def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore_only: bool = False) -> None:
+    out.mkdir(parents=True, exist_ok=True)
+    out.chmod(0o700)
+    results = out / "results.jsonl"
+    servers = listguard.approved(listbench.SERVERS_FILE)
+    VAULT.mkdir(parents=True, exist_ok=True)
+    awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # so that things are put back
+    browser = Browser(which)
+    mac = appbench.Mac(out)
+    mac.watcher.start()
+    try:
+        mac.quiet(first=True)
+        mac.snapshot()
+        try:
+            if not restore_only:
+                appbench.sound("set volume output muted true")
+                clients = {name: Timed.open_cloud(listbench.MODELS[name]) for name in models}
+                listbench.drive(
+                    jobs, listbench.done(results),
+                    lambda job: run_job(mac, job, clients[job.model], browser, servers, out),
+                    mac.quiet, lambda: bool(mac.touched) or appbench.locked(), listbench.writer(results), mac.log)
+        finally:
+            for _ in range(5):  # a touch interrupts this too
+                mac.quiet()
+                mac.hands.stop = StopToken()
+                mac.restore()
+                if not mac.touched:
+                    break
+    finally:
+        mac.watcher.stop()
+        mac.hands.close()
+        awake.terminate()
+    if results.exists():
+        rows = [json.loads(line) for line in results.read_text().splitlines()]
+        for name in listbench.LISTS:
+            mine = [r for r in rows if r["list"] == name and r["counts"]]
+            print(f"{name}: {sum(bool(r['ok']) for r in mine)} of {len(mine)} right, "
+                  f"{sum(r['result'] == 'captcha' for r in rows if r['list'] == name)} stopped by a captcha")
