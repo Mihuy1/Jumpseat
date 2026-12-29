@@ -190,22 +190,6 @@ def test_an_article_does_not_make_one_offer_the_title_of_the_others():
     assert all(not e.context for e in obs.elements)
 
 
-def test_the_plain_reader_does_not_cap_visible_controls():
-    shown, _ = listed(window(web("AXWebArea", *(web("AXButton") for _ in range(601)))))
-
-    assert shown.ids == set(range(1, 602))
-
-
-def test_a_nameless_field_can_get_its_label_from_plain_text_beside_it():
-    shown, obs = listed(window(
-        text("Email:"), node("AXTextField", x=80),
-        node("AXButton", 0, 70, 60, 16, text("Clear", y=70)), node("AXTextField", x=80, y=70),
-    ))
-
-    assert shown.text.splitlines()[1:3] == ['text "Email:"', '2 textfield "Email"']
-    assert [e.name for e in obs.elements if e.role == "textfield"] == ["Email", ""]
-
-
 @pytest.mark.parametrize("third_visible", [True, False])
 def test_repeated_cards_keep_their_own_controls_even_when_a_sibling_is_out_of_view(third_visible):
     def card(title, detail, *, extra=False, **attrs):
@@ -251,3 +235,19 @@ def test_only_unnamed_siblings_with_matching_roles_and_contents_form_a_repeated_
         'group "Saved"',
     ]
     assert len(shown.ids) == 20
+
+
+def test_the_plain_reader_does_not_cap_visible_controls():
+    shown, _ = listed(window(web("AXWebArea", *(web("AXButton") for _ in range(601)))))
+
+    assert shown.ids == set(range(1, 602))
+
+
+def test_a_nameless_field_can_get_its_label_from_plain_text_beside_it():
+    shown, obs = listed(window(
+        text("Email:"), node("AXTextField", x=80),
+        node("AXButton", 0, 70, 60, 16, text("Clear", y=70)), node("AXTextField", x=80, y=70),
+    ))
+
+    assert shown.text.splitlines()[1:3] == ['text "Email:"', '2 textfield "Email"']
+    assert [e.name for e in obs.elements if e.role == "textfield"] == ["Email", ""]

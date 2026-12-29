@@ -197,8 +197,8 @@ when a control directly inside another has the same kind, full name and address,
 Any controls inside the duplicate still get their own lines. The [areas](#areas) are still worked out for Instant Actions,
 scrolling and Blocked tabs. An article can contain several offers, each on its own line.
 
-A line is an element or a container that holds one. `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks such
-as `navigation` and `main`, and `article` get lines. Other named containers use names from the app or website, as in
+Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
+such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in
 `group "Comments"`. A web table row used for layout gets a `row` container line without a number. The list omits empty rows,
 empty containers, scroll bars, splitters and the window's own buttons. An element needs at least four points visible in both
 dimensions to be listed. A name that only repeats the window's title is left out.
