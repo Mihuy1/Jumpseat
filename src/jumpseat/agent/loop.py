@@ -2325,9 +2325,16 @@ class Agent:
                 self._revalidation_failed("tab_close_target_unmatched", obs, fresh)
                 return None
         elif element is not None:
-            now = next((e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)), None)
-            if now is None:
+            nearby = [e for e in fresh.elements if _name(e) == _name(element) and _near(e, element)]
+            if not nearby:
                 return self._recheck_moved_button(action, obs, fresh, element, goal, question)
+            # Nested links can share both their name and their rectangle. A re-render may replace the handle.
+            same = [e for e in nearby if self.desktop.same(element, e)] if len(nearby) > 1 else []
+            matches = [e for e in same or nearby if e.href == element.href]
+            if len(matches) != 1:
+                self._revalidation_failed("target_unmatched", obs, fresh)
+                return None
+            now = matches[0]
         else:
             now = None
         if approval.blocked(action, fresh, now, goal, self.never):

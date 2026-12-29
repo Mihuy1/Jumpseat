@@ -537,3 +537,46 @@ def test_password_contents_never_appear_in_confirmation():
     )
     q2 = approval.question(Action(Kind.CLICK, id=2), synthetic, btn)
     assert "SECRET-NAME" not in q2 and "SECRET-VALUE" not in q2
+
+
+@pytest.mark.parametrize("outline", [(), (Line(1, lines=(Line(2),)),)])
+def test_nearby_links_keep_the_chosen_handle_or_unique_address(outline):
+    first = el(1, "link", "Read", handle="a", href="https://example.test/a")
+    target = replace(first, id=2, handle="b", href="https://example.test/b")
+    before = screen(first, target, outline=outline)
+    desktop = FakeDesktop(before)
+    agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
+    agent._restless, agent._letters = Counter(), set()
+    action = Action(Kind.CLICK, id=2)
+
+    def matched(*links):
+        desktop.now = replace(before, elements=list(links))
+        result = agent._still(action, before, target, None, "", "")
+        return result and result[1].handle
+
+    assert matched(first, target) == "b"
+    other = replace(first, href=target.href)
+    assert matched(other, target) == "b"
+    updated = replace(target, handle="new")
+    assert matched(first, updated) == "new"
+    assert matched(other, updated) is None
+    assert matched(first) is None
+
+
+def test_only_unnamed_parent_asks_about_its_nested_serious_caption():
+    for title in ("", "Options"):
+        parent = node("AXButton", 0, 0, press(0, "Delete"), title=title, web=True)
+        obs = plain_obs(card_page([parent]))
+        question = approval.question(Action(Kind.CLICK, id=1), obs, obs.by_id(1))
+        assert not question if title else "“Delete”" in question
+
+
+def test_repeated_delete_uses_the_preceding_heading_once():
+    def heading(y, name):
+        return node("AXHeading", 0, y, said(y, name), web=True)
+
+    article = block(0, heading(0, "First"), press(30, "Delete"), heading(60, "Second"),
+                    press(90, "Delete"), press(120, "Delete"), subrole="AXDocumentArticle")
+    obs = plain_obs(card_page([article]))
+    assert [words.name_of(e, obs) for e in find_els(obs, "button", "Delete")] == [
+        "“Delete” in “First”", "“Delete” in “Second”", "“Delete”"]

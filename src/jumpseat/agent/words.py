@@ -1,9 +1,10 @@
 """Actions in words, for the user, the model and the questions."""
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import NamedTuple
 
-from ..types import Action, Element, Item, Kind, Line, Observation, number
+from ..types import PICTURE, Action, Element, Item, Kind, Line, Observation, number
 
 OWNER_KINDS = ("row", "article", "group")
 TEXT_LIKE = ("text", "link", "row", "checkbox", "radio", "tab")
@@ -50,6 +51,25 @@ def surround_of(element: Element, obs: Observation) -> Surround | None:
             break  # a larger wrapper around multiple cards, not this control's own card
         return _surround_from(ancestor, element, obs)
     return Surround(path[-1].name) if element.nameless and path[-1].name else None
+
+
+def nested_captions(element: Element, obs: Observation) -> Iterator[str]:
+    """Only the captions under this control, never a sibling or a password field."""
+    path = _path_to(obs.outline, element.id)
+    if not path:
+        return
+    stack = list(reversed(path[-1].lines))
+    while stack:
+        line = stack.pop()
+        if line.element is not None:
+            child = obs.by_id(line.element)
+            if not child or child.secure:
+                continue
+            if child.name:
+                yield child.name
+        elif line.kind == PICTURE and line.name:
+            yield line.name
+        stack.extend(reversed(line.lines))
 
 
 def named_around(element: Element, obs: Observation) -> str:
@@ -123,30 +143,37 @@ def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | 
     if line.element is not None:
         el = obs.by_id(line.element)
         row_name = el.name.strip() if el is not None and not el.secure else ""
-    heading = ""
+    heading = preceding = ""
     texts: list[str] = []
     twins = False
 
     def walk(children: tuple[Line, ...]) -> None:
-        nonlocal heading, twins
+        nonlocal heading, preceding, twins
+        local_heading = ""
         for child in children:
             if child.element is not None:
                 el = obs.by_id(child.element)
                 if el is None or el.secure:
                     continue  # never read password fields or anything nested in them
-                twins |= el is not target and not el.closes and (el.role, el.name) == (target.role, target.name)
+                if el is target:
+                    preceding = local_heading
+                elif not el.closes and (el.role, el.name) == (target.role, target.name):
+                    twins = True
+                    local_heading = ""
                 if not el.closes and el is not target and el.role in TEXT_LIKE and (name := el.name.strip()):
                     texts.append(name)
-            elif child.kind == "heading" and not heading:
-                if text := _heading_text(child, obs):
-                    heading = text
+            elif child.kind == "heading":
+                local_heading = _heading_text(child, obs)
+                heading = heading or local_heading
                 continue
             walk(child.lines)
 
     walk(line.lines)
     container_name = line.name.strip() if line.element is None else ""
-    title = row_name or (target.context.strip() if twins else "") or heading or container_name or (
-        texts[0] if texts and not twins else "")
+    if twins:
+        title = row_name or target.context.strip() or preceding
+    else:
+        title = row_name or preceding or heading or container_name or (texts[0] if texts else "")
     details = tuple(dict.fromkeys(
         t for t in (heading, container_name, *texts) if t and t != title
     ))

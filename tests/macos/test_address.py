@@ -145,3 +145,10 @@ def test_a_long_page_leaves_time_for_what_is_around_it(desktop, monkeypatch):
     root, cut = macos_read.walk(ref("AXWindow", long, strip), WHOLE, deadline=float("inf"), max_nodes=30)
     assert cut and [k.role for k in root.kids] == ["AXWebArea", "AXTabGroup"]
     assert len(root.kids[0].kids) == 25 and macos.tab_places([root]) == (("News", WHOLE),)
+
+
+def test_password_children_are_never_read(desktop, monkeypatch):
+    monkeypatch.setattr(macos_read.ax, "text", lambda value: value or "", raising=False)
+    field = ref("AXTextField", ref("AXStaticText", AXValue="private"), AXSubrole="AXSecureTextField")
+    root, _ = macos_read.walk(field, WHOLE, deadline=float("inf"))
+    assert root.secure and not root.kids

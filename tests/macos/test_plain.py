@@ -4,7 +4,9 @@ from __future__ import annotations
 import pytest
 from test_tree import node, text, window
 
+from jumpseat.agent.prompt import observation
 from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import dialog_text
 from jumpseat.listing import MORE, NESTING, describe
 from jumpseat.types import Column, Element, Observation, Passage, Rect
 
@@ -410,6 +412,8 @@ def test_nested_password_field_and_password_in_dialog_leak_nothing():
         '  2 button "Unlock"',
     ]
     assert shown.ids == {2}
+    obs.dialog = dialog_text(sheet)
+    assert "secret" not in observation(obs, shown.text, cloud=True)
     assert "secret" not in repr([(e.name, e.value, e.context, e.full) for e in obs.elements])
 
 

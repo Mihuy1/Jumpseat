@@ -234,7 +234,13 @@ def _from_id(node: Node, role: str) -> str:
 
 def dialog_text(root: Node) -> str:
     """Title of the modal dialog in this tree, or its first words. "" when there is none."""
-    for node in root.walk():
+    def public(node: Node) -> Iterator[Node]:
+        if not node.secure:
+            yield node
+            for kid in node.kids:
+                yield from public(kid)
+
+    for node in public(root):
         # Chromium calls its main area and its info bars dialogs; inside a window, only sheets
         # and dialogs of a web page are.
         nested = node is not root and not node.web
@@ -242,7 +248,7 @@ def dialog_text(root: Node) -> str:
             title = clean(node.title or node.desc)
             generic = title.lower() in ("", "alert", "dialog", "sheet")
             # The names of tabs are no message.
-            texts = [t for n in node.walk() if is_text(n) and not n.tab_list and (t := own_text(n))]
+            texts = [t for n in public(node) if is_text(n) and not n.tab_list and (t := own_text(n))]
             said = [] if generic else [title]  # a permission request is titled with the app's name only
             said += [t for t in texts if t != title][:3]
             return clean(" ".join(said) or title or "dialog", 300)

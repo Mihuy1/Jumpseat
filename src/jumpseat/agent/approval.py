@@ -9,7 +9,7 @@ from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
-from .words import item_of, name_of, named_around, phrase, surround_of
+from .words import item_of, name_of, named_around, nested_captions, phrase, quote, surround_of
 
 SOME, NOTHING = "some", "nothing"
 NO_LIST = Never()
@@ -265,6 +265,10 @@ def _is_search(e: Element) -> bool:
 
 
 def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
+    if e and e.nameless and obs.outline:
+        for caption in nested_captions(e, obs):
+            if found := SERIOUS.search(caption):
+                return f"The control contains {quote(caption)}. This may {_verb(found[0])}."
     label = (e.name if e else "").strip() or looked_for.strip()
     item = item_of(e, obs) if e else None
     words = label.split()
