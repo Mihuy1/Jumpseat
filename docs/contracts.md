@@ -140,6 +140,8 @@ class InputWatcher:
 - `MacDesktop.plain_list` says to read for the Plain list; the agent sets it once when a Request starts. Such an observation
   has `Observation.outline`: a tree of `Line`s, each writing one element or naming a container (`kind`, `name`). It has no
   Items; `areas` holds single elements. Without an outline the Grouped list is written.
+- `plain.Read.where` maps each real element ID to its ancestors and its source node. The tree keeps the original children,
+  including siblings outside the view. A synthetic tab close button has a line and a tab ID in `Element.closes`.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
   options share `Element.popup`. The control's `option_count` includes all options, so a partially visible list cannot
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
