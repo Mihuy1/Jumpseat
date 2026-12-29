@@ -13,24 +13,33 @@ from .macos_tree import (
     IGNORED_ROLES,
     IGNORED_SUBROLES,
     INPUTS,
+    MAX_FULL,
+    MAX_NAME,
+    READABLE,
     SUBROLE_NAMES,
     TEXT_ROLES,
+    Handle,
     Node,
     _Builder,
     _from_id,
     _is_ignored,
     _is_shown,
     _label_from_neighbours,
+    _unwrapped,
     clean,
     container_name,
     in_page,
     in_reading_order,
+    intersect,
     is_text,
     name_of,
     only_links,
     own_text,
     role_of,
 )
+
+MAX_JOINED = 300
+_Control = tuple[str, str, str | None, bool]  # (role, shown name, value, name was cut)
 
 # Containers that get a line also without a name: what they are says where something is.
 KINDS = {"AXWebArea": "page", "AXSheet": "dialog", "AXMenu": "menu", "AXToolbar": "toolbar",
@@ -62,6 +71,7 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     reader = _Reader(next((r for r in roots if r.role == "AXWindow"), None), usable)
     for root in roots:
         reader.visit(root, (), "", None)
+    reader.merge_texts()
     closers = reader.close_tabs(browser)
     ordinary = [e for e in reader.elements if not e.closes]
     # Reserve the late numbers for tab close buttons regardless of whether the browser shows them.
@@ -85,10 +95,12 @@ class _Reader(_Builder):
         super().__init__(window, usable)
         self.omitted: dict[Node, str] = {}
         self.tab_buttons: dict[int, list[tuple[Node, Element]]] = {}
+        self.raw: dict[int, str] = {}
 
     def visit(
         self, node: Node, path: tuple[Node, ...], context: str, row: Node | None,
         direct: tuple[str, str, str] | None = None, tab: Element | None = None,
+        control: _Control | None = None,
     ) -> None:
         parent = path[-1] if path else None
         role = _role(node, parent)
@@ -115,6 +127,8 @@ class _Reader(_Builder):
                 if signature == direct:
                     self.omitted[node] = "exact-double"
                 elif (e := self.record(node, role, name, path, context, row)) is not None:
+                    cut = len(name) > MAX_NAME and e.name.endswith("…")
+                    control = (role, e.name, e.value, cut)
                     if role == "row":
                         row, context = node, clean(name, 60) or context
                     if role == "tab":
@@ -123,18 +137,140 @@ class _Reader(_Builder):
                         self.tab_buttons.setdefault(tab.id, []).append((node, e))
         elif role == "tab":
             tab = None
+        elif node.role == "AXHeading":
+            for kid in node.kids if node.web else in_reading_order(node.kids):
+                self.visit(kid, (*path, node), context, row, signature, tab, control)
+            if (not _has_shown_child(node) and (name := own_text(node, maxsize))
+                    and not (parent and parent.role == "AXWindow" and clean(name) == clean(parent.title))
+                    and not _repeats_control(name, control)):
+                leaf = Node("AXStaticText", node.rect, node.visible, value=_raw_text(node),
+                            web=node.web, ref=node.ref)
+                self._record_text(leaf, _raw_text(node), name, (*path, node), context, row)
+            return
         elif is_text(node):
-            name = own_text(node)
-            if not (parent and parent.role == "AXWindow" and name == clean(parent.title)):
-                self.record(node, "text", name, path, context, row)
+            name = own_text(node, maxsize)
+            if (not (parent and parent.role == "AXWindow" and clean(name) == clean(parent.title))
+                    and not _repeats_control(name, control)):
+                self._record_text(node, _raw_text(node), name, path, context, row)
         elif not role:
-            inner = container_name(node, context)
+            inner = _container_name(node, context)
             if node.role == "AXWindow" or not self.repeats_title(node, inner):
                 context = inner
+            if (node.web and node.kids and _container(node, not path, self) is None
+                    and self._join_paragraph(node, path, context, row, control)):
+                return
 
         # Web pages are already in reading order. An invisible or duplicate control can still hold visible ones.
         for kid in node.kids if node.web else in_reading_order(node.kids):
-            self.visit(kid, (*path, node), context, row, signature, tab)
+            self.visit(kid, (*path, node), context, row, signature, tab, control)
+
+    def _record_text(
+        self, node: Node, raw: str, name: str, path: tuple[Node, ...], context: str, row: Node | None,
+    ) -> Element | None:
+        if not name:
+            return None
+        if len(name) >= 2:
+            e = self.record(node, "text", name, path, context, row)
+        else:
+            seen = self._visible_text(node)
+            if seen is None:
+                return None
+            e = Element(
+                id=len(self.elements) + 1, role="text", name=name, rect=seen, enabled=node.enabled,
+                focused=node.focused, selected=node.selected, page=in_page(node),
+                context=context if context != name else "", native_id=node.identifier,
+                handle=Handle(node.ref, node.rect or seen, seen.center, name, web=node.web, press=False),
+            )
+            self.elements.append(e)
+            self.paths[id(e)] = path
+            self.nodes[id(e)] = node
+        if e is not None:
+            self.raw[id(e)] = raw
+        return e
+
+    def _visible_text(self, node: Node) -> Rect | None:
+        seen = node.visible
+        if seen is None or seen.w < 4 or seen.h < 4:
+            return None
+        if in_page(node) and self.usable:
+            seen = intersect(seen, self.usable)
+            if seen is None or seen.h < min(READABLE, node.rect.h if node.rect else READABLE):
+                return None
+        return seen
+
+    def _join_paragraph(
+        self, node: Node, path: tuple[Node, ...], context: str, row: Node | None, control: _Control | None,
+    ) -> bool:
+        """Join an unnamed web container's split text when it holds no controls, containers or password fields."""
+        if _has_control_or_container(node, self):
+            return False
+        leaves: list[tuple[Node, str, str, Rect]] = []
+        total_texts = 0
+        stack = list(reversed(node.kids))
+        while stack:
+            n = stack.pop()
+            if n.secure or _is_ignored(n):
+                continue
+            if is_text(n):
+                text = own_text(n, maxsize)
+                if text:
+                    total_texts += 1
+                    seen = self._visible_text(n)
+                    if seen is not None and not _repeats_control(text, control):
+                        leaves.append((n, _raw_text(n), text, seen))
+                continue
+            if sum(_unwrapped(k).role == "AXImage" and bool(own_text(_unwrapped(k))) for k in n.kids) > 1:
+                return False
+            stack.extend(reversed(n.kids))
+        if total_texts == 0:
+            return False
+        if not leaves:
+            return True
+        joined = _join_pieces([(raw, text) for _, raw, text, _ in leaves])
+        if not joined or len(joined) > MAX_JOINED:
+            return False
+        box = _union([r for _, _, _, r in leaves])
+        first = leaves[0][0]
+        holder = Node("AXStaticText", box, box, value=joined, web=node.web, ref=first.ref)
+        self._record_text(holder, joined, joined, (*path, node), context, row)
+        return True
+
+    def merge_texts(self) -> None:
+        """Join adjacent web text elements under the same parent when no control or container lies between them."""
+        merged: list[Element] = []
+        group: list[Element] = []
+
+        def flush() -> None:
+            if not group:
+                return
+            if len(group) == 1:
+                e = group[0]
+                if len(e.name) >= 2:
+                    merged.append(e)
+            else:
+                pieces = [(self.raw.get(id(e), e.name), e.full or e.name) for e in group]
+                joined = _join_pieces(pieces)
+                if len(joined) <= MAX_JOINED:
+                    first = group[0]
+                    first.name = clean(joined, 200)
+                    first.full = clean(joined, MAX_FULL) if len(joined) > len(first.name) else ""
+                    first.rect = _union([e.rect for e in group])
+                    if len(first.name) >= 2:
+                        merged.append(first)
+                else:
+                    merged.extend(e for e in group if len(e.name) >= 2)
+            group.clear()
+
+        for e in self.elements:
+            if e.role == "text" and e.page:
+                if group and self.paths[id(group[-1])] != self.paths[id(e)]:
+                    flush()
+                group.append(e)
+            else:
+                flush()
+                merged.append(e)
+        flush()
+        self.elements = merged
 
     def record(
         self, node: Node, role: str, name: str, path: tuple[Node, ...], context: str, row: Node | None,
@@ -223,6 +359,87 @@ def _layout_row(node: Node, path: tuple[Node, ...]) -> bool:
     if node.title or node.desc or node.label or node.pressable or not only_links(node):
         return False
     return all(n is node or role_of(n) in ("", "link") for n in node.walk())
+
+
+def _container_name(node: Node, context: str) -> str:
+    """Context for what is inside `node`, without walking into password fields."""
+    if node.role in ("AXWindow", "AXWebArea", "AXApplication"):
+        return context
+    if node.role == "AXSheet" or node.subrole in DIALOG_SUBROLES:
+        return clean(node.title or node.desc or node.label, 60) or "dialog"
+    return container_name(node, context)
+
+
+def _raw_text(node: Node) -> str:
+    if node.role in TEXT_ROLES:
+        return node.value if isinstance(node.value, str) and node.value else (node.title or node.desc)
+    return node.title or node.desc
+
+
+def _norm_text(text: str) -> str:
+    return " ".join(str(text).casefold().split())
+
+
+def _repeats_control(text: str, control: _Control | None) -> bool:
+    if control is None:
+        return False
+    role, shown, value, cut = control
+    needle = _norm_text(text)
+    if not needle:
+        return True
+    if role in INPUTS and value:
+        hay = _norm_text(value)
+        if hay and needle in hay:
+            return True
+    shown_part = shown[:-1].rstrip() if cut else shown
+    hay = _norm_text(shown_part)
+    return bool(hay and needle in hay)
+
+
+def _join_pieces(pieces: list[tuple[str, str]]) -> str:
+    out = prev_raw = ""
+    for raw, text in pieces:
+        if not text:
+            continue
+        if not out:
+            out = text
+        elif (prev_raw and raw and not prev_raw[-1].isspace() and not raw[0].isspace()
+              and (raw[0] in ".,:;!?)]}%" or prev_raw[-1] in "([{")):
+            out += text
+        else:
+            out += " " + text
+        prev_raw = raw
+    return out
+
+
+def _union(rects: list[Rect]) -> Rect:
+    x0 = min(r.x for r in rects)
+    y0 = min(r.y for r in rects)
+    x1 = max(r.x + r.w for r in rects)
+    y1 = max(r.y + r.h for r in rects)
+    return Rect(x0, y0, x1 - x0, y1 - y0)
+
+
+def _has_shown_child(node: Node) -> bool:
+    stack = [(node, kid) for kid in node.kids]
+    while stack:
+        parent, n = stack.pop()
+        if n.secure or _is_ignored(n):
+            continue
+        if _is_shown(n) and (is_text(n) or _role(n, parent)):
+            return True
+        stack.extend((n, kid) for kid in n.kids)
+    return False
+
+
+def _has_control_or_container(node: Node, reader: _Reader) -> bool:
+    stack = [(node, kid) for kid in node.kids]
+    while stack:
+        parent, n = stack.pop()
+        if n.secure or _is_ignored(n) or _role(n, parent) or _container(n, False, reader) is not None:
+            return True
+        stack.extend((n, kid) for kid in n.kids)
+    return False
 
 
 @dataclass(slots=True)

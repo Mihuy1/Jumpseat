@@ -203,3 +203,161 @@ def test_a_nameless_field_can_get_its_label_from_plain_text_beside_it():
 
     assert shown.text.splitlines()[1:3] == ['text "Email:"', '2 textfield "Email"']
     assert [e.name for e in obs.elements if e.role == "textfield"] == ["Email", ""]
+
+
+def test_text_pieces_join_only_without_a_control_between_them_and_named_sections_stay():
+    page = web(
+        "AXWebArea",
+        web(  # inline wrapper inside an unnamed paragraph, with punctuation
+            "AXGroup",
+            text("Read", web=True),
+            web("AXGroup", text("the", web=True), text("guide", web=True)),
+            text(".", web=True),
+        ),
+        web(  # a control between text pieces keeps them apart
+            "AXGroup",
+            text("See", web=True),
+            text("also", web=True),
+            web("AXLink", title="docs", y=20),
+            text("for", web=True),
+            text("details.", web=True),
+            y=20,
+        ),
+        web(  # a named section holding only text keeps its line and name
+            "AXGroup",
+            text("First", web=True),
+            text("sentence.", web=True),
+            title="Summary", subrole="AXLandmarkRegion", y=60,
+        ),
+        web(  # separate paragraphs under a landmark stay separate
+            "AXGroup",
+            web("AXGroup", text("One.", web=True), y=90),
+            web("AXGroup", text("Two.", web=True), y=120),
+            subrole="AXLandmarkMain", y=90, h=60,
+        ),
+    )
+    shown, _ = listed(window(page))
+
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        '  text "Read the guide."',
+        '  text "See also"',
+        '  3 link "docs"',
+        '  text "for details."',
+        '  section "Summary"',
+        '    text "First sentence."',
+        "  main",
+        '    text "One."',
+        '    text "Two."',
+    ]
+
+
+def test_text_repeating_a_controls_shown_name_goes_unless_the_name_was_cut():
+    head = "Long article title " * 6
+    tail = "and the missing ending"
+    long_title = head + tail
+    link = web("AXLink", text(head.strip(), web=True), text(long_title, web=True), title=long_title)
+    page = web(
+        "AXWebArea",
+        web("AXButton", text("Save", web=True), text("draft", web=True), title="Save draft"),
+        web("AXButton", text("Loading…", web=True), title="Loading…", y=20),
+        web("AXLink", text("Watch", web=True), text("20:15", web=True), title="Watch", y=40),
+        web("AXTable", web("AXRow", text("Alice", web=True), text("16:42", web=True),
+                               web("AXButton", title="Archive", y=60), y=60), y=60),
+        link,
+    )
+    shown, _ = listed(window(page))
+
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        '  1 button "Save draft"',
+        '  2 button "Loading…"',
+        '  3 link "Watch"',
+        '    text "20:15"',
+        '  5 row "Alice, 16:42"',
+        '    6 button "Archive"',
+        f'  7 link "{long_title[:119].rstrip()}…"',
+        f'    text "{long_title}"',
+    ]
+
+
+def test_headings_and_sections_get_lines_without_guessed_areas_or_window_title_repeats():
+    page = web(
+        "AXWebArea",
+        web("AXHeading", web("AXLink", text("Build a bench", web=True), title="Build a bench"), title="Build a bench"),
+        web("AXHeading", text("Overview", web=True), title="Overview", y=30),
+        web("AXHeading", title="Standalone", y=60),
+        web("AXToolbar", web("AXButton", title="Share", y=90), y=90),
+        web("AXGroup", web("AXButton", title="Confirm", y=120), subrole="AXDialog", title="Delete?", y=120),
+        web("AXMenu", web("AXMenuItem", title="Copy", y=150), y=150),
+        web("AXGroup", web("AXButton", title="Open", y=180), title="Videos - Browser", y=180),
+        web("AXGroup", web("AXButton", title="Filter", y=210), title="Filter panel", y=210),
+        web("AXGroup", web("AXLink", title="About", y=240), subrole="AXLandmarkContentInfo", y=240),
+    )
+    shown, obs = listed(window(page, title="Videos - Browser"))
+
+    assert shown.text.splitlines()[1:] == [
+        "page",
+        "  heading",
+        '    1 link "Build a bench"',
+        "  heading",
+        '    text "Overview"',
+        "  heading",
+        '    text "Standalone"',
+        "  toolbar",
+        '    4 button "Share"',
+        '  dialog "Delete?"',
+        '    5 button "Confirm"',
+        "  menu",
+        '    6 menuitem "Copy"',
+        '  7 button "Open"',
+        '  group "Filter panel"',
+        '    8 button "Filter"',
+        "  footer",
+        '    9 link "About"',
+    ]
+    assert "main content" not in shown.text
+    assert "sidebar" not in shown.text
+    assert obs.areas
+
+
+def test_editable_field_lists_child_text_without_claiming_it_as_a_value():
+    note = node(
+        "AXTextArea", 0, 0, 300, 100,
+        node("AXGroup", 0, 0, 300, 20, text("First line")),
+        node("AXGroup", 0, 20, 300, 20, text("Second line", y=20)),
+        title="Note body", editable=True,
+    )
+    hint = node("AXTextField", 0, 110, 200, 20, text("Search", y=110), editable=True)
+    filled = node("AXTextField", 0, 140, 200, 20, text("hello", y=140),
+                  title="Greeting", value="hello", editable=True)
+    shown, obs = listed(window(note, hint, filled))
+
+    assert shown.text.splitlines()[1:] == [
+        '1 textarea "Note body"',
+        '  text "First line"',
+        '  text "Second line"',
+        "4 textfield",
+        '  text "Search"',
+        '6 textfield "Greeting", value "hello"',
+    ]
+    assert obs.by_id(1).value is None
+    assert obs.by_id(4).value is None
+    assert obs.by_id(6).value == "hello"
+
+
+def test_nested_password_field_and_password_in_dialog_leak_nothing():
+    inner_secret = node("AXTextField", 0, 0, 100, 20, text("nested-secret"),
+                        title="Inner", subrole="AXSecureTextField", value="nested-secret")
+    outer_secret = node("AXTextField", 0, 0, 200, 20, inner_secret, text("outer-secret"),
+                        title="Password", subrole="AXSecureTextField", value="outer-secret")
+    sheet = node("AXSheet", 0, 0, 300, 100, outer_secret, node("AXButton", y=40, title="Unlock"))
+    shown, obs = listed(window(sheet))
+
+    assert shown.text.splitlines()[1:] == [
+        "dialog",
+        '  textfield "Password", password, not to be touched',
+        '  2 button "Unlock"',
+    ]
+    assert shown.ids == {2}
+    assert "secret" not in repr([(e.name, e.value, e.context, e.full) for e in obs.elements])
