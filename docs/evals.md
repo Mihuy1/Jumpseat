@@ -250,20 +250,21 @@ never from what the model says. A captcha ends the run, is not answered and does
 repeats it, as it does a run that the service didn't answer. A touch of the mouse or keyboard throws the run away and waits
 for two idle minutes.
 
-`listguard.py` checks every input and every question to a model, and refuses what it doesn't know:
+`listguard.py` checks every input and every question to a model:
 
-- **Websites:** only links of the same site, its search field, search and menu buttons, and refusing cookies. Nothing in the
-  browser's own tabs or toolbar. No page for signing in, buying, writing or private things, no other site and no other window.
-  Another name under the site, such as `studio.` or `accounts.`, counts as another site, and so does a link that passes on to
-  one. A link with a short name such as "Share" is refused by its name.
+- **Websites:** clicks inside the web page are allowed by default and refused when the control looks harmful (buying, cart,
+  checkout, posting, commenting, replying, sending, liking, voting, reposting, following, joining, subscribing, saving,
+  reporting, blocking, editing, deleting, discarding, uploading, downloading, installing, calling, signing in/up/out, account,
+  profile, password/privacy settings, accepting all cookies, or captchas — English and Finnish) or leads off-site, to a
+  private/acting address, or to a file download. Nothing in the browser's own tabs or toolbar. On X and Reddit (signed-in
+  Chrome), unnamed buttons are also refused.
 - **Keys and typing:** typing goes only into a search field, Return only when one has the keyboard, and each place has a short
   list of keys. No menus, sliders, double-clicks or password fields. No other app, address or website is opened.
-- **System Settings:** the pages in the sidebar, back, forward and search. No setting is changed, and private pages such as
-  Apple Account, Wi-Fi or Privacy are neither opened nor read.
+- **System Settings, Podcasts, Maps, Obsidian:** clicks are allowed by default, refusing window/tab close buttons, harmful
+  controls, private System Settings pages, controls that change system settings, and controls that edit, create or delete
+  notes in Obsidian. Notes are still checked afterward and any edited note fails the run.
 - **Discord:** no typing and no key presses at all. Only approved servers, their text channels and scrolling. No voice channels
   or private messages.
-- **Obsidian:** only the test's own vault, its notes, the file list and search. Notes can't be edited, and a run that changed
-  one anyway counts as failed.
 - **Always:** nothing is read or sent when another app, Spotlight, a macOS prompt or a window that can't be read is in front.
   What was read is checked once more before a model gets it, as the window may have changed meanwhile.
 
@@ -287,10 +288,13 @@ Before a real run:
 3. Close Discord, Obsidian, System Settings, Podcasts and Maps: an app somebody else opened is not quit, and its Requests are
    not run.
 
-Websites open in Chrome for Testing with a new profile each run, signed in nowhere. If a site asks for a captcha there,
-`--browser chrome` uses one new window of the user's own Chrome instead and leaves the other windows and tabs alone. Chrome
-has to be open already: starting it can bring back old windows, which could be taken for the test's. That Chrome is signed in as the user, and what its window shows, bookmarks included, is sent to the model. Results go to
-`runs/listbench/`, or to `--out`, which holds window contents.
+By default (`--browser auto`), X and Reddit open in a new window of the user's own Chrome (leaving other windows and tabs
+alone) and the other websites open in Chrome for Testing with a fresh signed-out profile each run. If a site in the test
+browser shows a captcha in `--browser auto` mode and Chrome is open, the runner repeats that run once in a new window of the
+user's Chrome and records which browser was used. `--browser test` or `--browser chrome` forces one browser for all websites.
+When Chrome is needed, it must be open already (starting it can bring back old windows, which could be taken for the test's);
+the runner checks this before starting. That Chrome is signed in as the user, and what its window shows, bookmarks included,
+is sent to the model. Results go to `runs/listbench/`, or to `--out`, which holds window contents.
 
 `whose` has six requests about settings with a site in front that has its own: three name the Mac or System Settings, or
 ask to "open settings and" change the appearance, and three name the site or page. Other apps are pretended, so for the Mac's

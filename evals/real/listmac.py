@@ -33,7 +33,13 @@ from .listbench import NOTES, VAULT, Job, NotRun, SetupFailed
 from .listguard import PLACES, Control, Front, Guard, Server
 
 CHROME = Path("/Applications/Google Chrome.app")
+CHROME_PLACES = frozenset({"x", "reddit"})
 FIELDS = {"AXTextField": "textfield", "AXTextArea": "textarea", "AXComboBox": "combobox"}
+
+
+def browser_for(place: str, which: str) -> str:
+    """Which browser ('chrome' or 'test') a website place uses."""
+    return "chrome" if which == "chrome" or which == "auto" and place in CHROME_PLACES else "test"
 
 
 # --- reading -----------------------------------------------------------------------------------------------------------------
@@ -63,9 +69,12 @@ def read_page(window: Any) -> tuple[str, tuple[str, ...]]:
     if area is None:
         return "", ()
     texts: list[str] = []
-    for _, got in walk(area, ["AXRole", "AXValue"], 1500):
-        if got.get("AXRole") == "AXStaticText" and got.get("AXValue"):
-            texts.append(str(got["AXValue"]))
+    for _, got in walk(area, ["AXRole", "AXValue", "AXTitle", "AXDescription"], 1500):
+        # A captcha can be a lone checkbox.
+        said = (got.get("AXValue") if got.get("AXRole") == "AXStaticText" else
+                (got.get("AXTitle") or got.get("AXDescription")) if got.get("AXRole") == "AXCheckBox" else "")
+        if said:
+            texts.append(str(said))
             if len(texts) >= listguard.FEW_TEXTS:
                 break
     return macos_read.url_text(ax.get(area, "AXURL")), tuple(texts)
@@ -242,14 +251,28 @@ class Browser:
 
         if not (number := appbench.wait_for(ready, 30)):
             raise SetupFailed(f"no new window with {site}")
+        # Wait 4 s so pages and brief Cloudflare checks settle, then poll up to 7 s for a late cookie banner.
+        end = time.monotonic() + 7
         time.sleep(4)
-        for ref, got in list(walk(appbench.window_of(self.bundle), ["AXRole", "AXTitle", "AXDescription"])):
-            name = str(got.get("AXDescription") or got.get("AXTitle") or "")
-            if got.get("AXRole") == "AXButton" and re.fullmatch(listguard.COOKIES, name, re.IGNORECASE):
-                mac.check()
-                ax.perform(ref, "AXPress", 1.0)
+        while True:
+            mac.check()
+            window = appbench.window_of(self.bundle)
+            if window is None:
+                break
+            button = next(
+                (ref for ref, got in walk(window, ["AXRole", "AXTitle", "AXDescription"])
+                 if got.get("AXRole") == "AXButton"
+                 and re.fullmatch(listguard.COOKIES, str(got.get("AXDescription") or got.get("AXTitle") or "").strip(),
+                                  re.IGNORECASE)),
+                None,
+            )
+            if button is not None:
+                ax.perform(button, "AXPress", 1.0)
                 time.sleep(2)
                 break
+            if time.monotonic() >= end:
+                break
+            time.sleep(0.5)
         return number
 
     def close(self) -> None:
@@ -335,16 +358,23 @@ def notes_edited() -> bool:
     return {p.stem: p.read_text() for p in VAULT.rglob("*.md")} != NOTES
 
 
-def set_up(mac: appbench.Mac, job: Job, browser: Browser, servers: tuple[Server, ...]) -> tuple[str, int | None, dict]:
+def set_up(mac: appbench.Mac, job: Job, browser: Browser | None, servers: tuple[Server, ...]) -> tuple[str, int | None, dict]:
     """The start state, made by code. Returns the app in front, the browser window, and what was noted."""
     request, place = job.request, PLACES[job.request.place]
     if place.hosts:
+        assert browser is not None
         window = browser.open(mac, request.start)
         look = Look(browser.bundle)
-        url, texts = read_page(focused_window())
-        if request.note is None or listguard.captcha(url, look.title(), texts):  # `attempt` marks a captcha
+
+        def is_captcha() -> bool:
+            url, texts = read_page(focused_window())
+            return listguard.captcha(url, look.title(), texts)
+
+        if request.note is None or is_captcha():  # `attempt` marks a captcha
             return browser.bundle, window, {}
-        appbench.wait_for(lambda: listbench.seen(lambda: bool(request.note(look))), 15)
+        appbench.wait_for(lambda: is_captcha() or listbench.seen(lambda: bool(request.note(look))), 15)
+        if is_captcha():
+            return browser.bundle, window, {}
         return browser.bundle, window, request.note(look)
     if request.place == "discord":
         discord_start(mac, servers)
@@ -385,7 +415,8 @@ class Timed(appbench.Bench):
         return self.waited + (time.monotonic() - since if since is not None else 0.0)
 
 
-def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser, servers: tuple[Server, ...], out: Path) -> dict:
+def _run_once(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None, servers: tuple[Server, ...],
+              out: Path) -> dict:
     place = PLACES[job.request.place]
     folder = out / "traces" / f"{'-'.join(job.id)}-{int(time.time())}"
     desktop: Watched | None = None
@@ -433,7 +464,7 @@ def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser, servers
             "status": outcome.status if outcome else "", "message": outcome.message if outcome else "",
             "answer": outcome.answer if outcome else "", "tools": [c.get("tool_name") for c in appbench.tool_calls(folder)],
             "refused": guard.refused, "halted": guard.halted, "prompt": guard.prompt, "sent": desktop.sent_log,
-            "played": desktop.played, "edited": edited, "noted": noted, "browser": browser.bundle if place.hosts else "",
+            "played": desktop.played, "edited": edited, "noted": noted, "browser": browser.bundle if place.hosts and browser else "",
             "usage": model.calls, "incidents": model.incidents, "fatal": model.gave_up if model.gave_up in FATAL else "",
         }
     except appbench.NotRun as error:
@@ -444,19 +475,46 @@ def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser, servers
         mac.desktop = model.desktop = model.agent = None
         if desktop is not None:
             desktop.close()
-        if place.hosts:
+        if place.hosts and browser is not None:
             browser.close()
+
+
+def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None, servers: tuple[Server, ...], out: Path,
+            fallback: Browser | None = None) -> dict:
+    """Runs one job; if a test-browser site hits a captcha in auto mode, repeats it once in the user's Chrome."""
+    record = _run_once(mac, job, model, browser, servers, out)
+    if (record.get("result") == "captcha" and browser is not None and browser.own
+            and fallback is not None and appbench.running(fallback.bundle)):
+        mac.log(f"{job.request.key} {job.model} {job.screen_list}: captcha in test browser, repeating once in Chrome")
+        return _run_once(mac, job, model, fallback, servers, out)
+    return record
+
+
+def browsers_for(jobs: list[Job], already: set, which: str) -> dict[str, Browser]:
+    """Creates only the browsers needed for the remaining web jobs, and checks that Chrome is open before the run starts."""
+    needed = {browser_for(j.request.place, which) for j in jobs
+              if j.id not in already and PLACES[j.request.place].hosts}
+    browsers = {kind: Browser(kind) for kind in sorted(needed)}
+    if "chrome" in browsers and not appbench.running(browsers["chrome"].bundle):
+        raise SystemExit(
+            "Google Chrome is not running: open it first (X and Reddit use a new window of your Chrome), "
+            "or pass --browser test"
+        )
+    if which == "auto" and "test" in browsers and "chrome" not in browsers and CHROME.exists():
+        browsers["chrome"] = Browser("chrome")  # ready as a captcha fallback if Chrome is open
+    return browsers
 
 
 def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore_only: bool = False) -> None:
     out.mkdir(parents=True, exist_ok=True)
     out.chmod(0o700)
     results = out / "results.jsonl"
+    already = listbench.done(results)
+    browsers = {} if restore_only else browsers_for(jobs, already, which)
     servers = listguard.approved(listbench.SERVERS_FILE)
     VAULT.mkdir(parents=True, exist_ok=True)
     awake = subprocess.Popen(["caffeinate", "-dims", "-w", str(os.getpid())])
     signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))  # so that things are put back
-    browser = Browser(which)
     mac = appbench.Mac(out)
     mac.watcher.start()
     try:
@@ -467,8 +525,13 @@ def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore
                 appbench.sound("set volume output muted true")
                 clients = {name: Timed.open_cloud(listbench.MODELS[name]) for name in models}
                 listbench.drive(
-                    jobs, listbench.done(results),
-                    lambda job: run_job(mac, job, clients[job.model], browser, servers, out),
+                    jobs, already,
+                    lambda job: run_job(
+                        mac, job, clients[job.model],
+                        browsers.get(browser_for(job.request.place, which)) if PLACES[job.request.place].hosts else None,
+                        servers, out,
+                        fallback=browsers.get("chrome") if which == "auto" and PLACES[job.request.place].hosts else None,
+                    ),
                     mac.quiet, lambda: bool(mac.touched) or appbench.locked(), listbench.writer(results), mac.log)
         finally:
             for _ in range(5):  # a touch interrupts this too

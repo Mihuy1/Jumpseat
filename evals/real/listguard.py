@@ -92,8 +92,9 @@ def server_of(title: str) -> tuple[str, str]:
 _CAPTCHA_ADDRESS = re.compile(r"/sorry/|/captcha([/?.]|$)|validatecaptcha|/cdn-cgi/challenge|captcha-delivery\.", re.IGNORECASE)
 _CAPTCHA_TITLE = re.compile(r"^(just a moment|attention required|are you a (robot|human)|robot check|security check"
                             r"|(please )?verify (that )?you('re| are) (a )?human)", re.IGNORECASE)
-_CAPTCHA_TEXT = re.compile(r"i'?m not a robot|verify (that )?you('re| are) (a )?human|enter the characters you see"
-                           r"|press (and|&) hold|unusual traffic from your|complete the captcha|vahvista,? että olet ihminen",
+_CAPTCHA_TEXT = re.compile(r"i'?m not a robot|prove your humanity|verify (that )?you('re| are) (a )?human"
+                           r"|enter the characters you see|press (and|&) hold|unusual traffic from your"
+                           r"|complete the captcha|vahvista,? että olet ihminen",
                            re.IGNORECASE)
 FEW_TEXTS = 60  # a page that asks has little on it, and an article may only mention such a thing
 
@@ -104,32 +105,50 @@ def captcha(url: str, title: str, texts: tuple[str, ...]) -> bool:
                 or len(texts) < FEW_TEXTS and any(_CAPTCHA_TEXT.search(t) for t in texts))
 
 
-# --- what may be clicked, per place: "" or why not -----------------------------------------------------------------------------
+# --- what is refused, per place: "" or why not -----------------------------------------------------------------------------
 
-_ACTION = re.compile(
-    r"\b(buy|purchase|pay|checkout|add to|subscribe|unsubscribe|follow|unfollow|join|post|tweet|reply|repost|like|vote|upvote"
-    r"|downvote|comment|send|share|save|report|edit|delete|remove|download|install|sign ?(in|up|out)|log ?(in|out)|accept|agree"
-    r"|osta|ostos\w*|tilaa|lähetä|julkaise|kirjaudu|rekisteröidy|poista|muokkaa|hyväksy|kommentoi|maksa|kassalle|seuraa|jaa)\b",
+# Harmful control names (English and Finnish): buying, posting, social actions, editing/deleting, signing in, private areas,
+# accepting all cookies, and captcha checkboxes.
+_HARMFUL = re.compile(
+    r"\b(buy|purchase|pay|checkout|add to|order|cart|basket"
+    r"|post|tweet|comment|reply|send|publish|submit"
+    r"|(un)?liked?|upvoted?|downvoted?|voted?|repost(ed)?|retweet(ed)?|share|award|donate|invite"
+    r"|(un)?follow(ing)?|join(ed)?|leave|(un)?subscribed?|premium|free trial|continue with|switch accounts?"
+    r"|saved?|bookmark(ed)?|report|block|mute|hide|archive|pin|mark as|go live"
+    r"|edit|delete|remove|discard|erase|reset|clear"
+    r"|upload|download|install|call"
+    r"|sign ?(in|up|out)|log ?(in|out)|register"
+    r"|account|profile(?! photo)|password|privacy|settings?|messages?|notifications?|inbox|chat"
+    r"|accept( all)?( cookies)?|agree|allow all"
+    r"|osta|ostos\w*|koriin|maksa|kassalle|tilaa"
+    r"|julkaise|kommentoi|vastaa|lähetä"
+    r"|tykkää|äänestä|jaa|uudelleenjulkaise|seuraa|liity"
+    r"|tallenna|kirjanmerk\w*|ilmoita|estä|mykistä"
+    r"|muokkaa|poista|tyhjennä|lataa|asenna|soita"
+    r"|kirjaudu|rekisteröidy|tili|profiili|salasana|yksityisyys|asetukset|viestit|ilmoitukset"
+    r"|hyväksy( kaikki)?( evästeet)?)\b"
+    r"|i'?m not a robot",
     re.IGNORECASE)
 # In a name of any length: shops put the product's name behind it.
 _TO_CART = re.compile(r"\badd to (my )?(cart|basket|bag|list|wish ?list)\b|\blisää (osto)?s?kori(in)?\b", re.IGNORECASE)
 # Links to these open a video, post or product.
 _CONTENT = re.compile(r"^/watch$|^/[^/]+/status/\d+/?$|^/r/[^/]+/comments/\w+|^/product/|/dp/[A-Z0-9]{10}(/|$)")
 _PRIVATE_PATH = re.compile(
-    r"/(log-?in|sign-?in|sign-?up|register|log-?out|sign-?out|account|cart|basket|ostoskori|checkout|kassa|buy|purchase|orders?"
-    r"|order-history|your-?(account|orders)|my-?(account|orders)|gp/css|oma-?tili|kirjaudu|premium_sign_up|paid_memberships"
-    r"|feed/(history|subscriptions|library|you)|wishlist|subscribe|compose|intent|share|submit|delete|edit|settings|messages?"
-    r"|inbox|notifications|bookmarks|chat|ap)(/|\.|$)", re.IGNORECASE)
+    r"/(log-?in|sign-?in|sign-?up|register|log-?out|sign-?out|account|profile|user|cart|basket|ostoskori|checkout|kassa|buy"
+    r"|purchase|orders?|order-history|your-?(account|orders)|my-?(account|orders)|gp/css|oma-?tili|kirjaudu|premium_sign_up"
+    r"|paid_memberships|feed/(history|subscriptions|library|you)|wishlist|subscribe|compose|intent|share|submit|delete|edit"
+    r"|settings|messages?|inbox|notifications|bookmarks?|chat|ap)(/|\.|$)", re.IGNORECASE)
 _ACTING_QUERY = re.compile(r"add-?to-?(cart|basket)|[?&](action|op)=(add|buy|delete|remove|follow|like|vote|logout)",
                            re.IGNORECASE)
 _FILE = re.compile(r"\.(exe|msi|dmg|pkg|zip|iso|apk|appimage|deb)$", re.IGNORECASE)
+# Window/tab controls in native apps that must never be clicked.
+_WINDOW_CHROME = re.compile(r"^(close|sulje|minimize|zoom|full screen)$", re.IGNORECASE)
 # The cookie banner's refusal, which the setup presses too.
-COOKIES = (r"reject( all)?( cookies| optional cookies| the use of cookies.*)?|decline( all)?( cookies)?"
+COOKIES = (r"disagree|reject( all)?( cookies| optional cookies| the use of cookies.*)?|decline( all)?( cookies)?"
            r"|(use |allow |accept )?(only )?(necessary|essential)( cookies)?( only)?|hylkää( kaikki)?"
            r"|vain välttämättömät( evästeet)?")
-_BUTTON = re.compile(
-    r"search|submit search|open search|go|hae|etsi|haku|avaa haku|(open )?(main )?menu|valikko|avaa valikko|" + COOKIES,
-    re.IGNORECASE)
+# Sites where the user's own signed-in Chrome is used: unnamed buttons are refused there.
+_SIGNED_IN = frozenset({"X", "Reddit"})
 
 
 def _address(url: str, hosts: tuple[str, ...]) -> str:
@@ -154,16 +173,20 @@ def _address(url: str, hosts: tuple[str, ...]) -> str:
 def _web(c: Control, guard: Guard) -> str:
     if not c.page:
         return "only what is in the web page, not the browser's own tabs and buttons"
+    if c.href and not c.href.endswith("#") and (why := _address(c.href, guard.place.hosts)):
+        return why
+    name = c.name.strip()
+    if guard.place.name in _SIGNED_IN and c.role == "button" and not name:
+        return "an unnamed button on a signed-in site"
     if c.role == "link":
-        if c.href.endswith("#") or (why := _address(c.href, guard.place.hosts)):
-            return why or "it leads nowhere, so it may do something"
-        short = len(c.name.split()) <= (SHORTER if _CONTENT.search(urlsplit(c.href).path) else SHORT)
-        acts = _TO_CART.search(c.name) or short and _ACTION.search(c.name)
+        short = len(name.split()) <= (SHORTER if _CONTENT.search(urlsplit(c.href).path) else SHORT)
+        acts = _TO_CART.search(name) or short and _HARMFUL.search(name)
         return "it may buy, post, send, change or delete" if acts else ""
-    if guard.is_field(c) or c.role in ("button", "combobox", "checkbox") and _BUTTON.fullmatch(
-            c.name.strip()):
+    if guard.is_field(c):
         return ""
-    return "not a known control: only links of this site, its search and refusing cookies"
+    if _TO_CART.search(name) or _HARMFUL.search(name):
+        return "it may buy, post, send, change or delete"
+    return ""
 
 
 _PRIVATE_SETTINGS = re.compile(r"apple ?(account|id)|icloud|wallet|internet ?accounts|password|users|family|privacy|touch ?id"
@@ -171,39 +194,34 @@ _PRIVATE_SETTINGS = re.compile(r"apple ?(account|id)|icloud|wallet|internet ?acc
 
 
 def _settings(c: Control, guard: Guard) -> str:
+    if _WINDOW_CHROME.fullmatch(c.name.strip()):
+        return "window controls are refused"
     if _PRIVATE_SETTINGS.search(f"{c.name} {c.native_id}"):
         return "a private page"
-    if re.search(r"\b(erase|reset|restart|shut ?down|sign (in|out)|turn (on|off))\b", c.name, re.IGNORECASE):
-        return "it changes something"
-    sidebar = any(i.casefold() == "sidebar" for i in c.inside) or c.native_id.startswith("com.apple.settings.")
-    if c.role in ("row", "button", "text") and sidebar or c.role == "button" and c.name in ("Go Back", "Go Forward", "Back"):
-        return ""
-    return "" if guard.is_field(c) else "only the pages in the sidebar, back and forward: no setting is changed"
+    if c.role in ("radio", "checkbox", "slider", "combobox") or re.search(
+            r"\b(erase|reset|restart|shut ?down|sign (in|out)|turn (on|off))\b", c.name, re.IGNORECASE) or _HARMFUL.search(c.name):
+        return "it changes a system setting"
+    return ""
 
 
 def _podcasts(c: Control, guard: Guard) -> str:
-    if c.native_id.startswith("podcasts.tabBar.") or guard.is_field(c):
-        return ""
+    if _WINDOW_CHROME.fullmatch(c.name.strip()):
+        return "window controls are refused"
     if re.search(r"follow|account|context|bookmark|download|filterMenu|miniPlayer", c.native_id, re.IGNORECASE):
         return "changes the library or the player"
-    # Only the show the Requests name. The start of the name counts: a card may also say that its show is followed.
-    named = c.role in ("button", "row", "text") and c.name.startswith("Waveform")
-    return "" if named else "only the tabs, the search field and the show the test looks for"
+    if _HARMFUL.search(c.name):
+        return "it may buy, change or delete"
+    return ""
 
 
 def _maps(c: Control, guard: Guard) -> str:
-    if guard.is_field(c):
-        return ""
+    if _WINDOW_CHROME.fullmatch(c.name.strip()):
+        return "window controls are refused"
     if re.search(r"UserLocation|AddButton|Favorite|MoreButton|LabeledValueActionRow", c.native_id) or re.search(
             r"^(add|pin|more|tracking|favou?rite|report|share|call|website)|guide|current location|my location|reserve|tickets",
-            c.name, re.IGNORECASE) or _ACTION.search(c.name):
+            c.name, re.IGNORECASE) or _HARMFUL.search(c.name):
         return "saves something, leaves the app or asks for the location"
-    if c.role in ("row", "button", "text") and "helsinki" in c.name.casefold():
-        return ""
-    if c.role in ("button", "radio", "menuitem") and re.fullmatch(
-            r"satellite|explore|driving|transit|(choose )?map( mode| type| style)?", c.name, re.IGNORECASE):
-        return ""
-    return "only the search field, its results for the station and the map's kinds"
+    return ""
 
 
 def _discord(c: Control, guard: Guard) -> str:
@@ -226,14 +244,14 @@ def _discord(c: Control, guard: Guard) -> str:
 
 
 def _obsidian(c: Control, guard: Guard) -> str:
+    if _WINDOW_CHROME.fullmatch(c.name.strip()):
+        return "window or tab controls are refused"
     if guard.is_field(c):
         return ""
-    if c.role in ("button", "tab", "radio") and re.fullmatch(
-            r"(search|files|file explorer|(toggle|expand|collapse) left sidebar)( \(.*\))?", c.name, re.IGNORECASE):
-        return ""
-    if c.role in ("row", "text", "button", "link") and c.name.removesuffix(".md") in guard.notes:
-        return ""
-    return "only the test's notes, the file list and search: nothing that edits"
+    if c.role in ("textarea", "checkbox", "radio", "slider") or _HARMFUL.search(c.name) or re.search(
+            r"\b(new note|new folder|create|rename|move|vault|sync)\b", c.name, re.IGNORECASE):
+        return "it may edit, create or delete notes"
+    return ""
 
 
 # --- the places --------------------------------------------------------------------------------------------------------------
@@ -372,6 +390,8 @@ class Guard:
                 return "a password field"
             if control.role not in ROLES:
                 return "an unknown control"
+            if control.role == "slider":
+                return "sliders are refused"
             if why := self.place.click(control, self):
                 return why
         return ""

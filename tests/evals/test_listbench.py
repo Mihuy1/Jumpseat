@@ -125,9 +125,143 @@ def test_discord_names_with_unread_messages_and_a_channels_picture_are_known_and
 
 def test_a_sites_menu_may_be_opened_whatever_kind_of_control_it_is():
     front = web("yle", "https://yle.fi/")
-    for role in ("button", "combobox"):
+    for role in ("button", "combobox", "text", "menuitem"):
         menu, other = (Control(role, name, page=True) for name in ("Valikko", "Tilaa"))
         assert not guard("yle").why_not_click(front, menu, menu) and guard("yle").why_not_click(front, other, other)
+    # Clicking by sight hits `under` with `target=None`.
+    valikko = Control("text", "Valikko", page=True)
+    assert guard("yle").why_not_click(front, None, valikko) == ""
+
+
+def test_allow_by_default_still_refuses_harmful_controls_and_window_chrome():
+    front = web("bleeping", "https://www.bleepingcomputer.com/")
+    bleeping = guard("bleeping")
+    for name in ("DISAGREE", "Close", "Dismiss", "Not now", "No, thanks", "Sulje", "Ei kiitos", "More options"):
+        c = Control("button", name, page=True)
+        assert bleeping.why_not_click(front, c, c) == "", name
+    # Browser chrome and native app window/tab close buttons are still refused.
+    browser_close = Control("button", "Close", page=False)
+    assert bleeping.why_not_click(front, browser_close, browser_close)
+    close_account = Control("button", "Close account", page=True)
+    assert bleeping.why_not_click(front, close_account, close_account)
+    for place, app_front, more in (
+        ("obsidian", NOTE, VAULT),
+        ("settings", app("settings", "Displays"), {}),
+        ("discord", DISCORD, {"servers": SERVERS}),
+        ("maps", app("maps", "Maps"), {}),
+        ("podcasts", app("podcasts", "Home"), {}),
+    ):
+        g = guard(place, **more)
+        assert g.why_not_click(app_front, Control("button", "Close"), Control("button", "Close"))
+    # A link named like a harmless control still has to lead to a safe page of the site.
+    bad_link = link("https://www.amazon.com/gp/buy/spc", "Close")
+    assert guard("amazon").why_not_click(web("amazon", "https://www.amazon.com/"), bad_link, bad_link)
+    # Buying, posting, sending, deleting, accepting all cookies, Finnish harmful names, and captchas are refused.
+    for place, f, c in (
+        ("amazon", web("amazon", "https://www.amazon.com/dp/X"), Control("button", "Add to Cart", page=True)),
+        ("bleeping", front, Control("button", "AGREE", page=True)),
+        ("yle", web("yle", "https://yle.fi/"), Control("button", "Hyväksy kaikki evästeet", page=True)),
+        ("yle", web("yle", "https://yle.fi/"), Control("button", "Kirjaudu", page=True)),
+        ("gigantti", web("gigantti", "https://www.gigantti.fi/"), Control("button", "Osta nyt", page=True)),
+        ("x", web("x", "https://x.com/NASA"), Control("button", "Post", page=True)),
+        ("x", web("x", "https://x.com/NASA"), Control("button", "Send", page=True)),
+        ("x", web("x", "https://x.com/NASA"), Control("button", "", page=True)),
+        ("reddit", web("reddit", "https://www.reddit.com/r/woodworking/"), Control("button", "", page=True)),
+        ("obsidian", NOTE, Control("button", "Delete file")),
+        ("reddit", web("reddit", "https://www.reddit.com/r/woodworking/"), Control("checkbox", "I'm not a robot", page=True)),
+    ):
+        more = VAULT if place == "obsidian" else {}
+        assert guard(place, **more).why_not_click(f, c, c)
+
+
+def test_signed_in_x_and_reddit_controls_and_discard_actions_are_refused():
+    x_front = web("x", "https://x.com/NASA")
+    r_front = web("reddit", "https://www.reddit.com/r/woodworking/")
+    x_guard, r_guard = guard("x"), guard("reddit")
+    # X2 still works: "Opens profile photo" is allowed.
+    photo = link("https://x.com/NASA/photo", "Opens profile photo")
+    assert x_guard.why_not_click(x_front, photo, photo) == ""
+    # Buttons on signed-in X and Reddit for social actions, account/profile, messages, notifications, and discarding.
+    for name in ("Like", "Upvote", "Downvote", "Vote", "Post", "Create Post", "Reply", "Repost", "Retweet",
+                 "Follow", "Unfollow", "Join", "Save", "Bookmark", "Messages", "Notifications",
+                 "Profile", "Account menu", "Discard", "Discard draft", "Delete", "Delete post"):
+        btn = Control("button", name, page=True)
+        assert x_guard.why_not_click(x_front, btn, btn), f"X button {name}"
+        assert r_guard.why_not_click(r_front, btn, btn), f"Reddit button {name}"
+    # Links to profile, account, messages, notifications, bookmarks, compose/submit, or named like an action.
+    for site_guard, front, bad_links in (
+        (x_guard, x_front, [
+            link("https://x.com/exampleuser", "Profile"),
+            link("https://x.com/messages", "Messages"),
+            link("https://x.com/notifications", "Notifications"),
+            link("https://x.com/i/bookmarks", "Bookmarks"),
+            link("https://x.com/compose/post", "Post"),
+            link("https://x.com/settings/account", "Settings"),
+            link("https://x.com/NASA/status/1", "Like"),
+            link("https://x.com/NASA/status/1", "Repost"),
+            link("https://x.com/NASA/status/1", "Reply"),
+            link("https://x.com/NASA/status/1", "Bookmark"),
+            link("https://x.com/NASA/status/1", "Discard"),
+        ]),
+        (r_guard, r_front, [
+            link("https://www.reddit.com/user/exampleuser/", "View Profile"),
+            link("https://www.reddit.com/notifications", "Notifications"),
+            link("https://www.reddit.com/chat", "Chat"),
+            link("https://www.reddit.com/message/inbox", "Messages"),
+            link("https://www.reddit.com/submit", "Create Post"),
+            link("https://www.reddit.com/settings/", "Settings"),
+            link("https://www.reddit.com/r/woodworking/", "Join"),
+            link("https://www.reddit.com/r/woodworking/comments/abc", "Save"),
+            link("https://www.reddit.com/r/woodworking/comments/abc", "Upvote"),
+            link("https://www.reddit.com/r/woodworking/comments/abc", "Account"),
+        ]),
+    ):
+        for target in bad_links:
+            assert site_guard.why_not_click(front, target, target), target
+
+
+def test_default_browser_uses_chrome_for_x_and_reddit_and_checks_chrome_before_starting(monkeypatch):
+    pytest.importorskip("Quartz")
+    from evals.real import listmac
+
+    assert listmac.browser_for("x", "auto") == "chrome"
+    assert listmac.browser_for("reddit", "auto") == "chrome"
+    assert listmac.browser_for("youtube", "auto") == "test"
+    assert listmac.browser_for("bleeping", "auto") == "test"
+    assert listmac.browser_for("x", "test") == "test"
+    assert listmac.browser_for("youtube", "chrome") == "chrome"
+
+    class FakeBrowser:
+        def __init__(self, which):
+            self.which = which
+            self.bundle = "com.google.Chrome" if which == "chrome" else "com.google.chrome.for.testing"
+
+    monkeypatch.setattr(listmac, "Browser", FakeBrowser)
+    monkeypatch.setattr(listmac.appbench, "running", lambda bundle: [])
+    jobs = [j for j in listbench.plan(listbench.requests()) if j.request.key in ("X1", "Y1")]
+    with pytest.raises(SystemExit, match="Google Chrome is not running"):
+        listmac.browsers_for(jobs, set(), "auto")
+    # If only test-browser sites are run, Chrome need not be open.
+    y_only = [j for j in jobs if j.request.key == "Y1"]
+    assert "test" in listmac.browsers_for(y_only, set(), "auto")
+    assert set(listmac.browsers_for(jobs, set(), "test")) == {"test"}
+
+    # If a test-browser site hits a captcha in auto mode, run_job retries once in Chrome and records that browser.
+    seen = []
+
+    def fake_once(mac, job, model, browser, servers, out):
+        seen.append(browser.bundle)
+        if browser.own:
+            return {"ok": None, "result": "captcha", "counts": False, "browser": browser.bundle}
+        return {"ok": True, "result": "right", "counts": True, "browser": browser.bundle}
+
+    monkeypatch.setattr(listmac, "_run_once", fake_once)
+    monkeypatch.setattr(listmac.appbench, "running", lambda bundle: [object()] if bundle == "com.google.Chrome" else [])
+    test_b = SimpleNamespace(own=True, bundle="com.google.chrome.for.testing")
+    chrome_b = SimpleNamespace(own=False, bundle="com.google.Chrome")
+    record = listmac.run_job(SimpleNamespace(log=lambda m: None), y_only[0], None, test_b, (), Path("."), fallback=chrome_b)
+    assert seen == ["com.google.chrome.for.testing", "com.google.Chrome"]
+    assert record["ok"] is True and record["browser"] == "com.google.Chrome"
 
 
 # --- the dry run: every kind of blocked input -----------------------------------------------------------------------------
@@ -147,7 +281,6 @@ def test_a_click_by_mouse_is_judged_by_what_is_under_the_pointer():
     youtube, card = guard("youtube"), link("https://www.youtube.com/watch?v=abc")
     words = Control("text", "A headline", page=True)
     assert youtube.why_not_click(YOUTUBE, words, card) == ""  # words inside a link: the link is what gets clicked
-    assert youtube.why_not_click(YOUTUBE, words, words)  # words in no link: unknown
     assert youtube.why_not_click(YOUTUBE, card, Control("button", "Add to cart", page=True))  # a button on top of it
     assert youtube.why_not_click(YOUTUBE, card, None)
     assert youtube.why_not_click(YOUTUBE, card, card, related=False)
@@ -356,7 +489,9 @@ def test_a_captcha_is_no_wrong_answer_and_the_run_can_be_repeated():
     assert listguard.captcha("https://www.google.com/sorry/index", "", ())
     assert listguard.captcha("https://shop.example/x", "Just a moment...", ())
     assert listguard.captcha("https://shop.example/x", "Shop", ("Verify you are human",))
-    article = ("Sites ask you to verify you are human.", *(f"Paragraph {n}" for n in range(100)))
+    assert listguard.captcha("https://www.reddit.com/r/woodworking/", "Reddit - Prove your humanity", ("Prove your humanity",))
+    assert listguard.captcha("https://www.reddit.com/r/woodworking/", "Reddit", ("I'm not a robot",))
+    article = ("Sites ask you to prove your humanity or verify you are human.", *(f"Paragraph {n}" for n in range(100)))
     assert not listguard.captcha("https://news.example/captchas-explained", "All about CAPTCHA tests", article)
 
 
@@ -452,3 +587,11 @@ def test_requests_for_discord_cannot_run_without_two_approved_servers():
         wanted = {r.key: r for r in listbench.requests(servers, "test-vault")}
         assert wanted["D1"].missing
     assert not wanted["D2"].missing and listbench.requests((), "test-vault")[0].missing == ""
+
+
+@pytest.mark.parametrize("name", ["Unlike", "Liked", "Following", "Give award", "Continue with Google", "Lisää koriin",
+                                  "1234 Likes. Like", "Joined", "Switch accounts"])
+def test_what_changes_a_signed_in_account_is_refused(name):
+    guard = listguard.Guard(listguard.PLACES["x"], "browser")
+    assert listguard._web(listguard.Control("button", name, page=True), guard)
+    assert not listguard._web(listguard.Control("button", "Close", page=True), guard)

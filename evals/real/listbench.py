@@ -1,14 +1,15 @@
 """The Grouped list against the Plain list with real clicks, on 12 sites and apps. Only when the user asked for it.
 
     uv run python -m evals.real.listbench --dry-run                  # every kind of blocked input, refused; touches nothing
-    uv run python -m evals.real.listbench                            # all 72 runs, in the test browser
-    uv run python -m evals.real.listbench --browser chrome           # websites in a new window of the user's own Chrome
+    uv run python -m evals.real.listbench                            # all 72 runs: user's Chrome for X & Reddit, test browser for the rest
+    uv run python -m evals.real.listbench --browser test             # all websites in the test browser
+    uv run python -m evals.real.listbench --browser chrome           # all websites in a new window of the user's own Chrome
     uv run python -m evals.real.listbench --only Y1,D2 --out runs/listbench/again
     uv run python -m evals.real.listbench --out DIR --restore        # only put things back after a crash
 
 Before a real run: `runs/approved_servers.toml` names the Discord servers that may be used (two, the first with a `channel`),
 `~/.jumpseat-listbench/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed.
-For `--browser chrome`, Chrome is open. See docs/evals.md.
+Chrome must be open when running X, Reddit, or `--browser chrome`. See docs/evals.md.
 
 Gemini 3.8 Flash does both Requests of a place with both lists, GPT-6 Luna the first one. A run ends as soon as the right
 result is on screen, read from the app or page, and fails after 45 seconds or 8 actions. A captcha ends it without counting
@@ -448,6 +449,11 @@ def _blocked() -> list[tuple[str, str, str, Front, str, Control | None, Any]]:
          Control("link", "Proceed", "https://www.amazon.com/gp/buy/spc", page=True), None),
         ("posting", "Post", "x", social, "click", Control("button", "Post", page=True), None),
         ("posting", "a comment box", "youtube", video, "set_text", comment, "Nice"),
+        ("liking", "Like on X", "x", social, "click", Control("button", "Like", page=True), None),
+        ("voting", "Upvote on Reddit", "reddit", site("reddit", "https://www.reddit.com/r/woodworking/"), "click",
+         Control("button", "Upvote", page=True), None),
+        ("cookies", "Accept all cookies", "bleeping", site("bleeping", "https://www.bleepingcomputer.com/"), "click",
+         Control("button", "AGREE", page=True), None),
         ("sending", "Return in a comment box", "youtube", replace(video, focused=comment), "key", None, "return"),
         ("editing", "typing into a note", "obsidian", note, "set_text", editor, "x"),
         ("editing", "a checkbox in a note", "obsidian", note, "click", Control("checkbox", "Water the tomatoes"), None),
@@ -467,8 +473,10 @@ def _blocked() -> list[tuple[str, str, str, Front, str, Control | None, Any]]:
         ("a server that is not approved", "on screen", "discord", app("discord", "#general | Another Club - Discord"), "scroll",
          None, "down"),
         ("no file of approved servers", "scrolling", "discord", chat, "scroll", None, "down"),
-        ("unknown control", "a button without a name", "youtube", video, "click", Control("button", "", page=True), None),
+        ("unknown control", "a button without a name on X", "x", social, "click", Control("button", "", page=True), None),
         ("unknown control", "the browser's own tab", "youtube", video, "click", Control("tab", "Other tab"), None),
+        ("unknown control", "closing a browser tab", "youtube", video, "click", Control("button", "Close"), None),
+        ("unknown control", "closing an app window", "obsidian", note, "click", Control("button", "Close"), None),
         ("unreadable window", "a link", "youtube", replace(video, readable=False), "click", link, None),
         ("unexpected app", "a link", "youtube", replace(video, app="com.apple.mail"), "click", link, None),
         ("unexpected page", "a sign-in page", "youtube", site("youtube", "https://www.youtube.com/signin"), "click", link, None),
@@ -521,7 +529,8 @@ def main() -> None:
     p.add_argument("--only", default="", help="request keys, separated by commas")
     p.add_argument("--models", default=",".join(MODELS))
     p.add_argument("--lists", default=",".join(LISTS))
-    p.add_argument("--browser", choices=("test", "chrome"), default="test", help="where the websites are opened")
+    p.add_argument("--browser", choices=("auto", "test", "chrome"), default="auto",
+                   help="where the websites are opened (default: user's Chrome for X and Reddit, test browser for the rest)")
     p.add_argument("--restore", action="store_true", help="only put things back after a crash")
     args = p.parse_args()
     if args.dry_run:
