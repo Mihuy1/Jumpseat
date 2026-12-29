@@ -221,4 +221,9 @@ container's line. Quotes, brackets and line breaks in screen text are replaced a
 
 A length limit, link addresses, long texts and text out of view are planned. Until then a text line stops at 160 characters,
 also one joined from shorter pieces. What a picture shows, as its page describes it, is written only as part of the name of a
-control that has no other name. Confirmations use a control's own name and its nearest named surroundings.
+control that has no other name. Confirmations, Serious action checks, group actions and moved-button rechecks read what a
+control belongs to from the outline: the nearest `row`, `article` or `group` around it (its heading, container name, or first
+words). A container holding two or more cards or rows is ignored, so a control beside cards uses only its own name. Without
+a `row`, `article` or `group`, confirmations use only the control's own name, while Serious action checks for agreeing buttons
+still check the control's context and dialog. Password fields are skipped, and tab close buttons use their tab's name. Click
+correction by Item (`means_item`) does not run for the Plain list; the name checks (`means_named`, `means_other`) stay.

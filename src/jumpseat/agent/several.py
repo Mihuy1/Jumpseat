@@ -10,7 +10,7 @@ from ..desktop.base import Desktop
 from ..types import Element, Observation
 from .addresses import plain
 from .approval import CONTENT
-from .words import item_of, name_of, quote
+from .words import name_of, quote, surround_of
 
 NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 ASIDE = {"close", "tab", "tabs"}  # they say what is done, not which one it is
@@ -24,8 +24,8 @@ def _words(text: str) -> set[str]:
 def _about(e: Element, obs: Observation) -> set[str]:
     if e.closes:
         return _words(e.context)
-    item = item_of(e, obs)
-    return _words(" ".join([e.name, e.value or "", e.context, *([item.title, *item.details] if item else [])]))
+    owner = surround_of(e, obs)
+    return _words(" ".join([e.name, e.value or "", e.context, *([owner.title, *owner.details] if owner else [])]))
 
 
 def _fits(said: str, e: Element, among: list[Element], obs: Observation) -> tuple[bool, list[Element]]:
@@ -82,7 +82,10 @@ def misnamed(picks: list[tuple[Element, str]], obs: Observation, ids: frozenset[
 
 
 def _about_said(e: Element, obs: Observation) -> str:
-    return e.context if e.closes else (item_of(e, obs).title if item_of(e, obs) else e.name)
+    if e.closes:
+        return e.context
+    owner = surround_of(e, obs)
+    return owner.title if owner and owner.title else e.name
 
 
 def anchor(e: Element, obs: Observation) -> Element:
@@ -105,8 +108,8 @@ def _key(e: Element, obs: Observation) -> tuple:
     the title and details of its item: mails of one sender differ in those only, and lists reuse their rows."""
     if is_tab(e):
         return e.role, e.secure, re.sub(r"\d+", "", e.name).strip(), re.sub(r"\d+", "", e.context).strip()
-    item = item_of(e, obs)
-    return e.role, e.secure, e.name, e.context, (item.title, item.details) if item else ()
+    owner = surround_of(e, obs)
+    return e.role, e.secure, e.name, e.context, (owner.title, owner.details) if owner else ()
 
 
 def _alike(a: Element, before: Observation, b: Element, now: Observation) -> bool:

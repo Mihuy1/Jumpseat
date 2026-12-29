@@ -45,7 +45,7 @@ from .prompt import messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, item_of, name_of, phrase, quote
+from .words import Phrase, item_of, name_of, phrase, quote, surround_of
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
@@ -3080,9 +3080,24 @@ def _readable_for_recheck(element: Element, obs: Observation) -> bool:
 
 
 def _button_places(obs: Observation, peers: list[Element]) -> dict[int, list[tuple]]:
-    """Describe same-name buttons by area and item without relying on observation-local IDs."""
+    """Describe same-name buttons by area and item or outline group without relying on observation-local IDs."""
     ids = {e.id for e in peers}
     places: defaultdict[int, list[tuple]] = defaultdict(list)
+    if obs.outline:
+        areas_by_id: defaultdict[int, list[str]] = defaultdict(list)
+        for area in obs.areas:
+            for entry in area.entries:
+                if not isinstance(entry, Item) and entry in ids:
+                    areas_by_id[entry].append(area.name)
+        for e in peers:
+            owner = surround_of(e, obs)
+            area_names = areas_by_id.get(e.id) or ([""] if owner is not None else [])
+            for area_name in area_names:
+                if owner is not None:
+                    places[e.id].append(((area_name, owner.title, owner.details), False))
+                else:
+                    places[e.id].append(((area_name,), False))
+        return places
     for area in obs.areas:
         for entry in area.entries:
             if isinstance(entry, Item):
@@ -3272,9 +3287,9 @@ def means_other(said: str, target: Element | None, obs: Observation) -> bool:
     wanted = _words(re.split(r"\b(?:in|on|at|from|under|near)\b", said)[0]) - NOT_NAMES
     if not wanted or target is None or target.nameless:  # of that one it says what it does
         return False
-    item = item_of(target, obs)
+    owner = surround_of(target, obs)
     about = [target.name, target.value or "", target.context]
-    about += [item.title, *item.details] if item else []
+    about += [owner.title, *owner.details] if owner else []
     if wanted & _words(" ".join(about)):
         return False
     return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
@@ -3287,8 +3302,8 @@ def missed_words(said: str, found: Element | None, obs: Observation, point: tupl
     wanted = _words(said) - NOT_NAMES
     if not wanted or found is None or not found.name.strip():
         return ""
-    item = item_of(found, obs)
-    called = _words(" ".join([found.name, found.value or "", found.context, item.title if item else ""]))
+    owner = surround_of(found, obs)
+    called = _words(" ".join([found.name, found.value or "", found.context, owner.title if owner else ""]))
     if len(wanted & called) * 2 > len(wanted):
         return ""
     written = [e for e in obs.elements if any(h.whole for h in spans.find([e.full or e.name], said))]
@@ -3329,6 +3344,8 @@ def means_item(said: str, target: Element | None, obs: Observation,
     """The model says the title of an item but gives the number of a control in it, such as "More":
     what opens the item. None when what it says fits the control too. A link there may repeat the title, as an address or
     after the site's name, and leads somewhere else: the title alone means the item."""
+    if obs.outline:
+        return None
     item = item_of(target, obs) if target else None
     if item is None or item.open == target.id or item.open not in ids:
         return None
