@@ -1503,3 +1503,15 @@ Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
 saved-window coverage check counts exclusions by role and reason.
 **Not tried** on real apps or sites, or with a real model.
 
+## 65. A runner for the list comparison that refuses what it doesn't know
+
+Built on 2026-12-29. See [evals.md](evals.md#the-screen-list-comparison).
+
+- **Blocks in code, below the model:** each place lists what may be clicked and which keys may be pressed. The older
+  benchmark partly listed what may not be clicked; here anything unknown is refused.
+- **Success is read from the app or page,** and a run ends as soon as it is there, so that test runs take no longer than needed.
+- **The guard reads nothing of the Mac itself,** so the dry run and the tests use the same checks as a real run.
+- **Discord server names stay in a file under `runs/`,** as they are private.
+
+**Trade-offs.** A harmless control that isn't listed is refused too, the same for both lists. **Not tried** on real apps or
+sites: the start states, the names the guard expects in each app and the addresses that count as right.
