@@ -651,3 +651,47 @@ def test_repeated_link_address_in_same_card_uses_same():
         "  article",
         '    4 link "Story again" → "news.example/story-1"',
     ]
+
+
+def test_two_similar_cards_become_groups_but_two_layout_wrappers_do_not():
+    def episode(y, title):
+        return web("AXGroup", web("AXLink", title=title, y=y), web("AXButton", title="Play", y=y + 20),
+                   text("32 min", web=True, y=y + 40), y=y, w=400, h=70)
+
+    two_cards = web("AXWebArea", episode(0, "Ep 1"), episode(80, "Ep 2"), w=800, h=300)
+    shown_cards, _ = listed(window(two_cards))
+    assert shown_cards.text.splitlines()[1:] == [
+        "page",
+        "  group",
+        '    1 link "Ep 1"',
+        '    2 button "Play"',
+        '    text "32 min"',
+        "  group",
+        '    4 link "Ep 2"',
+        '    5 button "Play"',
+        '    text "32 min"',
+    ]
+
+    # Header + body (different heights): must not become groups.
+    header = web("AXGroup", web("AXLink", title="Home", y=0), web("AXButton", title="Menu", y=0),
+                 text("Site", web=True, y=0), y=0, w=800, h=40)
+    body = web("AXGroup", web("AXLink", title="Post", y=60), web("AXButton", title="Share", y=90),
+               text("Article", web=True, y=120), y=60, w=800, h=500)
+    shown_hb, _ = listed(window(web("AXWebArea", header, body, w=800, h=600)))
+    assert "  group" not in shown_hb.text.splitlines()
+
+    # Sidebar + main column (different widths): must not become groups.
+    side = web("AXGroup", web("AXLink", title="A", y=0), web("AXButton", title="B", y=30),
+               text("Nav", web=True, y=60), y=0, w=200, h=500)
+    main = web("AXGroup", web("AXLink", title="C", y=0), web("AXButton", title="D", y=30),
+               text("Body", web=True, y=60), y=0, w=600, h=500)
+    shown_cols, _ = listed(window(web("AXWebArea", side, main, w=800, h=600)))
+    assert "  group" not in shown_cols.text.splitlines()
+
+    # Two equal-sized columns holding a nested section: must not become groups.
+    left = web("AXGroup", web("AXGroup", web("AXLink", title="A", y=0), subrole="AXLandmarkNavigation", y=0),
+               web("AXButton", title="B", y=30), text("L", web=True, y=60), y=0, w=400, h=500)
+    right = web("AXGroup", web("AXLink", title="C", y=0), web("AXButton", title="D", y=30),
+                text("R", web=True, y=60), y=0, w=400, h=500)
+    shown_sec, _ = listed(window(web("AXWebArea", left, right, w=800, h=600)))
+    assert "  group" not in shown_sec.text.splitlines()

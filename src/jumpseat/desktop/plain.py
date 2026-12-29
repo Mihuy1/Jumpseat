@@ -628,23 +628,26 @@ def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
     a control that the next has not."""
 
     @cache
-    def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str]]:
+    def contents(node: Node, parent: Node) -> tuple[int, int, frozenset[str], bool]:
         role = _role(node, parent)
         if node.secure:
-            return 1, 1, frozenset({role or "textfield"})
+            return 1, 1, frozenset({role or "textfield"}), False
         ignored = reader.omitted.get(node) in ("accessibility-part", "window-control", "layout-row")
         kind = "" if ignored else role or ("text" if is_text(node) and own_text(node) else "")
         kinds = {kind} if kind else set()
         count = entries = int(bool(kind))
+        container = None if kind else _container(node, False, reader)
+        has_section = container is not None and container.kind != "heading"
         for kid in node.kids:
-            size, child_entries, child_kinds = contents(kid, node)
+            size, child_entries, child_kinds, child_section = contents(kid, node)
             count += size
             entries += child_entries
             kinds.update(child_kinds)
+            has_section |= child_section
         # A wrapper around just one control or section adds no boundary of its own.
-        if entries > 1 and (kind or _container(node, False, reader) is not None):
+        if entries > 1 and (kind or container is not None):
             entries = 1
-        return count, entries, frozenset(kinds)
+        return count, entries, frozenset(kinds), has_section
 
     cards: set[Node] = set()
     # Only parents used in the outline matter, but all their children count, whether in view or not.
@@ -654,19 +657,40 @@ def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
             if kid.kids and not kid.secure and not _role(kid, parent) and kid not in reader.omitted
             and not clean(kid.title or kid.desc or kid.label) and _container(kid, False, reader) is None
         ]
-        if len(siblings) < 3:
+        if len(siblings) < 2:
             continue
-        rich: dict[tuple[str, str], list[tuple[Node, frozenset[str]]]] = defaultdict(list)
+        rich: dict[tuple[str, str], list[tuple[Node, int, frozenset[str], bool]]] = defaultdict(list)
         for sibling in siblings:
-            count, entries, kinds = contents(sibling, parent)
+            count, entries, kinds, has_section = contents(sibling, parent)
             if count >= 3 and entries > 1 and kinds - {"text"}:
-                rich[sibling.role, sibling.subrole].append((sibling, kinds))
+                rich[sibling.role, sibling.subrole].append((sibling, count, kinds, has_section))
         for cohort in rich.values():
-            made = Counter(kinds for _, kinds in cohort)
+            made = Counter(kinds for _, _, kinds, _ in cohort)
             like = {a: sum(n for b, n in made.items() if 2 * len(a & b) >= len(a | b)) for a in made}
-            cards.update(sibling for sibling, kinds in cohort if like[kinds] >= 3)
+            matched = [sibling for sibling, _, kinds, _ in cohort if like[kinds] >= 3]
+            if matched:
+                cards.update(matched)
+            elif len(cohort) == 2 and _pair_of_cards(cohort[0], cohort[1]):
+                cards.update(sibling for sibling, *_ in cohort)
     contents.cache_clear()
     return cards
+
+
+def _pair_of_cards(
+    first: tuple[Node, int, frozenset[str], bool], second: tuple[Node, int, frozenset[str], bool],
+) -> bool:
+    """Two unnamed siblings are cards (not header+body or two page columns) when they share the exact
+    same kinds of contents, have similar small item counts, contain no nested sections, and match in size."""
+    (a, count_a, kinds_a, sec_a), (b, count_b, kinds_b, sec_b) = first, second
+    if sec_a or sec_b or kinds_a != kinds_b:
+        return False
+    if max(count_a, count_b) > 16 or min(count_a, count_b) * 2 < max(count_a, count_b):
+        return False
+    if not (a.rect and b.rect and a.rect.w > 0 and a.rect.h > 0 and b.rect.w > 0 and b.rect.h > 0):
+        return False
+    same_width = min(a.rect.w, b.rect.w) >= 0.8 * max(a.rect.w, b.rect.w)
+    similar_height = min(a.rect.h, b.rect.h) >= 0.4 * max(a.rect.h, b.rect.h)
+    return same_width and similar_height
 
 
 def _container(node: Node, root: bool, reader: _Reader) -> _Open | None:
