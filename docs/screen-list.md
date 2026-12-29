@@ -199,14 +199,22 @@ scrolling and Blocked tabs. An article can contain several offers, each on its o
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in
-`group "Comments"`. A web table row used for layout gets a `row` container line without a number. The list omits empty rows,
+`group "Comments"`. A heading wraps its link or text, including when it only has a title. A web table row used for layout
+gets a `row` container line without a number. The list omits empty rows,
 empty containers, scroll bars, splitters and the window's own buttons. An element needs at least four points visible in both
 dimensions to be listed. A name that only repeats the window's title is left out.
 
-A password field is listed without a number, and nothing in it is read. A browser tab's close button is written once under
+Split text pieces on a web page are joined into one `text` line only when there is no control, container line or password field
+among them (up to 300 characters), so a named section that holds only text keeps its line and name. Text that only repeats the
+shown name (or reported value) of the control it is in is left out; if the control's name was cut short at 120 characters, text
+missing from the shown part is kept. Text inside an editable field that reports no value is listed under the field, never as its
+`value`, so a hint such as "Search" is not mistaken for a value and checks after typing work as before.
+
+A password field is listed without a number, and nothing in it is read, including nested password fields and password fields
+inside dialogs. A browser tab's close button is written once under
 its tab. If the browser hides that button, Jumpseat can select the tab and close it. A tab of a Blocked site is left out with
 everything under it, and a title outside the page that names it is removed from its container's line. Quotes, brackets and
 line breaks in screen text are replaced as in the Grouped list.
 
-Joining split sentences, a length limit, link addresses, long texts and text out of view are planned. Confirmations use a
-control's own name and its nearest named surroundings.
+A length limit, link addresses, long texts and text out of view are planned. Confirmations use a control's own name and its
+nearest named surroundings.
