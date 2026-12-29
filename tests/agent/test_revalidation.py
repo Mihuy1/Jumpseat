@@ -4,7 +4,7 @@ from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
-from fake import FakeDesktop, click, el, finish, run, screen
+from fake import FakeDesktop, changed_screen, click, el, finish, run, screen
 
 from jumpseat.agent.loop import CHANGED, RECHECK_DRIFT, Agent
 from jumpseat.agent.trace import Trace
@@ -28,7 +28,7 @@ def diagnostics(trace):
 
 
 def test_approved_send_after_a_transient_placeholder_change():
-    changed = replace(BEFORE, elements=[replace(FIELD, name="rotating-placeholder"), SEND], shortened=True)
+    changed = changed_screen(BEFORE, elements=[replace(FIELD, name="rotating-placeholder"), SEND], shortened=True)
     sent = screen(el(1, "text", "Delivered"))
     desktop = FakeDesktop(BEFORE, {("click", SEND.name): sent})
     desktop.observe = Mock(side_effect=[BEFORE, changed, BEFORE, BEFORE, sent])
@@ -83,8 +83,8 @@ def ready(tmp_path):
 def test_same_name_candidates_and_relative_geometry(ready, rects, drift):
     candidates = [replace(SEND, id=i, rect=rect) for i, rect in enumerate(rects, 8)]
     # Neither a renamed button nor a same-name link would pass the target check.
-    fresh = replace(BEFORE, elements=[
-        replace(SEND, name="private-replacement"), replace(SEND, role="link"), *candidates,
+    fresh = changed_screen(BEFORE, elements=[
+        replace(SEND, name="private-replacement"), replace(SEND, id=3, role="link"), *candidates,
     ], truncated=True)
     agent, _ = ready(fresh)
 
@@ -104,7 +104,7 @@ def test_same_name_candidates_and_relative_geometry(ready, rects, drift):
     (FIELD, "different-private-title", (1, False, False, True)),
 ])
 def test_approval_context_reports_field_values_count_and_title(ready, field, title, expected):
-    fresh = replace(BEFORE, window=title, elements=[SEND, *([field] if field else [])])
+    fresh = changed_screen(BEFORE, window=title, elements=[SEND, *([field] if field else [])])
     agent, _ = ready(fresh)
     question = agent._question(CLICK, BEFORE, SEND)
     assert question
@@ -156,7 +156,7 @@ def test_desktop_failures_keep_the_original_error_without_tracing_it(ready, stag
 
 
 def test_focus_change_can_distinguish_a_missing_focused_element(ready):
-    agent, _ = ready(replace(BEFORE, elements=[SEND]))
+    agent, _ = ready(changed_screen(BEFORE, elements=[SEND]))
     action = Action(Kind.KEY, text="private-key-combination")
 
     assert agent._still(action, BEFORE, None, None, "", "") is None
@@ -189,7 +189,7 @@ def test_a_point_can_change_or_become_blocked(ready, blocked):
 def test_tab_close_target_failure_has_its_own_rule(ready):
     tab = el(3, "tab", "private-tab-name")
     close = el(4, "button", "Close", closes=tab.id)
-    before = replace(BEFORE, elements=[FIELD, SEND, tab, close])
+    before = changed_screen(BEFORE, elements=[FIELD, SEND, tab, close])
     agent, _ = ready(BEFORE)
 
     assert agent._still(Action(Kind.CLICK, id=close.id), before, close, None, "", "") is None
@@ -209,8 +209,8 @@ def test_the_fresh_safety_check_reports_only_that_it_blocked_the_action(ready):
 
 def test_the_question_can_change_when_the_target_and_fields_still_match(ready):
     button = replace(SEND, name="OK")
-    before = replace(BEFORE, elements=[FIELD, button])
-    fresh = replace(before, elements=[FIELD, replace(button, context="Delete private-item")])
+    before = changed_screen(BEFORE, elements=[FIELD, button])
+    fresh = changed_screen(before, elements=[FIELD, replace(button, context="Delete private-item")])
     agent, _ = ready(fresh)
     question = agent._question(CLICK, before, button)
     assert question == ""
@@ -223,7 +223,7 @@ def test_the_question_can_change_when_the_target_and_fields_still_match(ready):
 
 
 def test_a_fresh_secure_observation_conceals_the_diagnostics(ready):
-    agent, _ = ready(replace(BEFORE, elements=[FIELD], secure_input=True))
+    agent, _ = ready(changed_screen(BEFORE, elements=[FIELD], secure_input=True))
     agent._trace.write("request", request="private-request")
 
     assert agent._still(CLICK, BEFORE, SEND, None, "", "") is None
@@ -234,7 +234,7 @@ def test_a_fresh_secure_observation_conceals_the_diagnostics(ready):
 
 def test_a_successful_revalidation_writes_no_diagnostics(ready):
     moved = replace(SEND, id=3, rect=Rect(812, 912, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved], truncated=True, shortened=True)
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved], truncated=True, shortened=True)
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
     question = agent._question(CLICK, BEFORE, SEND)
@@ -254,10 +254,10 @@ def _no_private_text(record):
 
 def test_moved_button_recovers_without_extra_approval_or_model_call():
     button = replace(SEND, page=True)
-    before = replace(BEFORE, elements=[FIELD, button])
+    before = changed_screen(BEFORE, elements=[FIELD, button])
     moved = replace(button, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
-    recheck = replace(BEFORE, elements=[FIELD, replace(moved, id=10)])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
+    recheck = changed_screen(BEFORE, elements=[FIELD, replace(moved, id=10)])
     sent = screen(el(1, "text", "Delivered"))
     desktop = FakeDesktop(before, {("click", SEND.name): sent})
     clicked_rects = []
@@ -294,8 +294,8 @@ def test_moved_button_recovers_without_extra_approval_or_model_call():
 def test_moved_button_recovers_at_drift_and_stability_bounds(ready):
     fresh_el = replace(SEND, id=9, rect=Rect(800 + RECHECK_DRIFT - 2, 900, 100, 25))
     settled_el = replace(SEND, id=10, rect=Rect(800 + RECHECK_DRIFT, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, fresh_el])
-    recheck = replace(BEFORE, elements=[FIELD, settled_el])
+    fresh = changed_screen(BEFORE, elements=[FIELD, fresh_el])
+    recheck = changed_screen(BEFORE, elements=[FIELD, settled_el])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     question = agent._question(CLICK, BEFORE, SEND)
@@ -320,15 +320,14 @@ def test_moved_button_recovers_for_unapproved_contextual_and_item_button(ready):
                     handle="reply-other")
     target = Element(4, "button", "Reply", Rect(100, 400, 80, 24), context="Target message",
                      handle="reply-target")
-    item_before = Item("Target post", ("Alice",), open=4, parts=())
-    before = screen(other, target, window="Chat", url="https://private.example/chat",
-                    address=Address.WEBSITE, areas=())
+
+    def chat(button):
+        item = Item("Target post", ("Team",), open=button.id)
+        return screen(other, button, window="Chat", url="https://private.example/chat",
+                      address=Address.WEBSITE, areas=(Area("main content", (other.id, item)),))
+
     moved = replace(target, id=8, rect=Rect(118, 400, 80, 24))
-    item_after = Item("Target post", ("Alice",), open=8, parts=())
-    before = replace(before, areas=(Area("main content", (item_before,)),))
-    fresh = replace(before, elements=[other, moved], areas=(Area("main content", (item_after,)),))
-    recheck = replace(fresh, elements=[other, replace(moved, id=9)],
-                      areas=(Area("main content", (Item("Target post", ("Alice",), open=9, parts=()),)),))
+    before, fresh, recheck = chat(target), chat(moved), chat(replace(moved, id=9))
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     click_reply = Action(Kind.CLICK, id=target.id)
@@ -339,9 +338,9 @@ def test_moved_button_recovers_for_unapproved_contextual_and_item_button(ready):
 
 def test_fast_path_within_same_spot_does_not_call_same_or_extra_observe(ready):
     unhandled = replace(SEND, handle=None)
-    before = replace(BEFORE, elements=[FIELD, unhandled])
+    before = changed_screen(BEFORE, elements=[FIELD, unhandled])
     near = replace(unhandled, id=3, rect=Rect(812, 912, 100, 25))
-    fresh = replace(before, elements=[FIELD, near], truncated=True, shortened=True)
+    fresh = changed_screen(before, elements=[FIELD, near], truncated=True, shortened=True)
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
     desktop.same = Mock(wraps=desktop.same)
@@ -355,7 +354,7 @@ def test_fast_path_within_same_spot_does_not_call_same_or_extra_observe(ready):
 
 def test_moved_button_fails_closed_on_weak_identity(ready):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25), handle="different-ref")
-    fresh = replace(BEFORE, elements=[FIELD, moved])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
 
@@ -378,9 +377,9 @@ def test_moved_button_fails_closed_on_weak_identity(ready):
     ((), (replace(SEND, id=10, role="link", name="Different label"),), "ambiguous_target"),
 ])
 def test_moved_button_fails_closed_on_ambiguity(ready, before_extra, fresh_extra, reason):
-    before = replace(BEFORE, elements=[FIELD, SEND, *before_extra])
+    before = changed_screen(BEFORE, elements=[FIELD, SEND, *before_extra])
     moved = replace(SEND, id=8, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved, *fresh_extra])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved, *fresh_extra])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
 
@@ -403,8 +402,8 @@ def test_repeated_buttons_with_the_same_context_are_ambiguous_even_with_distinct
     duplicate = replace(target, id=4, rect=Rect(850, 900, 100, 25),
                         handle="duplicate-ref", native_id="duplicate-id")
     moved = replace(target, id=9, rect=Rect(817.5, 900, 100, 25))
-    reads = [replace(BEFORE, elements=[FIELD, other, button]) for button in (target, moved, moved)]
-    reads[stage] = replace(reads[stage], elements=[*reads[stage].elements, duplicate])
+    reads = [changed_screen(BEFORE, elements=[FIELD, other, button]) for button in (target, moved, moved)]
+    reads[stage] = changed_screen(reads[stage], elements=[*reads[stage].elements, duplicate])
     before, fresh, recheck = reads
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
@@ -421,12 +420,15 @@ def test_moved_button_cannot_change_area_or_its_role_in_the_item_on_the_extra_re
     moved = replace(SEND, id=9, name="View details", rect=Rect(817.5, 900, 100, 25))
     button = replace(moved, id=SEND.id, rect=SEND.rect)
     link = el(8, "link", "Target message")
-    item = Item(link.name, ("Alice",), open=button.id)
-    before = replace(BEFORE, elements=[FIELD, button, link], areas=(Area("main content", (item, link.id)),))
+    item = Item(link.name, ("Team",), open=button.id)
+    # Only the Grouped list distinguishes an Item opener from its parts.
+    before = changed_screen(BEFORE, elements=[FIELD, button, link], grouped=not opens,
+                            areas=(Area("main content", (item, link.id)),))
     fresh_item = replace(item, open=moved.id)
-    fresh = replace(before, elements=[FIELD, moved, link], areas=(Area("main content", (fresh_item, link.id)),))
+    fresh = changed_screen(before, elements=[FIELD, moved, link], grouped=not opens,
+                           areas=(Area("main content", (fresh_item, link.id)),))
     entry = (fresh_item, link.id) if opens else (replace(fresh_item, open=link.id, parts=(moved.id,)),)
-    recheck = replace(fresh, areas=(Area(area, entry),))
+    recheck = changed_screen(fresh, areas=(Area(area, entry),), grouped=not opens)
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     action = Action(Kind.CLICK, id=button.id)
@@ -443,7 +445,7 @@ def test_moved_button_cannot_change_area_or_its_role_in_the_item_on_the_extra_re
 ])
 def test_moved_button_fails_closed_on_excessive_drift(ready, dx, reason):
     moved = replace(SEND, id=9, rect=Rect(800 + dx, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
 
@@ -467,7 +469,7 @@ def test_moved_button_fails_closed_on_invalid_geometry(ready, bad_rect, stage):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
     buttons = [SEND, moved, replace(moved, id=10)]
     buttons[stage] = replace(buttons[stage], rect=bad_rect)
-    before, fresh, recheck = [replace(BEFORE, elements=[FIELD, button]) for button in buttons]
+    before, fresh, recheck = [changed_screen(BEFORE, elements=[FIELD, button]) for button in buttons]
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     question = agent._question(CLICK, before, buttons[0])
@@ -489,8 +491,8 @@ def test_moved_button_fails_closed_when_recheck_location_is_unstable_or_over_bou
 ):
     moved = replace(SEND, id=9, rect=Rect(800 + fresh_dx, 900, 100, 25))
     settled = replace(SEND, id=10, rect=Rect(800 + recheck_dx, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
-    recheck = replace(BEFORE, elements=[FIELD, settled])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
+    recheck = changed_screen(BEFORE, elements=[FIELD, settled])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     question = agent._question(CLICK, BEFORE, SEND)
@@ -506,13 +508,13 @@ def test_moved_button_fails_closed_when_recheck_location_is_unstable_or_over_bou
 
 
 @pytest.mark.parametrize(("stage", "mutate", "reason"), [
-    ("fresh", lambda o, b: replace(o, elements=[FIELD, replace(b, enabled=False)]), "target_state_changed"),
-    ("fresh", lambda o, b: replace(o, elements=[FIELD, replace(b, context="Other")]), "context_changed"),
-    ("fresh", lambda o, b: replace(o, elements=[FIELD, replace(b, native_id="new-id")]), "context_changed"),
+    ("fresh", lambda o, b: changed_screen(o, elements=[FIELD, replace(b, enabled=False)]), "target_state_changed"),
+    ("fresh", lambda o, b: changed_screen(o, elements=[FIELD, replace(b, context="Other")]), "context_changed"),
+    ("fresh", lambda o, b: changed_screen(o, elements=[FIELD, replace(b, native_id="new-id")]), "context_changed"),
     ("fresh", lambda o, b: replace(o, window="different-private-title"), "window_title_changed"),
-    ("fresh", lambda o, b: replace(o, elements=[replace(FIELD, value="changed"), b]), "fields_changed"),
-    ("fresh", lambda o, b: replace(o, elements=[replace(FIELD, context="Another composer"), b]), "fields_changed"),
-    ("fresh", lambda o, b: replace(o, elements=[FIELD, el(7, "textfield", "Password", secure=True), b]),
+    ("fresh", lambda o, b: changed_screen(o, elements=[replace(FIELD, value="changed"), b]), "fields_changed"),
+    ("fresh", lambda o, b: changed_screen(o, elements=[replace(FIELD, context="Another composer"), b]), "fields_changed"),
+    ("fresh", lambda o, b: changed_screen(o, elements=[FIELD, el(7, "textfield", "Password", secure=True), b]),
      "fields_changed"),
     ("fresh", lambda o, b: replace(o, addresses=("https://vault.bitwarden.com/private",)), "blocked"),
     ("recheck", lambda o, b: replace(o, window_key="other-window"), "place_changed"),
@@ -524,10 +526,10 @@ def test_moved_button_fails_closed_when_recheck_location_is_unstable_or_over_bou
     ("recheck", lambda o, b: replace(o, shortened=True), "recheck_incomplete"),
     ("recheck", lambda o, b: replace(o, secure_input=True), "recheck_secure"),
     ("recheck", lambda o, b: replace(o, window="different-private-title"), "window_title_changed"),
-    ("recheck", lambda o, b: replace(o, elements=[replace(FIELD, value="changed"), b]), "fields_changed"),
-    ("recheck", lambda o, b: replace(o, elements=[replace(FIELD, focused=False), b]), "fields_changed"),
-    ("recheck", lambda o, b: replace(o, elements=[FIELD, replace(b, enabled=False)]), "target_state_changed"),
-    ("recheck", lambda o, b: replace(o, elements=[FIELD, replace(b, handle="other-ref")]), "identity_mismatch"),
+    ("recheck", lambda o, b: changed_screen(o, elements=[replace(FIELD, value="changed"), b]), "fields_changed"),
+    ("recheck", lambda o, b: changed_screen(o, elements=[replace(FIELD, focused=False), b]), "fields_changed"),
+    ("recheck", lambda o, b: changed_screen(o, elements=[FIELD, replace(b, enabled=False)]), "target_state_changed"),
+    ("recheck", lambda o, b: changed_screen(o, elements=[FIELD, replace(b, handle="other-ref")]), "identity_mismatch"),
     ("recheck", lambda o, b: replace(o, addresses=("https://vault.bitwarden.com/private",)), "blocked"),
     ("recheck", lambda o, b: replace(o, addresses=("https://other.example/embed",)), "place_changed"),
 ])
@@ -535,8 +537,8 @@ def test_moved_button_preserves_safety_and_context_checks_on_both_observations(
     ready, stage, mutate, reason,
 ):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
-    clean_fresh = replace(BEFORE, elements=[FIELD, moved])
-    clean_recheck = replace(BEFORE, elements=[FIELD, replace(moved, id=10)])
+    clean_fresh = changed_screen(BEFORE, elements=[FIELD, moved])
+    clean_recheck = changed_screen(BEFORE, elements=[FIELD, replace(moved, id=10)])
     if stage == "fresh":
         fresh = mutate(clean_fresh, moved)
         recheck = clean_recheck
@@ -565,10 +567,10 @@ def test_moved_button_preserves_safety_and_context_checks_on_both_observations(
 @pytest.mark.parametrize("stage", ["fresh", "recheck"])
 def test_moved_button_fails_closed_when_question_changes(ready, stage):
     button = replace(SEND, name="OK")
-    before = replace(BEFORE, elements=[FIELD, button])
+    before = changed_screen(BEFORE, elements=[FIELD, button])
     moved = replace(button, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(before, elements=[FIELD, moved])
-    recheck = replace(before, elements=[FIELD, replace(moved, id=10)])
+    fresh = changed_screen(before, elements=[FIELD, moved])
+    recheck = changed_screen(before, elements=[FIELD, replace(moved, id=10)])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     questions = ["Confirm?"] if stage == "fresh" else ["", "Confirm?"]
@@ -584,8 +586,8 @@ def test_moved_button_fails_closed_when_question_changes(ready, stage):
 
 def test_moved_button_recheck_secure_conceals_trace(ready):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
-    recheck = replace(BEFORE, elements=[FIELD, replace(moved, id=10)], secure_input=True)
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
+    recheck = changed_screen(BEFORE, elements=[FIELD, replace(moved, id=10)], secure_input=True)
     agent, desktop = ready(fresh)
     agent._trace.write("request", request="private-request")
     desktop.observe = Mock(side_effect=[fresh, recheck])
@@ -601,9 +603,9 @@ def test_moved_button_recheck_secure_conceals_trace(ready):
 def test_secure_focus_prevents_moved_button_recovery_and_conceals_trace(ready, stage):
     password = el(7, "textfield", "Password", secure=True, focused=True)
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
-    reads = [replace(BEFORE, elements=[FIELD, button]) for button in (SEND, moved, moved)]
+    reads = [changed_screen(BEFORE, elements=[FIELD, button]) for button in (SEND, moved, moved)]
     # Check all focus markers, even when the ordinary editor is listed first.
-    reads[stage] = replace(reads[stage], elements=[FIELD, password, reads[stage].elements[-1]])
+    reads[stage] = changed_screen(reads[stage], elements=[FIELD, password, reads[stage].elements[-1]])
     before, fresh, recheck = reads
     agent, desktop = ready(fresh)
     agent._trace.write("request", request="private-request")
@@ -621,7 +623,7 @@ def test_secure_focus_prevents_moved_button_recovery_and_conceals_trace(ready, s
 @pytest.mark.parametrize("pause", [False, True])
 def test_stop_or_pause_during_extra_read_is_handled_before_input(pause):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
     desktop = FakeDesktop(BEFORE)
 
     def interrupt():
@@ -647,8 +649,8 @@ def test_stop_or_pause_during_extra_read_is_handled_before_input(pause):
 def test_moved_page_button_requires_known_address(ready):
     button = replace(SEND, page=True)
     moved = replace(button, id=9, rect=Rect(817.5, 900, 100, 25))
-    before = replace(BEFORE, address=Address.NONE, url="", elements=[FIELD, button])
-    fresh = replace(before, elements=[FIELD, moved])
+    before = changed_screen(BEFORE, address=Address.NONE, url="", elements=[FIELD, button])
+    fresh = changed_screen(before, elements=[FIELD, moved])
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
 
@@ -659,7 +661,7 @@ def test_moved_page_button_requires_known_address(ready):
 
 def test_moved_button_recheck_desktop_error_and_stopped_propagate(ready):
     moved = replace(SEND, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = replace(BEFORE, elements=[FIELD, moved])
+    fresh = changed_screen(BEFORE, elements=[FIELD, moved])
     agent, desktop = ready(fresh)
     error = DesktopError("private-desktop-error")
     desktop.observe = Mock(side_effect=[fresh, error])
@@ -691,9 +693,9 @@ def test_moved_button_recheck_desktop_error_and_stopped_propagate(ready):
     (CLICK, SEND, lambda o: replace(o, truncated=True), lambda o: o),
 ])
 def test_ineligible_cases_stay_on_target_not_near(ready, action, before_el, before_mod, fresh_mod):
-    before = before_mod(replace(BEFORE, elements=[FIELD, before_el]))
+    before = before_mod(changed_screen(BEFORE, elements=[FIELD, before_el]))
     moved = replace(before_el, id=9, rect=Rect(817.5, 900, 100, 25))
-    fresh = fresh_mod(replace(BEFORE, elements=[FIELD, moved]))
+    fresh = fresh_mod(changed_screen(BEFORE, elements=[FIELD, moved]))
     agent, desktop = ready(fresh)
     desktop.observe = Mock(wraps=desktop.observe)
 

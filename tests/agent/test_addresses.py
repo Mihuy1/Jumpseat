@@ -34,7 +34,7 @@ def test_arrived_checks_the_same_selected_window_tab_across_observations():
     in_page = el(2, "tab", "Gmail", selected=True, page=True)
     other = el(1, "tab", "Calendar", selected=True)
     selected = el(7, "tab", "(4) Gmail", selected=True)
-    assert not arrived("", before, screen(before, in_page, other))
+    assert not arrived("", before, screen(el(3, "tab", before.name), in_page, other))
     assert arrived("", before, screen(selected, in_page))
     assert not arrived("", before, screen(before, selected))
 

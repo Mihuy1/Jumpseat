@@ -1,7 +1,7 @@
 # The screen list
 
-What the model reads about the current window. `desktop/grouping.py` groups the elements, `listing.py` writes them out.
-Both are pure code. Neither has rules for single sites or apps: no class names, addresses or site words.
+The Screen list describes the Current window to the planning model. `desktop/plain.py` builds the Plain list outline.
+`desktop/grouping.py` finds areas for both lists and builds Items for the Grouped list. `listing.py` writes either list.
 
 There are two kinds of Screen list. [The Plain list](#the-plain-list) is the default. The Grouped list is kept for now and can only be chosen
 in `config.toml`. This page describes the Grouped list up to the Plain list's own section.
@@ -217,8 +217,9 @@ contain several offers, each on its own line.
 
 For [highlighting](agent.md#drawing), a mark covers the named control or text. To mark a whole area, use a section kind
 such as `navigation`, a section title, or an area Jumpseat works out, such as the sidebar. A section mark spans the
-visible things inside it. Words near a numbered control are looked for in its own card or section first. If several places
-fit equally well, Jumpseat draws nothing.
+visible things inside it. Words near a numbered control are looked for in its own card or section first. An exact name wins over a longer caption
+when no other mark points to a place. A second mark can pick out the nearby caption if it is more than twice as close
+as the next match. Equally good matches stay unmarked.
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
@@ -242,7 +243,7 @@ from the line of its container, or of a button without a name. Quotes, brackets 
 
 ### What a control belongs to
 
-Confirmations, Serious action checks, group actions and moved-button rechecks read what a
+Confirmations, Serious action checks, group Actions and moved-button rechecks read what a
 control belongs to from the outline: the nearest `row`, `article` or `group` around it (its heading, container name, or first
 words). A container holding two or more cards or rows is ignored, so a control beside cards uses only its own name. Without
 a `row`, `article` or `group`, confirmations use only the control's own name, while Serious action checks for agreeing buttons

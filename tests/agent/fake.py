@@ -2,16 +2,21 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 
 from PIL import Image
 
 from jumpseat.agent.loop import Agent
 from jumpseat.types import (
+    Address,
     AppRef,
+    Area,
     Capture,
     DesktopError,
     Element,
+    Item,
+    Line,
     Observation,
     Rect,
     StopToken,
@@ -24,13 +29,91 @@ def el(id, role, name, **more):
     return Element(id, role, name, Rect(10, 30 * id, 100, 20), **more)
 
 
-def screen(*elements, app="Safari", app_id="com.apple.Safari", window="Start", **more):
+KINDS = {
+    "main content": "main",
+    "top bar": "banner",
+    "sidebar": "complementary",
+    "footer": "footer",
+    "toolbar": "toolbar",
+    "tool bar": "toolbar",
+}
+
+
+def plain(obs):
+    """The same screen as the desktop reads it for the Plain list: a line for every element, under the area it is in, and
+    what an Item holds in a group with its title."""
+    if obs.outline:
+        return obs
+    elements = list(obs.elements)
+    by_id = {e.id: e for e in elements}
+    assert len(by_id) == len(elements), "Duplicate element number"
+    closers = {e.closes: e.id for e in elements if e.closes and e.closes in by_id}
+    next_id = max(by_id, default=0) + 1
+    if obs.tabs or obs.address is not Address.NONE:
+        for tab in obs.elements:
+            if tab.role == "tab" and not tab.page and tab.id not in closers:
+                close = Element(next_id, "button", "Close", tab.rect, enabled=tab.enabled, context=tab.name,
+                                handle=tab.handle, closes=tab.id, unshown=True)
+                elements.append(close)
+                closers[tab.id] = next_id
+                next_id += 1
+    placed, lines, areas = set(closers.values()), [], []
+
+    def line(i):
+        placed.add(i)
+        return Line(i, page=by_id[i].page, lines=(Line(closers[i]),) if i in closers else ())
+
+    for area in obs.areas:
+        inside, flat = [], []
+        for entry in area.entries:
+            if isinstance(entry, Item):
+                ids = [entry.open, *entry.parts]
+                for detail in entry.details:
+                    text = next((e for e in elements if e.role == "text" and e.name == detail
+                                 and e.id not in placed and e.id not in ids), None)
+                    if text is None:
+                        text = el(next_id, "text", detail, page=by_id[entry.open].page)
+                        elements.append(text)
+                        by_id[next_id] = text
+                        next_id += 1
+                    ids.append(text.id)
+                children = tuple(line(i) for i in ids)
+                inside.append(Line(kind="group", name=entry.title, page=by_id[entry.open].page, lines=children))
+                flat.extend(ids)
+            elif entry not in placed:
+                inside.append(line(entry))
+                flat.append(entry)
+        if inside:
+            if area.name == "tabs":
+                lines.extend(inside)
+            else:
+                lines.append(Line(kind=KINDS.get(area.name, area.name), page=all(l.page for l in inside),
+                                  lines=tuple(inside)))
+        areas.append(Area(area.name, tuple(flat)))
+    lines += [line(e.id) for e in elements if e.id not in placed]
+    page = tuple(l for l in lines if l.page)
+    if page:
+        lines = [l for l in lines if not l.page] + [Line(kind="page", lines=page)]
+    return replace(obs, elements=elements, outline=tuple(lines), areas=tuple(areas))
+
+
+def changed_screen(obs, *, grouped=False, **changes):
+    """Rebuild the outline after changing the elements or areas of a screen."""
+    changed = replace(obs, outline=(), **changes)
+    return changed if grouped else plain(changed)
+
+
+def screen(*elements, app="Safari", app_id="com.apple.Safari", window="Start", grouped=False, **more):
+    """`grouped`: as read for the Grouped list."""
     more.setdefault("window_key", f"{app}:1")
-    return Observation(app, app_id, window, list(elements), **more)
+    obs = Observation(app, app_id, window, list(elements), **more)
+    return obs if grouped else plain(obs)
 
 
 class FakeDesktop:
     """`then` maps what was sent to the screen that follows; a callable may do more."""
+
+    plain_list = True
 
     def __init__(self, first, then=None, apps=()):
         self.stop = StopToken()

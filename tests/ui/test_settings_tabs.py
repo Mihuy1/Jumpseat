@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QPushButton
 from jumpseat import app as jumpseat
 from jumpseat import settings
 from jumpseat.never import Never
+from jumpseat.types import Outcome
 from jumpseat.ui.blocked_tab import BlockedTab
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.permissions_tab import PermissionsList, PermissionsTab
@@ -667,8 +668,10 @@ def test_menu_failed_approve_save_still_switches_live_and_reports_error(ready):
 
 
 def test_settings_approve_change_does_not_cut_pause_short(ready, until):
+    let_go = threading.Event()
+    ready.script = lambda *_: let_go.wait(5) and Outcome("done", "")
     ready.controller.request("open Safari")
-    until(lambda: ready.agent is not None)
+    until(lambda: ready.goals == ["open Safari"])  # it runs, so the agent is there
     ready.now += 1
     ready.controller._on_takeover("mouse")
     assert ready.desktop.stop.paused
@@ -679,6 +682,7 @@ def test_settings_approve_change_does_not_cut_pause_short(ready, until):
     # Pause was NOT cut short by a Settings change.
     assert ready.desktop.stop.paused
     ready.controller.stop("done")
+    let_go.set()
     until(lambda: not ready.controller.state.running)
 
 

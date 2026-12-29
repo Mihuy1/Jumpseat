@@ -18,7 +18,7 @@ from pathlib import Path
 from ...desktop.base import Desktop
 from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
 from ...types import Action, AppRef, DesktopError, Item, Kind, Observation, SeveralApps
-from .. import approval
+from .. import approval, words
 from ..addresses import FILE_ENDINGS, _tab_title, open_tab, plain
 from . import tab_actions, websites
 
@@ -279,6 +279,8 @@ def _in_current_window(target: str, obs: Observation) -> bool:
     wanted = plain(target)
     if not wanted:
         return False
+    # A large section is not one thing to open. Bound the work of reading each control's owner too.
+    surroundings = words.Surroundings(obs, max_elements=16) if obs.outline else None
     for element in obs.elements:
         if not element.enabled or element.closes or element.secure:
             continue
@@ -288,6 +290,10 @@ def _in_current_window(target: str, obs: Observation) -> bool:
             continue
         if plain(element.name) == wanted:
             return True
+        if surroundings is not None:
+            surround = surroundings.of(element)
+            if surround and plain(surround.title) == wanted:
+                return True
     for area in obs.areas:
         for entry in area.entries:
             if isinstance(entry, Item) and plain(entry.title) == wanted:

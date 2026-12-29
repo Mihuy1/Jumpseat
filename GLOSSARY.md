@@ -30,7 +30,7 @@ Something a person sees as one thing, such as a video with its title, channel an
 _Avoid_: Element, card, row
 
 **Screen list**:
-The written description of the current window that the planning model reads. It is either a Grouped list or a Plain list.
+The written description of the current window that the planning model reads. The Plain list is the default. The Grouped list is also available.
 _Avoid_: Accessibility tree, element list
 
 **Grouped list**:

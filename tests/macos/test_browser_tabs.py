@@ -9,9 +9,9 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 from jumpseat.agent.tabs import hide
-from jumpseat.desktop.grouping import group
+from jumpseat.desktop import plain
 from jumpseat.desktop.macos_read import mark_tab_lists
-from jumpseat.desktop.macos_tree import Node, dialog_text, read_tree, tab_places
+from jumpseat.desktop.macos_tree import Node, dialog_text, tab_places
 from jumpseat.listing import describe
 from jumpseat.never import Never
 from jumpseat.types import Address, Observation, Rect
@@ -56,11 +56,11 @@ def chrome(*page, over=()):
 
 def observe(window):
     mark_tab_lists([window], lambda ref: ref)
-    elements, shortened, where = read_tree([window])
+    read = plain.read([window], browser=True)
     return Observation(
-        "Chrome", "com.google.Chrome", window.title, elements, dialog=dialog_text(window),
-        shortened=shortened, url="https://news.example/", address=Address.WEBSITE,
-        areas=group([window], elements, where), tabs=tab_places([window]))
+        "Chrome", "com.google.Chrome", window.title, read.elements, dialog=dialog_text(window),
+        shortened=read.shortened, url="https://news.example/", address=Address.WEBSITE,
+        areas=read.areas, outline=read.outline, tabs=tab_places([window]))
 
 
 def test_tabs_and_groups_are_found_with_their_places():
@@ -77,7 +77,12 @@ def test_only_tabs_are_hidden():
     text = describe(seen).text
     assert "Login" not in text and 'tab "Other page' in text and 'tab "News"' in text
     assert 'button "MyBank"' in text and 'tab "MyBank in the page"' in text
-    assert set(seen.hidden) == {Rect(152, 65, 20, 20), Rect(170, 55, 256, 41), Rect(662, 65, 87, 20)}
+    assert set(seen.hidden) == {
+        Rect(152, 65, 20, 20), Rect(170, 55, 256, 41), Rect(662, 65, 87, 20),
+        Rect(386, 62, 26, 26),  # the Blocked tab's close button
+    }
+    assert [seen.by_id(e.closes).name for e in seen.elements if e.closes] == [
+        "Other page - Part of unnamed group", "News"]
 
 
 def test_the_list_of_tabs_beside_the_page():

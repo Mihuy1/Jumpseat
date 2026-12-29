@@ -27,7 +27,8 @@ def test_ordinary_clicks_do_not(role, name):
 
 def test_opening_an_item_never_asks_but_its_parts_can():
     title, delete = el(1, "button", "Buy milk"), el(2, "button", "Delete")
-    obs = screen(title, delete, areas=(Area("main", (Item("Buy milk", (), 1, (2,)),)),))
+    # Grouped list: Item opener never asks; Plain list is stricter (see test_plain_confirmations.py).
+    obs = screen(title, delete, areas=(Area("main", (Item("Buy milk", (), 1, (2,)),)),), grouped=True)
     assert approval.question(Action(Kind.CLICK, id=1), obs, title) == ""
     assert "Click “Delete” in “Buy milk”" in approval.question(Action(Kind.CLICK, id=2), obs, delete)
 

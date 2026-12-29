@@ -12,6 +12,7 @@ TITLE = "New bread oven rumoured to get a stone floor"
 @pytest.mark.parametrize("link", ["https://news.example/2026/new-bread-oven-rumoured-to-get-a-stone-floor/",
                                   "news.example"])
 def test_the_title_means_the_post_and_not_a_link_in_it(link):
+    # Grouped list: tests means_item, which has no Plain list counterpart.
     title, inner = el(1, "link", TITLE), el(2, "link", link)
     obs = Observation("Safari", "x", "", [title, inner], areas=(Area("main content", (Item(TITLE, (), 1, (2,)),)),))
     assert means_item(TITLE, inner, obs, frozenset({1, 2})) == title
@@ -47,5 +48,6 @@ def test_a_post_further_down_is_scrolled_to_and_not_searched_for_on_a_picture(fi
 def test_an_address_inside_a_post_is_listed_as_its_site():
     title = el(1, "link", TITLE)
     address = el(2, "link", "https://www.news.example/2026/new-bread-oven-rumoured-to-get-a-stone-floor/")
-    obs = screen(title, address, areas=(Area("main content", (Item(TITLE, (), 1, (2,)),)),))
+    # Grouped list: Item parts shorten a URL name to its site.
+    obs = screen(title, address, areas=(Area("main content", (Item(TITLE, (), 1, (2,)),)),), grouped=True)
     assert 'of 1: 2 link "news.example"' in describe(obs).text

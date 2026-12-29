@@ -7,7 +7,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, Watched, call, click, el, finish, run, screen
+from fake import FakeDesktop, Watched, call, changed_screen, click, el, finish, plain, run, screen
 from PIL import Image
 
 from jumpseat.desktop import base
@@ -32,7 +32,7 @@ def browser_window(*tabs: Element, page: tuple[Element, ...] = (), **more) -> Ob
     first = replace(tabs[0], selected=True)
     elements = [first, *tabs[1:], Element(90, "link", "Read more", Rect(20, 200, 80, 20), page=True), *page]
     more.setdefault("tabs", tuple((t.name, t.rect) for t in tabs))
-    return Observation(
+    return plain(Observation(
         "Chrome",
         "com.google.Chrome",
         **{
@@ -47,7 +47,7 @@ def browser_window(*tabs: Element, page: tuple[Element, ...] = (), **more) -> Ob
             ),
             **more,
         },
-    )
+    ))
 
 
 NEWS, PHOTOS = tab(1, "News", 100), tab(4, "Photoshop tips", 400)
@@ -468,7 +468,7 @@ def test_screenshot_capture_error_after_earlier_action_preserves_what_was_done()
     ids=["missing_tabs", "nan_tab_rect"],
 )
 def test_screenshot_unverifiable_blocked_tabs_fails_locally_with_zero_extra_model_calls(tabs, elements):
-    desktop = PaintedDesktop(replace(BROWSER, tabs=tabs, elements=elements, areas=()))
+    desktop = PaintedDesktop(changed_screen(BROWSER, tabs=tabs, elements=elements, areas=()))
     model = Watched(call("screenshot"), know("Should not be called"))
 
     result = run(desktop, model=model, never=NEVER, host="api.example.com", request="what is on screen?")

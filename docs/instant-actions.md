@@ -146,7 +146,9 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 
 ### `Open` precedence
 
-1. **Current window control or item:** For general open verbs (including “open”, “avaa”, “öppna”, “go to”), an enabled matching control or item title in the Current window defers to the planning model rather than jumping to an app or tab. Passive plain text does not block opening an app.
+1. **Current window.** For “open”, “avaa”, “öppna” or “go to”, an enabled control with that name defers to the planning model.
+   The Plain list also checks the title of its nearest row, article or group with at most 16 elements inside.
+   A page title, a section around several cards or text on its own does not count. The Grouped list checks Item titles.
 2. **Open window tab:** An unambiguous enabled window tab (exact title first, then title segment) wins over an installed app of the same name. Ambiguous tab matches defer even when an app is installed.
 3. **Running or installed app:** Resolved through the injected `desktop.resolve_app` adapter (running apps first, then installed folders, plus `"default browser"`). Ambiguous app names defer.
 4. **Website:** a name from `sites.json` or a said domain. It is looked for under all the names the site goes by in steps 1 to 3 first. Unknown names defer.

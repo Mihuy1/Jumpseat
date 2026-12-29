@@ -1,4 +1,4 @@
-"""Areas, items and the screen list, on made-up trees. Runs anywhere."""
+"""Areas, Items and the Grouped list on made-up trees. Runs anywhere."""
 from __future__ import annotations
 
 from jumpseat.desktop.grouping import group

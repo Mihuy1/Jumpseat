@@ -1,5 +1,9 @@
 # Evals
 
+The pretend desktops in the general agent tests use the [Plain list](screen-list.md#the-plain-list) by default.
+Use `screen(..., grouped=True)` for Grouped list behavior. Use `changed_screen` when replacing controls or
+areas on a screen made by the helper so its outline follows the new numbers.
+
 ## Instant Actions
 
 [Scroll examples](../evals/instant/scroll.json) group sample Requests by expected outcome. Assume the main part of a

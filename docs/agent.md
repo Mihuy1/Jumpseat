@@ -12,7 +12,8 @@ below, once. Without a planning model (`model=None`) any other Request ends as `
 When the model becomes available, the app and CLI resume that Request with `instant_actions=False` so it
 goes directly to planning even if the Current window changed while waiting.
 
-1. **Look.** `desktop.observe()`, written out by `listing.describe()` ([screen-list.md](screen-list.md)).
+1. **Look.** `desktop.observe()` reads the Current window. `listing.describe()` writes the [Screen list](screen-list.md).
+   Cloud models and Holo use the Plain list by default.
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short thought, one action, and whether that action completes the request (`request_complete`), as JSON under a
    schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
@@ -308,11 +309,12 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
 - **Nor does a group with a button or link without a name.** Alone, one follows the ordinary questions: it is asked about
   only when what the model says of it is serious, such as "Delete". Just before the click it must be the very same control, with the same address and
   the same text around it. What the model says of it is a guess at what it does, so it is not corrected to another control of
-  that name. Only the exact title of its item means the item.
+  that name. In the Grouped list, only the exact Item title redirects the click to the Item.
 - **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
 - **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
   of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,
-  context, and title and details of its item, numbers included, as lists reuse their rows. Only a tab may be renamed a little: unread counts,
+  context, and title and details of what it belongs to, numbers included, as lists reuse their rows.
+  The Plain list gets these from the [outline](screen-list.md#what-a-control-belongs-to). The Grouped list uses the Item. Only a tab may be renamed a little: unread counts,
   "playing".
 - **It stops** at a dialog or question that wasn't there, another window, another page (for things in a page), a thing it can't find,
   a tab that stays, the stop key or the user's input. After a dialog the request ends as "Please check" and the dialog stays open:
@@ -510,7 +512,8 @@ without a specific place to mark. For showing one section, heading, result or pa
   also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
 - **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
   inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
-  kinds or narrow a text search. Words near a number are looked for in the same card or section first. Equally good matches are left unmarked. Text out of view is brought into view as below.
+  kinds or narrow a text search. Words near a number are looked for in the same card or section first. Without another mark to guide it,
+  Jumpseat prefers an exact name over a longer caption. Equally good matches are left unmarked. Text out of view is brought into view as below.
 - **Words may go on over several texts** that follow each other in one area and column (`spans.py`), such as a heading and its lines. Never
   across entries, columns or large gaps. Spaces, line breaks and capitals don't count.
 - **Words on the screen twice**, with no id to go by: the one more than twice as close to the other sure marks than any other. Else none.

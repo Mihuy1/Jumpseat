@@ -7,7 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 from fake import FakeDesktop, el, screen
-from test_approval import asks as grouped_asks
+from test_approval import asks
 
 from jumpseat.agent import approval, drawing, loop, several, words
 from jumpseat.agent.loop import Agent
@@ -333,9 +333,9 @@ def _plain_for_element(element, **more):
     "Send", "Buy now", "Place your order", "Empty Trash", "Send message to Anna and Tom", "Delete permanently"])
 def test_serious_buttons_same_or_stricter(name):
     e = el(1, "button", name)
-    g = grouped_asks(e)
+    g = asks(e, grouped=True)
     p = approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e)
-    assert bool(p) and (bool(p) >= bool(g)) and name in p
+    assert name in g and name in p
 
 
 @pytest.mark.parametrize("role, name", [
@@ -343,12 +343,12 @@ def test_serious_buttons_same_or_stricter(name):
     ("link", "How to buy a house without losing your mind"), ("button", "Play video: how to delete files")])
 def test_ordinary_clicks_same_verdict(role, name):
     e = el(1, role, name)
-    assert approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e) == grouped_asks(e) == ""
+    assert approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e) == asks(e, grouped=True) == ""
 
 
 def test_opening_item_is_same_or_stricter_and_part_asks_with_owner():
     title, delete = el(1, "button", "Buy milk"), el(2, "button", "Delete")
-    grouped = screen(title, delete, areas=(Area("main", (Item("Buy milk", (), 1, (2,)),)),))
+    grouped = screen(title, delete, areas=(Area("main", (Item("Buy milk", (), 1, (2,)),)),), grouped=True)
     plain_item = screen(
         title, delete,
         outline=(Line(None, "group", "", True, (Line(None, "heading", "", True, (Line(1),)), Line(2))),),
@@ -539,18 +539,24 @@ def test_password_contents_never_appear_in_confirmation():
     assert "SECRET-NAME" not in q2 and "SECRET-VALUE" not in q2
 
 
-@pytest.mark.parametrize("outline", [(), (Line(1, lines=(Line(2),)),)])
-def test_nearby_links_keep_the_chosen_handle_or_unique_address(outline):
+@pytest.mark.parametrize("grouped", [True, False])
+def test_nearby_links_keep_the_chosen_handle_or_unique_address(grouped):
     first = el(1, "link", "Read", handle="a", href="https://example.test/a")
     target = replace(first, id=2, handle="b", href="https://example.test/b")
-    before = screen(first, target, outline=outline)
+
+    def links_screen(*links):
+        if grouped or len(links) == 1:
+            return screen(*links, grouped=grouped)
+        return screen(*links, outline=(Line(1, lines=(Line(2),)),))
+
+    before = links_screen(first, target)
     desktop = FakeDesktop(before)
     agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
     agent._restless, agent._letters = Counter(), set()
     action = Action(Kind.CLICK, id=2)
 
     def matched(*links):
-        desktop.now = replace(before, elements=list(links))
+        desktop.now = links_screen(*links)
         result = agent._still(action, before, target, None, "", "")
         return result and result[1].handle
 

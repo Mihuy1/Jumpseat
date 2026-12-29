@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, call, click, el, finish, last, run, screen
+from fake import FakeDesktop, call, changed_screen, click, el, finish, last, run, screen
 
 from jumpseat.never import Never
 from jumpseat.types import Address, AppRef, Rect, Uncertain
@@ -85,8 +85,8 @@ def test_double_click_does_not_confirm_an_unrelated_window():
 
 def test_opening_a_finder_result_leaves_room_for_the_rest_of_the_request():
     play = el(1, "button", "Play")
-    library = replace(OPENED, elements=[play])
-    playing = replace(OPENED, elements=[replace(play, name="Pause")])
+    library = changed_screen(OPENED, elements=[play])
+    playing = changed_screen(OPENED, elements=[replace(play, name="Pause")])
     desktop = FakeDesktop(screen(PODCASTS, **FINDER), {("click", "Podcasts.app", 2): library,
                                                       ("click", "Play"): playing})
     r = run(desktop, last(double()), last(click(1)), host=CLOUD, request="Open Podcasts and play an episode")

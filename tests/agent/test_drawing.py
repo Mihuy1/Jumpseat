@@ -2,7 +2,7 @@
 import json
 
 import pytest
-from fake import FakeDesktop, call, el, run, screen
+from fake import FakeDesktop, call, el, plain, run, screen
 
 from jumpseat.never import Never
 from jumpseat.types import Area, Item, Rect, Written
@@ -12,8 +12,10 @@ BUY, BUY2 = el(4, "button", "Buy"), el(5, "button", "Buy")
 THINGS = [CHEAP, PRICE, OTHER, BUY, BUY2]
 for e in THINGS:
     e.handle = object()
-SHOP = screen(*THINGS, areas=(Area("main content", (Item("USB hub", ("39 €",), 1, (), Rect(0, 25, 300, 60)), 3)),
-                              Area("toolbar", (4, 5))))
+GROUPED_SHOP = screen(*THINGS, grouped=True, areas=(
+    Area("main content", (Item("USB hub", ("39 €",), 1, (), Rect(0, 25, 300, 60)), 3)),
+    Area("toolbar", (4, 5))))
+SHOP = plain(GROUPED_SHOP)
 
 
 def mark(id=0, words="", area="", shape="circle", to=0, label=""):
@@ -36,7 +38,7 @@ def places(outcome):
 
 @pytest.mark.parametrize("asked, place", [
     (mark(3), OTHER.rect),
-    (mark(1), Rect(10, 30, 100, 50)),  # the whole item, without the empty rest of its column
+    (mark(1), CHEAP.rect),
     (mark(1, "39 €"), PRICE.rect),
     (mark(area="## Toolbar"), Rect(10, 120, 100, 50)),
 ])
@@ -44,6 +46,11 @@ def test_what_the_model_names_becomes_a_place(asked, place):
     o = draws(FakeDesktop(SHOP), asked)
     assert places(o) == [place] and o.drawing.held
     assert (o.status, o.message, o.answer) == ("done", "Marked 1 thing on the screen.", "")
+
+
+def test_grouped_item_covers_its_title_and_details():
+    for asked in (mark(1), mark(1, "USB hub [39 €]")):
+        assert places(draws(FakeDesktop(GROUPED_SHOP), asked, screen_list="grouped")) == [Rect(10, 30, 100, 50)]
 
 
 def test_the_exact_place_of_the_words_is_used():
@@ -117,6 +124,7 @@ JOBS = screen(*COLUMNS, areas=(Area("main content", (1, 2, 3, 4)), Area("top bar
     (mark(words="2 days ago", area="main content"), DETAIL.rect),  # the words, not the whole area
     (mark(words="2 days ago", area="top bar"), DETAIL.rect),  # a wrong area, but there is no doubt
     (mark(words="Senior Ba…"), TITLE.rect),
+    (mark(words="Turku"), MENU.rect),  # one exact name among longer captions
     (mark(area="main"), Rect(0, 100, 900, 60)),
 ])
 def test_words_win_over_the_area(asked, place):
@@ -125,7 +133,7 @@ def test_words_win_over_the_area(asked, place):
 
 @pytest.mark.parametrize("asked", [
     mark(words="Python skills", area="main content"),  # not on the screen
-    mark(words="Turku"),  # on it three times
+    mark(words="Finland"),  # in both columns
     mark(area="bar"),  # two areas could be meant
 ])
 def test_nothing_rather_than_a_guess(asked):
@@ -138,9 +146,9 @@ def test_another_mark_tells_which_words_are_meant(anchor):
     assert places(o) == [DETAIL.rect, TITLE.rect]
 
 
-@pytest.mark.parametrize("id, words", [(1, "USB hub [39 €]"), (3, "Key…board")])
+@pytest.mark.parametrize("id, words", [(1, '"USB hub"'), (3, "Key…board")])
 def test_the_listed_words_of_a_thing_still_mark_it(id, words):
-    assert len(places(draws(FakeDesktop(SHOP), mark(id, words)))) == 1
+    assert places(draws(FakeDesktop(SHOP), mark(id, words))) == [SHOP.by_id(id).rect]
 
 
 @pytest.mark.parametrize("id, words", [(4, "Fluent Finnish"), (1, "USB hub 45 €")])
