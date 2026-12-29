@@ -235,6 +235,7 @@ def _discord(c: Control, guard: Guard) -> str:
             return "not a text channel"
         return ""  # of an approved server, as the window's title is checked first
     if in_rail and c.role in ("button", "row", "text"):
+        name = re.sub(r", voice call active$", "", name, flags=re.IGNORECASE)  # others are in a call: this only opens the server
         return "" if name.casefold() in (s.name.casefold() for s in guard.servers) else "not an approved server"
     if re.search(r"voice|stage|call|video", name, re.IGNORECASE):
         return "voice channels and calls are refused"

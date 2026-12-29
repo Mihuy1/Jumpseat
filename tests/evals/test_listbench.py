@@ -615,3 +615,11 @@ def test_an_advert_and_the_first_ordinary_product_both_count_as_the_first():
              ("", "https://www.amazon.com/x/dp/B000000002"), ("", "https://www.amazon.com/x/dp/B000000003")]
     note = listbench.first(r"/dp/([A-Z0-9]{10})")
     assert note(SimpleNamespace(links=lambda: links)) == {"wanted": ["B000000001", "B000000002"]}
+
+
+def test_a_server_where_others_are_in_a_call_can_be_opened_but_the_call_is_not_joined():
+    guard = Guard(listguard.PLACES["discord"], "com.hnc.Discord", (Server("Example Club"),))
+    rail = Control("button", "Example Club, Voice call active", inside=("Servers",))
+    assert not listguard._discord(rail, guard)
+    assert listguard._discord(Control("button", "Other, Voice call active", inside=("Servers",)), guard)
+    assert listguard._discord(Control("button", "Example Club, Voice call active", inside=("Channels",)), guard)
