@@ -71,12 +71,11 @@ def _lines_left(lines: tuple[Line, ...], gone: dict[int, Element], never: Never 
         if line.element in gone:
             continue
         inner = _lines_left(line.lines, gone, never)
-        if line.element is None:
-            blocked = never and not line.page and never.tab(line.name)
-            if blocked if line.kind == PICTURE else not inner:  # a picture is nothing but its description
-                continue
-            if blocked:
-                line = replace(line, name="")
+        blocked = never and not line.page and never.tab(line.name)
+        if line.element is None and (blocked if line.kind == PICTURE else not inner):
+            continue  # a picture is nothing but its description
+        if blocked:
+            line = replace(line, name="")
         left.append(replace(line, lines=inner))
     return tuple(left)
 

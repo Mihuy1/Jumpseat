@@ -1520,8 +1520,42 @@ right thing:
 | Close a background tab | 2.6 s, 1,622 tokens: clicked the tab | 2.7 s, 1,737 tokens: clicked its close button |
 | Press a button in a dialog at the end of a long page | 5.3 s, 3,161 tokens, 5,874 characters | 9.3 s, 5,395 tokens, 11,999 characters |
 
-A full Plain list is about twice as long as a full Grouped list, so on long pages Holo is slower. **Not tried** on real apps
-or sites; cloud models were not asked here.
+A full Plain list is about twice as long as a full Grouped list, so on long pages Holo is slower.
+
+**Both cloud models on saved windows, 2026-12-29,** with personal details replaced: one decision per Request, no clicks,
+without the instructions for drawing (`evals/real/parsing_compare.py`). "Picks" are Requests to use something, "questions"
+ask what the window says:
+
+| Model | List | Right | Picks | Questions | Mean input tokens | Mean / median seconds |
+|---|---|---|---|---|---|---|
+| Gemini 3.8 Flash | Grouped | 85/96 | 78/84 | 7/12 | 4,823 | 4.86 / 4.01 |
+| Gemini 3.8 Flash | Plain | 93/96 | 81/84 | 12/12 | 5,318 | 4.65 / 4.02 |
+| GPT-6 Luna | Grouped | 40/46 | 33/34 | 7/12 | 4,878 | 2.19 / 1.94 |
+| GPT-6 Luna | Plain | 43/46 | 31/34 | 12/12 | 5,310 | 2.11 / 1.98 |
+
+With the Grouped list, most missed questions ended in asking for a screenshot, scrolling or a click: an extra step, not a
+wrong answer.
+
+The misses with the Plain list:
+
+- **Gemini, three times:** it said the right thing and gave the number of something else. It did so with the Grouped list
+  too, so the list is not the cause.
+- **Luna, a folder in a notes app:** the arrows of folders have no name, and each comes just before its folder's name. Luna took
+  the arrow after the name, which is the next folder's. Fixed since: such a button now says which text it is
+  [beside](screen-list.md#the-plain-list).
+- **Luna, an episode to continue:** it picked the episode's picture, not its Play button. Nothing in the list ties the two
+  together.
+- **Luna, the newest episode of a show:** it opened the show first, although the episode was listed. A detour.
+
+One more answer from Gemini was first counted as wrong (92/96, 80/84). It gave the right link, but used `open_link`, which is
+not offered in a window that was only partly read. The app would have asked it to click instead, which takes one more
+decision. The lists were not compared again after the fixes.
+
+**Fixed after a review the same day,** only for the Plain list: a confirmation could name the first thing in a group,
+or the post above a comment, instead of what the button belongs to; and "OK" was not asked about when only the text of its own
+block said "delete", which the Grouped list did notice.
+
+**Not tried** with real clicks on real apps or sites.
 
 ## 65. A runner for the list comparison that refuses what it doesn't know
 

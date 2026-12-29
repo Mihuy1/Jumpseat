@@ -9,7 +9,7 @@ from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
-from .words import item_of, name_of, phrase, surround_of
+from .words import item_of, name_of, named_around, phrase, surround_of
 
 SOME, NOTHING = "some", "nothing"
 NO_LIST = Never()
@@ -285,6 +285,7 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
         if obs.outline:
             owner = surround_of(e, obs) if e else None
             parts = [owner.title, *owner.details] if owner else []
+            parts += [named_around(e, obs)] if e else []
         else:
             parts = [item.title if item else ""]
         around = " ".join([*parts, e.context if e else "", obs.dialog])

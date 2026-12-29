@@ -494,7 +494,7 @@ without a specific place to mark. For showing one section, heading, result or pa
   also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
 - **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
   inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
-  kinds or narrow a text search. Equally good matches are left unmarked. Text out of view is brought into view as below.
+  kinds or narrow a text search. Words near a number are looked for in the same card or section first. Equally good matches are left unmarked. Text out of view is brought into view as below.
 - **Words may go on over several texts** that follow each other in one area and column (`spans.py`), such as a heading and its lines. Never
   across entries, columns or large gaps. Spaces, line breaks and capitals don't count.
 - **Words on the screen twice**, with no id to go by: the one more than twice as close to the other sure marks than any other. Else none.

@@ -205,7 +205,9 @@ class Line:
 
     element: int | None = None  # id of the element; None: a container or a picture
     kind: str = ""  # of a container, such as "navigation" or "dialog", or PICTURE
-    name: str = ""  # of a container, as the app or website names it; of a picture, its description
+    # Of a container, as the app or website names it; of a picture, its description; of a control without a name, the text
+    # that shares a container with it and no other control.
+    name: str = ""
     page: bool = False  # named by what is in a web page, and not a title
     lines: tuple[Line, ...] = ()
 

@@ -197,7 +197,10 @@ output path outside `runs/`. It alternates which Screen list goes first per Requ
 rerunning the same command resumes, and coordinates per-model cooldowns on rate limits. Exhausted rate limits and service
 errors go to `<out>.lost.jsonl` with `counts: false` so they never count as wrong and retry on resume. `summary` prints right
 answers, `app_ok` (after the app's own corrections), input tokens and seconds per model and list, followed by every Plain list
-miss with expected and chosen tree numbers and lines for manual explanation.
+miss with expected and chosen tree numbers and lines for manual explanation. A listed link picked with a tool that was not
+offered is right but not `app_ok`, as the app would ask for a click first. The drawing instructions are left out, so the
+instructions are shorter than in the app and the same for both lists. The results are in
+[decision 64](decisions.md#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list).
 
 ## The user's own requests
 
@@ -238,7 +241,7 @@ or guard was wrong were run again in full. The folder request in Finder and the 
 `listbench` runs each Request with the Grouped list and with the Plain list, one right after the other from the same start
 state, taking turns at going first. There are two Requests in each of 12 places: YouTube, X, Reddit, Bleeping Computer, Yle,
 Gigantti, Amazon, System Settings, Discord, Obsidian, Podcasts and Maps. Gemini 3.8 Flash does all 24 (48 runs) and GPT-6 Luna
-the first of each place (24 runs). The runner is built and tested with pretend windows; it has **not been run on a real app or
+the first of each place (24 runs). The agent is made as the app makes it for a cloud model, with drawing on. The runner is built and tested with pretend windows; it has **not been run on a real app or
 site**.
 
 A run ends as soon as the right result is on screen, looked at several times a second, and fails after 45 seconds (not counting

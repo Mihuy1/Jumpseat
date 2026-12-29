@@ -189,7 +189,7 @@ def test_an_article_does_not_make_one_offer_the_title_of_the_others():
         '    4 button "Add"', '    5 link "Cooler"', '    6 button "Add"',
     ]
     assert shown.ids == {1, 2, 3, 4, 5, 6}
-    assert all(not e.context for e in obs.elements)
+    assert [e.context for e in obs.elements if e.role == "button"] == ["Tent", "Paddle", "Cooler"]  # not written
 
 
 @pytest.mark.parametrize("third_visible", [True, False])

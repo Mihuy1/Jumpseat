@@ -139,7 +139,7 @@ class InputWatcher:
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
 - `MacDesktop.plain_list` says to read for the Plain list; the agent sets it once when a Request starts. Such an observation
   has `Observation.outline`: a tree of `Line`s, each writing one element, naming a container (`kind`, `name`) or describing a
-  picture (`kind` is `types.PICTURE`, no element). It has no Items; `areas` holds single elements. Without an outline the
+  picture (`kind` is `types.PICTURE`, no element). For a control without a name, `Line.name` is the text beside it. It has no Items; `areas` holds single elements. Without an outline the
   Grouped list is written.
 - `listing.describe(obs, limit, more)`: `limit` is 6000 for the Grouped list and 30,000 for the Plain list unless given. The
   agent gives `LOCAL_PLAIN_LIMIT` (12,000) for a local model's Plain list. `more` adds what only a cloud model gets; tab close

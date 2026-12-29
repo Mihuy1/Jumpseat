@@ -13,6 +13,7 @@ from fake import FakeDesktop, FakeModel, click, el, screen
 
 from evals.real import listbench, listguard
 from evals.real.listguard import Control, Front, Guard, NotSent, Refused, Server
+from jumpseat.agent import prompt
 from jumpseat.agent.loop import Agent
 from jumpseat.types import Outcome
 
@@ -200,6 +201,16 @@ def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
     assert [s[1] for s in desktop.sent] == [f"Video {n}" for n in range(2, 10)]  # eight, and never the button
     assert outcome.steps == listbench.ACTIONS and "Add to cart" in desktop.guard.refused[0]
     assert "the test does not allow this" in model.prompts[1]  # the model is told, it isn't asked to behave
+
+
+@pytest.mark.parametrize("screen_list", listbench.LISTS)
+def test_the_model_gets_the_instructions_that_the_app_gives_with_each_list(screen_list):
+    desktop, model = FakeDesktop(page(el(1, "button", "Play", page=True))), FakeModel(click(1))
+    desktop.plain_list = False
+    model.host = "cloud.example"
+    listbench.agent(desktop, model, listbench.Job(listbench.requests()[0], "luna", screen_list)).run("play it")
+    assert desktop.plain_list is (screen_list == "plain")
+    assert model.all_messages[0][0]["content"] == prompt.messages("", [], "", draws=True, cloud=True)[0]["content"]
 
 
 def test_another_app_in_front_ends_the_run_and_nothing_more_is_read_or_sent():

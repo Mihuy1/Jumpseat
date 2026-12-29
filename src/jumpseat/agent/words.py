@@ -42,12 +42,20 @@ def surround_of(element: Element, obs: Observation) -> Surround | None:
     if path is None:
         return None
     for ancestor in reversed(path[:-1]):
+        if ancestor.element is None and ancestor.kind == "dialog":
+            break  # what it asks need not be about the card it is written in
         if not _is_owner(ancestor, obs):
             continue
         if _has_cards(ancestor, obs):
-            return None  # a larger wrapper around multiple cards, not this control's own card
-        return _surround_from(ancestor, obs)
-    return None
+            break  # a larger wrapper around multiple cards, not this control's own card
+        return _surround_from(ancestor, element, obs)
+    return Surround(path[-1].name) if element.nameless and path[-1].name else None
+
+
+def named_around(element: Element, obs: Observation) -> str:
+    """The name of the nearest container with one, which the element's context may leave out for a text."""
+    path = _path_to(obs.outline, element.id) or ()
+    return next((line.name for line in reversed(path[:-1]) if line.element is None and line.name), "")
 
 
 def _path_to(lines: tuple[Line, ...], target_id: int) -> tuple[Line, ...] | None:
@@ -108,22 +116,26 @@ def _heading_text(line: Line, obs: Observation) -> str:
     return " ".join(parts)
 
 
-def _surround_from(line: Line, obs: Observation) -> Surround | None:
+def _surround_from(line: Line, target: Element, obs: Observation) -> Surround | None:
+    """With another control of the same name in there, the heading or first words may be about that one: then the text of
+    the target's own block comes first."""
     row_name = ""
     if line.element is not None:
         el = obs.by_id(line.element)
         row_name = el.name.strip() if el is not None and not el.secure else ""
     heading = ""
     texts: list[str] = []
+    twins = False
 
     def walk(children: tuple[Line, ...]) -> None:
-        nonlocal heading
+        nonlocal heading, twins
         for child in children:
             if child.element is not None:
                 el = obs.by_id(child.element)
                 if el is None or el.secure:
                     continue  # never read password fields or anything nested in them
-                if not el.closes and el.role in TEXT_LIKE and (name := el.name.strip()):
+                twins |= el is not target and not el.closes and (el.role, el.name) == (target.role, target.name)
+                if not el.closes and el is not target and el.role in TEXT_LIKE and (name := el.name.strip()):
                     texts.append(name)
             elif child.kind == "heading" and not heading:
                 if text := _heading_text(child, obs):
@@ -133,7 +145,8 @@ def _surround_from(line: Line, obs: Observation) -> Surround | None:
 
     walk(line.lines)
     container_name = line.name.strip() if line.element is None else ""
-    title = row_name or heading or container_name or (texts[0] if texts else "")
+    title = row_name or (target.context.strip() if twins else "") or heading or container_name or (
+        texts[0] if texts and not twins else "")
     details = tuple(dict.fromkeys(
         t for t in (heading, container_name, *texts) if t and t != title
     ))

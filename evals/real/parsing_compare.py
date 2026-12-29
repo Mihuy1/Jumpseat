@@ -520,8 +520,10 @@ class Screen:
         return action.id, True
 
     def picked_tree(self, form: str, action) -> int:
-        """Tree number the model picked directly (0 for none / unoffered / non-element action)."""
+        """Tree number the model picked directly (0 for none / not listed / non-element action). A listed thing counts also
+        with an `open_link` or other special tool that was not offered: the app then says to use click, see `corrected_tree`."""
         elem_id, valid = self._valid_target(form, action)
+        valid = valid or action.kind in special.KINDS and elem_id in self.views[form].shown.ids
         if not valid or elem_id is None:
             return 0
         return self.views[form].tree_for_element(elem_id)

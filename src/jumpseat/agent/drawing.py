@@ -13,6 +13,7 @@ from .. import spans
 from ..desktop.base import Desktop
 from ..listing import BEYOND
 from ..types import (
+    PICTURE,
     Area,
     Column,
     DesktopError,
@@ -258,7 +259,8 @@ class _Places:
         if not said:
             return None
         if self.now.outline and (wanted := _letters(name)):
-            sections = [line for line in _lines(self.now.outline) if line.element is None and wanted in (
+            sections = [line for line in _lines(self.now.outline) if line.element is None
+                        and line.kind != PICTURE and wanted in (
                 _letters(line.kind), _letters(line.name), _letters(f"{line.kind} {line.name}"))]
             if sections:
                 if len(sections) != 1:
@@ -325,6 +327,10 @@ class _Places:
             said = _letters(words)
             found = [e for e in found if _letters(e.full or e.name) == said] or found
         if near:
+            # In the same card or section first: the next one's price may be closer than its own.
+            shared = {e.id: _shared(self.now.outline, near.id, e.id) for e in found}
+            found = [e for e in found if shared[e.id] == max(shared.values())]
+
             def distance(e: Element) -> float:
                 return math.dist(e.rect.center, near.rect.center)
 
@@ -387,6 +393,15 @@ def _lines(lines: tuple[Line, ...]) -> Iterator[Line]:
     for line in lines:
         yield line
         yield from _lines(line.lines)
+
+
+def _shared(lines: tuple[Line, ...], a: int, b: int) -> int:
+    """How many lines the two are both under, or are themselves."""
+    for line in lines:
+        ids = {inner.element for inner in _lines((line,))}
+        if a in ids and b in ids:
+            return 1 + _shared(line.lines, a, b)
+    return 0
 
 
 def _quoted(texts: list[str], words: str, element: Callable[[int], Element],

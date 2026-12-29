@@ -198,12 +198,20 @@ flattened. Siblings out of view count toward the threshold. Each visible control
 links get numbers, and repeated names and links to different addresses keep their own lines. An exact double is shown once
 when a control directly inside another has the same kind, full name and address, including when both addresses are absent.
 Two controls with neither a name nor an address are never taken for doubles. Any controls inside the duplicate still get
-their own lines. The [areas](#areas) are still worked out for Instant Actions, scrolling and Blocked tabs. An article can
+their own lines.
+
+A button or link without a name says what text it shares a container with, when there is no other control in that container
+and the text has at most 60 characters. So the arrow of a folder says which folder it is for:
+
+    29 button without a name, beside "Recipes"
+
+The text keeps its own line, and the button still counts as one without a name. The [areas](#areas) are still worked out for Instant Actions, scrolling and Blocked tabs. An article can
 contain several offers, each on its own line.
 
 For [highlighting](agent.md#drawing), a mark covers the named control or text. To mark a whole area, use a section kind
 such as `navigation`, a section title, or an area Jumpseat works out, such as the sidebar. A section mark spans the
-visible things inside it. If several places fit equally well, Jumpseat draws nothing.
+visible things inside it. Words near a numbered control are looked for in its own card or section first. If several places
+fit equally well, Jumpseat draws nothing.
 
 Elements and containers get lines. Containers include `page`, `dialog`, `menu`, `toolbar`, `popover`, `heading`, landmarks
 such as `navigation` and `main`, and `article`. Other named containers use names from the app or website, as in `group
@@ -222,8 +230,8 @@ such as "Search" is not mistaken for a value and checks after typing work as bef
 A password field is listed without a number, and nothing in it is read, including nested password fields and password fields
 inside dialogs. A browser tab's close button is written once under its tab. If the browser hides that button, Jumpseat can
 select the tab and close it. A tab of a Blocked site is left out with everything under it, as is an entry of the browser's
-tab search when only the text in it names the site, and a title outside the page that names it is removed from its
-container's line. Quotes, brackets and line breaks in screen text are replaced as in the Grouped list.
+tab search when only the text in it names the site, and a title or text outside the page that names it is removed
+from the line of its container, or of a button without a name. Quotes, brackets and line breaks in screen text are replaced as in the Grouped list.
 
 ### What a control belongs to
 
@@ -231,7 +239,13 @@ Confirmations, Serious action checks, group actions and moved-button rechecks re
 control belongs to from the outline: the nearest `row`, `article` or `group` around it (its heading, container name, or first
 words). A container holding two or more cards or rows is ignored, so a control beside cards uses only its own name. Without
 a `row`, `article` or `group`, confirmations use only the control's own name, while Serious action checks for agreeing buttons
-still check the control's context and dialog. Password fields are skipped, and tab close buttons use their tab's name. Click
+still check the control's context, the nearest named container and the dialog. A dialog inside a card doesn't belong to the
+card. A control's own name is never what it belongs to.
+
+If another control of the same name is in the same `article` or `group`, the heading or first words may be about that one.
+Then the text of the control's own block is used: "Delete" under a comment names the comment, not the post. A row's own name
+stays. As in the Grouped list, this text is the context of controls that share a name, and of those without one. It is not
+written in the list. A button without a name outside any card is told by the text beside it. Password fields are skipped, and tab close buttons use their tab's name. Click
 correction by Item (`means_item`) does not run for the Plain list; the name checks (`means_named`, `means_other`) stay.
 
 ### Picture descriptions

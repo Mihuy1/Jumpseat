@@ -35,6 +35,7 @@ from .macos_tree import (
     container_name,
     in_page,
     in_reading_order,
+    inner_text,
     intersect,
     is_text,
     name_of,
@@ -44,6 +45,7 @@ from .macos_tree import (
 )
 
 MAX_JOINED = 300
+MAX_BESIDE = 60  # characters of the text that tells what a control without a name is
 _Control = tuple[str, str, str | None, bool]  # (role, shown name, value, name was cut)
 
 # Containers that get a line also without a name: what they are says where something is.
@@ -77,6 +79,7 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     for root in roots:
         reader.visit(root, (), "", None)
     reader.merge_texts()
+    reader.tell_twins_apart()
     closers = reader.close_tabs(browser)
     ordinary = [e for e in reader.elements if not e.closes]
     # Reserve the late numbers for tab close buttons regardless of whether the browser shows them.
@@ -331,6 +334,30 @@ class _Reader(_Builder):
             e.handle.name = name_of(node, role)
         return e
 
+    def tell_twins_apart(self) -> None:
+        """As in the Grouped list, the context of controls that are called the same is the text of the largest block that
+        holds only one of them, and of a control without a name the nearest text. It is not written in the list, but
+        confirmations, Serious actions and checking a control again go by it."""
+        controls = [e for e in self.elements if e.role not in ("text", "row")]
+        total = Counter(_called(e) for e in controls)
+        held = Counter((id(n), _called(e)) for e in controls for n in self.paths[id(e)])
+
+        @cache
+        def around(node: Node) -> str:
+            return clean(inner_text(node, skip_controls=True), 60)
+
+        for e in controls:
+            if total[_called(e)] < 2 and not (e.nameless and not e.context):
+                continue
+            for ancestor in reversed(self.paths[id(e)]):
+                if held[id(ancestor), _called(e)] > 1 or e.nameless and ancestor.role in ("AXWindow", "AXWebArea"):
+                    break
+                if (text := around(ancestor)) and text != e.name:
+                    e.context = text
+                    if e.nameless:
+                        break
+        around.cache_clear()
+
     def close_tabs(self, browser: bool) -> list[Element]:
         closers = []
         for tab in self.elements:
@@ -349,6 +376,32 @@ class _Reader(_Builder):
                     enabled=tab.enabled, context=tab.name, handle=replace(tab.handle), closes=tab.id, unshown=True,
                 ))
         return closers
+
+
+def _called(e: Element) -> tuple[str, str]:
+    return e.role, e.name
+
+
+def _beside(node: Node, path: tuple[Node, ...]) -> str:
+    """The text that a control without a name has a container of its own with, such as a folder's arrow and the folder's
+    name. With another control in there, nothing says which of the two the text is about."""
+    for i in range(len(path) - 1, -1, -1):
+        ancestor = path[i]
+        if ancestor.role in ("AXWindow", "AXWebArea") or _role(ancestor, path[i - 1] if i else None):
+            return ""
+        if any(n is not node for n in _controls_in(ancestor)):
+            return ""
+        if text := clean(inner_text(ancestor, skip_controls=True), maxsize):
+            return text if len(text) <= MAX_BESIDE else ""
+    return ""
+
+
+def _controls_in(node: Node) -> Iterator[Node]:
+    """Also those out of view."""
+    for kid in node.kids:
+        if kid.secure or _role(kid, node):
+            yield kid
+        yield from _controls_in(kid)
 
 
 def _role(node: Node, parent: Node | None) -> str:
@@ -511,6 +564,7 @@ def _outline(
     reader: _Reader, pictures: list[_Picture], synthetic: list[Element], where: grouping.Where,
 ) -> tuple[Line, ...]:
     """From the elements and pictures up, so that a container with nothing in it never gets a line."""
+    shown = {e.id: e for e in reader.elements}
     own = {id(node): i for i, (_, node) in where.items()}
     cards = _repeated_cards(reader, where)
     top: list[_Open] = []
@@ -525,7 +579,9 @@ def _outline(
         for step in path:
             if id(step) not in lines:
                 if (i := own.get(id(step))) is not None:
-                    line = under[i] = _Open(i, "", "", False, [])
+                    e = shown[i]
+                    beside = _beside(step, where[i][0]) if e.nameless else ""
+                    line = under[i] = _Open(i, "", beside, e.page, [])
                 else:
                     line = _container(step, step is path[0], reader)
                     if line is None and step in cards:

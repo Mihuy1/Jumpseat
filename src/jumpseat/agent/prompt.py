@@ -407,8 +407,8 @@ SYSTEM = _system(RULES, False)
 SYSTEM_CLOUD = CLOUD_RULES + TEXT_TOOL + NAMED_PLACES
 SYSTEM_DRAWS = CLOUD_RULES + TEXT_TOOL_DRAWS + NAMED_PLACES_DRAWS + HIGHLIGHT + DRAWING_CLOUD + SCREENSHOT_MARKS
 SYSTEM_PLAIN_DRAWS = SYSTEM_DRAWS.replace(SHOW_PLACE, """
-- For a whole area in view, answer with a mark: use the Plain list section's kind or title in area, or an inferred area \
-such as "sidebar". Set id to 0 and leave words empty. When a kind is repeated use the section's title if unique.
+- For a whole area in view, answer with a mark: use the kind or title of a section in the list in area, or an area you \
+infer, such as "sidebar". Set id to 0 and leave words empty. When a kind is repeated use the section's title if unique.
 - One named heading, result, passage or section to bring into view: scroll_to_text with highlight true.""")
 SYSTEM_LOCAL_DRAWS = _system(RULES + SCROLLING + IN_VIEW + DRAWING, True)
 

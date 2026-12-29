@@ -21,7 +21,6 @@ from urllib.parse import urlsplit
 import objc
 import Quartz
 
-from jumpseat.agent.loop import Agent
 from jumpseat.desktop import macos_apps, macos_read
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop.macos import MacDesktop
@@ -30,7 +29,7 @@ from jumpseat.types import Element, StopToken
 from . import appbench, listbench, listguard
 from .appguard import Guarded, ancestors, front_app, prompts, spotlight_open
 from .landmark_providers import FATAL
-from .listbench import ACTIONS, NOTES, SECONDS, VAULT, Job, NotRun, SetupFailed
+from .listbench import NOTES, VAULT, Job, NotRun, SetupFailed
 from .listguard import PLACES, Control, Front, Guard, Server
 
 CHROME = Path("/Applications/Google Chrome.app")
@@ -397,8 +396,7 @@ def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser, servers
         guard = Guard(place, bundle, servers, VAULT.name, tuple(NOTES))
         desktop = mac.desktop = model.desktop = Watched(guard, window, mac.prompts)
         model.begin()
-        agent = model.agent = Agent(desktop, model, on_event=lambda e: None, max_actions=ACTIONS, max_seconds=SECONDS,
-                                    confirm=lambda question: False, runs=folder, screen_list=job.screen_list)
+        agent = model.agent = listbench.agent(desktop, model, job, folder)
         look = Look(bundle)
 
         def there() -> Any:

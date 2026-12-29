@@ -171,10 +171,11 @@ def _leads(e: Element) -> str:
 
 
 def _control(e: Element, name: str | None = None, limit: int = MAX_TEXT, leads: bool = False,
-             cloud: bool = False) -> str:
+             cloud: bool = False, beside: str = "") -> str:
     head = f"{e.id} " if _usable(e) else ""
     name = e.name if name is None else name
     name = f' "{_plain(name, limit)}"' if name else " without a name" if cloud and e.nameless else ""
+    name += f', beside "{_plain(beside)}"' if beside and e.nameless else ""
     return f"{head}{e.role}{name}{_leads(e) if leads else ''}{_state(e)}"
 
 
@@ -300,6 +301,7 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
     # As the Grouped list sorts them, which also covers a popover or panel over the window.
     ranked = {i: FRONT[a.name] for a in obs.areas if a.name in FRONT for i in a.entries}
     rows: list[_Row] = []
+    beside: dict[int, str] = {}
 
     def write(line: Line, indent: str, outer: _Row | None) -> None:
         e = None
@@ -309,7 +311,8 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
             e = elements.get(line.element)
             if e is None:
                 return
-            said = f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True)
+            beside[e.id] = line.name
+            said = f'text "{_plain(e.name)}"' if e.role == "text" else _control(e, cloud=True, beside=line.name)
         front = max(outer.front if outer else 0, FRONT.get(line.kind, 0), ranked.get(line.element, 0))
         row = _Row(indent, said, e, line.kind == PICTURE, outer, front)
         if outer:
@@ -332,7 +335,7 @@ def _plain_list(obs: Observation, limit: int, more: int) -> Listing:
                 if (full := _whole(e)) and more > 0:
                     row.line, more = _in_full(row.line, full, more)
                 row.line += f", {cut[e.id]}" if e.id in cut else ""
-            elif len(led := _control(e, leads=True, cloud=True)) - len(row.line) <= room:
+            elif len(led := _control(e, leads=True, cloud=True, beside=beside[e.id])) - len(row.line) <= room:
                 room -= len(led) - len(row.line)
                 row.line = led
 

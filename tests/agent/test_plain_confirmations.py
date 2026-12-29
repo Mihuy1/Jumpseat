@@ -9,12 +9,13 @@ import pytest
 from fake import FakeDesktop, el, screen
 from test_approval import asks as grouped_asks
 
-from jumpseat.agent import approval, loop, several, words
+from jumpseat.agent import approval, drawing, loop, several, words
 from jumpseat.agent.loop import Agent
 from jumpseat.agent.tabs import hide
 from jumpseat.agent.trace import Trace
-from jumpseat.desktop import plain
-from jumpseat.desktop.macos_tree import Node, tab_places
+from jumpseat.desktop import grouping, plain
+from jumpseat.desktop.macos_tree import Node, read_tree, tab_places
+from jumpseat.listing import describe
 from jumpseat.never import Never
 from jumpseat.types import Action, Address, Area, Element, Item, Kind, Line, Observation, Rect
 
@@ -202,6 +203,78 @@ def test_serious_check_does_not_leak_from_sibling_card_to_stray_ok_button():
 
     assert words.name_of(ok_el, obs) == "“OK”"
     assert approval.question(Action(Kind.CLICK, id=ok_el.id), obs, ok_el) == ""
+
+
+def block(y, *kids, **attrs):
+    return node("AXGroup", 0, y, *kids, w=600, h=30, web=True, **attrs)
+
+
+def said(y, text):
+    return node("AXStaticText", 0, y, value=text, web=True)
+
+
+def press(y, name, x=200):
+    return node("AXButton", x, y, title=name, web=True)
+
+
+def test_twins_in_one_group_never_get_the_first_things_name():
+    lists = [block(200 * i, *(block(200 * i + 40 * j, said(200 * i + 40 * j, name), press(200 * i + 40 * j, "Delete"))
+                              for j, name in enumerate(names)))
+             for i, names in enumerate((("Anna", "Tom"), ("Maya", "Lars"), ("Eve", "Otto")))]
+    obs = plain_obs(card_page(lists), address=Address.WEBSITE, url="https://mail.example/")
+    assert sum(line.kind == "group" for line in drawing._lines(obs.outline)) == 3
+    assert [words.name_of(e, obs) for e in find_els(obs, "button", "Delete")] == [
+        f"“Delete” in “{name}”" for name in ("Anna", "Tom", "Maya", "Lars", "Eve", "Otto")]
+
+
+def test_a_comment_is_not_taken_for_the_article_it_is_under():
+    article = block(0, node("AXHeading", 0, 0, said(0, "My post"), web=True), press(30, "Delete"),
+                    block(60, said(60, "Bob: I disagree"), press(60, "Delete")), subrole="AXDocumentArticle")
+    obs = plain_obs(card_page([article]), address=Address.WEBSITE, url="https://mail.example/")
+    assert [words.name_of(e, obs) for e in find_els(obs, "button", "Delete")] == [
+        "“Delete” in “My post”", "“Delete” in “Bob: I disagree”"]
+
+
+def test_a_dialog_in_a_card_does_not_belong_to_the_card():
+    dialog = block(60, said(60, "Remove your reply?"), press(60, "Delete"), subrole="AXApplicationDialog")
+    article = block(0, node("AXHeading", 0, 0, said(0, "My post"), web=True), dialog, subrole="AXDocumentArticle")
+    obs = plain_obs(card_page([article]), address=Address.WEBSITE, url="https://mail.example/")
+    assert words.name_of(find_el(obs, "button", "Delete"), obs) == "“Delete”"
+
+
+def test_the_controls_own_name_is_not_what_it_belongs_to():
+    link, note = el(1, "link", "Delete"), el(2, "text", "Invoice from Anna")
+    obs = screen(link, note, outline=(Line(None, "group", "", True, (Line(1), Line(2))),))
+    assert words.name_of(link, obs) == "“Delete” in “Invoice from Anna”"
+
+
+def test_agreeing_is_serious_by_the_text_of_its_own_block_as_in_the_grouped_list():
+    roots = [card_page([block(80 * i, said(80 * i, text), press(80 * i, "Cancel"), press(80 * i, "OK", 400))
+                        for i, text in enumerate(("Delete the draft?", "Keep a copy?"))])]
+    obs = plain_obs(*roots, address=Address.WEBSITE, url="https://mail.example/")
+    elements, _, where = read_tree(roots)
+    grouped = replace(obs, elements=elements, areas=grouping.group(roots, elements, where), outline=())
+    for seen in (grouped, obs):
+        assert [bool(approval.question(Action(Kind.CLICK, id=e.id), seen, e)) for e in find_els(seen, "button", "OK")] == [
+            True, False]
+
+
+def test_a_nameless_control_is_told_by_the_text_it_shares_a_container_with():
+    folders = block(0, *(block(40 * i, press(40 * i, "", 0), said(40 * i, name))
+                         for i, name in enumerate(("Recipes", "Travel", "Garden"))))
+    votes = block(200, press(200, "", 0), said(200, "12"), press(200, "", 300))
+    obs = plain_obs(card_page([folders, votes]), address=Address.WEBSITE, url="https://notes.example/")
+    text = describe(obs).text
+    for name in ("Recipes", "Travel", "Garden"):
+        assert f'button without a name, beside "{name}"\n' in text
+    assert 'beside "12"' not in text  # which of the two it is about can't be told
+    second = next(e for e in obs.elements if e.nameless and e.rect.y == 40)
+    assert words.name_of(second, obs) == "a button without a name in “Travel”"
+
+
+def test_a_blocked_tabs_name_beside_a_nameless_control_is_hidden():
+    obs = replace(screen(el(1, "button", ""), outline=(Line(1, "", "MyBank"),)), address=Address.WEBSITE)
+    assert "MyBank" not in describe(hide(obs, Never(tab_words=("MyBank",)))).text
 
 
 # --- Serious action check uses the same surrounding text -----------------------------------------

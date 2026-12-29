@@ -46,8 +46,14 @@ def test_whole_areas_use_the_outline_or_inferred_areas(library, area):
     r = ask(library, shows(mark(area=area, shape="box")))
     assert [m.on for m in r.outcome.drawing.marks] == [Rect(10, 120, 100, 50)]
     assert 'navigation "Library"' in r.model.prompts[0] and "sidebar" not in r.model.prompts[0]
-    assert "use the Plain list section's kind or title" in r.model.all_messages[0][0]["content"]
+    assert "use the kind or title of a section in the list" in r.model.all_messages[0][0]["content"]
     assert not r.sent
+
+
+def test_a_pictures_description_is_no_area(library):
+    library.now.outline = (*library.now.outline, Line(kind="image", name="Sidebar"))
+    r = ask(library, shows(mark(area="sidebar", shape="box")))
+    assert [m.on for m in r.outcome.drawing.marks] == [Rect(10, 120, 100, 50)]
 
 
 def test_an_outline_area_distinguishes_repeated_words(library):
@@ -55,10 +61,9 @@ def test_an_outline_area_distinguishes_repeated_words(library):
     assert [m.on for m in r.outcome.drawing.marks] == [library.now.by_id(6).rect]
 
 
-@pytest.mark.parametrize("asked", [mark(words="Details"), mark(area="article"), mark(1, words="Details")])
+@pytest.mark.parametrize("asked", [mark(words="Details"), mark(area="article"), mark(5, words="Details")])
 def test_equally_good_matches_are_left_unmarked(library, asked):
-    library.now.by_id(1).rect = Rect(10, 90, 100, 20)
-    library.now.by_id(6).rect = Rect(10, 120, 100, 20)
+    library.now.by_id(6).rect = Rect(10, 240, 100, 20)  # as far from number 5 as the other one
     r = ask(library, shows(asked))
     assert r.outcome.drawing is None and r.outcome.status == "unverified"
 
@@ -76,6 +81,15 @@ def test_nested_controls_with_the_same_words_are_distinct():
     outer.name = "Field guide and notes"
     r = ask(desktop, shows(mark(words="Field guide")))
     assert [m.on for m in r.outcome.drawing.marks] == [inner.rect]
+
+
+def test_words_near_a_number_are_those_of_its_own_card():
+    things = [el(1, "link", "Tent"), el(2, "text", "$19"), el(3, "link", "Paddle"), el(4, "text", "$19")]
+    for thing, y in zip(things, (0, 100, 130, 230), strict=True):
+        thing.rect = Rect(10, y, 100, 20)
+    cards = tuple(Line(kind="group", lines=(Line(a), Line(a + 1))) for a in (1, 3))
+    r = ask(FakeDesktop(screen(*things, outline=cards)), shows(mark(3, words="$19")))
+    assert [m.on for m in r.outcome.drawing.marks] == [things[3].rect]
 
 
 class PlainPage(Page):

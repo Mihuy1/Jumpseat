@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote_plus, urlsplit
 
+from jumpseat.agent.loop import Agent
 from jumpseat.settings import OPENAI_ADDRESS, Cloud
 from jumpseat.types import Element, Observation, Rect, StopToken
 
@@ -216,6 +217,12 @@ def plan(all_requests: list[Request], models: tuple[str, ...] = tuple(MODELS),
             jobs += [Job(request, model, name) for name in (lists if pairs % 2 == 0 else lists[::-1])]
             pairs += 1
     return jobs
+
+
+def agent(desktop: Any, model: Any, job: Job, runs: Path | None = None) -> Agent:
+    """As the app makes it for a cloud model, which can draw, so that the instructions are the app's too."""
+    return Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=True,
+                 max_actions=ACTIONS, max_seconds=SECONDS, runs=runs, screen_list=job.screen_list)
 
 
 # --- when a run ends ------------------------------------------------------------------------------------------------------------
