@@ -2,6 +2,8 @@
 
 python -m evals.real.thoughts --run > /tmp/decisions.jsonl
 28 calls. Rotate three variants across six follow-ups, then isolate output removal.
+
+It needs the cloud prompt with `thought`, so it runs on commit 7e6e08e, not since Notes replaced it (decision 77).
 """
 import argparse
 import json

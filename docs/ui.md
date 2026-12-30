@@ -258,7 +258,7 @@ System Settings links) go through `ui/setup_actions.py`.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Retry** on the panel.
   When **Cloud** is chosen, a **Memory** card below the form shows **Requests to remember** (0 to 10, default 5)
   and **Forget after** (1 to 60 minutes, default 10). The same limits apply to Requests and Instant Actions, counted apart.
-  Setting **Requests to remember** to 0 turns Memory between Requests off. Both sliders save at once and call
+  Setting **Requests to remember** to 0 turns Memory between Requests off. The mouse wheel scrolls the tab and doesn't move them. Both sliders save at once and call
   `Controller.reload_memory()`, so changes apply from the next Request without reloading the model.
 - With **Sign in with ChatGPT**, Settings and Onboarding show the account’s last successful model list
   while checking for changes in the background. The picker updates only when IDs, names, or order change.

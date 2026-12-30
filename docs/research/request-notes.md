@@ -1,7 +1,7 @@
 # Notes the model writes itself, as memory
 
 2026-12-30. From the prototype with screenshots alone ([entry 70](../decisions.md)), which is removed. The memory in it is not tied to
-screenshots and could go into the normal agent. Input for the memory plan, nothing built.
+screenshots. This was the input for the Memory plan, built later the same day: [entries 72 to 78](../decisions.md#72-cloud-models-know-the-last-5-requests-for-10-minutes-each).
 
 **Agreed with the user, 2026-12-30:**
 
@@ -10,7 +10,7 @@ screenshots and could go into the normal agent. Input for the memory plan, nothi
 - **The model writes a short summary** for later Requests, asked for in one general sentence without examples:
   "Before responding to the user, write a short summary of your actions for future requests." Tested below.
 
-**The whole design, gone through again the same day.** Cloud models only; Holo keeps today's memory of the last Request. Nothing built.
+**The whole design, gone through again the same day.** Cloud models only; Holo keeps the memory of the last Request.
 The spec is [issue #61](https://github.com/Mihuy1/Jumpseat/issues/61).
 
 - **Between Decisions:** the text of pages read with `read_page` stays until the Request ends, 60,000 characters in total, the oldest page dropped
@@ -76,7 +76,7 @@ or continue them otherwise."
 
 ## With the Screen list, three models
 
-Same day, `evals/real/notes.py`: the same notes and summaries in the normal agent, in the user's own Chrome, 3 tries each at medium thinking. Five
+Same day, `evals/real/notes.py`, which added them to the app then and uses the app's own Memory now: the same notes and summaries in the normal agent, in the user's own Chrome, 3 tries each at medium thinking. Five
 Requests in a row: Oomi's price now and at noon, "What about at 10pm", set the margin on the page to 0, 12 times 12, change the margin back.
 
 | | gpt-6.1-terra (priority) | gpt-6-luna | gemini-3.8-flash |
@@ -115,11 +115,11 @@ in the short sentence above, code's line said "from 0.6", and the model was told
 - **They weren't needed here.** Nothing in these five Requests needed a fact that was only in a summary. A Request that ends with its last Action still has none,
   and there code's line did the work. What a summary adds beyond code's line and the answer is not shown.
 - **Terra said that the current price is without the 0.60 margin and the noon price with it,** in 3 of 3. That is so on the page. Luna gave both prices without saying it.
-- A first run stopped at the second Decision: the encrypted connection to OpenAI broke (`ssl.SSLError`), which is not asked again.
+- A first run stopped at the second Decision: the encrypted connection to OpenAI broke (`ssl.SSLError`), which was not asked again then. It is now ([contracts.md](../contracts.md#when-a-call-to-the-cloud-fails)).
 
 ## Not known
 
 - Whether notes are enough for two long pages, where the normal agent went back and forth. The plan keeps the text of the pages for that. Notes are much
   shorter but only have what the model thought it would need, so the two may go together.
 - What the notes cost in time and tokens: nothing was run without them.
-- The log didn't have the earlier Requests that were sent along. Whatever is built should log that, else a wrong answer can't be explained.
+- The log didn't have the earlier Requests that were sent along. What was built logs it, else a wrong answer couldn't be explained.

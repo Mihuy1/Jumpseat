@@ -16,6 +16,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QShortcut,
+    QWheelEvent,
 )
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -723,6 +724,13 @@ class SettingsWindow(QMainWindow):
             button.setMinimumWidth(width)
 
 
+class _StillSlider(QSlider):
+    """The wheel scrolls the tab over it. It would change and save the setting on the way."""
+
+    def wheelEvent(self, event: QWheelEvent) -> None:
+        event.ignore()
+
+
 class MemoryCard(QFrame):
     """Cloud Memory sliders on the Model tab. Saves immediately without reloading the model."""
 
@@ -775,7 +783,7 @@ class MemoryCard(QFrame):
         req_top.addWidget(self.requests_value)
         layout.addLayout(req_top)
 
-        self.requests_slider = QSlider(Qt.Orientation.Horizontal)
+        self.requests_slider = _StillSlider(Qt.Orientation.Horizontal)
         self.requests_slider.setRange(0, 10)
         self.requests_slider.setSingleStep(1)
         self.requests_slider.setPageStep(1)
@@ -805,7 +813,7 @@ class MemoryCard(QFrame):
         min_top.addWidget(self.minutes_value)
         layout.addLayout(min_top)
 
-        self.minutes_slider = QSlider(Qt.Orientation.Horizontal)
+        self.minutes_slider = _StillSlider(Qt.Orientation.Horizontal)
         self.minutes_slider.setRange(1, 60)
         self.minutes_slider.setSingleStep(1)
         self.minutes_slider.setPageStep(5)

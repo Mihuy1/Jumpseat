@@ -85,3 +85,11 @@ def test_holo_keeps_thought_schema_and_longer_request_reminder():
         assert shape["properties"]["thought"] == {"type": "string", "maxLength": 200}
         assert "note" not in shape["properties"]
     assert prompt.TRACK in model.all_messages[2][-1]["content"]
+
+
+def test_a_note_stays_whole_when_its_action_is_shortened():
+    note = "Oomi costs 11.24 c/kWh. " + "x" * 370
+    many = {"tool_name": "click_all", "targets": [{"title": f"Row {i} of the list", "id": i} for i in range(200)]}
+    answer = json.dumps({"note": note, "tool_call": many, "request_complete": False})
+    history = prompt.messages("compare", [(answer, "Clicked")] * 2, "screen", cloud=True)
+    assert "history_compacted" in str(history) and str(history).count(note) == 2

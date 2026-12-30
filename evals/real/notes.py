@@ -1,10 +1,10 @@
-"""Notes and summaries that the model writes itself, in the normal agent with the Screen list, in the user's own Chrome.
+"""Several Requests in a row with the app's own Memory: its Notes, Summaries, old values and earlier Requests. With the
+Screen list, in the user's own Chrome.
 
     uv run python -m evals.real.notes sandbox luna       # one try in the hidden test browser, to see that it runs
     uv run python -m evals.real.notes chrome terra luna gemini --tries 3
 
-What is tried is docs/research/request-notes.md: `note` takes the place of `thought`, `finish` and `answer` have a `summary`, and the
-last 5 Requests go in front of a new one. The app has the last 5 Requests by now (`agent/memory.py`), not the rest.
+The results so far, in docs/research/request-notes.md, are from before the app had any of this: the script added it then.
 
 Real input in the user's own Chrome, and the text of its front window goes to the model, so only when the user asked for it. It waits
 until the Mac is idle, stops at any touch of mouse or keyboard, and answers every question with no.
@@ -15,14 +15,13 @@ import argparse
 import json
 import subprocess
 import time
-from collections import deque
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
-from jumpseat.agent import loop, prompt
+from jumpseat.agent import prompt
 from jumpseat.agent.loop import Agent
-from jumpseat.agent.memory import Last, Memory, background
+from jumpseat.agent.memory import Memory
 from jumpseat.desktop.hotkeys_macos import InputWatcher
 from jumpseat.desktop.macos import MacDesktop
 from jumpseat.model.client import Model
@@ -47,99 +46,22 @@ REQUESTS = [
 ]
 IDLE, WAIT = 30, 900
 
-NOTE = {"type": "string", "maxLength": 400}
-OLD_RULE = "- Keep thought to one short sentence.\n"
-RULES = """- You see only the newest screen. Your notes and the tool outputs are all you have of the earlier ones. Start every \
-decision with note, one or two short sentences: whether your last action did what you wanted, as this screen shows it, and \
-every fact in it that you need later, such as a name, a price or what is left to do.
-"""
-SUMMARIES = {
-    "long": """- summary, when you end the request, is for later requests, such as "change it back" or "the other one": what you \
-changed, what it was before, and where you left things. One to three short sentences. The user doesn't see it.
-""",
-    "short": "- Before responding to the user, write a short summary of your actions for future requests.\n",  # the user's words
-}
-wording = "long"
 
-
-def schema(*args, **options) -> dict:
-    made = prompt.schema(*args, **options)
-    properties = {"note": NOTE, **{k: v for k, v in made["properties"].items() if k != "thought"}}
-    tools = []
-    for tool in properties["tool_call"]["anyOf"]:
-        if tool["properties"]["tool_name"]["const"] in ("finish", "answer"):
-            tool = prompt._object(**tool["properties"], summary=NOTE)
-        tools.append(tool)
-    properties["tool_call"] = {"anyOf": tools}
-    return prompt._object(**properties)
-
-
-def messages(*args, **options) -> list[dict]:
-    said = prompt.messages(*args, **options)
-    system = said[0]["content"]
-    assert OLD_RULE in system
-    said[0]["content"] = system.replace(OLD_RULE, RULES + SUMMARIES[wording]).replace("in thought what", "in note what")
-    last = said[-1]
-    if isinstance(last["content"], str):
-        last["content"] = last["content"].replace(prompt.TRACK, "")
-    return said
-
-
-loop.schema, loop.messages = schema, messages
-
-
-class Noting(Agent):
-    def __init__(self, *args, earlier: deque, **options) -> None:
-        super().__init__(*args, **options)
-        self.earlier = earlier
-
-    def _loop(self):
-        found = [last for m in self.earlier if (last := m.take(self.model.host, self.never, peek=True))]
-        end = "</earlier_request>"
-        self.told = "\n".join(background(last).partition(end)[0] + end for last in found) + (
-            "\nThose are over, the newest is the last one. Use them only to understand the new request, such as \"change it "
-            "back\" or \"the other one\". Never repeat or continue them otherwise. The new request:\n") if found else ""
-        self._background = self.told
-        return super()._loop()
-
-    def _slide(self, action, element, did):
-        """The old value, told by code."""
-        did, unclear = super()._slide(action, element, did)
-        return (f"{did} from {element.value}" if element.value and not unclear else did), unclear
-
-    def _remember(self, outcome, host) -> None:
-        self.notes = [str(json.loads(a).get("note", "")) for a, _ in self._turns if a]
-        self.summary = ""
-        if getattr(self, "_answer", ""):
-            said = json.loads(self._answer)
-            self.summary = str(said["tool_call"].get("summary", "")).strip()
-            if not self.notes or self.notes[-1] != said.get("note"):
-                self.notes.append(str(said.get("note", "")))
-        if outcome.status == "refused" or self._trace.concealed:
-            return
-        said = f"Your summary: {self.summary}" if self.summary else (
-            f"Your note from before the last action: {self.notes[-1]}" if self.notes else "")
-        did = " ".join(filter(None, [self._told_did(4), said]))
-        memory = Memory(600)
-        memory.keep(Last(self._request, did, outcome.status, outcome.answer, self._asked, self._denied), host, self.never)
-        self.earlier.append(memory)
-
-
-def one(desktop, model, request: str, earlier: deque, folder: Path) -> dict:
+def one(desktop, model, request: str, memory: Memory, folder: Path) -> dict:
     asked: list[str] = []
-    agent = Noting(desktop, model, earlier=earlier, on_event=lambda e: None, confirm=lambda q: bool(asked.append(q)),
-                   max_seconds=90, runs=folder, draws=True, never=load().never)
+    agent = Agent(desktop, model, on_event=lambda e: None, confirm=lambda q: bool(asked.append(q)), max_seconds=90,
+                  runs=folder, draws=True, never=load().never, memory=memory)
     began = time.monotonic()
     outcome = agent.run(request, instant_actions=False)
-    decisions = [r for line in agent_log(folder) if (r := json.loads(line))["kind"] == "decision"]
-    return {"request": request, "seconds": round(time.monotonic() - began, 1), "status": outcome.status,
+    seconds = round(time.monotonic() - began, 1)
+    log = [json.loads(line) for line in max(folder.glob("*.jsonl")).read_text().splitlines()]
+    decisions = [r for r in log if r["kind"] == "decision"]
+    said = [prompt.own_words(r.get("answer", "")) for r in decisions if "error" not in r]  # nothing in a concealed log
+    return {"request": request, "seconds": seconds, "status": outcome.status,
             "answer": outcome.answer, "message": outcome.message, "decisions": len(decisions),
-            "model_seconds": [d["model_seconds"] for d in decisions], "notes": agent.notes, "summary": agent.summary,
-            "told": getattr(agent, "told", ""), "asked": asked}
-
-
-def agent_log(folder: Path) -> list[str]:
-    return max(folder.glob("*.jsonl")).read_text().splitlines()
+            "model_seconds": [d["model_seconds"] for d in decisions], "notes": [note for _, note in said],
+            "summary": said[-1][0] if said else "", "results": [r.get("text", "") for r in log if r["kind"] == "result"],
+            "told": next((r.get("text", "") for r in log if r["kind"] == "earlier"), ""), "asked": asked}
 
 
 def show(row: dict) -> None:
@@ -204,11 +126,11 @@ def chrome(names: list[str], tries: int, folder: Path) -> list[dict]:
         for n in range(tries):
             for name in names[n % len(names):] + names[:n % len(names)]:  # each goes first once
                 desktop.stop = StopToken()
-                ours, earlier = window(), deque(maxlen=5)
+                ours, memory = window(), Memory()
                 print(f"\n== {name}, try {n + 1}", flush=True)
                 for request in REQUESTS:
                     desktop.stop = StopToken()
-                    row = one(desktop, models[name], request, earlier, folder)
+                    row = one(desktop, models[name], request, memory, folder)
                     if touched:
                         raise SystemExit(f"Stopped during {request!r}: someone used the {touched[0]}.")
                     desktop.stop = StopToken()
@@ -236,11 +158,11 @@ def sandbox(names: list[str], folder: Path) -> None:
         with BrowserDesktop() as desktop:
             desktop.reset({})
             desktop.open("Settings")
-            earlier: deque = deque(maxlen=5)
+            memory = Memory()
             print(f"\n== {name}")
             for request in ("Switch the language to Swedish", "What's 12 times 12", "Change the language back to what it was"):
                 desktop.stop = StopToken()
-                show(one(desktop, Model.open_cloud(MODELS[name]), request, earlier, folder))
+                show(one(desktop, Model.open_cloud(MODELS[name]), request, memory, folder))
             print("  language now:", desktop.state("Settings")["language"])
 
 
@@ -249,10 +171,7 @@ def main() -> None:
     p.add_argument("where", choices=["sandbox", "chrome"])
     p.add_argument("models", nargs="+", choices=list(MODELS))
     p.add_argument("--tries", type=int, default=1)
-    p.add_argument("--summary", choices=list(SUMMARIES), default="long", help="how the summary is asked for")
     args = p.parse_args()
-    global wording
-    wording = args.summary
     folder = Path("runs") / f"{datetime.now():%Y%m%d-%H%M%S}-notes"  # not in git
     folder.mkdir(parents=True)
     if args.where == "sandbox":

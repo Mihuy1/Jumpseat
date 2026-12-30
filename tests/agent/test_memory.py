@@ -4,12 +4,13 @@ from types import SimpleNamespace
 
 import pytest
 from fake import FakeDesktop, Watched, call, click, el, finish, go_to, last, run, screen
+from test_reveal import Page
 
 from jumpseat.agent import memory as module
 from jumpseat.agent.memory import Memory
 from jumpseat.agent.prompt import SYSTEM
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef
+from jumpseat.types import Address, AppRef, Stopped
 
 LIST = screen(el(1, "link", "First video"), el(2, "link", "Second video"), el(3, "button", "Send"))
 VIDEO = screen(el(1, "button", "Pause"), window="First video")
@@ -287,3 +288,29 @@ def test_own_words_that_must_not_be_passed_on_drop_only_that_request(talk, answe
     answer = json.loads(json.dumps(answer).replace("{}", private))
     talk("go on", click(2), answer, host=CLOUD, never=NEVER)
     assert knows(talk("go back", finish(), host=CLOUD, never=NEVER), "play the first video")
+
+
+def test_the_summary_of_an_answer_that_was_sent_back_is_not_kept(talk):
+    page = Page(folded=range(60, 64))
+    page.top = 1700  # the end of the fold is in view
+    mark = {"shape": "box", "on": {"id": 0, "words": "Recruitment process", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
+    answer = noted(call("answer", content="", marks=[mark], summary="Showed the process."), "It is on the page.")
+
+    def esc():
+        raise Stopped("esc")
+
+    r = talk("show me the process", answer, esc, desktop=page, host=CLOUD, draws=True)
+    assert "Open it first" in r.model.prompts[1] and r.outcome.status == "stopped"
+    said = told(talk("go on", finish(), host=CLOUD))
+    assert "Showed the process" not in said and "It is on the page." in said
+
+
+def test_a_reply_after_an_instant_action_still_completes_the_question(talk):
+    """What is opened may be only the start of what was asked for before."""
+    desktop = FakeDesktop(LIST, {("open", "Bread"): screen(app="Bread", app_id="test.bread", window="Loaf")},
+                          apps=[AppRef("Bread", "test.bread")])
+    talk("play the first video", noted(call("ask", question="In which app?"), "Several apps have videos."), host=CLOUD)
+    assert talk("scroll down", host=CLOUD).outcome.instant
+    r = talk("Bread please", last(go_to("Bread")), finish(), desktop=desktop, host=CLOUD)
+    assert "Your note: “Several apps" in told(r)  # written after what was done, not before it
+    assert r.sent == [("open", "Bread")] and len(r.model.prompts) == 2

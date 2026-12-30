@@ -1308,11 +1308,8 @@ def run_case(
         if isinstance(envelope, dict) and isinstance(envelope.get("request_complete"), bool)
         else None
     )
-    thought = (
-        str(envelope.get("thought", ""))[:200]
-        if isinstance(envelope, dict) and isinstance(envelope.get("thought"), str)
-        else ""
-    )
+    said = envelope.get("note", envelope.get("thought")) if isinstance(envelope, dict) else ""
+    thought = said[:400] if isinstance(said, str) else ""
     return CaseResult(
         id=case.id,
         group=case.group,

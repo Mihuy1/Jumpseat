@@ -78,7 +78,7 @@ class Did(NamedTuple):
     kind: str
     text: str
     clear: bool = True  # False: interrupted, or it did not work out as asked
-    model: str = ""  # for a cloud model when it carries more than the user sees, such as the old value
+    model: str = ""  # for a cloud model when it carries more than the user sees: an old value, or which tab was closed
 
 
 class NoReturn(Uncertain):
@@ -168,6 +168,7 @@ class Agent:
         self._last_observed = None
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
+        self._cloud = bool(host)  # also for an Instant Action without the model, which a cloud model is told of later
         if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
             self.desktop.plain_list = self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
@@ -177,8 +178,9 @@ class Agent:
         else:
             earlier = [self._before] if self._before else []
             self._background = background(self._before) if self._before else ""
-        # What this one may answer. Among what the model is told of, so that both know the same.
-        self._replies_to = earlier[-1].request if earlier and earlier[-1].asked else ""
+        # What this one may answer, also after an Instant Action. Among what the model is told of, so that both know the same.
+        latest = next((e for e in reversed(earlier) if not e.instant), None)
+        self._replies_to = latest.request if latest and latest.asked else ""
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
@@ -211,9 +213,6 @@ class Agent:
         self._remember(outcome, host)
         return outcome
 
-    def _cloud(self) -> bool:
-        return bool(getattr(self.model, "host", ""))
-
     def _remember(self, outcome: Outcome, host: str) -> None:
         """Not the message: it may name what the user has blocked. Nothing of a refused request, as its
         words may name it too, and nothing when a password may be in it. Not the words of an Instant Action
@@ -225,13 +224,11 @@ class Agent:
         if self.model is None:
             self.memory.take(host, self.never)  # consume the offline probe's previous Request
         if outcome.status != "refused" and not self._trace.concealed:
-            did = " ".join(filter(None, [self._told_did(4, for_model=bool(host)), self._marked]))
-            if host and outcome.instant and isinstance(self._found.action, instant.tab_actions.CloseTab):
-                # The key doesn't say which tab. Only for a cloud model: Holo's messages stay as they were measured.
-                name = quote(self._found.action.tab[2])
-                did = did.replace("Pressed cmd+w", f"Pressed cmd+w to close the tab {name}", 1)
+            did = " ".join(filter(None, [self._told_did(4, for_model=self._cloud), self._marked]))
             request = "" if outcome.instant else self._request
             summary, note = own_words(self._answer) if host else ("", "")
+            if self._turns and self._turns[-1][0] is self._answer:
+                summary = ""  # of an answer that was sent back, as its marks were folded away: it ended nothing
             note = "" if summary else note
             if SECRET.search(note):  # a Summary was checked when it came
                 return
@@ -1731,7 +1728,7 @@ class Agent:
         if not clicked:
             return after, f"{name_of(target, after)} was already {'on' if action.checked else 'off'}", ""
         old = "off" if action.checked else "on"
-        model_did = f"{words.did} from {old}" if self._cloud() and not target.secure else ""
+        model_did = f"{words.did} from {old}" if self._cloud and not target.secure else ""
         return after, words.did, model_did
 
     def _set_checked_many(self, action: Action, obs: Observation) -> Outcome | None:
@@ -1789,17 +1786,12 @@ class Agent:
         step = len(self._did)
         current = targets[0]
 
-        def summary(*, with_old: bool = False) -> str:
+        def told(clear: bool, end: str = "") -> Did:
             handled = (*done, *already, *unclear)
-            left = [names[e.id] for e in targets if e not in handled]
-            return several.told_checked(
-                [names[e.id] for e in done],
-                [names[e.id] for e in already],
-                [names[e.id] for e in unclear],
-                left,
-                desired,
-                with_old=with_old and self._cloud(),
-            )
+            left = [e for e in targets if e not in handled]
+            groups = [[names[e.id] for e in group] for group in (done, already, unclear, left)]
+            return Did(Kind.SET_CHECKED_MANY, several.told_checked(*groups, desired) + end, clear,
+                       several.told_checked(*groups, desired, with_old=True) + end)
 
         try:
             for current in targets:
@@ -1855,11 +1847,9 @@ class Agent:
             if len(self._did) > step and current not in done and current not in unclear:
                 unclear.append(current)
             if done or already or unclear:
-                model_summary = summary(with_old=bool(done))
-                self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False,
-                                        f"{model_summary} (interrupted)" if model_summary != summary() else "")]
+                self._did[step:] = [told(False, " (interrupted)")]
                 self._sure = False
-                self._note(f"{model_summary}. The user interrupted it.")
+                self._note(f"{told(False).model}. The user interrupted it.")
             else:
                 self._did[step:] = []
             raise
@@ -1867,10 +1857,9 @@ class Agent:
             if len(self._did) > step and current not in done and current not in unclear:
                 unclear.append(current)
             if done or already or unclear:
-                model_summary = summary(with_old=bool(done))
-                self._did[step:] = [Did(Kind.SET_CHECKED_MANY, f"{summary()} (interrupted)", False,
-                                        f"{model_summary} (interrupted)" if model_summary != summary() else "")]
+                self._did[step:] = [told(False, " (interrupted)")]
                 self._sure = False
+                self._note(f"{self._did[-1].model}.")
                 return self._ended("stopped", str(stopped))
             self._did[step:] = []
             return self._told("stopped", str(stopped))
@@ -1887,18 +1876,16 @@ class Agent:
         if halt and halt.status in ("refused", "stopped") and not (done or already or unclear):
             self._did[step:] = []
             return self._told(halt.status, halt.why)
-        model_summary = summary(with_old=bool(done))
-        self._did[step:] = [Did(Kind.SET_CHECKED_MANY, summary(), not (halt or unclear),
-                                model_summary if model_summary != summary() else "")]
+        self._did[step:] = [told(not (halt or unclear))]
         self._last = None
         if done or (already and not halt and not unclear):
             self._idle = -1
         self._sure = not halt and not unclear
         if after is not None:
             self._screen = after
+        self._note(f"{self._did[-1].model}.")
         if halt:
             return self._ended(halt.status, halt.why)
-        self._note(f"{model_summary}.")
         if action.last:
             return self._ended("done")
         return None
@@ -1955,7 +1942,7 @@ class Agent:
         after = self._special_wait(action, before, 1.2, chosen)
         if after is None:
             raise Unseen(f"I could not verify that {quote(action.text)} was selected.")
-        old = _old_value(target.value) if self._cloud() and not target.secure else ""
+        old = _old_value(target.value) if self._cloud and not target.secure else ""
         model_did = f"Set {name_of(target, before)} to {quote(option.name)} from {quote(old)}" if old else ""
         return after, words.did, model_did
 
@@ -2644,6 +2631,8 @@ class Agent:
         self._acted.append(action)
         self._after = obs  # until the screen that followed is read
         unclear, stays, model_did = "", False, ""  # `stays`: the tab was to close and has not yet
+        if self._cloud and closer is not None and sent.kind == Kind.KEY:  # the key doesn't say which tab
+            model_did = f"{words.did} to close the tab {several.said(closer, obs)}"
         went: scrolling.Went | None = None  # to a place: whether it got there is the check, not whether the screen changed
         spotlight = sent.kind == Kind.KEY and approval.combo(sent.text) == "cmd+space"
         searching = sent.kind == Kind.TYPE and obs.app_id == "com.apple.Spotlight"
@@ -2654,7 +2643,7 @@ class Agent:
             if action.kind == Kind.SLIDE:
                 did, unclear = self._slide(action, element, words.did)
                 words = words._replace(did=did)
-                if (self._cloud() and not unclear and element is not None and not element.secure
+                if (self._cloud and not unclear and element is not None and not element.secure
                         and (old := _old_value(element.value))):
                     model_did = f"{did} from {old}"
             elif action.kind == Kind.SCROLL and (went := self._scroll(action, obs, element)) is not None:
@@ -2668,12 +2657,12 @@ class Agent:
                 self._unverified_doubles.discard(double_target)  # the desktop rejected the input before sending it
             raise
         except Paused:
-            self._did.append(Did(sent.kind, f"{words.did} (interrupted)", False))
+            self._did.append(Did(sent.kind, f"{words.did} (interrupted)", False, model_did and f"{model_did} (interrupted)"))
             self._sure = False
             if searching:
                 return self._ended("unverified", "Spotlight typing was interrupted. Please check the search field.")
             self._doubt = self._doubt or missed
-            self._note(f"{words.did}, but the user interrupted it, so it may be half done")
+            self._note(f"{model_did or words.did}, but the user interrupted it, so it may be half done")
             raise
         except NoReturn as error:
             unclear = str(error)
@@ -2731,8 +2720,8 @@ class Agent:
             if final and (went is not None and went.reached or action.kind == Kind.SLIDE
                           or not self._instant and action.kind in (Kind.CLICK, Kind.OPEN)
                           and self._confirmed_control(element, obs)):
-                if not model_did and self._cloud() and action.kind == Kind.CLICK and element is not None and not element.secure:
-                    model_did = _clicked_change(element, obs)
+                if not model_did and self._cloud and action.kind == Kind.CLICK and element is not None:
+                    model_did = _clicked_change(element, obs, self.desktop)
                     if model_did:
                         self._did[-1] = self._did[-1]._replace(model=model_did)
                 self._sure = True
@@ -2750,7 +2739,7 @@ class Agent:
                 after = self._settle(after, False)  # a question may take a moment to come up
                 if stays := not self._gone(closer, obs, obs, after, [closer]):
                     words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
-                    self._did[-1] = Did(sent.kind, words.did, False)
+                    self._did[-1], model_did = Did(sent.kind, words.did, False), ""
         except Paused:
             if searching:
                 self._did[-1] = Did(sent.kind, "Could not verify the search text in Spotlight", False)
@@ -2758,7 +2747,7 @@ class Agent:
             self._sure = not double  # a double-click needs to be seen to have worked
             if double:
                 self._did[-1] = Did(sent.kind, f"{words.did}, but couldn’t confirm the result", False)
-            self._note(f"{words.did}. Result: see the screen")
+            self._note(f"{model_did or words.did}. Result: see the screen")
             raise
         scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
         same = _signature(after) == _signature(obs) and not scrolled
@@ -2793,9 +2782,9 @@ class Agent:
         if action.kind == Kind.CLICK and element is not None and element.editable:
             tool = "type_in_field" if getattr(self.model, "host", "") else "type"
             changed += f". It is a field: to write in it, use {tool}"
-        if (not model_did and self._cloud() and not unclear and action.kind in (Kind.CLICK, Kind.LOOK)
-                and element is not None and not element.secure):
-            model_did = _clicked_change(element, obs, after, self.desktop)
+        if (not model_did and self._cloud and not unclear and action.kind in (Kind.CLICK, Kind.LOOK)
+                and element is not None):
+            model_did = _clicked_change(element, obs, self.desktop, after)
             if model_did:
                 self._did[-1] = self._did[-1]._replace(model=model_did)
         self._note(f"{model_did or words.did}. Result: {changed}")
@@ -3725,31 +3714,32 @@ def _old_value(value: str | None) -> str:
     return cleaned if len(cleaned) <= 90 else cleaned[:89] + "…"
 
 
-def _clicked_change(element: Element, obs: Observation, after: Observation | None = None,
-                    desktop: Desktop | None = None) -> str:
-    """For a cloud model: the old value of a confirmed toggle, option button or popup dropdown change."""
-    if element.secure:
+def _clicked_change(element: Element, obs: Observation, desktop: Desktop, after: Observation | None = None) -> str:
+    """For a cloud model: the old value of a confirmed toggle, option button or popup dropdown change. `after`: None when
+    the control itself was read and has changed."""
+    if element.secure or after is not None and _place_of(obs) != _place_of(after):
         return ""
-    if after is not None and _place_of(obs) != _place_of(after):
-        return ""
+
+    def state(e: Element) -> bool | None:
+        if after is not None:
+            found = several.find(desktop, e, obs, after)
+            return found.checked if found else None
+        with suppress(DesktopError, Uncertain):
+            return desktop.control_state(e)
+        return None
+
     if element.role == "checkbox" and element.checked is not None:
-        if after is not None and desktop is not None:
-            found = several.find(desktop, element, obs, after)
-            if found is None or found.checked is None or found.checked == element.checked:
-                return ""
-            new = "on" if found.checked else "off"
-        else:
-            new = "off" if element.checked else "on"
-        old = "on" if element.checked else "off"
+        if after is not None and state(element) is not (not element.checked):
+            return ""
+        old, new = ("on", "off") if element.checked else ("off", "on")
         return f"Set {name_of(element, obs)} to {new} from {old}"
     if element.role == "radio" and element.checked is False and element.name.strip():
-        if after is not None and desktop is not None:
-            found = several.find(desktop, element, obs, after)
-            if found is None or found.checked is not True:
-                return ""
-        prev = _previous_radio(element, obs, after, desktop)
-        return _radio_change(element, obs, prev) if prev else ""
-    if after is not None and desktop is not None and element.role in ("menuitem", "row") and element.popup:
+        if after is not None and state(element) is not True:
+            return ""
+        # One that stayed selected belongs to another group.
+        left = [e for e in _radio_peers(element, obs) if e.checked is True and state(e) is False]
+        return _radio_change(element, obs, left[0]) if len(left) == 1 and left[0].name.strip() else ""
+    if after is not None and element.role in ("menuitem", "row") and element.popup:
         boxes = [e for e in obs.elements
                  if e.role == "combobox" and not e.editable and not e.secure and e.popup == element.popup]
         if len(boxes) == 1 and (old := _old_value(boxes[0].value)):
@@ -3792,25 +3782,6 @@ def _radios_under(line, by_id: dict[int, Element]) -> list[Element]:
             found.append(by_id[node.element])
         stack.extend(reversed(node.lines))
     return found
-
-
-def _previous_radio(element: Element, obs: Observation, after: Observation | None = None,
-                    desktop: Desktop | None = None) -> Element | None:
-    """The option button that was selected before in the same group, or None when unclear."""
-    checked = [e for e in _radio_peers(element, obs) if e.checked is True]
-    if len(checked) == 1:
-        prev = checked[0]
-        if after is not None and desktop is not None:
-            found = several.find(desktop, prev, obs, after)
-            if found is not None and found.checked is True:
-                return None  # stayed selected, so it belongs to another group
-        return prev if prev.name.strip() else None
-    if len(checked) > 1 and after is not None and desktop is not None:
-        unchecked = [e for e in checked
-                     if (f := several.find(desktop, e, obs, after)) is not None and f.checked is False]
-        if len(unchecked) == 1 and unchecked[0].name.strip():
-            return unchecked[0]
-    return None
 
 
 def _radio_change(element: Element, obs: Observation, prev: Element) -> str:

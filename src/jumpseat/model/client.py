@@ -495,7 +495,6 @@ def observe_streams(observer: Callable[..., None]) -> Iterator[None]:
 @dataclass
 class _Stream:
     deadline: float
-    fresh: bool
     started: float = field(default_factory=time.monotonic)
     first: float | None = None
     last: float | None = None
@@ -835,7 +834,7 @@ class Model:
                     response, body["tool_choice"]["name"], str(body.get("model") or ""),
                     stream=stream, drain_until=drain_until if self._transport() is not None else None)
 
-        async with self._http(fresh=fresh or bool(stream and stream.fresh)) as http:
+        async with self._http(fresh=fresh) as http:
             answer = asyncio.create_task(request(http))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
@@ -1037,7 +1036,7 @@ class Model:
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
         began = time.monotonic()
-        refreshed = retried_timeout = retried_ssl = fresh = False
+        refreshed = retried_timeout = retried_ssl = False
         for tried in itertools.count(1):
             self.tried, failed = tried, None
             token: str | None = None
@@ -1045,11 +1044,12 @@ class Model:
                 if stop is not None and stop.stopped:
                     raise Stopped(stop.reason)
                 token = self._auth.access_token()
-            stream = _Stream(began + self._timeout, fresh) if self._api == "responses" else None
+            stream = _Stream(began + self._timeout) if self._api == "responses" else None
             result = "error"
             retry = ""
             try:
-                post_call = self._post(body, stop, patience, token=token, stream=stream, fresh=fresh)
+                post_call = self._post(body, stop, patience, token=token, stream=stream,
+                                       fresh=retried_timeout or retried_ssl)
                 transport = self._transport()
                 r = transport.run(post_call) if transport is not None else _run(post_call)
                 result = "completed" if r.status_code == 200 else "http_error"
@@ -1082,11 +1082,9 @@ class Model:
             finally:
                 if stream:
                     stream.report(tried, result)
-            fresh = False
             if retry:
-                if stop is not None and stop.stopped:
-                    raise Stopped(stop.reason)
-                fresh = True
+                if stop is not None:
+                    stop.check()  # after a pause the screen is read again first
                 if retry == "timeout":
                     retried_timeout = True
                     if observer := _observer.get():

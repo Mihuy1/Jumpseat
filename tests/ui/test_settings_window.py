@@ -6,8 +6,8 @@ import time
 from dataclasses import replace
 
 import pytest
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QKeySequence
+from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QKeySequence, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit
 
@@ -790,6 +790,13 @@ def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, m
     saved = settings.parse(config.read_text(encoding="utf-8"))
     assert saved.remember_requests == 0 and saved.remember_minutes == 11
     assert saved.cloud.thinking == "low" and saved.approve == "nothing"
+
+    # Scrolling the tab with the pointer over a slider doesn't change it.
+    before, slider = config.read_text(encoding="utf-8"), reopened.memory_card.minutes_slider
+    at = QPointF(slider.rect().center())
+    app.sendEvent(slider, QWheelEvent(at, slider.mapToGlobal(at), QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton,
+                                      Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+    assert slider.value() == 11 and config.read_text(encoding="utf-8") == before
 
     # An invalid settings file is not overwritten when moving a slider.
     broken = "remember_requests = 99\n"

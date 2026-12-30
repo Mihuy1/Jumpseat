@@ -8,7 +8,7 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str; remember_requests: int; remember_minutes: int    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str; remember_seconds: int; remember_requests: int; remember_minutes: int    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
 class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
@@ -336,7 +336,8 @@ neither the request (with the key) nor the answer can end up in a log.
 
 The wait is read from the `Retry-After` header (seconds or a date), else from `retryDelay` in the body.
 Busy responses allow up to 3 attempts with the last starting within 25 s of the first. Esc ends it
-at once, during a try or a wait. Only the question to the model is repeated. If the request had done something before
+at once, during a try or a wait. If the user paused it, a broken connection or a stalled stream is not tried again here: the agent
+reads the screen again first. After a retry on a fresh connection, later tries of that call don't share one either. Only the question to the model is repeated. If the request had done something before
 the model failed, `Agent.run` says what, then why it stopped.
 
 To be more patient, as the evals need on the free plan, a subclass changes `tries`, `longest_wait` and `latest_try`,
