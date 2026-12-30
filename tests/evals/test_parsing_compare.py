@@ -228,15 +228,15 @@ def test_screen_maps_click_and_type_actions_to_tree_numbers(tmp_path):
     assert screen.picked_tree("plain", type_action) == ids["note"]
 
 
-def test_the_right_link_with_a_tool_that_was_not_offered_is_right_but_not_done(tmp_path):
+def test_a_link_from_an_old_decision_is_read_as_a_click(tmp_path):
     data, ids = _make_window()
-    data["truncated"] = True  # then the app offers no `open_link` and tells the model to click
     screen = parsing_compare.Screen.load(_write_json(tmp_path / "sample.json", data))
     link = screen.tree_to_ids("plain")[ids["home"]][0]
     action = prompt.parse(json.dumps({"thought": "", "tool_call": {
         "tool_name": "open_link", "element": "Home", "id": link}, "request_complete": True}), cloud=True)
     assert screen.picked_tree("plain", action) == ids["home"]
-    assert screen.corrected_tree("plain", action) == 0
+    assert action.kind == Kind.CLICK
+    assert screen.corrected_tree("plain", action) == ids["home"]
 
 
 def test_screen_includes_app_beyond_text_from_saved_current(tmp_path):

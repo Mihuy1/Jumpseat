@@ -3,8 +3,9 @@
 Phase 1 baseline recorded on 2026-12-28 at `ea7c948` (`prompt_sha256`: `25703c836472e1bb`) with no production
 edits, and Phase 4 after-measurement recorded on 2026-12-29 at `d8dd6ae` (`prompt_sha256`: `fa51b1d85bd3e80f`).
 This benchmark measures single-decision planning on fixed synthetic Screen lists using Jumpseat's
-actual cloud prompt and JSON schema with drawing and specialized Actions (`open_link`, `set_checked`,
-`set_checked_many`, `select_option`), with no desktop backend.
+actual cloud prompt and JSON schema with drawing and specialized Actions (`set_checked`,
+`set_checked_many`, `select_option`), with no desktop backend. The saved runs predate the change to use
+`click` for listed links.
 
 Result files: [Phase 1 baseline JSON](../../evals/results/planner-action-splits-baseline-gemini-3.8-flash.json),
 [Phase 4 after JSON](../../evals/results/planner-action-splits-after-gemini-3.8-flash.json).

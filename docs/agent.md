@@ -156,13 +156,13 @@ A cloud model is offered some tools only when the Screen list has something for 
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
 - `read_page`: a web page whose text doesn't all fit in the list, or could not all be read in the time.
-- `set_slider`, `open_link`, `set_checked`, `set_checked_many` and `select_option`: see below.
+- `set_slider`, `set_checked`, `set_checked_many` and `select_option`: see below.
 
 In a window that was only partly read, the first three go by what is listed. The table has the cloud names.
 
 | | |
 |---|---|
-| `click(id)` | |
+| `click(element, id)` | Press one listed link, button, tab or other control |
 | `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
 | `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only, offered when a tab can be closed |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
@@ -273,25 +273,27 @@ If the model names one thing exactly but gives the number of something called no
 **A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
 scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
 pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
-scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `open_link`, `set_checked`, `set_checked_many` and `select_option`, but not for web
+scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `set_checked`, `set_checked_many` and `select_option`, but not for web
 pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
 ### Links, checkboxes and dropdowns
 
-Cloud models can use the following actions when eligible controls have numbers in the current list. `click`,
-`click_all`, and `open` retain their existing uses. Local models keep their existing action schema.
+Cloud models press a link with `click`, as anything else in the Screen list. Code sees that it is a link and does the rest. Holo's
+clicks stay as they were.
 
-- `open_link(element, id)` takes the title as `click` does, and corrects a number that doesn't go with it in the same way:
-  the title of a post with the number of its photo means the post. Both numbers must be offered links. Blocking, approval
-  and arrival are checked for the corrected one. A title that is only further down the page is scrolled to instead.
-  It clicks once and checks for up to five seconds for the destination in the current window, a selected
-  tab, or another app. When accessibility reports a web URL, Jumpseat checks the address including its path, query,
-  and fragment. HTTP upgrades, a leading `www.`, and a trailing slash don't count as differences. If the link has no URL, a changed page, tab, or app can provide evidence through a matching title.
-  A focus change, an unrelated screen update, or a redirect to a different address does not verify the click. A
-  background tab whose destination cannot be read stays unverified. Known blocked destinations are refused before input.
-  Links without a name, to scripts, mail addresses, or the page already in front are not offered, as no address could prove them:
-  `click` handles those. A dialog on the opened page, such as a cookie notice, does not undo the evidence. When more
-  is to be done, Jumpseat also waits for the page's content before the next decision.
+- **Before the press** the link's own address is checked (`Agent._blocked`). The Request ends as refused if it leads to a Blocked website, a
+  password manager or a Blocked app, or if it would open in a Blocked default browser. `click_by_sight` and `click_all` check the same.
+  A redirect can't be known before the press: a Blocked page that opens is not read, and the model can only open something else.
+- **Still the same link?** The ordinary check before a click looks for one match in the same window and page, with the same name,
+  near the same spot. The address must match, although the part after "?" may change on the same control.
+- **After the press** another address in the Current window is evidence enough. It doesn't have to be the link's own, so redirects count. If
+  the address stays the same, as with a link that opens a menu or a dialog, a tab in the background or another app, it is judged by what else changed, as for
+  any click. The model then goes on in a dialog.
+- **The wait** is the one of every click (`Agent._settle`). If the click ends the Request, it stops at the first look that shows another
+  address. If more follows, it goes on until the new page's content is there.
+
+Cloud models can set checkboxes and dropdowns when eligible controls have numbers in the Screen list.
+
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
   control is already in the requested state. After a click the same control must report the requested state.
 - `set_checked_many(targets, checked)` sets two or more eligible checkboxes or switches with a known state to the same
@@ -307,11 +309,10 @@ Cloud models can use the following actions when eligible controls have numbers i
   A clipped, incomplete, unassociated, or ambiguous list is left open without choosing an option. Editable comboboxes
   use the existing tools. Controls that do not report the resulting value stay unverified.
 
-The clicks use the existing approval and desktop guards. Each input and verification wait is traced, and the dropdown
-counts as one action. If a click may have gone through but its result cannot be seen, the same click is never sent again
-by code. When it was the last action, the request ends as `unverified`. Otherwise the model is told what could not be
-confirmed and decides from the new screen, as after an ordinary click: a redirect must not end a longer request. An
-ambiguous or disabled option, a newly opened dialog, a blocked window, and an interruption by the user end the request.
+Checkboxes and dropdowns use the same Approval mode and desktop checks as other clicks. Each press and each wait for its result is in the run
+log, and choosing from a dropdown counts as one Action. If a press may have gone through but its result can't be seen, code never sends
+it again. When it was the last Action, the Request ends as `unverified`. Otherwise the model is told what could not be confirmed and decides
+from the new screen. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a press ends the Request.
 
 For fixtures, use a stable accessible name and a separately readable current value for a dropdown. In the headless
 browser, put `aria-expanded` and `aria-controls` on the combobox and put the `option` or `menuitem` entries in the

@@ -178,13 +178,11 @@ class Screen:
         meant = None
         if action.kind == Kind.CLICK and loop.means_other(action.text, target, self.obs):
             return 0
-        if action.kind in (Kind.CLICK, Kind.OPEN_LINK):
+        if action.kind == Kind.CLICK:
             meant = loop.means_named(action.text, target, self.obs, known) or loop.means_item(
                 action.text, target, self.obs, known)
         if meant:
-            now = self.controls.get(meant.id, 0)
-            fits = action.kind == Kind.CLICK or (now if tree else meant.id) in tools[action.kind]
-            return now if fits else 0
+            return self.controls.get(meant.id, 0)
         return action.id if tree else self.controls.get(action.id, 0)
 
     def _raw(self, n: Node, depth: int) -> Iterator[str]:

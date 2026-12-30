@@ -9,7 +9,7 @@ from ..types import Address, Element, Kind, Observation
 from . import addresses, several
 from .approval import CONTENT
 
-KINDS = (Kind.OPEN_LINK, Kind.SET_CHECKED, Kind.SELECT_OPTION)
+KINDS = (Kind.SET_CHECKED, Kind.SELECT_OPTION)
 FIELDS = ("textfield", "textarea", "combobox")  # what a backend types into
 
 
@@ -19,7 +19,6 @@ def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
         return {}
     checked = frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None)
     return {
-        Kind.OPEN_LINK: frozenset(e.id for e in elements if e.role == "link" and _can_verify(e, obs)),
         Kind.SET_CHECKED: checked,
         Kind.SET_CHECKED_MANY: checked if len(checked) > 1 else frozenset(),
         Kind.SELECT_OPTION: frozenset(e.id for e in elements if e.role == "combobox" and not e.editable),
@@ -39,15 +38,6 @@ def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
         # A dropdown too: some take text, and not every app says so.
         Kind.TYPE: frozenset(e.id for e in elements if e.editable or e.role in FIELDS),
     }
-
-
-def _can_verify(link: Element, obs: Observation) -> bool:
-    """Not a script, a mail address, or the page that is in front already: a click on those is no navigation that an
-    address could prove, so they are left to `click`. Nor one without a name: an arrow that votes is a link too."""
-    if link.nameless:
-        return False
-    href = link_address(link)
-    return not href or addresses.same_web_address(href, href) and not addresses.same_web_address(href, obs.url)
 
 
 def label(value: str | None) -> str:

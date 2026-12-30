@@ -3,16 +3,16 @@ import json
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, call, changed_screen, click, el, finish, last, run, screen
+from fake import FakeDesktop, call, click, el, finish, last, run, screen
 
 from jumpseat.agent import loop, prompt
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Area, Item, Uncertain
+from jumpseat.types import Address, AppRef, Area, Item
 
 pytestmark = pytest.mark.real_wait
 HOST = "model.test"
-GITHUB = "https://github.com/jumpseat/project/issues/42"
-LINK = el(1, "link", "Delayed issues", href=GITHUB, page=True)
+DESTINATION = "https://example.com/issues/42"
+LINK = el(1, "link", "Delayed issues", href=DESTINATION, page=True)
 BOX = el(1, "checkbox", "Start at login", checked=False)
 DROPDOWN = el(1, "combobox", "Language", value="English")
 
@@ -22,12 +22,14 @@ def timing(clock, monkeypatch):
     monkeypatch.setattr(loop, "time", clock)
 
 
-def web(*elements, url="https://github.com/jumpseat/project", **more):
+def web(*elements, url="https://example.com/issues", **more):
+    more.setdefault("app", "Example Browser")
+    more.setdefault("app_id", "com.example.browser")
     return screen(*elements, url=url, address=Address.WEBSITE, **more)
 
 
 def action(tool, value=None, *, id=1):
-    args = {"open_link": {"element": value or LINK.name}, "set_checked": {"checked": value}, "select_option": {"value": value}}
+    args = {"set_checked": {"checked": value}, "select_option": {"value": value}}
     return last(call(tool, id=id, **args.get(tool, {})))
 
 
@@ -41,7 +43,9 @@ def test_only_cloud_sees_tools_for_eligible_listed_controls():
                     el(5, "combobox", "Search", editable=True), el(6, "button", "Other"),
                     el(7, "link", "Disabled", enabled=False))
     cloud = run(FakeDesktop(before), finish(), host=HOST)
-    assert tools(cloud)["open_link"]["id"] == {"enum": [3]}
+    assert "open_link" not in tools(cloud)
+    assert "open_link" not in cloud.model.all_messages[0][0]["content"]
+    assert 3 in tools(cloud)["click"]["id"]["enum"]
     assert tools(cloud)["set_checked"]["id"] == {"enum": [2]}
     assert tools(cloud)["select_option"]["id"] == {"enum": [1]}
     assert {"click", "click_all", "open", "click_by_sight", "type_in_field"} <= tools(cloud).keys()
@@ -52,7 +56,6 @@ def test_only_cloud_sees_tools_for_eligible_listed_controls():
 
 
 @pytest.mark.parametrize(("tool", "fields"), [
-    ("open_link", {"id": True, "element": "A"}), ("open_link", {"id": "1", "element": "A"}), ("open_link", {"id": 1}),
     ("set_checked", {"id": 1, "checked": "false"}), ("set_checked", {"id": 1, "checked": 0}),
     ("select_option", {"id": 1, "value": ""}), ("select_option", {"id": 1, "value": 2}),
 ])
@@ -61,133 +64,82 @@ def test_specialized_argument_types_are_checked(tool, fields):
         prompt.parse(json.dumps({"tool_call": call(tool, **fields)}))
 
 
-@pytest.mark.parametrize("route", ["same page", "new tab", "app switch"])
-def test_open_link_waits_for_the_destination_and_clicks_only_once(route, clock, runs):
-    before = web(LINK)
-    arrived = web(url=GITHUB, window="Delayed issues · GitHub", loading=False)
-    if route == "new tab":
-        arrived = changed_screen(arrived, elements=[el(2, "tab", "Project"), el(3, "tab", "Delayed issues", selected=True)])
-    elif route == "app switch":
-        before = screen(LINK, app="Discord", app_id="discord", window="Channel")
-    early = changed_screen(before, elements=[LINK, el(4, "button", "Early change")])
-    blank = changed_screen(arrived, url="", address=Address.UNREADABLE, loading=True, elements=[])
-
-    class Delayed(FakeDesktop):
-        def observe(self):
-            if self.sent:
-                return early if clock.now < 0.7 else blank if clock.now < 1.4 else arrived
-            return super().observe()
-
-    result = run(Delayed(before), action("open_link"), click(1), host=HOST, never=Never(sites=("bank.test",)))
-    assert result.outcome.status == "done" and result.sent == [("click", LINK.name)]
-    assert len(result.model.prompts) == 1 and 1.4 <= clock.now < 2
-    trace = [json.loads(line) for line in next(runs.glob("*.jsonl")).read_text().splitlines()]
-    assert [entry["tool"] for entry in trace if entry["kind"] == "action"] == ["open_link"]
-    assert next(entry for entry in trace if entry["kind"] == "wait")["verdict"] == "evidence"
-
-
-@pytest.mark.parametrize("destination", [
-    web(LINK, el(3, "button", "Unrelated change")),
-    web(url="https://github.com/jumpseat/project/issues/43", window="Delayed issues · GitHub"),
-    web(url="https://github.com/jumpseat/project/issues/42?different"),
-    web(url=GITHUB, loading=True),
+@pytest.mark.parametrize("after", [
+    web(url=DESTINATION, window="Issues", loading=True),
+    web(url="https://shop.example.com/offer", window="Offer", dialog="We use cookies"),
+    web(el(2, "textfield", "Password", secure=True, focused=True), url="https://example.com/login"),
 ])
-def test_open_link_rejects_unrelated_or_unready_changes(destination, clock):
-    desktop = FakeDesktop(web(LINK), {("click", LINK.name): destination})
-    result = run(desktop, action("open_link"), click(1), host=HOST)
-    assert result.outcome.status == "unverified" and result.sent == [("click", LINK.name)]
-    assert len(result.model.prompts) == 1 and 5 <= clock.now < 5.2
+def test_final_link_click_completes_on_the_first_read_of_a_new_address(after, clock):
+    desktop = FakeDesktop(web(LINK), {("click", LINK.name): after})
+    result = run(desktop, last(click(1)), host=HOST)
+    assert result.outcome.status == "done" and result.sent == [("click", LINK.name)]
+    assert len(result.model.prompts) == 1 and clock.now < 0.12
 
 
-def test_open_link_accepts_a_fragment_change_and_uncertain_press():
-    link = replace(LINK, href=GITHUB + "#discussion")
-
-    def navigate():
-        desktop.now = web(url=link.href)
-        raise Uncertain("press did not answer")
-
-    desktop = FakeDesktop(web(link, url=GITHUB), {("click", LINK.name): navigate})
-    result = run(desktop, action("open_link"), host=HOST)
+@pytest.mark.parametrize("after", [
+    web(LINK, el(2, "tab", "Issues", selected=True), url=DESTINATION),
+    web(LINK, el(2, "tab", "Issues", href=DESTINATION)),
+    screen(app="Example Notes", app_id="com.example.notes", window="Issues"),
+])
+def test_link_click_can_complete_in_a_new_tab_or_app(after):
+    result = run(FakeDesktop(web(LINK), {("click", LINK.name): after}), last(click(1)), host=HOST)
     assert result.outcome.status == "done" and result.sent == [("click", LINK.name)]
 
 
-def test_open_link_verifies_a_new_background_tab_only_with_its_own_address():
-    tab = el(2, "tab", "Project", selected=True, handle="old-tab")
-    before = web(LINK, tab)
-    new = el(3, "tab", "Delayed issues", href=GITHUB, handle="new-tab")
-    for candidate, status in [(new, "done"), (replace(new, href=""), "unverified")]:
-        after = web(LINK, tab, candidate)
-        r = run(FakeDesktop(before, {("click", LINK.name): after}), action("open_link"), host=HOST)
-        assert r.outcome.status == status and r.sent == [("click", LINK.name)]
+def test_a_link_click_with_no_visible_change_stays_unverified(clock):
+    result = run(FakeDesktop(web(LINK)), last(click(1)), finish(), host=HOST)
+    assert result.outcome.status == "unverified" and result.sent == [("click", LINK.name)]
+    assert clock.now < 1.5
 
 
-def test_open_link_preserves_follow_up_actions_on_the_verified_screen():
-    after = web(el(1, "button", "Issues sorting"), url=GITHUB)
-    d = FakeDesktop(web(LINK), {("click", LINK.name): after,
-                               ("click", "Issues sorting"): web(url=GITHUB, window="Sort options")})
-    r = run(d, call("open_link", element=LINK.name, id=1), last(click(1)), host=HOST)
-    assert r.outcome.status == "done" and r.sent == [("click", LINK.name), ("click", "Issues sorting")]
-    assert "Issues sorting" in r.model.prompts[1]
+def test_link_click_does_not_press_after_the_request_deadline(clock):
+    def too_late():
+        clock.now += 1
+        return last(click(1))
+
+    result = run(FakeDesktop(web(LINK)), too_late, host=HOST, max_seconds=0.5)
+    assert result.outcome.status == "unverified" and not result.sent
 
 
-def test_open_link_without_href_uses_new_matching_title():
-    link = replace(LINK, href="", name="Announcements")
-    before = screen(link, app="Discord", app_id="discord", window="Channel")
-    matching = screen(window="Announcements — Browser", url="https://news.test", address=Address.WEBSITE)
-    for after, expected in [(matching, "done"), (replace(matching, window="Home"), "unverified"),
-                            (replace(before, window=link.name), "done")]:
-        result = run(FakeDesktop(before, {("click", link.name): after}), action("open_link"), host=HOST)
-        assert result.outcome.status == expected and result.sent == [("click", link.name)]
+@pytest.mark.parametrize(("link", "never", "reason"), [
+    (replace(LINK, href="https://blocked.example.com/"), Never(sites=("blocked.example.com",)), "own list"),
+    (replace(LINK, name="https://blocked.example.com/", href=""), Never(sites=("blocked.example.com",)), "own list"),
+    (replace(LINK, href="browser://password-manager"), Never(), "password managers"),
+    (replace(LINK, href="example-notes://issues"), Never(apps=("example-notes",)), "own list"),
+    (LINK, Never(apps=("Example Browser",)), "own list"),
+])
+def test_click_refuses_a_blocked_link_destination(link, never, reason):
+    browser = AppRef("Example Browser", "com.example.browser", browser=True)
+    before = screen(link, app="Example Feed", app_id="com.example.feed")
+    desktop = FakeDesktop(before, apps=[("default browser", browser)])
+    result = run(desktop, last(click(1)), host=HOST, never=never)
+    assert result.outcome.status == "refused" and not result.sent
+    assert reason in result.outcome.message
 
 
-def test_open_link_cannot_use_an_old_matching_title_as_evidence():
-    link = replace(LINK, href="")
-    before = web(link, window=LINK.name)
-    after = web(url="https://different.test/", window=before.window)
-    result = run(FakeDesktop(before, {("click", link.name): after}), action("open_link"), host=HOST)
-    assert result.outcome.status == "unverified"
+@pytest.mark.parametrize("decision", [
+    call("click_by_sight", target=LINK.name),
+    call("click_all", targets=[{"title": "Other", "id": 2}, {"title": LINK.name, "id": 1}]),
+])
+def test_no_other_click_reaches_a_blocked_link_destination(decision):
+    other = el(2, "link", "Other", href="https://other.example/a", page=True)
+    desktop = FakeDesktop(web(LINK, other, url="https://other.example", hidden=()))
+    desktop.under = LINK
+    result = run(desktop, last(decision), host=HOST, never=Never(sites=("example.com",)))
+    assert result.outcome.status == "refused" and not result.sent
 
 
-def test_open_link_refuses_a_known_blocked_destination_and_leaves_a_blocked_redirect_alone():
-    never = Never(sites=("blocked.test",))
-    blocked = replace(LINK, href="https://blocked.test/")
-    known = run(FakeDesktop(web(blocked)), action("open_link"), host=HOST, never=never)
-    assert known.outcome.status == "refused" and known.sent == []
-    after = web(el(2, "text", "Private content"), url=blocked.href)
-    redirect = run(FakeDesktop(web(LINK), {("click", LINK.name): after}), action("open_link"), host=HOST, never=never)
-    assert redirect.outcome.status == "unverified" and redirect.sent == [("click", LINK.name)]
-    assert len(redirect.model.prompts) == 1 and "Private content" not in redirect.outcome.message
-
-
-def test_open_link_can_verify_a_literal_url_label_and_respects_the_blocked_default_browser():
-    link = replace(LINK, name=GITHUB, href="")
-    before = screen(link, app="Discord", app_id="discord")
-    follow = {("click", GITHUB): web(url=GITHUB)}
-    opened = run(FakeDesktop(before, follow), action("open_link"), host=HOST)
-    assert opened.outcome.status == "done" and opened.sent == [("click", GITHUB)]
-
-    safari = AppRef("Safari", "com.apple.Safari", browser=True)
-    d = FakeDesktop(before, follow, apps=[("default browser", safari)])
-    blocked = run(d, action("open_link"), host=HOST, never=Never(apps=("Safari",)))
-    assert blocked.outcome.status == "refused" and not blocked.sent
-
-
-def test_open_link_checks_the_link_meant_by_the_title():
-    # Grouped list: tests means_item redirecting a part id to the Item opener.
-    photo = el(2, "link", "Photo - Delayed issues", href="https://images.test/a")
-    before = web(LINK, photo, url="https://feed.test", areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),),
-                 grouped=True)
-    for target in (LINK, photo):
-        d = FakeDesktop(before, {("click", target.name): web(url=target.href)})
-        r = run(d, action("open_link", target.name, id=2), host=HOST)
-        assert r.outcome.status == "done" and r.sent == [("click", target.name)]
-    blocked = run(FakeDesktop(before), action("open_link", id=2), host=HOST, never=Never(sites=("github.com",)))
-    assert not blocked.sent and blocked.outcome.status == "refused"
+def test_a_link_redirect_to_a_blocked_page_is_not_done_and_not_read():
+    after = web(el(2, "text", "Private content"), url="https://blocked.example.com/")
+    desktop = FakeDesktop(web(LINK), {("click", LINK.name): after})
+    result = run(desktop, last(click(1)), host=HOST, never=Never(sites=("blocked.example.com",)))
+    assert result.outcome.status == "unverified" and result.sent == [("click", LINK.name)]
+    assert "off limits" in result.model.prompts[1] and "Private content" not in result.model.prompts[1]
 
 
 def test_the_title_with_the_number_of_an_unnamed_arrow_means_the_title():
     # Grouped list: tests means_item.
-    arrow = el(2, "link", "", href="https://feed.test/vote")
+    arrow = el(2, "link", "", href="https://example.com/vote")
     obs = web(LINK, arrow, areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),), grouped=True)
     ids = frozenset({1, 2})
     assert loop.means_item(LINK.name, arrow, obs, ids) is LINK
@@ -210,16 +162,18 @@ def test_unnamed_link_follows_the_ordinary_questions_and_must_be_the_same_contro
     assert not r.sent and "screen changed" in r.model.prompts[-1]
 
 
-def test_open_link_revalidates_the_href_before_sending_input():
-    d = FakeDesktop(web(LINK))
+@pytest.mark.parametrize(("href", "sent"), [(DESTINATION + "?count=2", True), (DESTINATION + "0", False)])
+def test_link_click_uses_ordinary_target_checks_when_the_title_changes(href, sent):
+    link = replace(LINK, handle="link", href=DESTINATION + "?count=1")
+    desktop = FakeDesktop(web(link), {("click", link.name): web(url=href)})
 
     def stale():
-        d.now = web(replace(LINK, href=GITHUB + "0"))
-        return action("open_link")
+        desktop.now = web(replace(link, href=href), window="Updated issues")
+        return last(click(1))
 
-    r = run(d, stale, finish(), host=HOST)
-    assert not r.sent and r.outcome.status == "unverified"
-    assert "screen changed" in r.model.prompts[-1]
+    result = run(desktop, stale, finish(), host=HOST)
+    assert bool(result.sent) == sent
+    assert result.outcome.status == ("done" if sent else "unverified")
 
 
 def test_set_checked_skips_a_correct_state_with_no_input():
@@ -260,15 +214,6 @@ def test_set_checked_does_not_infer_success_from_another_checkbox():
     r = run(FakeDesktop(screen(BOX), {("click", BOX.name): after}), action("set_checked", True), click(1), host=HOST)
     assert r.outcome.status == "unverified" and r.sent == [("click", BOX.name)]
     assert len(r.model.prompts) == 1
-
-
-def test_dry_run_and_stop_never_send_follow_up_input():
-    dry = run(FakeDesktop(web(LINK)), action("open_link"), host=HOST, dry_run=True)
-    assert dry.outcome.status == "unverified" and not dry.sent
-
-    d = FakeDesktop(web(LINK), {("click", LINK.name): lambda: d.stop.stop("User stopped")})
-    stopped = run(d, action("open_link"), click(1), host=HOST)
-    assert stopped.outcome.status == "stopped" and stopped.sent == [("click", LINK.name)]
 
 
 def dropdown(*options, count=None):
@@ -354,43 +299,28 @@ def test_select_option_checks_that_the_popup_belongs_to_the_dropdown():
     assert r.outcome.status == "done" and r.sent == [("click", "Language"), ("click", "Deutsch")]
 
 
-@pytest.mark.parametrize("href", ["javascript:void(0)", "mailto:a@b.test", "https://github.com/jumpseat/project#"])
-def test_open_link_is_not_offered_when_no_address_could_prove_it(href):
-    r = run(FakeDesktop(web(replace(LINK, href=href))), finish(), host=HOST)
-    assert "open_link" not in tools(r) and "click" in tools(r)
+def test_a_request_goes_on_in_a_dialog_that_a_link_opened():
+    link = replace(LINK, name="Filters", href="https://example.com/issues#")
+    desktop = FakeDesktop(web(link), {("click", "Filters"): web(el(2, "button", "Open issues"), dialog="Filters"),
+                                      ("click", "Open issues"): web(link, el(3, "button", "Clear"))})
+    result = run(desktop, click(1), last(click(2)), host=HOST)
+    assert result.outcome.status == "done" and result.sent == [("click", "Filters"), ("click", "Open issues")]
 
 
-@pytest.mark.parametrize("after", [web(url="https://www.github.com/jumpseat/project/issues/42/"),
-                                   web(url=GITHUB, dialog="We use cookies")])
-def test_open_link_accepts_a_canonical_address_and_a_dialog_of_the_opened_page(after):
-    r = run(FakeDesktop(web(LINK), {("click", LINK.name): after}), action("open_link"), host=HOST)
-    assert r.outcome.status == "done" and r.sent == [("click", LINK.name)]
-
-
-def test_open_link_leaves_a_dialog_of_the_old_page_to_the_user():
-    after = web(LINK, dialog="Leave this page?")
-    r = run(FakeDesktop(web(LINK), {("click", LINK.name): after}), action("open_link"), host=HOST)
-    assert r.outcome.status == "unverified" and "Leave this page?" in r.outcome.message
-
-
-def test_an_unconfirmed_step_does_not_end_a_longer_request():
-    after = web(el(1, "button", "Continue"), url="https://redirected.test/")
-    d = FakeDesktop(web(LINK), {("click", LINK.name): after, ("click", "Continue"): web(url="https://redirected.test/b")})
-    r = run(d, call("open_link", element=LINK.name, id=1), last(click(1)), host=HOST)
-    assert r.sent == [("click", LINK.name), ("click", "Continue")]
-    assert "could not verify where the link opened" in r.model.prompts[1]
-
-
-def test_open_link_waits_for_the_content_before_the_next_decision(clock):
-    empty = web(url=GITHUB, loading=False, texts=0)
-    full = web(*(el(i, "button", f"Issue {i}", page=True) for i in range(1, 40)), url=GITHUB, loading=False, texts=99)
+def test_a_link_redirect_waits_for_content_before_the_next_decision(clock):
+    url = "https://shop.example.com/offer"
+    empty = web(url=url, loading=False, texts=0)
+    full = web(*(el(i, "button", f"Offer {i}", page=True) for i in range(1, 40)), url=url, loading=False, texts=120)
 
     class Late(FakeDesktop):
         def observe(self):
-            return super().observe() if not self.sent else empty if clock.now < 1 else full
+            return super().observe() if not self.sent else empty if clock.now < 0.9 else full
 
-    r = run(Late(web(LINK)), call("open_link", element=LINK.name, id=1), finish(), host=HOST)
-    assert "Issue 5" in r.model.prompts[1]
+    result = run(Late(web(LINK)), click(1), finish(), host=HOST)
+    assert result.sent == [("click", LINK.name)] and result.outcome.status == "done"
+    assert "Offer 5" in result.model.prompts[1]
+    assert "could not verify" not in result.model.prompts[1]
+    assert clock.now < 1.6
 
 
 def test_select_option_works_in_a_dialog_that_a_native_menu_hides():

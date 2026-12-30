@@ -100,6 +100,13 @@ def blocked_app(app: AppRef, never: Never = NO_LIST) -> str:
     return never.says(entry) if (entry := never.app(*names)) else ""
 
 
+def blocked_destination(address: str, never: Never) -> str:
+    """Why a link with this address is not pressed, or ""."""
+    if PASSWORD_PAGES.match(address):
+        return "I don’t touch password managers."
+    return off_limits(host(address)) or _listed(address, never)
+
+
 def blocked(action: Action, obs: Observation, element: Element | None = None,
             target: AppRef | str = "", never: Never = NO_LIST) -> str:
     """Why this may not be done, or "". `element` is what a click or typing lands on, `target` where
@@ -133,9 +140,7 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
         return _blocked_search(action, target, never)
     if element and (action.kind == Kind.DOUBLE_CLICK or action.kind == Kind.CLICK and element.nameless):
         if element.href:
-            if PASSWORD_PAGES.match(element.href):
-                return "I don’t touch password managers."
-            if why := off_limits(host(element.href)) or _listed(element.href, never):
+            if why := blocked_destination(element.href, never):
                 return why
             if action.kind == Kind.DOUBLE_CLICK and not re.match(r"https?://", element.href, re.IGNORECASE):
                 return "A double-click on a link requires an HTTP or HTTPS address."

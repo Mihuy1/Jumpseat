@@ -138,8 +138,9 @@ class InputWatcher:
 - `Element.href` holds a link or tab address when the backend provides one. The agent uses it for verification and
   blocked-site checks. The cloud list can include a quoted HTTP(S) host, port and path. It leaves out credentials,
   queries and fragments. The full destination stays local for verification.
-- `open_link` takes `element` (the title, stored in `Action.text`) and `id`. A correction is valid only between two
-  offered links. A link without a name is never offered, only `click`.
+- `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control. A link uses
+  the ordinary click target checks, plus the check for a Blocked destination. `prompt.parse` reads an old cloud
+  Decision using `open_link` as `Kind.CLICK`.
 - `Element.nameless` marks a button or link without a name. The Plain list includes them for both models.
   `MacDesktop.include_unnamed` controls this for the Grouped list only. The agent turns it off for a local model.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.

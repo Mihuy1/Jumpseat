@@ -1851,3 +1851,36 @@ already skipped columns.
 them with `click` and 1 with `open_link`, in 7 to 14 seconds. In the one with `open_link` the shop opened, but was reported as not verified.
 Scrolling to the shop by name worked too. The version before, tried once, could not scroll to it, had the click refused 5 times and gave up after 30 seconds.
 Marks in a table are not tried with a model yet.
+
+## 80. Click opens links too
+
+Built on 2026-12-30, after the try in decision 79. Cloud models had two tools for the same press, `click` and `open_link`. They had to know
+whether something that looks like a button is a link, and chose differently for the same thing. `open_link` also waited 5 seconds for the link's own
+address, so after a redirect it said that it could not verify where the link opened, though the page was there: 26 of 52 uses in real logs ran out of time.
+
+- **One tool.** The model clicks any listed thing, and code looks at whether it is a link. An `open_link` in an old Decision is read as `click`.
+- **Where a link leads is checked before the press,** as `open_link` did: Blocked websites and apps, password managers, a Blocked default
+  browser. Now also for `click_by_sight` and `click_all`, which never checked it.
+- **Another address is evidence enough.** It doesn't have to match the link's, so redirects count. A page that changes its own address just then
+  counts too. That is accepted. With the same address it is judged by what else changed, as for any click.
+- **One wait.** The Request ends at the first look with another address, or goes on once the new page's content is there. With a pretend
+  desktop that needs 0.2 s for a look and changes its page after 0.5 s, the time after the press went from 1.0 to 0.7 s for a last click and from
+  1.6 to 0.8 s when more follows. With a redirect it went from 5.0 and 5.2 s to the same 0.7 and 0.8 s.
+- **What a review took out again.** The first version kept `open_link`'s reasons to end the Request, also for links that only `click` had
+  pressed before. A link that opened a dialog, a password field that had the keyboard before or after the press, and an address of an
+  unusual form each ended it. Now they are treated as for any click.
+- **The ordinary click check for the same single thing stays.** It checks the window and page, name, location and
+  address. A changing title or nearby content alone can be part of the same page. The link's own destination
+  still gets checked against the Blocked rules.
+- **Holo** keeps its prompt, schema and clicks.
+
+**Tried in real Chrome.** All three Datatronic Requests reached the product after a redirect. All four Google
+Requests opened the first result. Chrome exposed a direct address for that result. The three follow-up Decisions
+began 1.51 to 1.72 seconds after the press and answered from the new page. A separate test with a pretend desktop
+checks the follow-up after a redirect.
+
+The local pages confirmed the dialog and its follow-up click, a new tab, a title changing every 0.3 seconds,
+and refusal of a Blocked link before any press. With an empty password field focused, Luna ended the Request
+without pressing the password help link. A scripted Decision for the same kind of link passed the click checks.
+On the long Wikipedia article, Luna reached the parent section on retry and scrolled to the requested heading.
+The requested subsection did not appear as a link in its Screen list, and Luna never clicked it.

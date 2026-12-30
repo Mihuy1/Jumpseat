@@ -530,7 +530,7 @@ class Screen:
 
     def picked_tree(self, form: str, action) -> int:
         """Tree number the model picked directly (0 for none / not listed / non-element action). A listed thing counts also
-        with an `open_link` or other special tool that was not offered: the app then says to use click, see `corrected_tree`."""
+        with a special tool that was not offered: the app then says to use click, see `corrected_tree`."""
         elem_id, valid = self._valid_target(form, action)
         valid = valid or action.kind in special.KINDS and elem_id in self.views[form].shown.ids
         if not valid or elem_id is None:
@@ -546,26 +546,18 @@ class Screen:
             return 0
         obs = view.obs
         target = obs.by_id(elem_id)
-        specialized = special.offered(obs, ids)
-        numbered = (
-            action.kind == Kind.CLICK
-            or (action.kind == Kind.DOUBLE_CLICK and action.id is not None)
-            or (action.kind == Kind.OPEN_LINK and action.id in specialized.get(Kind.OPEN_LINK, ()))
-        )
+        numbered = action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and action.id is not None
         if action.kind == Kind.CLICK and target is not None and target.closes:
             if named := several.meant(action.text, target, obs, ids):
                 target = named
-        elif numbered and action.kind != Kind.DOUBLE_CLICK and (
-            loop.means_further(action.text, obs)
-            or (action.kind == Kind.CLICK and loop.means_other(action.text, target, obs))
+        elif action.kind == Kind.CLICK and (
+            loop.means_further(action.text, obs) or loop.means_other(action.text, target, obs)
         ):
             return 0
         elif numbered and (
             meant := loop.means_named(action.text, target, obs, ids)
             or loop.means_item(action.text, target, obs, ids)
         ):
-            if action.kind in special.KINDS and meant.id not in specialized.get(action.kind, ()):
-                return 0
             target = meant
         if target is None or target.id not in ids:
             return 0
