@@ -150,8 +150,8 @@ def test_normalize_full_agent_schema_and_point_schema():
     branches = normalized["properties"]["tool_call"]["anyOf"]
     answer, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["answer"]]
     finish, = [b for b in branches if b["properties"]["tool_name"]["enum"] == ["finish"]]
-    assert answer["required"] == ["tool_name", "content", "marks"]
-    assert finish["required"] == ["tool_name"]
+    assert answer["required"] == ["tool_name", "content", "marks", "summary"]
+    assert finish["required"] == ["tool_name", "summary"]
 
 
 # Schema size / enum-count guards (Cerebras, OpenAI, OpenRouter)

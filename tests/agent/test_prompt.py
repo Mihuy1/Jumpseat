@@ -93,9 +93,10 @@ def test_cloud_finish_and_answer_schema(draws, blocked):
     fields = {"tool_name": {"const": "answer"}, "content": prompt.ANSWER}
     if draws and not blocked:
         fields["marks"] = prompt.MARKS
+    fields["summary"] = {"type": "string", "maxLength": 400}
     assert answer == {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
-    assert finish == {"type": "object", "properties": {"tool_name": {"const": "finish"}},
-                      "required": ["tool_name"], "additionalProperties": False}
+    assert finish == {"type": "object", "properties": {"tool_name": {"const": "finish"}, "summary": fields["summary"]},
+                      "required": ["tool_name", "summary"], "additionalProperties": False}
 
 
 def test_local_completion_keeps_legacy_answer():

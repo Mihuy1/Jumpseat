@@ -255,3 +255,35 @@ def test_zero_requests_sends_nothing_from_before_while_again_still_works(talk):
     again = talk("again", desktop=desktop, host=CLOUD)
     assert again.outcome.instant and again.sent == [("open", "Bread")] and again.model.prompts == []
     assert "earlier_request" not in told(talk("what did you open", finish(), desktop=desktop, host=CLOUD))
+
+
+# --- The model's own words: the Summary, or the last Note ----------------------------------------
+
+
+def noted(answer, note):
+    return answer | {"note": note}
+
+
+def test_the_summary_goes_with_its_request_or_else_the_last_note(talk, runs):
+    first = talk("play the first video", click(1), noted(call("finish", summary="Started the first."), "It plays."), host=CLOUD)
+    talk("how long is it", noted(call("answer", content="Four minutes.", summary="Read its length."), "4:00."), host=CLOUD)
+    talk("play the second one", noted(click(2), "Two are listed."), last(noted(click(1), "Opening the other one.")), host=CLOUD)
+    desktop = FakeDesktop(LIST)
+    talk("and the third", lambda: noted(stopped(desktop)(), "There is no third."), desktop=desktop, host=CLOUD)
+    parts = told(talk("go back", finish(), host=CLOUD)).split("</earlier_request>\n")
+    summary, note = "Your summary: ", "Your note from before the last action: "
+    for part, words in zip(parts, (summary + "“Started the first.”", summary + "“Read its length.”",
+                                   note + "“Opening the other one.”", note + "“There is no third.”"), strict=False):
+        assert words in part and (summary in part) != (note in part), part
+    assert "Started the first." in min(runs.glob("*.jsonl")).read_text()
+    assert "Started" not in first.outcome.message + first.outcome.answer + "".join(e.text for e in first.events)
+
+
+@pytest.mark.parametrize("answer", [
+    call("finish", summary="Sent it on {}."), last(noted(click(1), "This is for {}."))])
+@pytest.mark.parametrize("private", ["Discord", "the PIN 1234"])
+def test_own_words_that_must_not_be_passed_on_drop_only_that_request(talk, answer, private):
+    talk("play the first video", last(click(1)), host=CLOUD, never=NEVER)
+    answer = json.loads(json.dumps(answer).replace("{}", private))
+    talk("go on", click(2), answer, host=CLOUD, never=NEVER)
+    assert knows(talk("go back", finish(), host=CLOUD, never=NEVER), "play the first video")
