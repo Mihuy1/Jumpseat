@@ -439,6 +439,7 @@ class Drawing:
     seen: list[Element]  # what is in the window, to keep labels off it
     window: tuple[str, Rect | None, str | None]  # as `Desktop.look_at_window` gave it
     held: list[list[tuple[Element, Look]]]  # for each marked place, things in it and how they were
+    owners: tuple[tuple[int, bool], ...] = ()  # parallel to `held`: (mark index, is_arrow_end)
 
 
 @dataclass(slots=True)

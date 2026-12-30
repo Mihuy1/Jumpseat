@@ -36,6 +36,7 @@ LINE = 22  # points; a link up to this height is only a line of words, a taller 
 CONTROL = 60  # points; up to this height a button whose label isn't written in it is marked instead of the words
 MOST_PIECES = 16  # texts that one mark's words may go over
 GAP = 60  # points between two texts that are read as one
+DRIFT = 1.0  # points a mark may shift before a batch is re-measured
 
 
 @dataclass(slots=True)
@@ -56,6 +57,8 @@ class Place:
     shown: bool = False
     folded: bool = False
     start: Rect | None = None  # before a tall passage is trimmed to the visible lines
+    held: list[tuple[Element, Look]] | None = None  # Watch baseline captured during `measure()`; None if unmeasured
+    trimmed: bool = False  # trimmed to the visible lines of a tall passage
 
     @property
     def rect(self) -> Rect:
@@ -95,12 +98,20 @@ def find(marks: tuple[dict[str, Any], ...], ids: frozenset[int], seen: Observati
     `seen`."""
     places, found, lost = _Places(seen, now, ids, desktop), [], 0
     # First what is without doubt: it tells apart words that are on the screen more than once.
-    places.sure = [place.rect for mark in marks[:MOST] if (place := places.anchor(mark))]
-    for mark in marks[:MOST]:
+    anchored: dict[int, tuple[Place, Element | None]] = {}
+    sure: list[Rect] = []
+    for i, mark in enumerate(marks[:MOST]):
+        if hit := places.anchor(mark):
+            anchored[i] = hit
+            sure.append(hit[0].rect)
+    places.sure = sure
+    for i, mark in enumerate(marks[:MOST]):
         try:
             shape = mark["shape"]
             places.shape = "" if shape == "arrow" else shape
-            ends = [places.of(mark["on"])] + ([places.of(mark["to"])] if shape == "arrow" else [])
+            on = mark["on"]
+            first = _reuse_anchor(anchored.get(i), on, places) or places.of(on)
+            ends = [first] + ([places.of(mark["to"])] if shape == "arrow" else [])
             label = " ".join("".join(c if c.isprintable() else " " for c in str(mark.get("label", ""))).split())
         except (AttributeError, KeyError, TypeError, ValueError):  # the schema is enforced by the server, not trusted
             lost += 1
@@ -109,10 +120,23 @@ def find(marks: tuple[dict[str, Any], ...], ids: frozenset[int], seen: Observati
             new = Found(shape, label[:LONGEST_LABEL], ends)
             if shape == "arrow" or not any((f.shape, f.label, f.places[0].lines) == (shape, new.label, ends[0].lines) for f in found):
                 found.append(new)  # one mark over another is not two marks
-            places.taken.append((shape, _letters(str(mark["on"].get("words", ""))), ends[0].parts[0].element))
+            places.taken.append((shape, _letters(str(on.get("words", ""))), ends[0].parts[0].element))
         else:
             lost += 1
     return found, lost
+
+
+def _reuse_anchor(hit: tuple[Place, Element | None] | None, on: dict[str, Any], places: _Places) -> Place | None:
+    """Reuse an anchored Place unless an earlier mark with the same shape and words already took that element."""
+    if hit is None:
+        return None
+    place, near = hit
+    words = _letters(str(on.get("words", "")))
+    element = place.parts[0].element
+    if words and element is not near and any(
+            (places.shape, words) == (s, w) and element is e for s, w, e in places.taken):
+        return None
+    return place
 
 
 def draw(found: list[Found], now: Observation, desktop: Desktop) -> Drawing | None:
@@ -123,14 +147,22 @@ def draw(found: list[Found], now: Observation, desktop: Desktop) -> Drawing | No
     marks = [Mark(f.shape, f.places[0].rect, f.places[1].rect if len(f.places) > 1 else None, f.label,
                   tuple(f.places[0].lines) if f.shape == "underline" and len(f.places[0].lines) > 1 else ())
              for f in found]
-    held = [group for f in found for p in f.places if (group := _held([part.element for part in p.parts], desktop))]
-    return Drawing(marks, now.elements, window, held)
+    held: list[list[tuple[Element, Look]]] = []
+    owners: list[tuple[int, bool]] = []
+    for mark_index, f in enumerate(found):
+        for place_index, p in enumerate(f.places):
+            group = _held([part.element for part in p.parts], desktop) if p.held is None else p.held
+            if group:
+                held.append(group)
+                owners.append((mark_index, bool(place_index)))
+    return Drawing(marks, now.elements, window, held, tuple(owners))
 
 
 def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
     """Where it is now. False when it is gone, or can't be told exactly."""
-    lines, shown = [], True
-    for part in place.parts:
+    lines, shown, held = [], True, []
+    keep = _sampled(place.parts)
+    for i, part in enumerate(place.parts):
         e = part.element
         # A text spans its whole column, so the place of the words themselves is asked for.
         wordy = part.words or e.role == "text" or e.role == "link" and e.rect.h <= LINE
@@ -138,6 +170,12 @@ def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
             if wordy and (written := desktop.written(e, part.words, part.last)):
                 lines += written.lines
                 shown &= written.shown
+                if i in keep:
+                    try:
+                        if look := desktop.look_at(e):
+                            held.append((e, look))
+                    except DesktopError:
+                        pass
                 continue
             if part.words and (e.role in ("text", "link", "row") or e.rect.h > CONTROL):
                 return False  # never something larger than the words
@@ -145,16 +183,76 @@ def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
         except DesktopError:
             return False
         lines.append(look[0] if look else e.rect)
+        if i in keep and look:
+            held.append((e, look))
     if not lines:
         return False
     if shown and any(part.element.page for part in place.parts):
         first = place.parts[0].element
         shown = not desktop.covered(first, *lines[0].center)
     place.start = lines[0]
-    place.lines, place.shown = lines, shown
+    place.lines, place.shown, place.held, place.trimmed = lines, shown, held, False
     place.folded = not shown and column is not None and any(
         (p.tucked or "folded" in (p.where, p.cut)) and written_in(p, part.element) for part in place.parts for p in column.passages)
     return True
+
+
+def settle(found: list[Found], desktop: Desktop,
+           column: Column | Callable[[Found], Column | None] | None = None,
+           *, retries: int = 3,
+           trim: Callable[[Place, Column], None] | None = None) -> tuple[list[Found], list[Found]]:
+    """Re-verify a batch of measured marks so sequential reads cannot leave mixed coordinates.
+
+    Re-measures when any mark shifts mid-batch. If a mark keeps moving across retries while
+    others stay still, drops only the moving mark(s). Returns `(stable, dropped)`."""
+    if sum(len(f.places) for f in found) <= 1:
+        return found, []
+    active, dropped = list(found), []
+    for _ in range(retries):
+        if sum(len(f.places) for f in active) <= 1:
+            return active, dropped
+        next_active: list[Found] = []
+        moved: list[int] = []
+        for f in active:
+            col = column(f) if callable(column) else column
+            old = [tuple(p.lines) for p in f.places]
+            was_trimmed = [p.trimmed for p in f.places]
+            if not all(_measure_one(p, desktop, col, trim if t else None) for p, t in zip(f.places, was_trimmed, strict=True)):
+                dropped.append(f)
+                continue
+            new = [tuple(p.lines) for p in f.places]
+            if any(not _same_lines(a, b) for a, b in zip(old, new, strict=True)):
+                moved.append(len(next_active))
+            next_active.append(f)
+        active = next_active
+        if not moved:
+            return active, dropped
+    unstable = set(moved)
+    dropped.extend(f for i, f in enumerate(active) if i in unstable)
+    return [f for i, f in enumerate(active) if i not in unstable], dropped
+
+
+def _measure_one(place: Place, desktop: Desktop, column: Column | None,
+                 trim: Callable[[Place, Column], None] | None) -> bool:
+    if not measure(place, desktop, column):
+        return False
+    if trim is not None and column is not None:
+        trim(place, column)
+    return True
+
+
+def _same_lines(a: tuple[Rect, ...], b: tuple[Rect, ...]) -> bool:
+    return len(a) == len(b) and all(
+        abs(x - y) <= DRIFT for ra, rb in zip(a, b, strict=True) for x, y in zip(ra, rb, strict=True)
+    )
+
+
+def _sampled(parts: list[Part]) -> set[int]:
+    """Indices into `parts` whose elements are kept as the Watch baseline."""
+    eligible = [i for i, part in enumerate(parts) if part.element.handle is not None and not part.element.secure]
+    if not eligible:
+        return set()
+    return set(eligible[::max(1, math.ceil(len(eligible) / HELD))])
 
 
 def written_in(passage: Passage, element: Element) -> bool:
@@ -185,12 +283,14 @@ class _Places:
         self.taken: list[tuple[str, str, Element]] = []
         self.shape = ""  # of the mark that is being placed; not for where an arrow ends, as several may end at one thing
 
-    def anchor(self, mark: dict[str, Any]) -> Place | None:
-        """The place of a mark on one thing, when there is no doubt about it."""
+    def anchor(self, mark: dict[str, Any]) -> tuple[Place, Element | None] | None:
+        """The place of a mark on one thing, when there is no doubt about it, with the element named by its id."""
         try:
             said = mark["on"]
-            if said.get("words") or int(said["id"]) in self.ids:
-                return self.of(said)
+            id = int(said["id"])
+            if said.get("words") or id in self.ids:
+                place = self.of(said)
+                return (place, self._again(id)) if place else None
         except (AttributeError, KeyError, TypeError, ValueError):
             pass
         return None
