@@ -551,25 +551,32 @@ gets the same cleaned answer the panel showed.
 It can be wrong, and a page can influence it. If a password first comes up in a reply or during an action,
 the log loses the earlier words too.
 
-## The last request (`memory.py`)
+## Earlier Requests (`memory.py`)
 
-For "no, the other one", "go back", or a reply to a question of ours. Every request gets a new `Agent`, so the `Memory` is made once in
-`app.py` and given to each. `jumpseat do` runs one request and remembers nothing.
+For "no, the other one", "change it back", or a reply to a question of ours. Every Request gets a new `Agent`, so the `Memory` is made once in
+`app.py` and given to each. `jumpseat do` runs one Request and remembers nothing.
 
-- **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to. Only
-  of the last request, also when it was stopped, denied or failed: that is when "the other one" is said.
-- **How long:** 2 minutes by default after it ended (`remember_seconds` in `config.toml`, 0 to 3600, at the top level), in memory only. It is taken out when the next request starts; if none comes, it stays unused in
-  memory until quitting. The log only says whether there was one.
-- **Where in the prompt:** in the message with the request, in front of it, as `<earlier_request>`. Everything else stays the same, and
-  without a memory the message is only the request.
+| | Cloud model | Holo |
+|---|---|---|
+| Which | the last 5 Requests, and the latest Instant Action beside them | only the very last one, a Request or an Instant Action |
+| How long | 10 minutes after each one ended | `remember_seconds` after it ended, 2 minutes by default |
+| When a new Request starts | they stay | it is taken out |
+
+- **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to.
+  Also when it was stopped, denied or failed: that is when "the other one" is said.
+- **The number and the time** for a cloud model are `PLACES` and `KNOWN` in `memory.py`. They are not settings yet. `remember_seconds` in `config.toml`
+  (0 to 3600, at the top level) is only for Holo and for "again", so 0 doesn't stop a cloud model from getting the earlier Requests.
+- **Never on disk as Memory**, and gone on quitting. But the run log has the exact text that went to the model, as `earlier`.
+- **Where in the prompt:** in the message with the new Request, in front of it, oldest first, each as `<earlier_request>`. After them the model is told that they are
+  over, are only for understanding the new Request and must not be repeated or continued. With nothing remembered the message is only the Request.
 - **After an Instant Action:** what it did and how it ended, not the words of the Request.
-- **Once more:** for “again” and “a little more” it also keeps the Action and where it was done, only after **Done**. See
-  [instant-actions.md](instant-actions.md#again-and-a-little-more). A Request that only needed the planning model and couldn't
-  have it leaves the memory as it was.
-- **Not kept:** a refused request, as its words may name what the user has blocked, and anything where a password may be involved.
-  A blocked app, site or tab name in any of the words to keep also rules out the whole request.
+- **Once more:** for “again” and “a little more” it also keeps the Action and where it was done, only after **Done**, and only for the very last Request, within
+  `remember_seconds`, with any model. See [instant-actions.md](instant-actions.md#again-and-a-little-more). A Request that only needed the planning model and couldn't
+  have it leaves the Memory as it was.
+- **Not kept:** a refused Request, as its words may name what the user has blocked, and anything where a password may be involved.
+  A blocked app, site or tab name in any of the words to keep also rules out that whole Request. The others stay.
   The final message is never passed on, because it can name an entry of `[never]`.
-- **Not used** when the model is at another service than the one that got the request (or local then and cloud now), or when `[never]` changed.
+- **All cleared** when a Request goes to another service than the ones before it, to Holo or from it, or when `[never]` changed.
 - **No check looks at it.** "Yes" after "Shall I send it?" still gets the question with Allow and Don't allow.
 
 ## What is out of view
@@ -686,7 +693,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.
 - A page that looks calm while it still loads can be judged too early.
-- Only the last request is known: after "A", "no, B", "go back" knows B and not A.
+- Holo only knows the last Request: after "A", "no, B", "go back" knows B and not A.
 - The names in it are of things that may no longer be on the screen.
 - Holo sometimes opens a website for a question it could answer itself.
 - Words that are in view and also further down, such as an entry in a table of contents and its heading: the one in view is marked,

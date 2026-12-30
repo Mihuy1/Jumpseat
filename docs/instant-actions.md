@@ -52,7 +52,7 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
 
 `repeat.py` knows phrases such as “again”, “a little more”, “vähän lisää” and “lite mer”. They use the last Request only:
 
-- It ended as **Done**, within `remember_seconds` (120 by default, see [agent.md](agent.md#the-last-request-memorypy)), and was
+- It ended as **Done**, within `remember_seconds` (120 by default, see [agent.md](agent.md#earlier-requests-memorypy)), and was
   one Instant Action, or one planned scroll of the main part.
 - The window, app, page and dialog are the same. The full URL includes its fragment. Without a URL,
   the full window title, including digits, identifies the page. Where the address can't be read, nothing is repeated.
@@ -63,7 +63,9 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
   goes to the planning model. "Again" after a new tab opens one more. After a website it is not opened again when its tab,
   or a control of its name, can be seen by then.
 
-The planning model is told what an Instant Action did and how it ended, not the words of the Request.
+The planning model is told what an Instant Action did and how it ended, not the words of the Request. A cloud model gets the latest
+Instant Action for 10 minutes, beside the last 5 Requests and without taking one of their places. Holo gets it only when it was
+the very last Request, within `remember_seconds`.
 
 ## Browser navigation and tabs
 

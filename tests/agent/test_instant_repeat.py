@@ -150,3 +150,21 @@ def test_zero_seconds_disables_memory_even_with_a_frozen_clock(talk):
     talk("scroll down")
     r = talk("again")
     assert not r.moved and len(r.model.prompts) == 1 and "What you did" not in r.model.given
+
+
+def test_a_cloud_model_knows_the_latest_instant_action_beside_the_requests(talk, now):
+    for request in ("one", "scroll down", "two", "scroll up", "three", "four", "five"):
+        talk(request, host="model.test")
+    now.at += 121
+    r = talk("again", host="model.test")  # too late to do at once, but the planning model still knows them
+    assert r.moved == 0 and len(r.model.prompts) == 1
+    given = r.model.messages[1]["content"]
+    order = [given.find(words) for words in ("“one”", "“two”", "Scrolled up", "“three”", "“four”", "“five”")]
+    assert -1 not in order and order == sorted(order) and "Scrolled down" not in given
+
+
+def test_again_is_only_the_very_last_request(talk):
+    talk("scroll down", host="model.test")
+    talk("what is 2 plus 2", host="model.test")
+    r = talk("again", host="model.test")
+    assert r.moved == 0 and len(r.model.prompts) == 1

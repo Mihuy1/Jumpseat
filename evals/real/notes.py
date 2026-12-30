@@ -4,7 +4,7 @@
     uv run python -m evals.real.notes chrome terra luna gemini --tries 3
 
 What is tried is docs/research/request-notes.md: `note` takes the place of `thought`, `finish` and `answer` have a `summary`, and the
-last 5 Requests go in front of a new one. The app itself has none of it.
+last 5 Requests go in front of a new one. The app has the last 5 Requests by now (`agent/memory.py`), not the rest.
 
 Real input in the user's own Chrome, and the text of its front window goes to the model, so only when the user asked for it. It waits
 until the Mac is idle, stops at any touch of mouse or keyboard, and answers every question with no.
@@ -16,7 +16,7 @@ import json
 import subprocess
 import time
 from collections import deque
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -85,18 +85,7 @@ def messages(*args, **options) -> list[dict]:
     return said
 
 
-@dataclass
-class Told:
-    """The earlier Requests, in the place of the last one."""
-
-    text: str
-    request: str = ""
-    asked: str = ""
-    repeat: None = None
-
-
 loop.schema, loop.messages = schema, messages
-loop.background = lambda last: last.text if isinstance(last, Told) else background(last)
 
 
 class Noting(Agent):
@@ -110,7 +99,7 @@ class Noting(Agent):
         self.told = "\n".join(background(last).partition(end)[0] + end for last in found) + (
             "\nThose are over, the newest is the last one. Use them only to understand the new request, such as \"change it "
             "back\" or \"the other one\". Never repeat or continue them otherwise. The new request:\n") if found else ""
-        self._before = Told(self.told) if self.told else None
+        self._background = self.told
         return super()._loop()
 
     def _slide(self, action, element, did):

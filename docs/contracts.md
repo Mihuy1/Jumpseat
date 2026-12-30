@@ -75,11 +75,12 @@ class Agent:
     def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
-# agent/memory.py                       # the last Request, for 2 minutes by default
+# agent/memory.py                       # the last 5 Requests for a cloud model, the last one for Holo and "again"
 class Memory:
     def __init__(self, seconds: float = 120) -> None: ...  # remember_seconds in config.toml
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
-    def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None: ...  # peek keeps eligible context
+    def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None: ...  # the very last one; peek keeps it
+    def recall(self, host: str, never: Never) -> list[Last]: ...  # for a cloud model, oldest first; uses nothing up
 
 # voice/speech.py
 def open_speech_model(speech: Speech, *, inferred_languages=None) -> LocalSpeechModel | GeminiSpeechModel: ...

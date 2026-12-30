@@ -488,7 +488,7 @@ def messages(request: str, turns: list[tuple[str, str]], seen: str,
              before: str = "", draws: bool = False, cloud: bool = False,
              image_url: str = "", *, plain_list: bool = False) -> list[dict[str, Any]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
-    given in full. `before`: about the request before this one. `image_url`: optional PNG data URL
+    given in full. `before`: about the Requests before this one. `image_url`: optional PNG data URL
     attached to this single observation only."""
     if cloud:
         if plain_list:
