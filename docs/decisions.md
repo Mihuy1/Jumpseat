@@ -1823,3 +1823,31 @@ Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/6
 **Not shown to help.** Nothing in the prototype's test depended on the Summary, nor in the comparison of the finished app, see
 [request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
 Whether it stays is for the user to decide.
+
+## 79. Each thing in a table is read once
+
+Built on 2026-12-30, after a try on a price comparison site. The model chose the right link in a table again and again, and was told each time that
+the screen had changed. See [screen-list.md](screen-list.md#tables-in-web-pages).
+
+- **The cause:** Chrome on the Mac gives a table's cells by row, again by column, and its headers once more in a group. All were followed, so
+  one link had two numbers, and the check before a click found two that fit. Words in a table were "in two places" too, for `scroll_to_text` and marks.
+- **Rows only, when there are rows.** The table names its columns and its header group itself. Going by that costs one short
+  question per table for the lists, two for the text out of view, and saves reading all copies. Checked on Chrome's own view of its Mac tree: every cell of a column or the header group is
+  also in a row, also with nested row groups and with a header that stays in view while its row is scrolled away.
+- **The header group last, for what no row gave.** A review showed that a header that stays in view was lost otherwise: a row out of view is skipped
+  with all its cells. It also showed that looking for the copies one by one took over a second for 2,000 rows and 200 columns, more than the whole time for a
+  reading. It is a lookup now.
+- **Not by leaving out what has the same name and place.** Two real things can look alike, and then neither may disappear.
+- **Native tables are left as they are.** Their header is not a copy.
+- **A safety net before a click:** several matches that the app says are one thing are clicked. Different ones are still refused.
+- **An honest message:** "Several things there look the same" instead of "The screen changed", which made the model try the same again.
+- **For Holo too.** Its prompt and schema are the same, only the copies are gone from its Screen list.
+
+**Measured** on a product page with a small price table, read in a hidden Chromium and replayed through the old and the new reader: the table takes
+565 instead of 1,498 characters of the Plain list and the whole list 27% less, with no word lost. The Grouped list was the same there, as it
+already skipped columns.
+
+**Tried on 2026-12-30 with Luna in real Chrome,** on a price comparison page, asking for one shop's offer: the shop opened in 4 of 4 Requests, 3 of
+them with `click` and 1 with `open_link`, in 7 to 14 seconds. In the one with `open_link` the shop opened, but was reported as not verified.
+Scrolling to the shop by name worked too. The version before, tried once, could not scroll to it, had the click refused 5 times and gave up after 30 seconds.
+Marks in a table are not tried with a model yet.

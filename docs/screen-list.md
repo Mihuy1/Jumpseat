@@ -25,7 +25,17 @@ Pictures side by side that each have a label, such as the tiles of a word game, 
 `text "1st letter, C, correct; 2nd letter, R, absent; …"`. A long line becomes two texts, so that none is cut.
 
 Before clicking a named control, both lists check nearby matches again. Jumpseat prefers the same accessibility
-handle and checks the destination. A unique match can survive a new handle, but ambiguous matches stop the click.
+handle and checks the destination. A unique match can survive a new handle, but ambiguous matches stop the click, unless the
+app says that they are one and the same thing. The model is then told that several things look the same, not that the screen changed.
+
+## Tables in web pages
+
+A browser on the Mac gives the cells of a table three times: by row, again by column, and the column headers once more in a
+group of their own. When there are rows, both lists, the text out of view and the search for words read the rows and not the copies
+(`without_copies` in `macos_tree.py`). A row that has scrolled away is not looked into, but its cells may stay in view, as in a table with a
+fixed header. So for the lists the header group is read after everything else, and only what no row gave is taken from it. The table itself says which of its children are the columns and the header group
+(`AXColumns`, `AXHeader`), so nothing is guessed from names or places. A table without rows is read as it is, and so
+are native tables, whose header holds buttons that are nowhere else.
 
 ## Areas
 

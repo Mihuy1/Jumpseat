@@ -679,6 +679,13 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
 - **"nothing"** never asks.
 
+### Several that look the same
+
+Right before input the target is looked for again by its kind, name and place. If several fit, the one with the same accessibility
+handle and destination counts. If they all have one handle, they are one thing listed twice and it is clicked. Otherwise nothing is
+done, and the model is told that several things there look the same (`SEVERAL_FIT`) instead of that the screen changed, as
+choosing the same one again would fail again.
+
 ### Moved-button recheck
 
 The ordinary proximity check allows up to 12 points of drift per axis (`SAME_SPOT`). When it misses a named, enabled,

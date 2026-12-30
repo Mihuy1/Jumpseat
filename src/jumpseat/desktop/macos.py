@@ -74,6 +74,7 @@ from .macos_tree import (
     role_of,
     row_text,
     tab_places,
+    without_copies,
 )
 
 # A press that opens a sheet or menu does not return until that closes, so stop waiting early.
@@ -313,7 +314,7 @@ class MacDesktop:
         rect = None if error else ax.rect_from(got)
         said = "\n".join(str(got.get(n, "")) for n in ("AXTitle", "AXValue", "AXDescription"))
         if rect and not said.strip():  # browsers keep the words of a link or a paragraph in the texts inside it
-            said = "\n".join(str(got.get("AXValue", "")) for _, got in _texts_in(element.handle.ref))
+            said = "\n".join(str(got.get("AXValue", "")) for _, got in _texts_in(element.handle.ref, element.handle.web))
         return rect and (rect, said)
 
     @_pooled
@@ -321,7 +322,7 @@ class MacDesktop:
         if element.secure or element.handle is None:
             return None
         pieces = (_text_fragments(element.handle.text_refs) if element.handle.text_refs else
-                  [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref)
+                  [(ref, str(got.get("AXValue") or ""), rect) for ref, got in _texts_in(element.handle.ref, element.handle.web)
                    if (rect := ax.rect_from(got))])
         texts = [text for _, text, _ in pieces]
         if words:
@@ -1392,7 +1393,7 @@ def _web_ready(roots: list[Node]) -> bool:
     return bool(page and page.kids)
 
 
-def _texts_in(ref: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
+def _texts_in(ref: Any, web: bool) -> Iterator[tuple[Any, dict[str, Any]]]:
     """The pieces of text an element is written with, each with its place and words."""
     waiting = deque([(ref, 0)])
     for _ in range(MOST_PIECES):
@@ -1403,7 +1404,10 @@ def _texts_in(ref: Any) -> Iterator[tuple[Any, dict[str, Any]]]:
         if got.get("AXRole") == "AXStaticText":
             yield ref, got
         elif depth < 8:
-            waiting += [(kid, depth + 1) for kid in got.get("AXChildren") or []]
+            kids = got.get("AXChildren") or []
+            if web:
+                kids, _ = without_copies(ax, ref, got.get("AXRole", ""), kids)
+            waiting += [(kid, depth + 1) for kid in kids]
 
 
 def _text_fragments(refs: tuple[Any, ...]) -> list[tuple[Any, str, Rect]]:

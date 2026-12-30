@@ -151,6 +151,7 @@ class Agent:
         self._screen: Observation | None = None  # still fresh, from after the last action
         self._closing: str | None = None  # after closing a tab or window: the dialog that was there before
         self._silent = ""  # a window whose page stayed unreadable: waited for once
+        self._why_not = CHANGED  # what the model is told when `_still` finds that nothing may be sent
         self._asked = self._denied = ""  # the question or the action it ended with
         self._marked = ""  # what was drawn, for the next request
         self._unfold = False  # the model was told that what it marked is folded away
@@ -2399,8 +2400,12 @@ class Agent:
             if len(nearby) > 1 or not matches:
                 same = [e for e in nearby if self.desktop.same(element, e)]
                 matches = [e for e in same if e.href.partition("?")[0] == element.href.partition("?")[0]] if same else matches
+            if len(matches) > 1 and all(self.desktop.same(matches[0], e) for e in matches[1:]):  # one thing, listed twice
+                matches = [next((e for e in matches if e.id == element.id), matches[0])]
             if len(matches) != 1:
-                self._revalidation_failed("target_unmatched", obs, fresh)
+                if matches:
+                    self._why_not = SEVERAL_FIT
+                self._revalidation_failed("target_unmatched", obs, fresh, matches=len(matches))
                 return None
             now = matches[0]
         else:
@@ -2589,9 +2594,10 @@ class Agent:
         elif (target := _highlight_rect(action, obs, element)) is not None:
             self._event("highlight", rect=tuple(target), **meta)
         self.desktop.stop.check()  # up to here a pause means that nothing was sent
+        self._why_not = CHANGED
         found = self._still(action, obs, element, point, goal, question)
         if found is None:
-            self._note(CHANGED)
+            self._note(self._why_not)
             return None
         double = action.kind == Kind.DOUBLE_CLICK
         double_target = None
@@ -3124,6 +3130,8 @@ DOUBLE_CLICKED = "I haven’t confirmed the previous double-click on this item. 
 
 
 CHANGED = "The screen changed before it could be done, so nothing was done"
+SEVERAL_FIT = ("Several things there look the same and could not be told apart, so nothing was done. "
+               "Choosing the same one again won't help. Try another way")
 OFF_LIMITS = "what is at that spot is off limits"
 NO_PICTURE = ("a picture of this window could show something that is off limits. Choose from the list. "
               "If a menu is open, close it first")
