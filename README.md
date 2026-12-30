@@ -59,7 +59,9 @@ so you do not need to restart Jumpseat:
   caution note), run **Test connection**, and apply changes with **Apply**. With ChatGPT, GPT-6 Luna, GPT-6.1 Terra, and GPT-6.1 Sol
   appear above **Untested models** when available. If a Request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
-  which requires `https://` except on loopback addresses.
+  which requires `https://` except on loopback addresses. When **Cloud** is chosen, the **Memory** sliders
+  **Requests to remember** (0–10, default 5) and **Forget after** (1–60 minutes, default 10) save at once and apply
+  from the next Request without reloading the model.
 - **Speech**: pick a Speech model, separately from the model above. **Local** recommends one of eight for the
   languages you speak, and shows download size, approximate Speed and Accuracy, and whether it fits your Mac. **Cloud** sends
   what you say to Google Gemini and uses your Gemini API key, with Gemini Transcribe 1 unless you pick another model;
@@ -122,9 +124,11 @@ An Instant Action sends no Request or screen to a planning model. A later planne
 summary of the Action and its outcome without the original wording.
 
 When cloud planning is needed, the service receives your Request and the Screen list for the Current window. That can include messages and
-open tab titles. It may also receive a screenshot of that window and what you said and what was
-done in the last 5 Requests and by the last 5 Instant Actions, each for 10 minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
-and skips Blocked windows. A password you say in the Request itself is sent.
+open tab titles. It may also receive a screenshot of that window. If the service host and Blocked rules still match, it may
+receive what you said and what was done in recent Requests, along with what recent Instant Actions did. By default, Jumpseat
+remembers up to 5 of each, keeping each entry for 10 minutes. Use the **Memory** sliders on **Settings → Model** to adjust the
+limits or turn Memory between Requests off. Jumpseat filters matching Blocked tabs and skips Blocked windows. A password you
+say in the Request itself is sent.
 
 With a local Speech model, which is the default, voice audio stays on your Mac. With Cloud Speech, each recording goes to
 Google Gemini after silence is trimmed on your Mac, also when the model that plans Actions is local.
@@ -165,7 +169,9 @@ for Jumpseat.
   This only works right after that Request. Set `remember_seconds = 120` at the top of `config.toml` to change for how
   long, from 0 (off) to 3600 seconds. With a local model it is also how long the last Request is remembered.
 - **Refer back:** with a cloud model, “change it back” or “no, the other one” can mean any of the last 5 Requests, for 10
-  minutes each, and “open that tab I closed again” any of the last 5 Instant Actions. A local model knows only the very last one.
+  minutes each by default. “Open that tab I closed again” can refer to any of the last 5 Instant Actions for the same time.
+  The **Memory** sliders on **Settings → Model** (or `remember_requests` and `remember_minutes` in `config.toml`) set both limits.
+  Set **Requests to remember** to 0 to turn Memory between Requests off. “Again” still works. A local model knows only the very last one.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
 - **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.

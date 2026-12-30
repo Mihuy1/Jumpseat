@@ -28,7 +28,9 @@ TEMPLATE = f"""\
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
 screen_list = "plain"  # "plain" or "grouped": how the Current window is written for the planning model.
-remember_seconds = 120  # how long "again" and "the other one" still mean the last Request
+remember_seconds = 120  # how long "again" and the local model still know the last Request
+remember_requests = 5   # how many earlier Requests a cloud model remembers (0 to 10; 0 is off)
+remember_minutes = 10   # how long a cloud model remembers each Request (1 to 60 minutes)
 
 # The cloud model. Your Request and the text of the Current window are sent to this address,
 # and sometimes a picture of that window. Any service with an OpenAI-style interface can be used.
@@ -133,10 +135,20 @@ class Settings:
     speech: Speech = field(default_factory=Speech)
     remember_seconds: int = 120  # how long the last Request is remembered; 0: not at all
     screen_list: str = "plain"  # or "grouped", see `SCREEN_LISTS`
+    remember_requests: int = 5  # how many earlier Requests a cloud model remembers; 0: off
+    remember_minutes: int = 10  # how long a cloud model remembers each Request, in minutes
 
 
 def _remember_seconds(value: Any) -> str:
     return "" if type(value) is int and 0 <= value <= 3600 else "must be a number of seconds from 0 to 3600"
+
+
+def _remember_requests(value: Any) -> str:
+    return "" if type(value) is int and 0 <= value <= 10 else "must be a whole number from 0 to 10"
+
+
+def _remember_minutes(value: Any) -> str:
+    return "" if type(value) is int and 1 <= value <= 60 else "must be a number of minutes from 1 to 60"
 
 
 def _use(value: Any) -> str:
@@ -236,6 +248,7 @@ def _tab_words(value: Any) -> str:
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use, "approve": _approve, "remember_seconds": _remember_seconds,
+               "remember_requests": _remember_requests, "remember_minutes": _remember_minutes,
                "screen_list": _screen_list}
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
@@ -325,6 +338,8 @@ def parse(text: str) -> Settings:
         Speech(speech_use, speech_model, languages),
         data.get("remember_seconds", 120),
         data.get("screen_list", "plain"),
+        data.get("remember_requests", 5),
+        data.get("remember_minutes", 10),
     )
 
 
@@ -602,7 +617,9 @@ def format_toml(settings: Settings) -> str:
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
         f'screen_list = {_toml_str(settings.screen_list)}  # "plain" or "grouped".',
-        f'remember_seconds = {settings.remember_seconds}  # how long "again" and "the other one" still mean the last Request',
+        f'remember_seconds = {settings.remember_seconds}  # how long "again" and the local model still know the last Request',
+        f"remember_requests = {settings.remember_requests}  # how many earlier Requests a cloud model remembers (0 to 10; 0 is off)",
+        f"remember_minutes = {settings.remember_minutes}  # how long a cloud model remembers each Request (1 to 60 minutes)",
         "",
         "# The cloud model. Your Request and the text of the Current window are sent to this",
         "# address, and sometimes a picture of that window.",

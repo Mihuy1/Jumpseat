@@ -223,3 +223,35 @@ def test_another_service_or_blocked_list_clears_them_all(talk, changed):
     talk("play the second one", last(click(2)), host=CLOUD)
     assert "earlier_request" not in talk("what is 2 plus 2", finish(), **changed).model.given
     assert knows(talk("go back", finish(), host=CLOUD))  # also not once it is changed back
+
+
+def test_lower_places_and_known_apply_to_already_remembered_requests(talk, clock):
+    talk("first", last(click(1)), host=CLOUD)
+    clock.at += 120
+    talk("second", last(click(2)), host=CLOUD)
+    clock.at += 120
+    talk("third", last(click(1)), host=CLOUD)
+    clock.at += 60
+
+    talk.memory.places = 2
+    assert knows(talk("fourth", finish(), host=CLOUD), "second", "third")
+
+    talk.memory.known = 90
+    assert knows(talk("fifth", finish(), host=CLOUD), "third", "fourth")
+
+
+def test_zero_requests_sends_nothing_from_before_while_again_still_works(talk):
+    apps = [AppRef("Bread", "test.bread")]
+    opened = screen(app="Bread", app_id="test.bread", window="Loaf")
+    desktop = FakeDesktop(screen(), {("open", "Bread"): opened}, apps=apps)
+
+    talk("play the first video", last(click(1)), host=CLOUD)
+    talk.memory.places = 0
+    assert "earlier_request" not in told(talk("no, the other one", finish(), host=CLOUD))
+
+    # Even after an Instant Action, 0 Requests sends nothing to the model, while "again" still works.
+    first = talk("open Bread", desktop=desktop, host=CLOUD)
+    assert first.outcome.instant and first.sent == [("open", "Bread")]
+    again = talk("again", desktop=desktop, host=CLOUD)
+    assert again.outcome.instant and again.sent == [("open", "Bread")] and again.model.prompts == []
+    assert "earlier_request" not in told(talk("what did you open", finish(), desktop=desktop, host=CLOUD))

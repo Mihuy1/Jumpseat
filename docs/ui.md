@@ -256,6 +256,10 @@ System Settings links) go through `ui/setup_actions.py`.
   mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Retry** on the panel.
+  When **Cloud** is chosen, a **Memory** card below the form shows **Requests to remember** (0 to 10, default 5)
+  and **Forget after** (1 to 60 minutes, default 10). The same limits apply to Requests and Instant Actions, counted apart.
+  Setting **Requests to remember** to 0 turns Memory between Requests off. Both sliders save at once and call
+  `Controller.reload_memory()`, so changes apply from the next Request without reloading the model.
 - With **Sign in with ChatGPT**, Settings and Onboarding show the account’s last successful model list
   while checking for changes in the background. The picker updates only when IDs, names, or order change.
   GPT-6 Luna (default), GPT-6.1 Terra, and GPT-6.1 Sol appear first when available. As with Gemini, selecting a model
