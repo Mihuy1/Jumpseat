@@ -221,6 +221,10 @@ class Agent:
             self.memory.take(host, self.never)  # consume the offline probe's previous Request
         if outcome.status != "refused" and not self._trace.concealed:
             did = " ".join(filter(None, [self._told_did(4), self._marked]))
+            if host and outcome.instant and isinstance(self._found.action, instant.tab_actions.CloseTab):
+                # The key doesn't say which tab. Only for a cloud model: Holo's messages stay as they were measured.
+                name = quote(self._found.action.tab[2])
+                did = did.replace("Pressed cmd+w", f"Pressed cmd+w to close the tab {name}", 1)
             request = "" if outcome.instant else self._request
             last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
                         self._to_repeat() if outcome.status == "done" else None)

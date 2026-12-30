@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from fake import FakeDesktop, Watched, call, el, finish, run, screen
+from test_instant_sites_tabs import APPS, browser
 from test_reveal import VIEW, Page
 
 from jumpseat.agent import memory as module
@@ -152,15 +153,39 @@ def test_zero_seconds_disables_memory_even_with_a_frozen_clock(talk):
     assert not r.moved and len(r.model.prompts) == 1 and "What you did" not in r.model.given
 
 
-def test_a_cloud_model_knows_the_latest_instant_action_beside_the_requests(talk, now):
-    for request in ("one", "scroll down", "two", "scroll up", "three", "four", "five"):
+def test_instant_actions_have_places_of_their_own(talk, now):
+    before, after = browser("Tom's bread", "Docs"), browser("Docs")
+    closed = talk("close this tab", on=FakeDesktop(before, {("key", "cmd+w"): after}, apps=APPS), host="model.test")
+    assert closed.outcome.instant and closed.outcome.status == "done"
+    for request in ("one", "scroll down", "again", "scroll down", "two", "scroll up", "three", "scroll down", "four",
+                    "five", "scroll up"):
         talk(request, host="model.test")
     now.at += 121
     r = talk("again", host="model.test")  # too late to do at once, but the planning model still knows them
     assert r.moved == 0 and len(r.model.prompts) == 1
     given = r.model.messages[1]["content"]
-    order = [given.find(words) for words in ("“one”", "“two”", "Scrolled up", "“three”", "“four”", "“five”")]
-    assert -1 not in order and order == sorted(order) and "Scrolled down" not in given
+    told = [line for line in given.splitlines() if line.startswith(("The user said", "What you did: “"))]
+    kinds = [next(w for w in ("one", "two", "three", "four", "five", "Tom's bread", "Scrolled down", "Scrolled up") if w in line)
+             for line in told]
+    assert kinds == ["Tom's bread", "one", "Scrolled down", "two", "Scrolled up", "three", "Scrolled down", "four", "five",
+                     "Scrolled up"]
+    assert "Pressed cmd+w to close the tab “Tom's bread”.”\nIt was finished." in given and "close this tab" not in given
+
+    talk("scroll down", host="model.test")  # the sixth, and "again" was the sixth Request
+    given = talk("what now", host="model.test").model.messages[1]["content"]
+    assert "Tom's bread" not in given and "“one”" not in given and "“two”" in given and "“again”" in given
+    now.at += 601
+    assert "earlier_request" not in talk("what now", host="model.test").model.given
+
+
+def test_no_places_means_no_instant_actions_either(talk):
+    talk.memory.places = 0
+    talk("one", host="model.test")
+    talk("scroll down", host="model.test")
+    r = talk("what now", host="model.test")
+    assert "earlier_request" not in r.model.given
+    talk("scroll down", host="model.test")
+    assert talk("again", host="model.test").outcome.instant  # this doesn't involve the model
 
 
 def test_again_is_only_the_very_last_request(talk):

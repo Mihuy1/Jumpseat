@@ -566,18 +566,21 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 
 | | Cloud model | Holo |
 |---|---|---|
-| Which | the last 5 Requests, and the latest Instant Action beside them | only the very last one, a Request or an Instant Action |
+| Which | the last 5 Requests and the last 5 Instant Actions, counted apart | only the very last one, a Request or an Instant Action |
 | How long | 10 minutes after each one ended | `remember_seconds` after it ended, 2 minutes by default |
 | When a new Request starts | they stay | it is taken out |
 
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to.
   Also when it was stopped, denied or failed: that is when "the other one" is said.
-- **The number and the time** for a cloud model are `PLACES` and `KNOWN` in `memory.py`. They are not settings yet. `remember_seconds` in `config.toml`
+- **The number and the time** for a cloud model are `PLACES` and `KNOWN` in `memory.py`, the same for Requests and Instant Actions, so with 0 places it gets neither. They are not settings yet. `remember_seconds` in `config.toml`
   (0 to 3600, at the top level) is only for Holo and for "again", so 0 doesn't stop a cloud model from getting the earlier Requests.
 - **Never on disk as Memory**, and gone on quitting. But the run log has the exact text that went to the model, as `earlier`.
 - **Where in the prompt:** in the message with the new Request, in front of it, oldest first, each as `<earlier_request>`. After them the model is told that they are
   over, are only for understanding the new Request and must not be repeated or continued. With nothing remembered the message is only the Request.
-- **After an Instant Action:** what it did and how it ended, not the words of the Request.
+- **After an Instant Action:** what it did and how it ended, not the words of the Request. A cloud model is also told the name of the tab that "close this tab"
+  closed. The panel and Holo only get "Pressed cmd+w".
+- **The same Instant Action several times in a row** takes one place, the newest. It is the same when the model would be told the same of it. The model isn't told how
+  often. With a Request in between that is remembered, it takes another place.
 - **Once more:** for “again” and “a little more” it also keeps the Action and where it was done, only after **Done**, and only for the very last Request, within
   `remember_seconds`, with any model. See [instant-actions.md](instant-actions.md#again-and-a-little-more). A Request that only needed the planning model and couldn't
   have it leaves the Memory as it was.

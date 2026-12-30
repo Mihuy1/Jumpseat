@@ -75,7 +75,7 @@ class Agent:
     def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
-# agent/memory.py                       # the last 5 Requests for a cloud model, the last one for Holo and "again"
+# agent/memory.py                       # the last 5 Requests and Instant Actions for a cloud model, the last one for Holo and "again"
 class Memory:
     def __init__(self, seconds: float = 120) -> None: ...  # remember_seconds in config.toml
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local

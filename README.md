@@ -123,7 +123,7 @@ summary of the Action and its outcome without the original wording.
 
 When cloud planning is needed, the service receives your Request and the Screen list for the Current window. That can include messages and
 open tab titles. It may also receive a screenshot of that window and what you said and what was
-done in the last 5 Requests, each for 10 minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
+done in the last 5 Requests and by the last 5 Instant Actions, each for 10 minutes, if the service host and Blocked rules still match. Jumpseat filters matching Blocked tabs
 and skips Blocked windows. A password you say in the Request itself is sent.
 
 With a local Speech model, which is the default, voice audio stays on your Mac. With Cloud Speech, each recording goes to
@@ -165,7 +165,7 @@ for Jumpseat.
   This only works right after that Request. Set `remember_seconds = 120` at the top of `config.toml` to change for how
   long, from 0 (off) to 3600 seconds. With a local model it is also how long the last Request is remembered.
 - **Refer back:** with a cloud model, “change it back” or “no, the other one” can mean any of the last 5 Requests, for 10
-  minutes each. A local model knows only the last one.
+  minutes each, and “open that tab I closed again” any of the last 5 Instant Actions. A local model knows only the very last one.
 - **Longer tasks:** filling in a form or playing a word game may take up to 40 actions. It stops by itself when it gets nowhere.
 - **Sliders:** "volume to 75 percent" or "a bit louder" works where an app describes its sliders to macOS.
 - **Pause:** use the mouse or keyboard. It goes on 2 seconds after you stop.

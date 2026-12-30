@@ -63,8 +63,9 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
   goes to the planning model. "Again" after a new tab opens one more. After a website it is not opened again when its tab,
   or a control of its name, can be seen by then.
 
-The planning model is told what an Instant Action did and how it ended, not the words of the Request. A cloud model gets the latest
-Instant Action for 10 minutes, beside the last 5 Requests and without taking one of their places. Holo gets it only when it was
+The planning model is told what an Instant Action did and how it ended, not the words of the Request. A cloud model gets the last 5
+Instant Actions for 10 minutes each, beside the last 5 Requests and in the order they all happened. Neither takes the other's places, and
+the same Instant Action several times in a row takes one. For a closed tab it is told the tab's name, so “open that tab I closed again” works. Holo gets it only when it was
 the very last Request, within `remember_seconds`.
 
 ## Browser navigation and tabs

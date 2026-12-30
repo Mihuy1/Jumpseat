@@ -60,7 +60,7 @@ An Action Jumpseat recognizes on this computer and can perform without asking th
 _Avoid_: Local Action (the planning model can also run locally)
 
 **Memory**:
-What Jumpseat still knows of the last few Requests when a new one is made. It is gone after a while and when Jumpseat quits.
+What Jumpseat still knows of the last few Requests and Instant Actions when a new one is made. It is gone after a while and when Jumpseat quits.
 _Avoid_: History (the record of runs), context
 
 **Summary**:

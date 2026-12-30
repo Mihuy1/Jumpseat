@@ -1744,3 +1744,15 @@ It changes entry 67, where the text came with one decision only.
 between two readings, such as by a count of new messages, counts as another page and is there twice.
 
 **Not tried** with a real model.
+
+## 74. Instant Actions have places of their own in Memory
+
+2026-12-30, for [issue #67](https://github.com/Mihuy1/Jumpseat/issues/67). A cloud model knew only the latest Instant Action, so "open that tab I
+closed again" failed after "scroll down". It replaces what [entry 72](#72-cloud-models-know-the-last-5-requests-for-10-minutes-each) says about them.
+
+- **As many places as for Requests, counted apart,** and the same 10 minutes. One number for both, so 0 turns both off.
+- **The same one several times in a row takes one place,** or scrolling would push out a closed tab. The same means that the model would be told the same,
+  so closing two tabs with different names takes two. How often it was done is not told.
+- **The closed tab's name is told.** It was only "Pressed cmd+w". Only to cloud models: Holo's messages stay as they were measured. In the panel nothing changes.
+
+**Not tried** on real models.
