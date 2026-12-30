@@ -95,6 +95,10 @@ function describe(e) {
   }
   const expansion = e.getAttribute('aria-expanded');
   const expanded = expansion === 'true' ? true : expansion === 'false' ? false : null;
+  const summary = e.tagName === 'SUMMARY' && e.parentElement?.tagName === 'DETAILS' &&
+    e === e.parentElement.querySelector(':scope > summary');
+  const folds = ['button', 'link', 'row', 'checkbox'].includes(role);
+  const open_state = !folds ? null : expanded ?? (summary ? e.parentElement.open : null);
   const popup = role === 'combobox' ? e.getAttribute('aria-controls') || ''
     : e.matches(OPTIONS) ? e.parentElement?.closest('[role=listbox],[role=menu]')?.id || '' : '';
   const menu = role === 'combobox' && expanded && document.getElementById(popup);
@@ -103,7 +107,7 @@ function describe(e) {
   nodes.set(e.__uid, e);
   const range = role === 'slider' && e.type === 'range';
   return {uid: e.__uid, role, name, rect, value, checked, secure, context: contextOf(e),
-    expanded, popup, option_count: menu ? menu.querySelectorAll(OPTIONS).length : null,
+    expanded, open_state, popup, option_count: menu ? menu.querySelectorAll(OPTIONS).length : null,
     href: role === 'link' && e.tagName === 'A' ? e.href : '',
     low: range ? +(e.min || 0) : null, high: range ? +(e.max || 100) : null,
     enabled: !e.disabled && e.getAttribute('aria-disabled') !== 'true',

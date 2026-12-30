@@ -11,7 +11,7 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, plain
-from jumpseat.desktop.macos_tree import read_tree
+from jumpseat.desktop.macos_tree import read_tree, row_text
 from jumpseat.types import Rect
 
 PAGE = Rect(0, 0, 1000, 800)
@@ -108,12 +108,25 @@ def test_what_is_only_in_a_column_or_a_header_stays():
     assert set(plainly(Ref("AXWindow", PAGE, native))) == {("button", "Name"), ("row", "report.pdf")}
 
 
-def test_a_header_that_stays_in_view_is_listed_when_its_row_has_scrolled_away():
+@pytest.mark.parametrize("height", [30, 0], ids=["skipped", "flat"])
+def test_a_header_that_stays_in_view_is_listed_when_its_row_has_scrolled_away(height):
     shop = shops()
     first = shop.attrs["AXRows"][0]
     first.attrs["AXPosition"] = SimpleNamespace(x=0, y=-200)  # its cells are sticky, so they are still where they were
+    first.attrs["AXSize"] = SimpleNamespace(width=1000, height=height)  # flat: looked into, but after what is in view
     names = [name for _, name in listed(page(shop), lambda tree: plain.read([tree], browser=True).elements)]
     assert names.count("Seller") == names.count("Sort by price") == 1 and names.count("Visit") == 2
+
+
+def test_a_row_partly_in_view_keeps_its_words_out_of_view():
+    """It is known again by them: a click in a row that lost some is refused."""
+    def unseen(kid):  # squeezed flat, as Chrome does
+        return Ref("AXGroup", (0, 900, 500, 0), Ref("AXGroup", (0, 900, 500, 0), kid))
+
+    row = Ref("AXRow", (0, 700, 1000, 400), text("Oslo", 0, 710), unseen(text("Norway", 0, 900)))
+    tree, cut = macos_read.walk(page(*(unseen(text("Further on", 0, 900)) for _ in range(20)), row), PAGE,
+                                deadline=float("inf"), max_nodes=30)
+    assert cut and [row_text(n) for n in tree.walk() if n.role == "AXRow"] == ["Oslo, Norway"]
 
 
 def test_a_long_table_is_read_in_time():

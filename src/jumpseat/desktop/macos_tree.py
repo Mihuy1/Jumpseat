@@ -47,6 +47,9 @@ ROLES = {
     "AXIncrementor": "slider",
 }
 INPUTS = {"textfield", "textarea", "combobox", "slider"}
+# Those of web pages that may say open or closed. Not dropdowns: "closed" would make a model open one before
+# `select_option`, or click a search field that has suggestions.
+FOLDING_ROLES = {"button", "link", "row", "checkbox"}
 EDITOR_ROLES = {"AXTextField", "AXTextArea", "AXComboBox"}
 TEXT_ROLES = {"AXStaticText", "AXHeading"}
 # Scroll bars and window controls are noise in the list; keys and scrolling cover them.
@@ -102,6 +105,7 @@ class Node:
     ref: Any = field(default=None, repr=False)
     href: str = ""
     expanded: bool | None = None
+    open_state: bool | None = None  # see `Element`
 
     @property
     def secure(self) -> bool:
@@ -499,6 +503,7 @@ class _Builder:
             secure=node.secure, page=in_page(node), low=node.low, high=node.high, said=node.said, context=context if context != name else "",
             native_id=node.identifier, list=list_id(path) if role == "row" else "",
             href=node.href if role in ("link", "tab") else "", expanded=node.expanded,
+            open_state=node.open_state if role in FOLDING_ROLES else None,
         )
         if role == "text" and element.page and not node.secure:
             whole = own_text(node, MAX_FULL) if node.role in TEXT_ROLES else clean(

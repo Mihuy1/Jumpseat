@@ -110,6 +110,8 @@ address shares the page wait instead of starting another five seconds of polling
 - A clicked control transitioning from enabled to disabled in the same window and page confirms that click when it is
   matched to the clicked control itself (by handle identity or a unique match). Unrelated controls becoming disabled
   do not confirm a click, and the result reports only the observed disabled state rather than claiming submission.
+- A control that went from closed to open, or from open to closed, confirms the click on it, also when what it holds is out of view. Only
+  "open" is compared, as "closed" can be missing from a reading that ran out of time. The result says that it is open.
 - Opening checks the resolved app ID and a ready window, the intended selected tab in the same window, or the requested
   web address. A bare change of window title cannot confirm a launch. A final request for the app already in front
   gets a fresh check and can skip launching it. When more work remains the model still sees the resulting screen.
@@ -619,6 +621,12 @@ doesn't exist or make it up. For questions not about the open window, cloud mode
 without opening anything, and to use `search_web` for current or live information,
 recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
 couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
+
+A closed section may not be in the accessibility tree at all. The control that opens it is listed as `closed`
+([screen-list.md](screen-list.md#the-screen-list)), and `CLOUD_RULES` says that such a control may hold what neither the list nor `read_page` has:
+click it first if what is needed is not in the list and is likely inside, and leave unrelated ones alone. Clicking an `open` one usually closes
+it; that isn't forbidden, as a link or a row that is open can still be what the user wants clicked. Holo's list says `closed` too, but its
+prompt is as before.
 
 ## What the model is told (`prompt.py`)
 

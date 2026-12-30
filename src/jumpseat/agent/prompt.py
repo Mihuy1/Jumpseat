@@ -116,6 +116,9 @@ or in kept text already, or when the user gives the very words to go to: scroll_
 - If what you need is likely further on and read_page is not offered or did not show it, scroll. If it is likely folded \
 away, or a text is cut short, click "show more", \
 or use click_by_sight for "show more" if that is not in the list, which is common.
+- A control marked closed may hold things that are not in the list and that read_page can't give. If what you need is not \
+in the list and is likely inside, click it first, but don't open ones unrelated to the request. Clicking one marked open \
+usually closes it.
 
 Answering
 - Answer a question about the window only from what it says about the very thing asked, not from other text near it. If \

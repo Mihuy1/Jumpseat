@@ -1901,3 +1901,54 @@ Decided by the user on 2026-12-30, for [issue #70](https://github.com/Mihuy1/Jum
   dropped, but such a Note often only says that the page has "Forgot password?". It doesn't empty the run log, as before.
   A blocked name in the same Note still rules out the whole Request.
 - **The parts of Memory weren't compared further.** The version with only pages and Notes from the issue was not run.
+
+## 82. What is in view is read first
+
+2026-12-30. Links that were in view on long pages were missing from the Screen list. See [macos.md](macos.md#reading-a-window).
+
+- **Why:** Chrome reports almost everything out of view on a long page with a frame squeezed to a height of 0 or 1. What is out of view is only
+  skipped with its contents when its frame has a size, so on long Wikipedia articles about 2,650 of the 3,000 elements read could not be seen, and
+  links nested deeper were never reached. The article on Norway has 16,056 elements in all (1.8 s to read them). After "History" was opened in its
+  contents, 1 of its 11 links was found. On four long articles, 8 to 12 links in view were missing without opening anything.
+- **In a web page, what is inside something out of view now waits** until what is in view has been read. The headers of tables still come last.
+- **It is still read when there is room,** not skipped: a flat box can hold something in view. What is then found in view has what is inside it
+  read with the rest of what is in view.
+- **In a trial,** all 11 links were found in the same 0.4 s.
+- **The rest of a row that is partly in view** comes right after what is in view, before everything else that waits. In the first version it
+  waited with the rest, and a row could lose words. A row is checked by its words before a click, so on a long page every click in such a row was
+  refused as "shows something else now" (seen in Chrome on a test page, now fixed). It doesn't come before what is in view, as one row of an old
+  layout table can hold a whole article.
+- **Boxes 1 point high at the edge of the view** count as in view. That is left so: in the 3,000 elements read of the Norway article there were 5 of
+  them with 1 element inside, on an MDN page 119 with 179 inside, of 1,692 in all.
+- **Not solved:** what is out of view costs a read before it can be put off. A page with thousands of things directly beside each other (Chrome
+  leaves plain `<div>`s out of the tree) can use up the budget before anything inside them is read, as before.
+
+## 83. Open or closed
+
+2026-12-30. What is in a closed section (`<details>`, or `aria-expanded="false"` with `display: none`, such as subsections in a table of
+contents) is not in Chrome's accessibility tree at all, so neither scrolling nor `read_page` can find it. The list showed the button that
+opens it the same whether open or closed, so the model couldn't know. See [screen-list.md](screen-list.md#the-screen-list).
+
+- **Controls of web pages say `open` or `closed`,** and the cloud model is told to click a closed one when what it needs is not in the list and
+  is likely inside.
+- **Dropdowns don't say it.** At first they did: a `<select>`, a search field with suggestions and a menu button were all `closed`. With "click it
+  first" that could pull a model away from `select_option` and from typing. That a dropdown holds more is clear from its role.
+- **Closed is also looked for when the walk ran out of time,** for at most 0.03 s more. Long pages do run out, and they are where it matters most.
+- **False alone means nothing.** Chrome answers `AXExpanded` with False for every element, also ordinary buttons. It counts only when the
+  element names `AXExpanded` among its attributes. Checked in Chrome: named for `aria-expanded` buttons, links, tree items and comboboxes and
+  for `<summary>`, not for ordinary buttons, nor for popup buttons that only have `aria-haspopup`. Asking names took about 0.07 ms per control,
+  94 controls in 7 ms. A true value needs no name check. A state that isn't certain is not written.
+- **A field of its own,** `Element.open_state`. `Element.expanded` steers dropdowns and refuses double-clicks, and on macOS is False for every
+  combobox, so reusing it would have changed both.
+- **A click that only opens or closes a control has worked,** also with nothing else to see.
+- **Holo's** prompt is as before; its list says `closed` too.
+- **Not covered:** "Show more" buttons that report no state still depend on their name.
+- **Tried once** with Luna, before and after both changes, in a test Chrome with presses only. "Click Viking Age in the contents" on the Norway
+  article failed after 5 Decisions before, and took 2 after. A question whose answer was in a closed section was answered both times, but before
+  it ended with "could not see that it changed anything". Two questions that needed nothing opened led to no clicks, before or after.
+- **Then in more places,** one or two tries each, presses only except for mail rows. Safari and Discord name `AXExpanded` as Chrome does. The Wikipedia
+  Request worked with Gemini 3.8 Flash, Gemini 4 Helium and Inkling 2 Small in the test Chrome, and in Safari with Luna and, on the second try, 3.8 Flash.
+  In Gmail "Open All Mail" and opening a sent mail worked with Luna and 3.8 Flash. Gmail's "More labels" names no state; both found it by its name.
+- **Not every model opens the closed one first.** Asked in Discord for a channel in a closed category, Luna and Inkling opened the category. 3.8 Flash and
+  Helium tried to scroll and to search first, which the test didn't allow, and gave up. With "under Main" added, 3.8 Flash did it in 2 Decisions.
+- **Discord calls names and badges `closed`** too, as they open a popup. That is noise in the list; no model clicked one.

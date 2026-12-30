@@ -147,6 +147,21 @@ def test_a_long_page_leaves_time_for_what_is_around_it(desktop, monkeypatch):
     assert len(root.kids[0].kids) == 25 and macos.tab_places([root]) == (("News", WHOLE),)
 
 
+FLAT = {"AXPosition": SimpleNamespace(x=0, y=2000), "AXSize": SimpleNamespace(width=800, height=0)}  # out of view
+
+
+@pytest.mark.parametrize("inside_a_flat_box", [False, True], ids=["beside", "inside"])
+def test_what_is_in_view_is_read_before_what_is_not(desktop, monkeypatch, inside_a_flat_box):
+    """Chrome squeezes much of a long page flat. A box like that may still hold something in view."""
+    monkeypatch.setattr(macos_read.ax, "text", lambda value: value or "", raising=False)
+    deep = ref("AXGroup", ref("AXGroup", ref("AXGroup", ref("AXLink", AXTitle="History"))))
+    unseen = [ref("AXGroup", ref("AXStaticText", **FLAT), **FLAT) for _ in range(100)]
+    kids = [ref("AXGroup", deep, *unseen, **FLAT)] if inside_a_flat_box else [ref("AXGroup", *unseen, **FLAT), deep]
+    root, cut = macos_read.walk(ref("AXWebArea", *kids), WHOLE, deadline=float("inf"), max_nodes=30)
+    assert cut and "History" in [n.title for n in root.walk()]
+    assert any(n.unread for n in root.walk() if n is not root)  # what was not reached is said
+
+
 def test_password_children_are_never_read(desktop, monkeypatch):
     monkeypatch.setattr(macos_read.ax, "text", lambda value: value or "", raising=False)
     field = ref("AXTextField", ref("AXStaticText", AXValue="private"), AXSubrole="AXSecureTextField")
