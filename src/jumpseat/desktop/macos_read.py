@@ -322,28 +322,30 @@ def walk(
     the browser's own tabs and buttons. In a page, what is inside something out of view waits for
     what is in view. Returns the root and whether anything was cut off."""
     root: Node | None = None
-    # (element, parent, clip, depth, inside a row)
-    queue: deque[tuple[Any, Node | None, Rect | None, int, bool]]
-    queue = deque([(ref, None, clip, 0, False)])
-    in_pages: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    # (element, parent, clip, depth, the row it is in)
+    queue: deque[tuple[Any, Node | None, Rect | None, int, Node | None]]
+    queue = deque([(ref, None, clip, 0, None)])
+    in_pages: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
+    # The rest of rows that are partly in view: a click on a row that lost some of its words is refused, see below.
+    rest_of_rows: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
     # A long page has thousands of boxes squeezed flat out of view. They can't be skipped, as one may hold something in
     # view, but read in their turn they would use up the budget before the links that are seen.
-    later: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    later: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
     # The headers of web tables come after everything else: only what no row gave is read from them, such as a header that
     # stays in view while its row has scrolled away.
-    headers: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    headers: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
     cells: set[Any] = set()  # that a row gave
     unopened: list[Node] = []  # of web pages, with AXExpanded False
     count = failures = 0
     cut = False
-    while queue or in_pages or later or headers:
+    while queue or in_pages or rest_of_rows or later or headers:
         if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
             cut = True
-            for _, parent, *_ in (*queue, *in_pages, *later, *headers):
+            for _, parent, *_ in (*queue, *in_pages, *rest_of_rows, *later, *headers):
                 if parent is not None:
                     parent.unread = True
             break
-        ref, parent, clip, depth, in_row = (queue or in_pages or later or headers).popleft()
+        ref, parent, clip, depth, row = (queue or in_pages or rest_of_rows or later or headers).popleft()
         if cells and ref in cells:
             continue
         if parent is not None and parent.web and parent.role == "AXRow":
@@ -355,7 +357,7 @@ def walk(
                 parent.unread = True
             continue
         count += 1
-        node = make_node(ref, attrs, clip, web or bool(parent and parent.web), in_row)
+        node = make_node(ref, attrs, clip, web or bool(parent and parent.web), row is not None)
         if node.web and "AXExpanded" in attrs and not attrs["AXExpanded"]:
             unopened.append(node)
         if parent is None:
@@ -367,22 +369,25 @@ def walk(
         if node.role in LIST_ROLES:
             _measure_list(ref, node)
         has_size = node.rect is not None and node.rect.w > 1 and node.rect.h > 1
-        if has_size and clip and node.visible is None and not in_row:
+        if has_size and clip and node.visible is None and row is None:
             continue  # scrolled out of view, and so is everything in it
         # A row half in view keeps its full name, or it would look like another row later.
-        in_row = in_row or node.role == "AXRow"
+        if row is None and node.role == "AXRow":
+            row = node
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
         if node.web:
             kids, header = without_copies(ax, ref, node.role, list(attrs.get("AXChildren") or []), node.row_count)
-            (in_pages if node.visible is not None else later).extend((kid, node, inner, depth + 1, in_row) for kid in kids)
+            waiting = in_pages if node.visible is not None else rest_of_rows if row and row.visible is not None else later
+            waiting.extend((kid, node, inner, depth + 1, row) for kid in kids)
             if header is not None:
-                headers.append((header, node, inner, depth + 1, in_row))
+                headers.append((header, node, inner, depth + 1, row))
         else:
-            queue += [(kid, node, inner, depth + 1, in_row) for kid in _children(ref, node.role, attrs)]
+            queue += [(kid, node, inner, depth + 1, row) for kid in _children(ref, node.role, attrs)]
     if root is not None:
         _show_links(root)
         _find_pressable(root, deadline)
-        _find_closed(unopened, deadline)
+        if failures < 2:  # it takes a few ms, and long pages, which use up the time, are where it matters most
+            _find_closed(unopened, max(deadline, time.monotonic() + 0.03))
     return root, cut
 
 

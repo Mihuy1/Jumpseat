@@ -36,12 +36,13 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    What is in web pages is read last, so that a long page leaves time for the browser's own tabs and buttons.
    In a page, what is inside something out of view waits until what is in view has been read. Chrome squeezes much of a
    long page flat (a frame of height 0 or 1), and a flat box is not skipped, as it may hold something in view
-   ([decision 82](decisions.md#82-what-is-in-view-is-read-first)).
+   ([decision 82](decisions.md#82-what-is-in-view-is-read-first)). Before other things out of view comes the rest of rows that are partly in view,
+   as a row is known again by its words.
    For each table, outline and list the app is also asked how many rows it has and how many are selected
    (`AXSelectedRows` or `AXSelectedChildren`), so that a selected row out of view still counts.
 3. Values are fetched separately, after the role is known, so a password field's value is never requested.
    After the walk, visible controls of web pages that answered `AXExpanded` with False are asked for their attribute names: only one that names
-   `AXExpanded` is closed ([screen-list.md](screen-list.md#the-screen-list)).
+   `AXExpanded` is closed. This gets at least 0.03 s, also when the walk used all its time ([screen-list.md](screen-list.md#the-screen-list)).
 4. An open menu or sheet is listed alone, because the window under it can't be used. Popovers and floating
    panels are found through the window server's list and come first.
 5. `macos_tree.build` picks and names elements:

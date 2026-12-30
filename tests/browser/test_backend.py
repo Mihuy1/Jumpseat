@@ -124,6 +124,7 @@ def test_what_folds_away_says_whether_it_is_open(desktop):
     desktop.evaluate("Settings", """() => { document.body.innerHTML =
       '<details><summary>More</summary><button>Inside</button></details>' +
       '<details open><summary>Less</summary></details>' +
-      '<button aria-expanded="false">Menu</button><button>Plain</button>' }""")
+      '<button aria-expanded="false">Menu</button><button>Plain</button>' +
+      '<button role="combobox" aria-expanded="false">Sort</button>' }""")
     seen = {e.name: e.open_state for e in desktop.observe().elements}
-    assert seen == {"More": False, "Less": True, "Menu": False, "Plain": None}
+    assert seen == {"More": False, "Less": True, "Menu": False, "Plain": None, "Sort": None}

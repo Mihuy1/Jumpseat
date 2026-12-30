@@ -623,9 +623,10 @@ recent events, specific prices, hours, specs, or anything uncertain instead of g
 couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 A closed section may not be in the accessibility tree at all. The control that opens it is listed as `closed`
-([screen-list.md](screen-list.md#the-screen-list)), and `CLOUD_RULES` says that such a control holds what neither the list nor `read_page` has:
-click it first if what is needed is likely inside, leave unrelated ones alone, and don't click an `open` one unless it should be closed. Holo's
-list says `closed` too, but its prompt is as before.
+([screen-list.md](screen-list.md#the-screen-list)), and `CLOUD_RULES` says that such a control may hold what neither the list nor `read_page` has:
+click it first if what is needed is not in the list and is likely inside, and leave unrelated ones alone. Clicking an `open` one usually closes
+it; that isn't forbidden, as a link or a row that is open can still be what the user wants clicked. Holo's list says `closed` too, but its
+prompt is as before.
 
 ## What the model is told (`prompt.py`)
 

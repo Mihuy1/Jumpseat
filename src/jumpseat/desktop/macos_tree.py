@@ -47,7 +47,9 @@ ROLES = {
     "AXIncrementor": "slider",
 }
 INPUTS = {"textfield", "textarea", "combobox", "slider"}
-FOLDING_ROLES = {"button", "link", "row", "checkbox", "combobox"}  # those of web pages that may say open or closed
+# Those of web pages that may say open or closed. Not dropdowns: "closed" would make a model open one before
+# `select_option`, or click a search field that has suggestions.
+FOLDING_ROLES = {"button", "link", "row", "checkbox"}
 EDITOR_ROLES = {"AXTextField", "AXTextArea", "AXComboBox"}
 TEXT_ROLES = {"AXStaticText", "AXHeading"}
 # Scroll bars and window controls are noise in the list; keys and scrolling cover them.

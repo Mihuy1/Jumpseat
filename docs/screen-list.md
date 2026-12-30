@@ -26,10 +26,11 @@ A control of a web page that folds something away says `open` or `closed`, in bo
     27 button "Toggle History subsection", closed
 
 What is in a closed section is often not in the accessibility tree at all, so neither scrolling nor `read_page` finds it. This goes for buttons,
-links, rows, checkboxes and dropdowns, and `<summary>`. A state is only written when it is certain. Chrome answers `AXExpanded` with False for
-every element, so False means closed only when the element also names `AXExpanded` among its attributes; a true value needs no such check.
-Asking for the names costs about 0.07 ms per control, up to 300 controls of one walk, links last, within the walk's 0.6 s. A control that was
-not asked, or one that reports no state, such as many "Show more" buttons, has neither word. Measured in Chrome only. In the Grouped list an
+links, rows, checkboxes and `<summary>`. Not for dropdowns, which on Chrome include menu buttons and search fields with suggestions: `closed` could
+make a model open one before `select_option`, or click a field it should type in. A state is only written when it is certain. Chrome answers
+`AXExpanded` with False for every element, so False means closed only when the element also names `AXExpanded` among its attributes; a true value needs no such check.
+Asking for the names costs about 0.07 ms per control, up to 300 controls of one walk, links last. When reading used up the
+walk's 0.6 s, it still gets 0.03 s. A control that was not asked, or one that reports no state, such as many "Show more" buttons, has neither word. Measured in Chrome only. In the Grouped list an
 item also says it of its link or row.
 
 Pictures side by side that each have a label, such as the tiles of a word game, are one text per line of tiles, with repeats:

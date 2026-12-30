@@ -97,7 +97,7 @@ function describe(e) {
   const expanded = expansion === 'true' ? true : expansion === 'false' ? false : null;
   const summary = e.tagName === 'SUMMARY' && e.parentElement?.tagName === 'DETAILS' &&
     e === e.parentElement.querySelector(':scope > summary');
-  const folds = ['button', 'link', 'row', 'checkbox', 'combobox'].includes(role);
+  const folds = ['button', 'link', 'row', 'checkbox'].includes(role);
   const open_state = !folds ? null : expanded ?? (summary ? e.parentElement.open : null);
   const popup = role === 'combobox' ? e.getAttribute('aria-controls') || ''
     : e.matches(OPTIONS) ? e.parentElement?.closest('[role=listbox],[role=menu]')?.id || '' : '';
