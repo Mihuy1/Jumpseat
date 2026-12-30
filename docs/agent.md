@@ -15,7 +15,8 @@ goes directly to planning even if the Current window changed while waiting.
 1. **Look.** `desktop.observe()` reads the Current window. `listing.describe()` writes the [Screen list](screen-list.md).
    Cloud models and Holo use the Plain list by default.
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
-   answers a short thought, one action, and whether that action completes the request (`request_complete`), as JSON under a
+   answers a short Note (`note`, at most 400 characters) with a cloud model or a short `thought` (at most 200 characters)
+   with Holo, one action, and whether that action completes the request (`request_complete`), as JSON under a
    schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
@@ -117,11 +118,15 @@ address shares the page wait instead of starting another five seconds of polling
 
 ### What it knows of earlier steps
 
-Its own answers and what each action changed. Old screens are left out, so from the third step on it may use its thought to say what
-it knows and what is left. Cloud requests reserve up to 14,000 characters for earlier actions and results, including the surrounding tags.
+Its own answers and what each action changed. A cloud model starts every Decision with a short Note (`note`, at most 400
+characters): whether its last Action worked, what it found and what is left. Earlier Notes stay in the history for later
+Decisions, and are in the run log and not in the panel. Cloud requests reserve up to 14,000 characters for earlier
+actions, Notes and results, including the surrounding tags.
 Jumpseat keeps recent steps first. When a step would exceed the remaining space, it can shorten text, sample the first
 targets in a group and keep the beginning and end of the result. Older steps may drop out entirely. This budget excludes
-the original request, the current screen and the pages that were read with `read_page`, which [stay](#actions) until the Request ends. Holo keeps its previous behavior of shortening older steps in groups of five.
+the original request, the current screen and the pages that were read with `read_page`, which [stay](#actions) until the
+Request ends. Holo keeps `thought` (at most 200 characters), gets a reminder from the third step on that old screens are
+left out, and shortens older steps in groups of five.
 
 When a cloud model changes a checkbox, switch, option button, slider or dropdown and code confirms the change, code adds
 the old value read just before it (`from …`) to the tool output, the run log, and the record kept for the next Request
@@ -720,4 +725,4 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
   unless the model says that it means the one further down.
 - Very long pages are read only as far as the time allows, so words far down may not be found.
 - Holo sees no screenshot when deciding; sight only finds something it already asked for. A cloud model sees one only when it asks for it, and
-  can't compare two: the earlier image is gone by then, and only what it wrote in its thought is left.
+  can't compare two: the earlier image is gone by then, and only what it wrote in its Note is left.

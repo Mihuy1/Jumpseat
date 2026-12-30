@@ -134,6 +134,7 @@ class Agent:
         """Blocks until the request has ended. Stops through `desktop.stop`."""
         self._request = request
         self._turns: list[tuple[str, str]] = []  # the model's answers and what came of them
+        self._answer = ""  # latest Decision's JSON (with request_complete set to false)
         self._did: list[Did] = []  # what was done, for the user
         self._idle = 0  # tries in a row that changed nothing visible
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on

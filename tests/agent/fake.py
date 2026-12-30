@@ -237,9 +237,13 @@ class FakeModel:
         answer = self.answers.pop(0) if self.answers else finish()
         answer = dict(answer() if callable(answer) else answer)
         complete = answer.pop("request_complete", False)
+        note = answer.pop("note", None)
         if answer == finish() and not getattr(self, "host", ""):
             answer = call("answer", asked_to_know=False, content="")
-        return json.dumps({"tool_call": answer, "request_complete": complete})
+        payload = {"tool_call": answer, "request_complete": complete}
+        if note is not None:
+            payload = {"note": note, **payload}
+        return json.dumps(payload)
 
     def point(self, capture, target, stop=None):
         return 50, 60
