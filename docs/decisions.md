@@ -1946,4 +1946,9 @@ opens it the same whether open or closed, so the model couldn't know. See [scree
 - **Tried once** with Luna, before and after both changes, in a test Chrome with presses only. "Click Viking Age in the contents" on the Norway
   article failed after 5 Decisions before, and took 2 after. A question whose answer was in a closed section was answered both times, but before
   it ended with "could not see that it changed anything". Two questions that needed nothing opened led to no clicks, before or after.
-- **Untested:** other models, Gmail, Safari and Electron apps.
+- **Then in more places,** one or two tries each, presses only except for mail rows. Safari and Discord name `AXExpanded` as Chrome does. The Wikipedia
+  Request worked with Gemini 3.8 Flash, Gemini 4 Helium and Inkling 2 Small in the test Chrome, and in Safari with Luna and, on the second try, 3.8 Flash.
+  In Gmail "Open All Mail" and opening a sent mail worked with Luna and 3.8 Flash. Gmail's "More labels" names no state; both found it by its name.
+- **Not every model opens the closed one first.** Asked in Discord for a channel in a closed category, Luna and Inkling opened the category. 3.8 Flash and
+  Helium tried to scroll and to search first, which the test didn't allow, and gave up. With "under Main" added, 3.8 Flash did it in 2 Decisions.
+- **Discord calls names and badges `closed`** too, as they open a popup. That is noise in the list; no model clicked one.
