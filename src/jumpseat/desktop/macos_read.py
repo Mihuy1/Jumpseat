@@ -15,7 +15,15 @@ from AppKit import NSRunningApplication
 
 from ..types import Rect
 from . import macos_ax as ax
-from .macos_tree import LIST_ROLES, TEXT_ROLES, Node, intersect, role_of, without_copies
+from .macos_tree import (
+    FOLDING_ROLES,
+    LIST_ROLES,
+    TEXT_ROLES,
+    Node,
+    intersect,
+    role_of,
+    without_copies,
+)
 
 BUDGET = 0.6  # seconds for one walk; normal windows take well under half of this
 MAX_NODES = 3000
@@ -37,6 +45,7 @@ VALUE_ROLES = TEXT_ROLES | {
 EDITABLE_ROLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXDateTimeArea"}
 MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText", "AXGenericElement"}
 LONG_TEXT = 5000
+MOST_ASKED_IF_CLOSED = 300  # controls of one walk, about 0.07 ms each
 
 
 @dataclass(slots=True)
@@ -251,6 +260,8 @@ def make_node(
         node.href = url_text(attrs.get("AXURL"))
     if role in ("AXComboBox", "AXPopUpButton") and "AXExpanded" in attrs:
         node.expanded = bool(attrs["AXExpanded"])
+    if node.web and attrs.get("AXExpanded"):
+        node.open_state = True  # False says nothing by itself, see `_find_closed`
     if role == "AXMenuItem" and ax.get(ref, "AXMenuItemMarkChar"):
         node.value = "✓"
     label = attrs.get("AXTitleUIElement")
@@ -318,6 +329,7 @@ def walk(
     # stays in view while its row has scrolled away.
     headers: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
     cells: set[Any] = set()  # that a row gave
+    unopened: list[Node] = []  # of web pages, with AXExpanded False
     count = failures = 0
     cut = False
     while queue or in_pages or headers:
@@ -340,6 +352,8 @@ def walk(
             continue
         count += 1
         node = make_node(ref, attrs, clip, web or bool(parent and parent.web), in_row)
+        if node.web and "AXExpanded" in attrs and not attrs["AXExpanded"]:
+            unopened.append(node)
         if parent is None:
             root = node
         else:
@@ -364,6 +378,7 @@ def walk(
     if root is not None:
         _show_links(root)
         _find_pressable(root, deadline)
+        _find_closed(unopened, deadline)
     return root, cut
 
 
@@ -407,6 +422,18 @@ def _find_pressable(root: Node, deadline: float) -> None:
         return node.pressable
 
     visit(root)
+
+
+def _find_closed(unopened: list[Node], deadline: float) -> None:
+    """Chromium's AXExpanded is False for everything, so it means "closed" only when the element names the attribute,
+    which costs a round trip. Those not asked in time stay unknown."""
+    found = [(role, n) for n in unopened if n.visible and (role := role_of(n)) in FOLDING_ROLES]
+    found.sort(key=lambda pair: pair[0] == "link")  # links are many and seldom fold anything
+    for _, node in found[:MOST_ASKED_IF_CLOSED]:
+        if time.monotonic() > deadline:
+            return
+        if "AXExpanded" in ax.attribute_names(node.ref):
+            node.open_state = False
 
 
 # --- Chromium and Electron build their tree only when asked -------------------------------------

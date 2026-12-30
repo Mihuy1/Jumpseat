@@ -388,3 +388,11 @@ def test_what_cannot_be_done_is_tried_twice_and_not_eight_times(monkeypatch):
     monkeypatch.setattr(desktop, "click", refuse)
     r = run(desktop, *[click(1)] * 8)
     assert len(tries) == 2 and len(r.model.prompts) == 4 and r.outcome.status == "unverified"
+
+
+def test_a_click_that_only_opens_a_control_has_worked():
+    """What it held may be out of view, so nothing else on screen changes."""
+    closed = screen(el(1, "button", "Toggle History", open_state=False))
+    opened = screen(el(1, "button", "Toggle History", open_state=True))
+    r = run(FakeDesktop(closed, {("click", "Toggle History"): opened}), last(click(1)))
+    assert r.outcome.status == "done" and r.sent == [("click", "Toggle History")]

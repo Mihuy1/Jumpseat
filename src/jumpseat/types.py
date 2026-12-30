@@ -151,6 +151,7 @@ class Element:
     unshown: bool = False  # such a button that the browser doesn't show now: the tab has to be selected first
     href: str = ""  # destination reported by the backend, if known
     expanded: bool | None = None  # whether a dropdown is open, if the app says
+    open_state: bool | None = None  # whether what a control folds away is open; None: not known, or it folds nothing
     popup: str = ""  # an explicitly associated web popup, shared by a dropdown and its options
     option_count: int | None = None  # options in that popup, including those outside the visible list
     cut: bool = False  # it would be pressed, but its middle is out of view, where some native apps ignore that

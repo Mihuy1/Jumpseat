@@ -21,6 +21,17 @@ A slider shows its value and, if known, its range and how the app words the valu
 
     19 slider "Position", value "60", range 0 to 1432, reads "1:00 of 23:52"
 
+A control of a web page that folds something away says `open` or `closed`, in both lists and for every model:
+
+    27 button "Toggle History subsection", closed
+
+What is in a closed section is often not in the accessibility tree at all, so neither scrolling nor `read_page` finds it. This goes for buttons,
+links, rows, checkboxes and dropdowns, and `<summary>`. A state is only written when it is certain. Chrome answers `AXExpanded` with False for
+every element, so False means closed only when the element also names `AXExpanded` among its attributes; a true value needs no such check.
+Asking for the names costs about 0.07 ms per control, up to 300 controls of one walk, links last, within the walk's 0.6 s. A control that was
+not asked, or one that reports no state, such as many "Show more" buttons, has neither word. Measured in Chrome only. In the Grouped list an
+item also says it of its link or row.
+
 Pictures side by side that each have a label, such as the tiles of a word game, are one text per line of tiles, with repeats:
 `text "1st letter, C, correct; 2nd letter, R, absent; …"`. A long line becomes two texts, so that none is cut.
 
@@ -137,6 +148,9 @@ The model can then ask for up to 30,000 characters, also of a single text: [`rea
 
 There is also `above, not on screen` and one for folded text, which tells the model to open it first. It shares the 8000 characters with the long texts,
 which come first. The nearest text comes in full; of what is further away, headings only, up to 800 characters.
+
+This has only text that is in the page's tree. What a closed section leaves out of it isn't there; the control that opens it says `closed`, see
+[above](#the-screen-list).
 
 `desktop/macos_page.py` reads it once per decision, for at most 0.25 s, going outward from the main text. It skips other columns,
 fields, buttons and embedded pages. In blocked places nothing is read. Chrome gives the real position of such text, but a height of 0 in the

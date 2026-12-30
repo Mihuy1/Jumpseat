@@ -3423,8 +3423,8 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
         # An unrelated control changing enabled state isn't either; the clicked control disabling itself
         # is checked by identity in `Agent._disabled`.
         def controls(obs: Observation) -> list[tuple]:
-            return [(e.role, e.name, e.checked, e.selected, None if e.editable or e.secure else e.value)
-                    for e in obs.elements if e.role != "text"]
+            return [(e.role, e.name, e.checked, e.selected, e.open_state is True,
+                     None if e.editable or e.secure else e.value) for e in obs.elements if e.role != "text"]
         if controls(before) == controls(after):
             return False
     return _outside_fields(after) != _outside_fields(before)
@@ -3539,7 +3539,9 @@ def _place(action: Action, tab: Element | None, goal: AppRef | str) -> str:
 
 
 def _state(e: Element) -> tuple:
-    return e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.focused, e.enabled, e.full
+    # Only "open" is compared: it comes with every reading, while "closed" is missing when there was no time to ask.
+    return (e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.open_state is True, e.focused,
+            e.enabled, e.full)
 
 
 def _signature(obs: Observation) -> tuple:
@@ -3727,10 +3729,14 @@ def _described(e: Element) -> str:
         said += f" contains {quote(e.value, 50)}"
     elif e.checked is not None:
         said += " is on" if e.checked else " is off"
+    elif e.open_state:
+        said += " is open"
     elif e.role == "slider" and e.value:
         said += f" is at {quote(e.value, 50)}"
     elif e.selected:
         said += " is selected"
+    elif e.open_state is False:
+        said += " is closed"
     return said
 
 

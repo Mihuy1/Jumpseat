@@ -25,6 +25,7 @@ def line(e: Element) -> str:
         "password, never read" if e.secure else "",
         f'contains "{clean(e.value, 60)}"' if e.value and not e.secure else "",
         {True: "on", False: "off"}.get(e.checked, ""),
+        {True: "open", False: "closed"}.get(e.open_state, ""),
         "selected" if e.selected else "",
         "has the cursor" if e.focused else "",
         "" if e.enabled else "not available",

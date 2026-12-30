@@ -161,6 +161,8 @@ def _state(e: Element) -> str:
         words.append("on" if e.checked else "off")
     elif e.role in ("checkbox", "radio"):
         words.append("state unknown")
+    if e.open_state is not None:
+        words.append("open" if e.open_state else "closed")
     if e.selected:
         words.append("selected")
     if e.focused:
@@ -236,6 +238,8 @@ def _item(item: Item, elements: dict[int, Element], *, cloud: bool) -> _Entry:
                 f", {word}" for word in ("selected", "focused")
                 if getattr(e, word) and word not in state
             )
+            if main.open_state is None and e.open_state is not None:
+                state += ", open" if e.open_state else ", closed"
             keep |= _protected(e)
             continue
         name = _part_name(e, item.title, found, main if cloud else None)
