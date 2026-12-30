@@ -26,6 +26,10 @@ When something is built, take it off this page and record it in [decisions.md](d
   bottom" costs 0.8 s more on every page, as an ordinary page can't be told from a feed without waiting; Chrome showed no sign of loading on the
   real feeds tried. On mastodon.social the position couldn't be read after the first move, as it takes away posts out of view; on a Bluesky
   profile it stopped as at the end and the page grew afterwards. Esc says only "stopped", not how far it got.
+- **An answer from a table isn't scrolled to or marked** (entry 70). Answers already come with marks that scroll to what they rest on. But on
+  Oomi's price table the model marked a whole row, "30.12.2026 22.00 13.19 c/kWh", and words are never joined across columns, so
+  nothing was found. The user wants to be taken to the fact, best with a mark, so that an answer can be checked. The table also scrolls on
+  its own inside the page.
 - **A wrong result can be reported as done** (entry 43).
 - **"The first post", "the third post"** open the wrong thing at times (entry 41).
 - **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps

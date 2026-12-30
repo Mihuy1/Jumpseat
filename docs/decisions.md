@@ -1672,3 +1672,38 @@ and trying it by hand.
 - **Drawing.** A numbered control gives its own card or section priority. With words alone, prefer an
   exact name over a longer caption. When another mark clearly identifies the nearby caption, use that
   instead. A phrase that occurs in several places cannot pick itself as the guide for other marks.
+
+## 70. A prototype with screenshots alone, for gpt-6.1-terra
+
+2026-12-30. The user wanted to try Terra with screenshots only, and a history the model writes itself. Tried, then removed the same day, never
+committed. The model got a screenshot of the Current window with every Decision instead of the Screen list, and answered with a position.
+Approvals, Blocked and typing were the normal agent's.
+
+- **Decided: no screenshot mode, also not as a setting.** The Screen list stays, with `inspect_screen` for when the model needs to see something.
+- **The memory in it is worth keeping** for the memory plan: [research/request-notes.md](research/request-notes.md).
+
+- **A note with every Decision, not a separate question.** It costs no extra call, and it is there also when a Request is stopped.
+  The summary for later Requests comes with the last answer.
+- **Pixels, not 0 to 1000.** Asked for 0 to 1000 among other fields, Terra answered in pixels and clicked beside its target: 5 of 8
+  sandbox tasks. With pixels, 7 of 8. `click_by_sight` asks for a position alone, from 0 to 1000, and hit 8 of 8.
+- **Sandbox, one try each:** 15 different tasks, all right in the end. Three of them only once the request gave the made-up name of
+  the app to open ("Jotter"), which can't be seen on a screenshot. A Decision mostly took 1 to 2 s, at medium thinking and priority tier.
+- "Change the language back to what it was" worked with two other Requests in between.
+- **Other models,** four of the tasks, one try each: gpt-6-luna 3 (pixels, medium thinking), gemini-3.8-flash 0 with pixels and 3 with
+  0 to 1000 (low thinking). Both starred a mail instead of flagging it. qwen-3.8-27b on Cerebras 0 with either: it misses its targets.
+- **The user's own try,** Terra on electricity prices in Chrome, same day. "What about 10 pm", on a page that was open: 6 Decisions and
+  24 s with screenshots, 1 Decision and 2 s with the Screen list, which has the rows that are out of view. Same price. The two started from
+  different views of that page.
+- **It got stuck once:** a number field is a slider to the accessibility tree, so the prototype took it for no field and typed "0" as a key press,
+  behind the 0.6 that was there. That made 0.60, 0.600 and so on, each a new picture, so the check for going in circles didn't see it.
+  The normal agent sets such a field with `set_slider`.
+- **Not tested:** the sandbox tasks with the Screen list.
+
+## 71. Cloud models are told the date and time
+
+2026-12-30. No model was told what day it is. Asked for today's electricity price, gpt-6-luna read the right prices but twice said that the
+date on the page, 30 December 2026, was not today.
+
+- **Every Decision has a line** such as "Date and time: Wednesday 30 December 2026, 09:23", from the Mac's clock and in its time zone.
+- **Next to the Current window, not in the rules,** as it changes every minute and the rules stay the same for the service's cache.
+- **Not for Holo.** Its prompt is kept to what was measured. Not with a Blocked Current window either, where only opening something is left.

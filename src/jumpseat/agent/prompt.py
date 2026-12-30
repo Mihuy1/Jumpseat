@@ -6,6 +6,7 @@ other layout it rarely notices that it is finished. Cloud models use the same hi
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from typing import Any
 
 from ..types import Action, Kind, Observation
@@ -466,6 +467,8 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
         return ("This window is off limits: it is, or may be, something the user has blocked. "
                 "You can only open something else.")
     lines = [f"Open app: {obs.app}"]
+    if cloud:  # a model doesn't know it, and may take the date on a page for another day than today
+        lines.append(f"Date and time: {datetime.now().astimezone():%A %-d %B %Y, %H:%M}")
     if why:
         lines.append(f"This window is off limits: {why} You can only open something else.")
     else:
