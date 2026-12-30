@@ -11,7 +11,6 @@ from typing import Any
 from ..types import Event, Outcome, StopToken
 from .confirmation import TIMEOUT
 from .panel_text import clean
-from .state import ONLY_ANSWERED, told_answer
 from .takeover import PAUSE, STOP, TakeoverGate
 
 WORDS = {"done": "Done", "unverified": "Please check", "failed": "Couldn’t do it",
@@ -119,7 +118,7 @@ def run(
 
 
 def describe(outcome: Outcome) -> str:
-    word = ONLY_ANSWERED if outcome.only_answered else WORDS.get(outcome.status, outcome.status)
+    word = WORDS.get(outcome.status, outcome.status)
     message = "" if outcome.status == "stopped" else clean(outcome.message, 600)
     told = f"{word}{': ' + message if message else ''}"
-    return "\n".join(filter(None, [told, clean(told_answer(outcome), 700)]))
+    return "\n".join(filter(None, [told, clean(outcome.answer, 700)]))

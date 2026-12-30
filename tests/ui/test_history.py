@@ -245,7 +245,7 @@ def test_menu_shows_recent_submenus_copies_answer_and_opens_logs(ready, runs, mo
     # Answered request has disabled summary rows, Copy answer, Run again…, and Open log.
     answered_texts = _submenu_texts(menu, 0)
     assert any("Searched weather && rain" in t for t in answered_texts)
-    assert any("Answer: Drizzle, high of 6°C, 60% rain." in t for t in answered_texts)
+    assert "Drizzle, high of 6°C, 60% rain." in answered_texts
     assert "Copy answer" in answered_texts
     assert "Run again…" in answered_texts
     assert "Open log" in answered_texts
@@ -364,7 +364,7 @@ def test_long_answer_copies_full_text_and_many_actions_summarize(ready, runs, mo
     menu = Menu(ready.controller, lambda: None)
     texts = _submenu_texts(menu, 0)
     assert "… 2 more actions" in texts
-    answer_rows = [t for t in texts if t.startswith("Answer: ")]
+    answer_rows = [t for t in texts if t.startswith("Forecast details")]
     assert len(answer_rows) == 1 and answer_rows[0].endswith("…")
 
     copied = []

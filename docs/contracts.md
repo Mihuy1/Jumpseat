@@ -76,7 +76,8 @@ class Agent:
                  memory: Memory | None = None,          # the same one for every agent; None: remembers nothing
                  draws: bool = False, host: str | None = None): ...  # host identifies the service while offline
     def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
-# Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
+# Outcome.message and .reason are told by code, Outcome.answer by the model: untrusted, and always shown apart.
+# The panel shows .reason, the message without the Actions, and .message when .reason is None
 
 # agent/memory.py                       # recent Requests and Instant Actions for a cloud model, the last one for Holo and "again"
 class Memory:
@@ -116,7 +117,9 @@ subclass `Paused`; backends let both through. Only the agent calls `wait_for_qui
 # desktop/hotkeys.py                    # picks the platform implementation
 class InputWatcher:
     def __init__(self, on_ptt: Callable[[bool], None],      # push-to-talk key down / up
-                 on_takeover: Callable[[str], None]): ...    # "esc", "mouse" or "keyboard"
+                 on_takeover: Callable[[str], None],         # "esc", "mouse" or "keyboard"
+                 on_return: Callable[[], bool] | None = None): ...  # a Return during a question; True: keep it from the app
+    def ask(self, open_: bool) -> None: ...             # a question is open or not; any thread, also before start
     def start(self) -> None: ...        # own thread and run loop; ignores our synthetic events
     def stop(self) -> None: ...
 ```
@@ -132,6 +135,12 @@ class InputWatcher:
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
   be read. The agent tells that value and never assumes. `share`: `to` is a part of the track, 0 to 1, for a slider without a known range.
 - `Element.low` and `high`: a slider's range, both or neither. `said`: its value as the app words it.
+- `Desktop.running(app)`: how many instances of an `AppRef` from `resolve_app` run now. `Desktop.quit(app)`: asks that app to
+  quit, also one in the background, without bringing it to the front or pressing keys, and never by force. `DesktopError` when
+  not exactly one instance runs or it can't be asked; `Uncertain` when the request may have been sent. That it closed is seen
+  with `running`.
+- `Kind.QUIT` (`quit_app`): only for the Instant Action that closes an app, with the vetted `AppRef` pinned on it. It is in no
+  schema or prompt, and `parse` has no tool for it. `approval.blocked` judges it by the app given as `target`.
 
 ## Listed links and dropdowns
 
@@ -242,7 +251,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 `instant` (the kind of Action and the seconds recognition took, instead of `decision`), `decision` (the screen as shown to the model, its raw answer, seconds, how often it was asked), `question`, `blocked`, `action`, `scroll` (going to
 a place: the goal, the way of each move, the seconds, where it was before and after, all in numbers; for the bottom also `rounds`, the moves
 to the end when the page loaded more there, and `grows`, whether it still did at the limit), `result` (what changed), `wait`, and `paused`
-and `outcome` (with `instant`; the status `needs_planner` means nothing was done for want of a model, and such a run is left
+and `outcome` (with `message`, `reason`, `answer` and `instant`; the status `needs_planner` means nothing was done for want of a model, and such a run is left
 out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 

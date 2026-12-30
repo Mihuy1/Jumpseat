@@ -11,7 +11,7 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Hold right Option, speak, let go | The request runs |
 | Hold right Option during a task | The task stops, the new request is recorded |
 | Tap right Option twice, or choose “Type a request” in the menu | A text field opens |
-| Ask for one scroll, tab, app, website or browser step | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
+| Ask for one scroll, tab, website or browser step, or to open or close an app | An [Instant Action](instant-actions.md): a yellow lightning bolt, no planning model |
 | Click the wave in the menu bar | Type, stop, try again, recent requests, approval mode, settings, open logs folder, quit |
 | Press `⌘,` or choose “Settings…” in the menu | Opens the Settings window |
 | Press Esc, or choose Stop in the menu, during a task | The task stops, also in the middle of the model's answer |
@@ -20,7 +20,9 @@ How the part the user touches works. The rest is in [architecture.md](architectu
 | Choose “Approve some” / “Approve nothing” in the menu | Switches what is asked about first, also for the running task |
 | Press Esc, or choose Stop in the menu, while a request waits | The request is cancelled |
 | Click Allow or Don’t allow | Answers a question |
-| Tap right Option twice during a question | Moves the keyboard to the question, on Don’t allow |
+| Press Return or keypad Enter during a question | Allows it, also while another app has the keyboard |
+| Press Esc during a question | The task stops, which means no |
+| Tap right Option twice during a question | Moves the keyboard to the question, on Don’t allow. Return still allows, Space presses the focused button |
 | Click the x beside a drawing, or press Esc | The drawing goes away |
 | Click the x of the panel, or press Esc | What it says goes away |
 | Drag the panel | It stays there, also after a restart |
@@ -85,7 +87,7 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 | An Instant Action | a yellow lightning bolt, without the thinking animation | like Done |
 | Done without an answer, or stopped | a small tick or square | after 1.2 s |
 | An answer | the text, as wide as it needs | after 3 s + 1 s per 14 characters, at least 6 s |
-| Failed, or please check | the reason | after twice that, at least 10 s |
+| Failed, or please check | why, or what to check, and the answer if there is one | after twice that, at least 10 s |
 | Approval | the question | when answered, or after its time, which means no |
 | A question of the model, a missing permission, a failed start | the text | with its x, Esc or a new request |
 | The app was started | “Getting ready”, then “Ready” | “Ready” after 6 s, or once speech is loaded; not again until the next start |
@@ -94,8 +96,8 @@ A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait f
 
 `ui/menu.py` is the menu: under an icon in the menu bar and behind the three dots of the panel. If other icons push it behind the
 notch, tap right Option twice and use the three dots. Its **Recent requests** section lists up to 5 completed, non-concealed Requests read from
-the run logs by `ui/history.py`; hovering one shows its short actions and any answer as sanitized plain text, along with **Copy answer**
-(when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
+the run logs by `ui/history.py`; hovering one shows its short actions, why it wasn't done if it wasn't, and any answer as sanitized
+plain text, along with **Copy answer** (when an answer exists), **Run again…** (opens the typing field pre-filled without sending), and **Open log**. **Open logs folder**
 opens `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS` if set).
 
 An [Instant Action](instant-actions.md) is marked with the bolt and "Instant Action" in Recent requests too. The Assistant
@@ -109,7 +111,8 @@ into the next. It knows nothing about Qt. `ui/panel.py` draws a state. `ui/contr
 state comes next.
 
 The panel must not take the keyboard from the app being controlled: the agent's keys would land in the
-panel. So it is a non-activating macOS panel that refuses the keyboard. The exceptions are the text field
+panel. So it is a non-activating macOS panel that refuses the keyboard, also while it asks a question:
+menus and popovers of the app would close. The exceptions are the text field
 and a question the user moved to with the keyboard. When either closes, the keyboard goes back before the
 agent continues. `ui/native.py` has the window flags.
 
@@ -148,10 +151,26 @@ noticed: something that appears over the marks without moving them, and a change
 
 ### Questions
 
-Timeout, stop, quit and Esc all mean no. Don’t allow is the filled button and the one that gets the
-keyboard. Allow is locked for the first 0.6 s, so a click meant for something else can't hit it, and
-Return never presses it: click it or press Space. The question is shown as plain text with invisible and
+Timeout, stop, quit and Esc all mean no. As in a macOS alert, Allow is the default button: filled, marked
+“↩”, and pressed with Return or keypad Enter. Don’t allow is marked “Esc”. A line below the question runs out
+with the time. The question is shown as plain text with invisible and
 direction-changing characters removed, because it can quote a web page.
+
+The panel doesn't have the keyboard for this. While a question is open, the input watcher takes the Return
+before the app in front gets it ([macos.md](macos.md#the-two-event-taps)). It counts only
+
+- from 0.6 s after the question appeared (Allow is locked that long for clicks too),
+- with no Command, Shift, Option or Control, and not as the repeat of a held key,
+- when no other key went to an app in the last second, also before the question. Someone who types
+  somewhere else doesn't answer by ending a line.
+
+Any other Return goes to the app as usual. One that counts is kept from it, with its repeats while the key
+is held. A Return pressed for one question never answers the next. A single Return pressed for another
+app, after a second without typing, does allow.
+
+After tapping right Option twice the panel has the keyboard, on Don’t allow. Return then allows whichever
+button is focused, and Space presses the focused one. If the watcher couldn't make its second tap, clicking
+and this way still work. `jumpseat do` asks for the word `yes`, as before.
 
 A microphone or speech problem leaves the question alone. Holding right Option replaces the task only once
 the key was held for 0.25 s and the microphone has opened; until then the question stays, and letting go
@@ -159,10 +178,13 @@ changes nothing. The problem itself goes to the log. Tapping never needs a micro
 
 ### Answers
 
-The answer to a question of the user stands below what was done and starts with "Answer:". If nothing was done, the title is
-"Answer, no actions". The request isn't repeated. The panel widens if both texts together would be too tall.
-The answer can take 680 characters, leaving room for "Answer:" within the 700 the panel and terminal show.
-In the terminal the answer is on a line of its own.
+The panel never lists the Actions of a Request; open **••• → Recent requests** for them. The answer to a question of the user is
+shown as it is, with no "Answer:" in front, and after a task that is done nothing stands beside it. "Please check" and
+"Couldn’t do it" say why, or what to check, above the answer. So does a blocked Current window that the model answered without
+seeing. When there is nothing more to say than that the result is unsure, the answer stands alone, and without an answer the panel
+says "I’m not sure it worked." The request isn't repeated. The panel widens if both texts together would be too tall.
+An answer can take 680 characters. In the terminal `jumpseat do` prints the Actions and the reason together, as a log, and the
+answer on a line of its own.
 
 ### Taking over
 
@@ -298,7 +320,7 @@ System Settings links) go through `ui/setup_actions.py`.
 | `voice` | downloads (in a process of its own, so that it can be cancelled), loads and closes the Speech model, opens and closes the microphone, transcribes; one job at a time |
 | `speech-download` | a download started in Onboarding or Settings, or following the app's |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
-| input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI |
+| input watcher | reports keys and mouse; stops or pauses the token itself, so that never waits for the UI; takes the Return that answers a question |
 | audio | hands over sound and its level |
 
 Threads talk to the main one through Qt signals only. A new request waits until the previous agent thread
@@ -324,7 +346,7 @@ or takes it from a pipe.
 ## Known limits
 
 - When a task ends with a question, the answer starts a new request. It knows the old one for 2 minutes by default ([agent.md](agent.md)).
-- When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick. The message
+- When a long task ended well but some actions were unclear, its message says so, but a task that is done shows only the tick or the answer. The message
   is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.

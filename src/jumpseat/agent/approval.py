@@ -117,6 +117,10 @@ def blocked(action: Action, obs: Observation, element: Element | None = None,
         if not re.match(r"https?://", target, re.IGNORECASE):
             return "I only open apps and web addresses."
         return off_limits(host(target)) or _listed(target, never)
+    if action.kind == Kind.QUIT:  # judged by the app that is closed; another one in front doesn't matter
+        if not isinstance(target, AppRef):
+            return "I only close apps."
+        return blocked_app(target, never) or (blocked_place(obs, never) if obs.app_id == target.app_id else "")
     if why := blocked_place(obs, never):
         return why
     if (action.kind == Kind.KEY and combo(action.text) == "cmd+space"

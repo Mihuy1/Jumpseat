@@ -122,6 +122,7 @@ class FakeDesktop:
         named = [a if isinstance(a, tuple) else (a.name, a) for a in apps]
         self.apps = {name.casefold(): app for name, app in named}
         self.sent, self.captures, self.capture_alone, self.under = [], 0, [], None
+        self.open_apps = {}  # app id to how many instances run
         self.capture_image = None
 
     def _send(self, *what):
@@ -210,6 +211,12 @@ class FakeDesktop:
         if name.casefold() not in self.apps:
             raise DesktopError(f"no installed app called {name!r}")
         return self.apps[name.casefold()]
+
+    def running(self, app):
+        return self.open_apps.get(app.app_id, 0)
+
+    def quit(self, app):
+        self._send("quit", app.name)  # still running unless a screen in `then` says otherwise
 
     def open(self, target, browser=None):
         self.browser = browser

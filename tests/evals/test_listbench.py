@@ -417,7 +417,8 @@ def test_every_way_the_mac_can_send_input_is_behind_the_guard():
     from jumpseat.desktop.macos import MacDesktop
 
     reading = {"observe", "capture", "window_key", "look_at_window", "look_at", "written", "column", "covered",
-               "element_at", "position", "same", "control_state", "resolve_app", "menu_items", "permissions", "close"}
+               "element_at", "position", "same", "control_state", "resolve_app", "running", "menu_items", "permissions",
+               "close"}
     sending = {n for n, v in vars(MacDesktop).items() if not n.startswith("_") and callable(v)} - reading
     assert sending - set(vars(listguard.Gated)) == set()
 

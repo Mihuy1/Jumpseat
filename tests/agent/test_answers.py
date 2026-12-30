@@ -4,7 +4,8 @@ import json
 import pytest
 from fake import FakeDesktop, call, click, el, finish, last, run, screen
 
-from jumpseat.types import DesktopError
+from jumpseat.types import DesktopError, Outcome
+from jumpseat.ui import state as panel
 
 LIST = screen(el(1, "link", "Mail from Tom"), el(2, "button", "Like"))
 MAIL = screen(el(1, "text", "The ferry leaves at 9:40"), window="Mail from Tom")
@@ -35,6 +36,18 @@ def test_an_answer_after_an_action():
 def test_an_answer_does_not_hide_that_an_action_changed_nothing():
     o = run(FakeDesktop(LIST), click(2), know("You like it.")).outcome
     assert o.status == "unverified" and "could not see" in o.message and o.answer
+
+
+def test_the_panel_says_why_to_check_and_not_what_was_done():
+    mail = screen(el(2, "button", "Like"), window="Mail from Tom")
+    o = run(FakeDesktop(LIST, {("click", "Mail from Tom"): mail}), click(1), click(2), finish()).outcome
+    assert "Mail from Tom" in o.message
+    shown = panel.finished(panel.started(panel.PanelState(), "like it"), o)
+    assert (shown.title, shown.detail) == ("Please check", "I could not see that it changed anything.")
+    # With nothing to add to an answer, the answer stands alone: an empty reason is not the message.
+    o = Outcome("unverified", "Clicked “Like”.", steps=1, answer="Yes.", reason="")
+    shown = panel.finished(panel.started(panel.PanelState(), "is it liked"), o)
+    assert (shown.detail, shown.answer) == ("", "Yes.")
 
 
 def test_a_question_while_a_blocked_window_is_in_front():

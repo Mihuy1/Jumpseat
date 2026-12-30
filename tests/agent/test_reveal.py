@@ -161,6 +161,7 @@ def test_marks_too_far_apart_are_told():
     o = show(Page(), mark(words="Paragraph 30 about bread."), mark(words="Paragraph 35 about bread."),
              mark(words="Paragraph 90 about bread."))
     assert len(o.drawing.marks) == 2 and "Marked 2 things on the screen. 1 more is further down." in o.message
+    assert o.reason == "1 more is further down."  # what was done is not repeated on the panel
     assert o.status == "done"
 
 

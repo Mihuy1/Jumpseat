@@ -319,6 +319,12 @@ class TestMac(MacDesktop):
                 self.browser_open = True
         self._sending()
 
+    def running(self, app: AppRef) -> int:
+        raise DesktopError("no app is quit in the test")
+
+    def quit(self, app: AppRef) -> None:
+        raise DesktopError("no app is quit in the test")
+
     def menu_items(self) -> list[tuple[str, ...]]:
         return []
 

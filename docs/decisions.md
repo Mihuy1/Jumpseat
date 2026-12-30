@@ -1952,3 +1952,59 @@ opens it the same whether open or closed, so the model couldn't know. See [scree
 - **Not every model opens the closed one first.** Asked in Discord for a channel in a closed category, Luna and Inkling opened the category. 3.8 Flash and
   Helium tried to scroll and to search first, which the test didn't allow, and gave up. With "under Main" added, 3.8 Flash did it in 2 Decisions.
 - **Discord calls names and badges `closed`** too, as they open a popup. That is noise in the list; no model clicked one.
+
+## 84. The panel says why, not what was done
+
+Decided by the user on 2026-12-30. See [ui.md](ui.md#answers).
+
+- **The panel no longer lists the Actions** after "Please check", "Couldn’t do it" or "Not allowed", only why the Request ended or what to check.
+  The list was often a long block of text and the user didn't need it. **Recent requests**, the run log and `jumpseat do` keep it.
+- **Answers are shown as they are,** without "Answer:", and the title "Answer, no actions" is gone: it is "Done". This replaces the marking of
+  answers from [entry 30](#30-answers-are-shown-and-the-last-request-is-remembered). The reason and the answer are still separate texts, and the
+  reason is still told by code.
+- **`Outcome.reason`** is the message without the Actions. The message is unchanged, and so is what Memory keeps.
+- **Some problems are only told by an Action itself,** such as "Set “Volume” to 75%, but it is at 80". Then that one Action is the reason.
+- **With nothing else to say** and no answer, the panel says "I’m not sure it worked." With an answer it shows just the answer.
+
+## 85. Return allows, Esc says no
+
+2026-12-30. The user decided that an open question is answered without clicking: Return or keypad Enter allows it, Esc declines. This replaces
+the rule that Return never presses Allow. As in a macOS alert, Allow is now the filled button, and the seconds on Don't allow gave way to
+"Esc". See [ui.md](ui.md#questions).
+
+- **The panel does not take the keyboard.** The app being controlled would lose key focus, and an open menu or popover could close before the
+  approved click. Instead a second event tap takes the Return before the app gets it. It is on only while a question is open, and the first
+  tap still only listens ([macos.md](macos.md#the-two-event-taps)).
+- **Against an accidental Enter,** a Return counts only from 0.6 s after the question appeared, without Command, Shift, Option or Control, not
+  as a repeat, and only after a second without another key. A Return that counts is kept from the app. One pressed for an earlier question
+  does not answer a later one, and Esc, Stop or the time running out win if they came first.
+- **Esc** is the same as before: it stops the task, which counts as no. Don't allow ends the task too, so Stop is hidden while a question is open.
+- **What is left:** a single Return meant for another app, after a second without typing, allows.
+- **Not tried** with a physical keyboard yet.
+
+## 86. Instant Actions on long pages
+
+2026-12-30. User's decision: an Instant Action no longer goes to the planning model because the Current window wasn't read to its end
+(`truncated`). Nearly always that is a long web page. The browser's own tabs and buttons are read before the page, and `tabs` is `None`
+when they were not all read, which still counts.
+
+- **Seeing that it worked** follows the same rule. Otherwise a closed tab with a long page behind it would end with "Please check".
+- **Accepted:** "open Slack" opens the app also when a link called "Slack" is in the part of the page that wasn't read.
+
+## 87. Instant Action: closing an app
+
+2026-12-30. Asked for by the user. "Close Slack", "sulje Slack" and "stäng Slack" now quit the app without the planning model.
+See [instant-actions.md](instant-actions.md#closing-an-app).
+
+- **"Close X" means quit.** Closing only the window would leave the app running, which is not what is meant by naming an app.
+  Windows and popups stay with the planning model.
+- **A tab wins.** With a tab of that name open, "close Reddit" or "close Slack" goes to the planning model, as for "open": quitting
+  an app when a tab was meant loses more than one planning call.
+- **Only what is certain:** the whole name, one running instance, never Finder. "This app" and "the browser" mean the one in front.
+  A Finnish genitive is only read when the name as said is no app's.
+- **No key press and no force.** The app is asked to quit where it is, also in the background, so that nothing has to be brought
+  to the front and the app can still ask about unsaved work. If it stays open, the Request ends as "Please check".
+- **Asked about like a planned cmd+q,** which is not at all, in both Approval modes. Blocked rules judge the app that would be
+  closed, not the window in front.
+- **The planning model is unchanged:** no new tool, prompt or schema.
+- **Not tried on real apps yet,** only with a pretend desktop.

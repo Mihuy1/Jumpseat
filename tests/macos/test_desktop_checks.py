@@ -447,3 +447,13 @@ def test_the_window_is_read_for_the_list_that_was_asked_for(world, monkeypatch, 
     assert [(e.id, e.name, e.handle.window_key) for e in seen.elements] == [(1, "Home", f"{APP}:1")]
     assert seen.outline == ((Line(1),) if plain_list else ())
     assert [a.name for a in seen.areas] == ["main content"]
+
+
+def test_quit_rejects_a_renamed_copy_with_the_same_bundle_id(world, monkeypatch):
+    running = SimpleNamespace(processIdentifier=lambda: OTHER, bundleIdentifier=lambda: "test.slack",
+                              bundleURL=lambda: SimpleNamespace(path=lambda: "/Applications/Other.app"),
+                              terminate=lambda: world.send("quit") or True)
+    monkeypatch.setattr(world.desktop, "_instances", lambda app: [running])
+    with pytest.raises(DesktopError):
+        world.desktop.quit(AppRef("Slack", "test.slack"))
+    assert not world.sent

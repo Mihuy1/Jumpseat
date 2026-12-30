@@ -107,7 +107,7 @@ def test_open_precedence_before_a_website():
     assert found("go to youtube.com", browser("Docs", "youtube com")) is None
     assert found("open spotify").app == SPOTIFY  # an installed app
     assert found("open the spotify website") is None  # the app or the site?
-    assert found("open reddit", replace(FINDER, truncated=True)) is None
+    assert found("open reddit", replace(FINDER, truncated=True))
     assert found("open reddit", browser("Docs", dialog="Save?")) is None
 
 
@@ -132,12 +132,14 @@ def test_a_blocked_site_or_default_browser_is_refused_without_a_planner(never):
 
 def test_shortcuts_are_for_browsers_with_all_tabs_read():
     editor = replace(browser("main.py", "app.py"), app="Code", app_id=EDITOR.app_id)
-    unsure = (editor, browser("Docs", "Mail", truncated=True), browser("Docs", "Mail", tabs=None),
+    unsure = (editor, browser("Docs", "Mail", truncated=True, tabs=None), browser("Docs", "Mail", tabs=None),
               browser("Docs", "Mail", dialog="Leave?"), browser("Docs", "Mail", secure_input=True),
               browser("Docs", "Mail", address=Address.UNREADABLE), browser("Docs", "Mail", hidden=None),
               replace(browser("Docs"), address=Address.NONE))
     for obs in unsure:
         assert found("new tab", obs) is None and found("close this tab", obs) is None
+    group = replace(browser("Docs", "Mail"), tabs=(("Work", Rect(300, 10, 60, 24)),))  # a tab group is no control
+    assert found("new tab", group) and found("close this tab", group)
     # Without a tab to point at, or with two selected, nothing is closed.
     two = browser("Docs", "Mail")
     two.elements[1].selected = True
@@ -173,7 +175,8 @@ GONE = screen(app="Google Chrome", app_id=CHROME.app_id, window="", window_key="
     (browser("Docs"), GONE, "done"),  # the only tab takes its window
     (browser("Docs", "Mail"), GONE, "unverified"),  # never a window with several
     (browser("Docs", "Mail"), browser("Docs", "Mail"), "unverified"),
-    (browser("Docs", "Mail"), browser("Mail", truncated=True), "unverified"),
+    (browser("Docs", "Mail"), browser("Mail", truncated=True), "done"),  # a long page
+    (browser("Docs", "Mail"), browser("Mail", truncated=True, tabs=None), "unverified"),
     (browser("Docs", "Mail"), browser("Docs", "Mail", dialog="Leave site?"), "unverified"),
 ])
 def test_a_closed_tab_is_seen_to_be_gone(before, after, status):

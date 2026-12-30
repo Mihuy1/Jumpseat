@@ -51,12 +51,12 @@ def recognize(text: str, obs: Observation) -> Action | None:
 
     Expects normalized text (casefolded, whitespace and pauses cleaned, leading fillers
     stripped with meaningful punctuation preserved). Returns None whenever the wording
-    or Current window context is missing, disabled, blocked, truncated, or ambiguous.
+    or Current window context is missing, disabled, blocked, or ambiguous.
     """
     intent = _match_intent(text)
     if intent is None:
         return None
-    if obs.secure_input or (obs.focused and obs.focused.secure) or obs.dialog or obs.truncated:
+    if obs.secure_input or (obs.focused and obs.focused.secure) or obs.dialog:
         return None
     if intent in _PAGE_ACTIONS:
         return _page_button_action(intent, obs)
@@ -133,7 +133,7 @@ def _valid_rect(rect: Rect) -> bool:
 
 def _page_button_action(intent: str, obs: Observation) -> Action | None:
     # A web page button labelled "Back" is never evidence of browser navigation.
-    if obs.address is Address.NONE:
+    if obs.address is Address.NONE or obs.tabs is None or obs.hidden is None:
         return None
     vocab = _vocab()
     wanted: frozenset[str] = vocab["labels"][intent]  # type: ignore[index]

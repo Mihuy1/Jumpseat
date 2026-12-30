@@ -3,8 +3,8 @@
 Instant Actions recognize complete, unambiguous English, Finnish, and Swedish Requests on this computer and run them through the existing `Action` path without calling the planning model. When a Request or the Current window is unclear, ambiguous, negated, compound, or incomplete, Jumpseat defers the original Request unchanged to the selected planning model.
 
 This page covers the first batch from [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40): scrolling, browser
-navigation and tabs, opening and switching apps, and doing something once more. Opening a website, opening a new tab and
-closing the tab in front came after it. The code is in `src/jumpseat/agent/instant/`.
+navigation and tabs, opening and switching apps, and doing something once more. Opening a website, opening a new tab,
+closing the tab in front and closing an app came after it. The code is in `src/jumpseat/agent/instant/`.
 Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was added.
 
 ## How a Request is handled
@@ -14,8 +14,8 @@ Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was
    spaces. Decimals, domains and names with dots stay whole. The [fillers](../src/jumpseat/agent/instant/fillers.json) are
    then stripped from the front, such as "okay", "okei", "okej" and "no niin"; a second reading also drops hesitation sounds
    anywhere. A bare "no" or "now" is never dropped. A name is never put together from two sides of a comma or period.
-3. Scrolling, navigation, new and closed tabs, and opening each look at the whole Request. Only one result that they
-   agree on counts.
+3. Scrolling, navigation, new and closed tabs, opening, and closing an app each look at the whole Request. Only one
+   result that they agree on counts.
 4. The result runs on the same path as a planned Action: Blocked checks, Approval mode, Pause, Stop, the Assistant
    pointer, the target recheck and verification. There is one Action, then the Request ends.
 
@@ -59,8 +59,8 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
 - “A little more” or “scroll a little bit more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
   Instant Actions the old Request is recognized again in the window as it is now.
 - The service and `[never]` are unchanged. A failed, unverified, stopped or refused Request is never replayed.
-- **Closing a tab is never repeated here.** Another tab is in front afterwards, which the user did not point at. "Again"
-  goes to the planning model. "Again" after a new tab opens one more. After a website it is not opened again when its tab,
+- **Closing a tab or an app is never repeated here.** Another tab is in front afterwards, which the user did not point at,
+  and an app may have been started again meanwhile. "Again" goes to the planning model. "Again" after a new tab opens one more. After a website it is not opened again when its tab,
   or a control of its name, can be seen by then.
 
 The planning model is told what an Instant Action did and how it ended, not the words of the Request. A cloud model gets recent
@@ -85,7 +85,9 @@ Handled by `src/jumpseat/agent/instant/navigation.py` with vocabulary and contro
 ### Safety and limits
 
 - A web page button labelled “Back” (`page=True`) is never treated as browser navigation, and never overrides a disabled browser toolbar button.
-- Navigation defers whenever a modal dialog is open, the tree is truncated, a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
+- Navigation defers whenever a modal dialog is open, a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
+- A long page that wasn't read to its end (`obs.truncated`) doesn't matter to any Instant Action. The browser's own tabs and buttons are
+  read before the page, and `obs.tabs` is `None` when not all tabs could be read.
 - When `tabs.hide` removes a Blocked-site tab (`obs.hidden` is non-empty or `None`), next/previous tab defers instead of skipping over the hidden tab. When no tab was hidden (`obs.hidden == ()`), switching still works.
 - An extra tab or group in the tab list without a corresponding control causes deferral. Next/previous tab wraps around at the ends of the tab strip and orders tabs left-to-right (or top-to-bottom for vertical tab strips).
 - Ambiguous wording such as “last tab” is deferred. “Back to top” and “back to comments” are not treated as browser Back.
@@ -102,7 +104,7 @@ languages may be mixed.
 | Close tab | "close this tab", "close the current tab", "close tab" / "sulje tämä välilehti", "laita tää välilehti kiinni" / "stäng den här fliken", "stäng fliken" / "close tää tabi", "sulje this tab" | cmd+w (Ctrl+W on Windows) |
 
 **Requirements.** The Current window is a browser: it shows a page and its app is one that takes web addresses. Other
-apps show pages too, and these shortcuts can mean something else there. All tabs could be read, none of a Blocked site was
+apps show pages too, and these shortcuts can mean something else there. All tabs could be read (a tab group doesn't matter), no tab of a Blocked site was
 left out, and there is no dialog, password field or secure input. Closing also needs exactly one selected tab with a close
 button. Otherwise the planning model decides.
 
@@ -175,6 +177,43 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
   `_wants_more_than` check after `open` does not apply to Instant Actions.
 - An app already in front ends at once. The same app name and bundle ID must resolve again before launch.
   A split name such as “Chro me” defers. A dotted name has to match an app name literally or have the `.app` suffix.
+
+## Closing an app
+
+Handled by `src/jumpseat/agent/instant/quit_app.py` with words and patterns in `quit_app.json`; the polite words are those
+of `apps.json`. “Close Slack” means quit it, not close its window. The words of the languages may be mixed.
+
+| Said | Examples (EN / FI / SV) |
+|---|---|
+| An app by name | "close Slack", "quit Spotify", "exit Slack", "shut down Slack", "close the Slack app" / "sulje Slack", "laita Slack kiinni", "sammuta Spotify", "lopeta Spotify" / "stäng Slack", "avsluta Spotify", "stäng ner Slack" |
+| The app in front | "close this app", "quit the app" / "sulje tämä sovellus" / "stäng den här appen", "avsluta programmet" |
+| The browser in front | "close this browser", "close the browser" / "sulje selain" / "stäng webbläsaren" |
+
+**Requirements.** The app is found by its whole name, as for opening it, and exactly one instance of it is running. "The
+browser" needs a browser in front. A Finnish genitive ("sulje Slackin", "sulje Chromen") is read as the name without its
+ending only when the name as said is no app's and the shorter one is a running app's.
+
+**Left to the planning model:**
+
+- An open window tab of that name, or of another name of the same website, as the tab may be meant: "close Reddit" with a
+  Reddit tab. This counts also behind a dialog. A matching control or Item in the Current window (unless that is the app itself), an incomplete tab
+  list or hidden tabs also leave the named Request to the planning model.
+- An app that isn't running, isn't found, fits several, runs more than once, or is Finder.
+- "Quit", "close" and "close this" alone; windows, several apps, "all apps", "everything except", negations, compound
+  Requests and times ("in 5 minutes").
+- "Close settings" and "close preferences", which may mean what is open in the app in front.
+
+**Sent.** The app is asked to quit, as from the Dock, also when it is in the background. It is not brought to the front, no
+key is pressed, there is nothing to point at, and it is never forced: an app with unsaved work asks about it itself.
+
+**Checks.** [Blocked](agent.md) rules judge the app that would be closed: terminals, password managers, the user's own list and
+Jumpseat are refused without the planning model. Another window in front doesn't matter, Blocked or not. When the app itself
+is in front with a Blocked page or prompt, it is refused too. As with a planned cmd+q, neither Approval mode asks first. Dry
+run, Pause and Stop apply.
+
+**Verification.** It is **Done** ("Closed Slack") only when the app no longer runs, which is waited for up to 5 s. An app that
+still runs ends as **Please check**, with the text of its dialog when one came up, else "Slack is still open. It may be asking
+you something." Until the app is gone, Memory records only the attempt. There is no second try.
 
 ## Limits
 

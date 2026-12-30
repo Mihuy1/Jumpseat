@@ -238,7 +238,8 @@ def test_opening_allowed_app_from_blocked_window_still_works(tmp_path):
 
 def test_unsafe_window_states_for_apps_defer_appropriately():
     desktop = FakeDesktop(screen(app="Finder", app_id="com.apple.finder", window="Desktop"), apps=CATALOG)
-    assert apps.recognize("open slack", screen(truncated=True), desktop=desktop) is None
+    assert apps.recognize("open slack", screen(truncated=True), desktop=desktop)
+    assert apps.recognize("open slack", screen(truncated=True, tabs=None), desktop=desktop)
     assert apps.recognize("open slack", screen(hidden=None), desktop=desktop) is None
     # Modal dialog blocks tab clicks, not opening a separate app
     tab = Element(1, "tab", "Slack", Rect(100, 10, 100, 28), selected=False)

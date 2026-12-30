@@ -298,7 +298,7 @@ NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never e
 THOUGHT = {"type": "string", "maxLength": 200}
 NOTE = {"type": "string", "maxLength": 400}
 LOCAL_ANSWER = {"type": "string", "maxLength": 300}
-LONGEST_ANSWER = 680  # room for "Answer: " in the panel and terminal
+LONGEST_ANSWER = 680  # within the 700 the terminal shows
 ANSWER = {"type": "string", "maxLength": LONGEST_ANSWER}
 SHORT = {"type": "string", "maxLength": 60}
 

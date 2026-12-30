@@ -1,7 +1,8 @@
 import time
 
 import pytest
-from PySide6.QtCore import QPoint, QRectF, QSettings, Qt
+from PySide6.QtCore import QEvent, QPoint, QRectF, QSettings, Qt
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
@@ -99,23 +100,31 @@ def test_stop_is_there_while_a_request_waits(panel, state):
     assert panel.stop_button.width() >= panel.stop_button.sizeHint().width()  # not squeezed away
 
 
-def test_allow_needs_a_moment_and_a_deliberate_press(panel):
+def test_return_allows_after_a_moment_whichever_button_has_the_focus(panel):
     answers = asking(panel)
+    widgets = (panel, panel.allow_button, panel.deny_button, panel.stop_button)
+    for button in (panel.allow_button, panel.deny_button):
+        assert button.width() >= button.sizeHint().width()  # the hints didn't squeeze them
     QTest.mouseClick(panel.allow_button, Qt.MouseButton.LeftButton)
+    for widget in widgets:
+        QTest.keyClick(widget, Qt.Key.Key_Return)
     assert answers == []
     unlock(panel)
-    for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-        QTest.keyClick(panel.allow_button, key)
-        QTest.keyClick(panel, key)
+    QTest.keyClick(panel.deny_button, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
+    QApplication.sendEvent(panel.deny_button, QKeyEvent(
+        QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier, "", True))  # autorepeat
     assert answers == []
-    QTest.keyClick(panel.allow_button, Qt.Key.Key_Space)
-    assert answers == [True]
+    for widget in widgets:
+        QTest.keyClick(widget, Qt.Key.Key_Return)
+    assert answers == [True] * len(widgets)
 
 
-def test_return_on_the_safe_button_declines(panel):
+def test_space_presses_the_focused_button(panel):
     answers = asking(panel)
-    QTest.keyClick(panel.deny_button, Qt.Key.Key_Return)
-    assert answers == [False]
+    unlock(panel)
+    QTest.keyClick(panel.deny_button, Qt.Key.Key_Space)
+    QTest.keyClick(panel.allow_button, Qt.Key.Key_Space)
+    assert answers == [False, True]
 
 
 def test_second_question_locks_allow_again(panel):

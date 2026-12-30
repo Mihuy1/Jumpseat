@@ -197,16 +197,16 @@ class Indicator(QWidget):
 
 
 class Button(QAbstractButton):
-    """Text button. `primary` is the filled one. Space presses it; Return only if `on_return`,
-    so that the Allow button can't be hit by a habitual Return."""
+    """Text button. `primary` is the filled one. Space and Return press it; during a question the
+    panel takes Return for Allow."""
 
-    def __init__(self, text: str, *, primary: bool = False, on_return: bool = True) -> None:
+    def __init__(self, text: str, *, primary: bool = False) -> None:
         super().__init__()
         self.setText(text)
         self.setAccessibleName(text)
         self.theme = theme.DARK
-        self.primary, self.on_return = primary, on_return
-        self.hint = ""  # a shortcut or the seconds left, set quieter than the label
+        self.primary = primary
+        self.hint = ""  # a shortcut, set quieter than the label
         self.setFont(theme.font(13, theme.QFont.Weight.Medium))
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -221,15 +221,12 @@ class Button(QAbstractButton):
     def sizeHint(self) -> QSize:
         width = self.fontMetrics().horizontalAdvance(self.text())
         if self.hint:
-            # Digits change every second; a fixed slot keeps the label from wobbling.
-            slot = "00" if self.hint.isdigit() else self.hint
-            width += 7 + self.fontMetrics().horizontalAdvance(slot)
+            width += 7 + self.fontMetrics().horizontalAdvance(self.hint)
         return QSize(width + PADDING, 30)
 
     def keyPressEvent(self, event) -> None:
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if self.on_return:
-                self.click()
+            self.click()
             return
         super().keyPressEvent(event)
 

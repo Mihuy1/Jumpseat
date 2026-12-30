@@ -291,9 +291,10 @@ def test_disabled_ambiguous_stop_loading_and_unsafe_states_defer():
     )
     assert navigation.recognize("go back", browser(*dup)) is None
 
-    # Dialog, truncated tree, secure input, password focus
+    # Dialog, secure input, password focus
     assert navigation.recognize("go back", browser(*toolbar_buttons(), dialog="Leave page?")) is None
-    assert navigation.recognize("go back", browser(*toolbar_buttons(), truncated=True)) is None
+    assert navigation.recognize("go back", browser(*toolbar_buttons(), truncated=True))  # only a long page
+    assert navigation.recognize("go back", browser(*toolbar_buttons(), truncated=True, tabs=None)) is None
     assert navigation.recognize("go back", browser(*toolbar_buttons(), secure_input=True)) is None
     pw = Element(99, "textfield", "Password", Rect(20, 200, 100, 20), secure=True, focused=True, page=True)
     assert navigation.recognize("go back", browser(*toolbar_buttons(), page=(pw,))) is None

@@ -76,6 +76,11 @@ class FakeTranscriber:
 
 
 class FakeWatcher:
+    asking = False  # whether Return would be looked at
+
+    def ask(self, open_):
+        self.asking = open_
+
     def start(self):
         pass
 
@@ -111,8 +116,9 @@ class World:
         self.agent = SimpleNamespace(run=run, mode=mode)
         return self.agent
 
-    def _watch(self, on_ptt, on_takeover):
+    def _watch(self, on_ptt, on_takeover, on_return):
         self.watcher.ptt, self.watcher.takeover = on_ptt, on_takeover
+        self.watcher.press_return = on_return
         return self.watcher
 
     @property

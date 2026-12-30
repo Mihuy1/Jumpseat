@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 from . import native, theme
 from .panel_text import clean, soft
 from .pen import covered
-from .state import RESULTS, Mode, PanelState, seconds_left
+from .state import RESULTS, Mode, PanelState
 from .widgets import ALLOW_GUARD, Button, Countdown, IconButton, Indicator
 
 WIDTH = 440
@@ -45,6 +45,9 @@ MARGIN = 14  # distance kept from the screen edges and from what the agent is ab
 BELOW_BAR = 6  # distance from the menu bar
 PILL = QSize(68, 32)
 RADIUS = 21.0
+RETURN = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+MODIFIERS = (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier
+             | Qt.KeyboardModifier.AltModifier | Qt.KeyboardModifier.MetaModifier)
 
 
 class Panel(QWidget):
@@ -137,11 +140,18 @@ class Panel(QWidget):
         self.field.returnPressed.connect(self._submit)
         self.field.installEventFilter(self)
         self.countdown = Countdown()
-        self.deny_button = Button("Don’t allow", primary=True)
+        self.deny_button = Button("Don’t allow")
+        self.deny_button.set_hint("Esc")
+        self.deny_button.setToolTip("Click, or press Esc to stop the task")
+        self.deny_button.setAccessibleDescription("Esc stops the task, which also means no")
         self.deny_button.clicked.connect(lambda: self.answered.emit(False))
-        self.allow_button = Button("Allow", on_return=False)
-        self.allow_button.setToolTip("Click, or press Space")
+        self.allow_button = Button("Allow", primary=True)
+        self.allow_button.set_hint("↩")
+        self.allow_button.setToolTip("Click, or press Return")
+        self.allow_button.setAccessibleDescription("Return allows")
         self.allow_button.clicked.connect(self._allow)
+        for button in (self.stop_button, self.speech_retry, self.deny_button, self.allow_button):
+            button.installEventFilter(self)  # during a question Return allows, whatever has the focus
 
         self.answers = QWidget()
         row = QHBoxLayout(self.answers)
@@ -222,7 +232,7 @@ class Panel(QWidget):
 
         asked = mode is Mode.CONFIRM
         self.hint.setVisible(bool(self.hint.text()))
-        self.stop_button.setVisible(state.can_stop)
+        self.stop_button.setVisible(state.can_stop and not asked)  # Don’t allow does the same
         self.retry_button.setVisible(state.can_retry)
         self.settings_button.setVisible(state.can_retry)
         self.type_button.setVisible(not (state.typing or asked))
@@ -253,7 +263,8 @@ class Panel(QWidget):
         self._appear()
         self._keyboard_after(before)
         if entering and (asked or mode in RESULTS):
-            self._announce(" ".join(filter(None, [f"{state.title}.", state.detail, state.answer])))
+            keys = "Press Return to allow, or Esc to stop." if asked else ""
+            self._announce(" ".join(filter(None, [f"{state.title}.", state.detail, state.answer, keys])))
 
     def _render_speech(self, state: PanelState) -> None:
         progress = state.speech_progress
@@ -282,7 +293,6 @@ class Panel(QWidget):
 
     def _count_down(self) -> None:
         now = time.monotonic()
-        self.deny_button.set_hint(str(seconds_left(self._state, now)))
         self.countdown.set_left((self._state.deadline - now) / (self._state.timeout or 1))
         if now - self._confirm_since >= ALLOW_GUARD:
             self.allow_button.setEnabled(True)
@@ -462,7 +472,16 @@ class Panel(QWidget):
         if self._state.mode is Mode.CONFIRM:
             self.answered.emit(True)
 
+    def _return(self, event) -> None:
+        """While the panel has the keyboard. `allow_button` stays off for the first 0.6 s."""
+        if not (event.isAutoRepeat() or event.modifiers() & MODIFIERS):
+            self.allow_button.click()
+
     def eventFilter(self, obj, event) -> bool:
+        if (obj is not self.field and self._state.mode is Mode.CONFIRM
+                and event.type() == QEvent.Type.KeyPress and event.key() in RETURN):
+            self._return(event)
+            return True
         if (
             obj is self.field
             and event.type() == QEvent.Type.MouseButtonPress
@@ -476,9 +495,8 @@ class Panel(QWidget):
         if event.key() == Qt.Key.Key_Escape:
             asked = self._state.mode is Mode.CONFIRM and not self._state.typing
             (self.stop_clicked if asked else self.close_clicked).emit()
-        elif (event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
-              and self._state.mode is Mode.CONFIRM):
-            pass  # Return only ever acts on a focused button, and never on Allow
+        elif event.key() in RETURN and self._state.mode is Mode.CONFIRM:
+            self._return(event)
         else:
             super().keyPressEvent(event)
 

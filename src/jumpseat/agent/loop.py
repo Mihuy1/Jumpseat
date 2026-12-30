@@ -61,6 +61,7 @@ REST_POLL = 0.04  # seconds between position reads while waiting for a scroll to
 REST_STABLE = 5  # consecutive identical readings (~160ms span) to ride out smooth-scroll stalls
 REST_IDLE = 0.5  # seconds before giving up when nothing has moved at all
 REST_MAX = 2.0  # seconds; smooth scrolls can animate for ~1.2s
+QUITTING = 5.0  # seconds an app gets to close
 SEARCH = 1.5  # seconds to look through the rest of a long page for words to be shown
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
 LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
@@ -209,8 +210,8 @@ class Agent:
             outcome = self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
         outcome.instant = self._instant
-        self._trace.write("outcome", status=outcome.status, message=outcome.message, answer=outcome.answer,
-                          instant=outcome.instant)
+        self._trace.write("outcome", status=outcome.status, message=outcome.message, reason=outcome.reason,
+                          answer=outcome.answer, instant=outcome.instant)
         self._trace.close()
         self._tried.clear()
         self._revealed.clear()
@@ -476,15 +477,17 @@ class Agent:
                    else "I could not scroll to it" if found else "I could not find the place")
             why = f"{why}, so I drew nothing."
             return self._ended("unverified", why, answer) if self._did else Outcome("unverified", why, answer=answer)
-        told, missing = _told_marks(ready, found, lost)
+        marked, problem, missing = _told_marks(ready, found, lost)
         if moved_off:
-            told = f"{told} {_not_marked(moved_off)}"
+            problem = " ".join(filter(None, [problem, _not_marked(moved_off)]))
+        told = " ".join(filter(None, [marked, problem]))
         self._marked = _remembered_marks(ready)
         # What could not be scrolled to by its text is marked after all.
         self._missed, self._highlights = None, []
-        outcome = self._ended("done" if sure and not missing and not moved_off else "unverified", told, answer)
+        outcome = self._ended("done" if sure and not missing and not moved_off else "unverified", told, answer,
+                              problem)
         if not self._did:
-            outcome.message = told
+            outcome.message, outcome.reason = told, problem
         outcome.drawing = made
         return outcome
 
@@ -657,15 +660,19 @@ class Agent:
         self._highlights = []
         self._trace.write("drawing", marks=len(ready) if made else 0, lost=0, changed=made is None,
                           out_of_view=len(gone))
-        told = []
+        told, problem = [], []
         if made is not None:
             outcome.drawing, self._marked = made, _remembered_marks(ready)
             told.append(_told_marks(ready, ready, 0)[0])
         if gone or made is None:
-            told.append(_not_marked(gone or ready))
+            problem.append(_not_marked(gone or ready))
             if outcome.status == "done":
                 outcome.status = "unverified"
-        outcome.message = " ".join(filter(None, [outcome.message, *told]))
+        reason = outcome.message if outcome.reason is None else outcome.reason
+        if problem and reason == NOT_SURE:
+            reason = ""
+        outcome.reason = " ".join(filter(None, [reason, *problem]))
+        outcome.message = " ".join(filter(None, [outcome.message, *told, *problem]))
         return outcome
 
     def _must_open(self, found: list[drawing.Found]) -> bool:
@@ -924,6 +931,8 @@ class Agent:
             return self._read_page(action, obs)
         if action.kind == Kind.SEARCH_WEB:
             return self._search_web(action, obs)
+        if action.kind == Kind.QUIT:
+            return self._quit_app(action, obs)
         if action.kind in special.KINDS:
             return self._special(action, obs)
         if action.kind == Kind.SET_CHECKED_MANY:
@@ -1035,6 +1044,55 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _quit_app(self, action: instant.quit_app.QuitApp, obs: Observation) -> Outcome | None:
+        """Only an Instant Action. As a planned cmd+q, it is not asked about. Nothing is pointed at, and no key is
+        pressed: the app is asked to quit, wherever it is."""
+        app, words = action.app, phrase(action, obs)
+
+        def refused(now: Observation) -> str:
+            if why := approval.blocked(action, now, target=app, never=self.never):
+                self._trace.write("blocked", action=words.ask, why=why)
+            return why
+
+        if why := refused(obs):
+            return self._told("refused", why)
+        if self.dry_run:
+            return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
+        self._event("action", words.doing)
+        self.desktop.stop.check()
+        # Not the same window: what is in front may change. But by now it must still mean this app, with no tab of its name.
+        now = self._observe()
+        if instant.find(self._request, now, self.desktop) != self._found:
+            self._revalidation_failed("instant_target_changed", obs, now)
+            return None
+        if why := refused(now):
+            return self._told("refused", why)
+        dialog = now.dialog if now.app_id == app.app_id else ""
+        self._trace.write("action", action=words.ask)
+        try:
+            self.desktop.quit(app)
+        except Paused:
+            self._did.append(Did(action.kind, f"Tried to close {app.name} (interrupted)", False))
+            self._sure = False
+            raise
+        except Uncertain:
+            pass  # whether it still runs tells
+        self._did.append(Did(action.kind, f"Tried to close {app.name}", False))
+        self._sure = False
+        end = time.monotonic() + QUITTING
+        while (running := self.desktop.running(app)) and time.monotonic() < end:
+            self.desktop.stop.wait(0.1)
+        if not running:
+            self._did[-1], self._sure = Did(action.kind, words.did), True
+            return self._ended("done")
+        why = f"{app.name} is still open. It may be asking you something."
+        with suppress(DesktopError):
+            now = self._observe(patient=False)
+            if (now.app_id == app.app_id and now.dialog and now.dialog != dialog
+                    and not self._blocked_place(now)):
+                why = _asks(now.dialog)
+        return self._ended("unverified", why)
 
     def _read_page(self, action: Action, obs: Observation) -> Outcome | None:
         """Only notes that the next decision gets more text: `_decide` reads it then, and `_note` keeps it."""
@@ -1871,7 +1929,7 @@ class Agent:
             self._screen = after
         self._note(f"{self._did[-1].model}.")
         if halt:
-            return self._ended(halt.status, halt.why)
+            return self._ended(halt.status, halt.why, problem=halt.why.removeprefix("Then I had to stop: "))
         if action.last:
             return self._ended("done")
         return None
@@ -2021,7 +2079,7 @@ class Agent:
             self._idle = -1  # `_loop` adds one
         self._sure = bool(done) and not unclear
         if halt:
-            return self._ended(halt.status, halt.why)
+            return self._ended(halt.status, halt.why, problem=halt.why.removeprefix("Then I had to stop: "))
         gone = ". The window closed with its last tab" if closing and after.window_key != obs.window_key else ""
         self._note(f"{summary()}. Result: {changes(obs, after, self.never)}{gone}{moved}")
         left_out = closing and any(several.is_tab(e) and e.id not in self._shown for e in obs.elements)
@@ -2820,7 +2878,7 @@ class Agent:
         """For "close this tab": `_gone`, but only with all tabs read. A window goes with its only tab, never
         with one of several."""
         if now.window_key == before.window_key:
-            if now.truncated or now.tabs is None or now.hidden != ():
+            if now.tabs is None or now.hidden != ():
                 return False
             tabs, left = (sum(map(several.is_tab, seen.elements)) for seen in (before, now))
             if not (left == tabs - 1 or tabs == 2 and left == 0):
@@ -3088,7 +3146,7 @@ class Agent:
 
     def _told(self, status: str, why: str, then: str = "") -> Outcome:
         """Why it stopped, after what was done before that, because that stays done."""
-        return self._ended(status, then + why) if self._did else Outcome(status, why)
+        return self._ended(status, then + why, problem=why) if self._did else Outcome(status, why)
 
     def _told_did(self, last: int = 2, *, for_model: bool = False) -> str:
         """Everything that was done, or, when that is a lot, how much of what, the `last` ones and those
@@ -3108,36 +3166,51 @@ class Agent:
             told += f" Please check: {_joined(unclear[:2], start=1, for_model=for_model)[:-1]}{more}."
         return told
 
-    def _ended(self, status: str, extra: str = "", answer: str = "") -> Outcome:
+    def _ended(self, status: str, extra: str = "", answer: str = "", problem: str | None = None) -> Outcome:
         """The message is made from what was done, never from what the model claims. Its answer to a
-        question stays apart from that."""
+        question stays apart from that. The reason is the message without the actions, for the panel.
+        `problem`: what of `extra` belongs in the reason, by default all of it."""
         did = self._told_did()
         if self._unverified_doubles and status == "done":
             status = "unverified"
-        missed = self._missed
+        missed, added = self._missed, []
         if missed is not None:
             if status == "done":
-                status, extra = "unverified", " ".join(filter(None, [extra, missed]))
+                status = "unverified"
+                added.append(missed)
             elif status == "unverified" and not extra:
-                extra = missed
+                added.append(missed)
         if status == "done" and self._doubt:
-            status, extra = "unverified", " ".join(filter(None, [extra, self._doubt]))
+            status = "unverified"
+            added.append(self._doubt)
         # A group says itself what it saw, one by one.
-        if (did and not self._sure and not extra and status == "unverified"
+        if (did and not self._sure and not any([extra, *added]) and status == "unverified"
                 and self._did[-1].kind not in (Kind.CLICK_ALL, Kind.SET_CHECKED_MANY)
                 and self._did[-1].clear):  # one that didn't go as it should says so itself
-            extra = "I could not see that it changed anything."
+            added.append("I could not see that it changed anything.")
+        reason = " ".join(filter(None, [extra if problem is None else problem, *added]))
+        if status == "unverified" and not reason and self._did:
+            # Then only the action itself says what went wrong.
+            last = self._did[-1]
+            if not last.clear or last.kind in (Kind.CLICK_ALL, Kind.SET_CHECKED_MANY):
+                reason = _joined([last])
+            elif missed == "":  # an earlier scroll that moved the page and missed
+                reason = _joined([d for d in self._did if not d.clear][-1:])
         if not did and not answer:
             did = "I didn’t do anything."
-        return Outcome(status, " ".join(filter(None, [did, extra])), answer=answer)
+            reason = " ".join(filter(None, [did, reason]))
+        if status == "unverified" and not reason and not answer:
+            reason = NOT_SURE
+        return Outcome(status, " ".join(filter(None, [did, extra, *added])), answer=answer, reason=reason)
 
 
 ALL_TOLD = 6  # actions that are told one by one
+NOT_SURE = "I’m not sure it worked."  # when there is nothing more to say about it
 DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed",
         Kind.KEY: "pressed keys", Kind.OPEN: "opened something", Kind.SEARCH_WEB: "searched the web",
         Kind.SCROLL: "scrolled", Kind.SCROLL_TO_TEXT: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
         Kind.SET_CHECKED: "set a checkbox",
-        Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option"}
+        Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option", Kind.QUIT: "closed an app"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.
 OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "
@@ -3305,8 +3378,8 @@ def _in_view(found: drawing.Found, column: Column | None) -> bool:
     return first.y < column.view.y + column.view.h and first.y + first.h > column.view.y
 
 
-def _told_marks(ready: list[drawing.Found], found: list[drawing.Found], lost: int) -> tuple[str, bool]:
-    """What was drawn and what was not, and whether something is missing that can't be scrolled to."""
+def _told_marks(ready: list[drawing.Found], found: list[drawing.Found], lost: int) -> tuple[str, str, bool]:
+    """What was drawn, what was not, and whether something is missing that can't be scrolled to."""
     def more(n: int, what: str) -> str:
         return f"{n} more {'is' if n == 1 else 'are'} {what}." if n else ""
 
@@ -3315,10 +3388,9 @@ def _told_marks(ready: list[drawing.Found], found: list[drawing.Found], lost: in
     folded = sum(f.folded for f in rest)
     up = sum(f.rect.center[1] < middle for f in rest if not f.folded)
     n = len(ready)
-    told = [f"Marked {n} thing{'s' if n > 1 else ''} on the screen.", more(up, "further up"),
-            more(len(rest) - folded - up, "further down"), more(folded, "folded away"),
-            f"Could not find the place of {lost} more." if lost else ""]
-    return " ".join(filter(None, told)), bool(lost or folded)
+    missing = [more(up, "further up"), more(len(rest) - folded - up, "further down"), more(folded, "folded away"),
+               f"Could not find the place of {lost} more." if lost else ""]
+    return f"Marked {n} thing{'s' if n > 1 else ''} on the screen.", " ".join(filter(None, missing)), bool(lost or folded)
 
 
 def _joined(did: list[Did], start: int = 0, *, for_model: bool = False) -> str:

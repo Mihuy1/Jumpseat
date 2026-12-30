@@ -14,7 +14,7 @@
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
 | `macos_keys.py`, `macos_apps.py` | Key names and typing pieces; finding apps by name |
 | `macos_ax.py` | Thin wrapper over the accessibility C API |
-| `hotkeys_macos.py` | Push-to-talk and noticing that the user takes over |
+| `hotkeys_macos.py` | Push-to-talk, noticing that the user takes over, and Return on a question |
 
 ## Permissions
 
@@ -155,10 +155,26 @@ acting on it raises `StaleTarget`.
   checking whether the Apple app is Blocked.
   An address can be opened in a given browser. A browser is an app that declares `NSUserActivityTypeBrowsingWeb`;
   just claiming http(s) is not enough, some other apps do that too.
+- **Quitting**: `terminate()` on the `NSRunningApplication`, never `forceTerminate()`, for both a planned cmd+q (Chrome wants
+  the key held down) and `quit`, the Instant Action that closes an app. Finder and Jumpseat's own process are not asked.
+  `running` counts the processes with the app's bundle id. AppKit's list is only updated while a run loop turns, so it also
+  asks whether each process is still there. Before asking the one running instance to quit, Jumpseat checks that its
+  bundle filename also matches the app it checked.
 
 Every posted event carries a tag, which is how `InputWatcher` tells ours from the user's. Its run loop turns in
 steps of 0.2 s, so `stop()` right after `start()` is not lost. While push-to-talk is held, each step also ends
 the talking if secure input came on, because the key-up may then never be delivered.
+
+### The two event taps
+
+The first only listens, so it never slows what the user does. It tells of the talk key and of takeovers.
+
+The second exists for Return on a question ([ui.md](ui.md#questions)). It can keep a key from the app, sees
+key-downs only, and is off unless a question is open: `ask(True)` turns it on. Both are inserted at the head
+and it is made last, so it sees a key first and the listening tap never gets a Return it kept. After such a
+Return it stays on until the key is up, looked at every 0.2 s, so the repeats don't reach the app. macOS
+switching it off for being slow is undone only while it is needed. If macOS refuses to make it, that is
+logged and the rest works.
 
 ## Timings
 
@@ -189,7 +205,8 @@ Not tried: sliders in native apps and Safari, letters without a field on the rea
 An isolated Chromium page received two clicks with counts 1 and 2 followed by a `dblclick` event.
 Automated macOS tests simulate Finder and Spotlight, including focus changes during input.
 
-Not checked for real: lists in other people's apps (Finder's own window was not open to look at), opening a web address, push-to-talk and Esc from a physical keyboard (their logic has unit
+Not checked for real: lists in other people's apps (Finder's own window was not open to look at), opening a web address,
+closing an app by an Instant Action, push-to-talk, Esc and Return on a question from a physical keyboard (their logic has unit
 tests), Electron apps, native double-clicks, Spotlight searches, horizontal scrolling, several displays, keyboard layouts other than US,
 an app that ignores `AXPress`, handing the keyboard back from our own panel, and re-enabling a disabled event tap.
 

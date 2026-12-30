@@ -143,10 +143,10 @@ class ChosenModel:
             self._server_files = None
 
 
-def make_watcher(on_ptt: Any, on_takeover: Any) -> Any:
+def make_watcher(on_ptt: Any, on_takeover: Any, on_return: Any = None) -> Any:
     from .desktop.hotkeys import InputWatcher
 
-    return InputWatcher(on_ptt, on_takeover)
+    return InputWatcher(on_ptt, on_takeover, on_return)
 
 
 class SpokenCommands:
