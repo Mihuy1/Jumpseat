@@ -108,6 +108,32 @@ def test_what_is_only_in_a_column_or_a_header_stays():
     assert set(plainly(Ref("AXWindow", PAGE, native))) == {("button", "Name"), ("row", "report.pdf")}
 
 
+def test_a_header_that_stays_in_view_is_listed_when_its_row_has_scrolled_away():
+    shop = shops()
+    first = shop.attrs["AXRows"][0]
+    first.attrs["AXPosition"] = SimpleNamespace(x=0, y=-200)  # its cells are sticky, so they are still where they were
+    names = [name for _, name in listed(page(shop), lambda tree: plain.read([tree], browser=True).elements)]
+    assert names.count("Seller") == names.count("Sort by price") == 1 and names.count("Visit") == 2
+
+
+def test_a_long_table_is_read_in_time():
+    """Looking for the copies must not take longer the longer the table is, or nothing of it is read."""
+    asked = []
+
+    class Counted(Ref):
+        __hash__ = Ref.__hash__
+
+        def __eq__(self, other):
+            asked.append(1)
+            return self is other
+
+    lines = [Counted("AXRow", (0, 30 * n, 1000, 30)) for n in range(1000)]
+    columns = [Counted("AXColumn", (0, 0, 1, 1)) for _ in range(50)]
+    long = Ref("AXTable", (0, 0, 1000, 30_000), *lines, *columns, AXRows=lines, AXColumns=columns)
+    tree, _ = macos_read.walk(page(long), PAGE, deadline=float("inf"))
+    assert not [n for n in tree.walk() if n.role == "AXColumn"] and len(asked) < 5000
+
+
 @pytest.mark.parametrize("start", ["Prices", "Acme", "Footnote"])
 def test_the_text_of_a_page_has_each_cell_once(start):
     """Also when it is read upwards, from under the table, and from a cell in it."""

@@ -31,8 +31,9 @@ app says that they are one and the same thing. The model is then told that sever
 ## Tables in web pages
 
 A browser on the Mac gives the cells of a table three times: by row, again by column, and the column headers once more in a
-group of their own. When there are rows, both lists, the text out of view and the search for words read the rows only
-(`without_copies` in `macos_tree.py`). The table itself says which of its children are the columns and the header group
+group of their own. When there are rows, both lists, the text out of view and the search for words read the rows and not the copies
+(`without_copies` in `macos_tree.py`). A row that has scrolled away is not looked into, but its cells may stay in view, as in a table with a
+fixed header. So for the lists the header group is read after everything else, and only what no row gave is taken from it. The table itself says which of its children are the columns and the header group
 (`AXColumns`, `AXHeader`), so nothing is guessed from names or places. A table without rows is read as it is, and so
 are native tables, whose header holds buttons that are nowhere else.
 

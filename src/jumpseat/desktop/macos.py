@@ -1406,7 +1406,7 @@ def _texts_in(ref: Any, web: bool) -> Iterator[tuple[Any, dict[str, Any]]]:
         elif depth < 8:
             kids = got.get("AXChildren") or []
             if web:
-                kids = without_copies(ax.get, ref, got.get("AXRole", ""), kids)
+                kids, _ = without_copies(ax, ref, got.get("AXRole", ""), kids)
             waiting += [(kid, depth + 1) for kid in kids]
 
 

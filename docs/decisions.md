@@ -1831,9 +1831,12 @@ the screen had changed. See [screen-list.md](screen-list.md#tables-in-web-pages)
 
 - **The cause:** Chrome on the Mac gives a table's cells by row, again by column, and its headers once more in a group. All were followed, so
   one link had two numbers, and the check before a click found two that fit. Words in a table were "in two places" too, for `scroll_to_text` and marks.
-- **Rows only, when there are rows.** The table names its columns and its header group itself. Going by that costs up to three short
-  questions per table and saves reading all copies. Checked on Chrome's own view of its Mac tree: every cell of a column or the header group is
+- **Rows only, when there are rows.** The table names its columns and its header group itself. Going by that costs one short
+  question per table for the lists, two for the text out of view, and saves reading all copies. Checked on Chrome's own view of its Mac tree: every cell of a column or the header group is
   also in a row, also with nested row groups and with a header that stays in view while its row is scrolled away.
+- **The header group last, for what no row gave.** A review showed that a header that stays in view was lost otherwise: a row out of view is skipped
+  with all its cells. It also showed that looking for the copies one by one took over a second for 2,000 rows and 200 columns, more than the whole time for a
+  reading. It is a lookup now.
 - **Not by leaving out what has the same name and place.** Two real things can look alike, and then neither may disappear.
 - **Native tables are left as they are.** Their header is not a copy.
 - **A safety net before a click:** several matches that the app says are one thing are clicked. Different ones are still refused.

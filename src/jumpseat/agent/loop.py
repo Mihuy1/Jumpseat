@@ -2462,8 +2462,6 @@ class Agent:
             details: dict[str, bool | float | str] = {"recheck_attempted": attempted, "recovered": not reason}
             if reason:
                 details.update(_target_drift(element, fresh), reason=reason)
-                if reason.startswith("ambiguous"):
-                    self._why_not = SEVERAL_FIT
             for previous, current, prefix in ((element, candidate, "center"),
                                               (element, settled, "final_center"),
                                               (candidate, settled, "settle")):

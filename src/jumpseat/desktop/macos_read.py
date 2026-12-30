@@ -291,10 +291,8 @@ def _measure_list(ref: Any, node: Node) -> None:
     node.row_count = ax.count(ref, "AXRows" if table else "AXChildren")
 
 
-def _children(ref: Any, role: str, attrs: dict[str, Any], web: bool) -> list[Any]:
+def _children(ref: Any, role: str, attrs: dict[str, Any]) -> list[Any]:
     kids = list(attrs.get("AXChildren") or [])
-    if web:
-        return without_copies(ax.get, ref, role, kids)
     if len(kids) < 30:
         return kids
     if role in ("AXTable", "AXOutline"):
@@ -316,16 +314,24 @@ def walk(
     queue: deque[tuple[Any, Node | None, Rect | None, int, bool]]
     queue = deque([(ref, None, clip, 0, False)])
     in_pages: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    # The headers of web tables come after everything else: only what no row gave is read from them, such as a header that
+    # stays in view while its row has scrolled away.
+    headers: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    cells: set[Any] = set()  # that a row gave
     count = failures = 0
     cut = False
-    while queue or in_pages:
+    while queue or in_pages or headers:
         if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
             cut = True
-            for _, parent, *_ in (*queue, *in_pages):
+            for _, parent, *_ in (*queue, *in_pages, *headers):
                 if parent is not None:
                     parent.unread = True
             break
-        ref, parent, clip, depth, in_row = (queue or in_pages).popleft()
+        ref, parent, clip, depth, in_row = (queue or in_pages or headers).popleft()
+        if cells and ref in cells:
+            continue
+        if parent is not None and parent.web and parent.role == "AXRow":
+            cells.add(ref)
         err, attrs = ax.get_many(ref, ATTRIBUTES)
         if err:
             failures += err == ax.CANNOT_COMPLETE
@@ -348,8 +354,13 @@ def walk(
         # A row half in view keeps its full name, or it would look like another row later.
         in_row = in_row or node.role == "AXRow"
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
-        for kid in _children(ref, node.role, attrs, node.web):
-            (in_pages if node.web else queue).append((kid, node, inner, depth + 1, in_row))
+        if node.web:
+            kids, header = without_copies(ax, ref, node.role, list(attrs.get("AXChildren") or []), node.row_count)
+            in_pages += [(kid, node, inner, depth + 1, in_row) for kid in kids]
+            if header is not None:
+                headers.append((header, node, inner, depth + 1, in_row))
+        else:
+            queue += [(kid, node, inner, depth + 1, in_row) for kid in _children(ref, node.role, attrs)]
     if root is not None:
         _show_links(root)
         _find_pressable(root, deadline)

@@ -76,6 +76,8 @@ class _Reader:
     def __init__(self, ref: Any, window_key: str, deadline: float) -> None:
         self.window_key, self.deadline = window_key, deadline
         self.path: list[tuple[Any, Rect]] = []  # from the element up to its page or dialog, with their frames
+        self.roles: list[str] = []  # of the same ones
+        self.inside: dict[int, list[Any]] = {}  # their children, for both directions
         self.page: Rect | None = None
         self.blocks = 0
         self.views: list[Rect] = []  # what texts out of view are hidden by
@@ -85,6 +87,7 @@ class _Reader:
             if rect is None:
                 break
             self.path.append((ref, rect))
+            self.roles.append(got.get("AXRole", ""))
             if got.get("AXRole") == "AXWebArea":
                 self.page = rect
                 break
@@ -110,7 +113,9 @@ class _Reader:
         """What comes after the element, or before it, nearest first."""
         for n in range(self.top):
             (ref, _), (parent, _) = self.path[n], self.path[n + 1]
-            kids = without_copies(ax.get, parent, ax.get(parent, "AXRole"), list(ax.get(parent, "AXChildren") or []))
+            if n not in self.inside:
+                self.inside[n], _ = without_copies(ax, parent, self.roles[n + 1], list(ax.get(parent, "AXChildren") or []))
+            kids = self.inside[n]
             at = next((i for i, kid in enumerate(kids) if kid == ref), None)
             if at is None:
                 continue
@@ -133,7 +138,7 @@ class _Reader:
         if role != "AXLink":  # a link is part of the sentence around it
             self.blocks += 1
             block = self.blocks
-        kids = without_copies(ax.get, ref, role, list(got.get("AXChildren") or []))
+        kids, _ = without_copies(ax, ref, role, list(got.get("AXChildren") or []))
         for kid in reversed(kids) if where == "above" else kids:
             yield from self.texts(kid, [*chain, rect], where, heading or role == "AXHeading", block)
 

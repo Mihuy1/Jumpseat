@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from itertools import islice
 from typing import Any
@@ -141,14 +141,18 @@ def intersect(a: Rect, b: Rect) -> Rect | None:
     return Rect(x, y, w, h) if w > 0 and h > 0 else None
 
 
-def without_copies(get: Callable[[Any, str], Any], ref: Any, role: str, kids: list[Any]) -> list[Any]:
-    """Children of something in a web page. A browser gives the cells of a table by row, then the same ones again by column,
-    and the column headers once more in a group. With rows, those say nothing new. Not for native tables, whose header
-    holds buttons that are nowhere else."""
-    if role not in ("AXTable", "AXOutline") or not get(ref, "AXRows"):
-        return kids
-    copies = [*(get(ref, "AXColumns") or []), get(ref, "AXHeader")]
-    return [kid for kid in kids if kid not in copies]
+def without_copies(ax: Any, ref: Any, role: str, kids: list[Any], rows: int | None = None) -> tuple[list[Any], Any]:
+    """Children of something in a web page, and apart from them the group with a table's column headers. A browser gives the cells
+    of a table by row, then the same ones again by column, and the headers once more in that group. With rows, those say
+    nothing new. Not for native tables, whose header holds buttons that are nowhere else. `rows`: how many, when known."""
+    if role not in ("AXTable", "AXOutline") or not kids:
+        return kids, None
+    if not (rows if rows is not None else ax.count(ref, "AXRows")):
+        return kids, None
+    _, got = ax.get_many(ref, ["AXColumns", "AXHeader"])
+    header = got.get("AXHeader")
+    copies = {*(got.get("AXColumns") or []), header}  # a set, as a table can have thousands of rows
+    return [kid for kid in kids if kid not in copies], header
 
 
 def role_of(node: Node, parent: Node | None = None) -> str:

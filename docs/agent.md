@@ -704,7 +704,7 @@ and clicks chosen by sight use their existing checks.
 
 The extra observation uses `patient=False`, so it does not wait for an unreadable page to load. On success the agent
 sends one click using the settled element with no new model decision or approval. A changed or ambiguous view goes
-through the usual changed-screen handling without a click, and an ambiguous one is told as several that look the same. Read errors follow the usual desktop error handling. A stop
+through the usual changed-screen handling without a click. Read errors follow the usual desktop error handling. A stop
 or pause during the extra read propagates before input.
 
 ## Pausing
