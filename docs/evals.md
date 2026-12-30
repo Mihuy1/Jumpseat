@@ -219,6 +219,7 @@ instructions are shorter than in the app and the same for both lists. The result
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
     uv run python -m evals.real.notes chrome terra-standard luna --tries 3   # the app's Memory over five Requests, real Chrome: only when asked for
+    PYTHONPATH=. uv run python /path/to/evals/real/memory_compare.py chrome after luna runs/compare   # one version of the app, to compare with another, real Chrome: only when asked for
     uv run python -m evals.real.scrolling               # scrolling to a mark, no model; also --only, --list, --no-reveal
     uv run python -m evals.real.loading waits           # slow pages, without and with the wait for them, no model; also signals, --real, --only
     uv run python -m evals.real.loading texts           # the same, without and with the look at how much text a small page has

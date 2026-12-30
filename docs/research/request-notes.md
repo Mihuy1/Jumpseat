@@ -117,9 +117,35 @@ in the short sentence above, code's line said "from 0.6", and the model was told
 - **Terra said that the current price is without the 0.60 margin and the noon price with it,** in 3 of 3. That is so on the page. Luna gave both prices without saying it.
 - A first run stopped at the second Decision: the encrypted connection to OpenAI broke (`ssl.SSLError`), which was not asked again then. It is now ([contracts.md](../contracts.md#when-a-call-to-the-cloud-fails)).
 
+## The app before and after, with everything built
+
+Same day, for [issue #70](https://github.com/Mihuy1/Jumpseat/issues/70): `evals/real/memory_compare.py`, the app before Memory was built (`7e6e08e`)
+and with all of it, in the user's own Chrome. Nine Requests in a row, one try each, medium thinking, no priority, 9 minutes in all. The first five
+are the ones above. Then the karma of two Hacker News users (two short pages), its front page (an ordinary Request with five unrelated ones
+remembered), and two questions about two long comment threads in two tabs.
+
+| | Luna before | Luna after | Terra before | Terra after |
+|---|---|---|---|---|
+| Right, of 9 | 7 | 9 | 7 | 9 |
+| Seconds for all nine | 128 | 86 | 109 | 100 |
+| Decisions | 32 | 19 | 29 | 22 |
+| Seconds per Decision, median | 2.5 | 3.1 | 2.4 | 2.8 |
+| Input tokens, all Decisions | 318,000 | 207,000 | 197,000 | 259,000 |
+| Decisions that needed a second try | 0 | 0 | 0 | 0 |
+
+- **It helps most with two long pages.** Before, Luna went back and forth between the two tabs in both questions until it was stopped for
+  going in circles, and Terra got stuck on one of the two. After, all four were right, in 3 to 5 Decisions.
+- **"Change it back" worked for both, in one Decision.** Before, Terra had to ask what the margin was. Luna got it right without knowing: "0,60 c/kWh"
+  also stands elsewhere on that page. In both runs after, code had written "to 0 from 0.6".
+- **Each Decision takes about half a second longer,** but there are fewer of them, so the whole was faster.
+- **Terra used more tokens** because it read both long pages in both questions. The longest Decision had about 26,000 input tokens.
+- **No answer depended on a Summary,** as in the tests before. The old value came from code's line, and the answers were kept next to the Summaries.
+- **No unrelated earlier Request changed what was done.**
+
+**Only one try each,** so small differences in time say little. The app with only pages and Notes was not run, to keep the test short, so the parts
+aren't told apart. Dropped pages, Instant Actions in between and "Forget after" weren't part of it.
+
 ## Not known
 
-- Whether notes are enough for two long pages, where the normal agent went back and forth. The plan keeps the text of the pages for that. Notes are much
-  shorter but only have what the model thought it would need, so the two may go together.
-- What the notes cost in time and tokens: nothing was run without them.
-- The log didn't have the earlier Requests that were sent along. What was built logs it, else a wrong answer couldn't be explained.
+- Whether the Summary is ever needed. It is short and costs no extra call.
+- How much of the gain with two long pages comes from the kept text and how much from the Notes. Luna noted the first fact before it went to the second thread.
