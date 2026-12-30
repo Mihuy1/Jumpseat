@@ -1901,3 +1901,17 @@ Decided by the user on 2026-12-30, for [issue #70](https://github.com/Mihuy1/Jum
   dropped, but such a Note often only says that the page has "Forgot password?". It doesn't empty the run log, as before.
   A blocked name in the same Note still rules out the whole Request.
 - **The parts of Memory weren't compared further.** The version with only pages and Notes from the issue was not run.
+
+## 82. What is in view is read first
+
+2026-12-30. Links that were in view on long pages were missing from the Screen list. See [macos.md](macos.md#reading-a-window).
+
+- **Why:** Chrome reports almost everything out of view on a long page with a frame squeezed to a height of 0 or 1. What is out of view is only
+  skipped with its contents when its frame has a size, so on long Wikipedia articles about 2,650 of the 3,000 elements read could not be seen, and
+  links nested deeper were never reached. The article on Norway has 16,056 elements in all (1.8 s to read them). After "History" was opened in its
+  contents, 1 of its 11 links was found. On four long articles, 8 to 12 links in view were missing without opening anything.
+- **In a web page, what is inside something out of view now waits** until what is in view has been read. The headers of tables still come last.
+- **It is still read when there is room,** not skipped: a flat box can hold something in view. What is then found in view has what is inside it
+  read with the rest of what is in view.
+- **In a trial,** all 11 links were found in the same 0.4 s.
+- **On a page that is cut off,** a row that is partly in view may now lose words from its part out of view, as that waits too.

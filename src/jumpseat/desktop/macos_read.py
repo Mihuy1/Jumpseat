@@ -308,26 +308,30 @@ def walk(
 ) -> tuple[Node | None, bool]:
     """Breadth first, so that when time runs out the whole window is known coarsely rather than
     one corner of it in detail. What is in web pages comes last: a long one would leave no time for
-    the browser's own tabs and buttons. Returns the root and whether anything was cut off."""
+    the browser's own tabs and buttons. In a page, what is inside something out of view waits for
+    what is in view. Returns the root and whether anything was cut off."""
     root: Node | None = None
     # (element, parent, clip, depth, inside a row)
     queue: deque[tuple[Any, Node | None, Rect | None, int, bool]]
     queue = deque([(ref, None, clip, 0, False)])
     in_pages: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
+    # A long page has thousands of boxes squeezed flat out of view. They can't be skipped, as one may hold something in
+    # view, but read in their turn they would use up the budget before the links that are seen.
+    later: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
     # The headers of web tables come after everything else: only what no row gave is read from them, such as a header that
     # stays in view while its row has scrolled away.
     headers: deque[tuple[Any, Node | None, Rect | None, int, bool]] = deque()
     cells: set[Any] = set()  # that a row gave
     count = failures = 0
     cut = False
-    while queue or in_pages or headers:
+    while queue or in_pages or later or headers:
         if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
             cut = True
-            for _, parent, *_ in (*queue, *in_pages, *headers):
+            for _, parent, *_ in (*queue, *in_pages, *later, *headers):
                 if parent is not None:
                     parent.unread = True
             break
-        ref, parent, clip, depth, in_row = (queue or in_pages or headers).popleft()
+        ref, parent, clip, depth, in_row = (queue or in_pages or later or headers).popleft()
         if cells and ref in cells:
             continue
         if parent is not None and parent.web and parent.role == "AXRow":
@@ -356,7 +360,7 @@ def walk(
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
         if node.web:
             kids, header = without_copies(ax, ref, node.role, list(attrs.get("AXChildren") or []), node.row_count)
-            in_pages += [(kid, node, inner, depth + 1, in_row) for kid in kids]
+            (in_pages if node.visible is not None else later).extend((kid, node, inner, depth + 1, in_row) for kid in kids)
             if header is not None:
                 headers.append((header, node, inner, depth + 1, in_row))
         else:
