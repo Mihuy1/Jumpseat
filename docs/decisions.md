@@ -1807,6 +1807,8 @@ Not compared with the same app without Notes.
 
 ## 78. A Summary at the end of a Request, or the last Note
 
+**Replaced the same day by [entry 81](#81-the-last-note-instead-of-a-summary):** the Summary is gone.
+
 Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/68), part of the
 [memory plan](https://github.com/Mihuy1/Jumpseat/issues/61). See [agent.md](agent.md#earlier-requests-memorypy).
 
@@ -1822,7 +1824,6 @@ Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/6
 
 **Not shown to help.** Nothing in the prototype's test depended on the Summary, nor in the comparison of the finished app, see
 [request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
-Whether it stays is for the user to decide.
 
 ## 79. Each thing in a table is read once
 
@@ -1884,3 +1885,18 @@ and refusal of a Blocked link before any press. With an empty password field foc
 without pressing the password help link. A scripted Decision for the same kind of link passed the click checks.
 On the long Wikipedia article, Luna reached the parent section on retry and scrolled to the requested heading.
 The requested subsection did not appear as a link in its Screen list, and Luna never clicked it.
+
+## 81. The last Note instead of a Summary
+
+Decided by the user on 2026-12-30, for [issue #70](https://github.com/Mihuy1/Jumpseat/issues/70). See [agent.md](agent.md#earlier-requests-memorypy).
+
+- **`finish` and `answer` have no `summary` any more,** and the rule that asked for it is gone. The last Note always goes along to later Requests.
+- **Why:** the Summary took the place of the last Note, and said what was done rather than what was found: "Compared karma on the three Hacker News
+  profiles." The Note had the three numbers. In a test with three models, a follow-up question needed another look at the page 6 of 6 times with the
+  Summary and was answered at once 5 of 6 times without it, see [request-notes.md](research/request-notes.md#with-and-without-the-summary).
+- **Only the last Note.** A fact that is only in an earlier one is lost. The model is told to put every fact it still needs in its Notes, and in the
+  test the last one had them all.
+- **"From before the last action"** is now only said of a Note that came with an Action, not of one that came with the end of the Request.
+- **A last Note with a word such as "password" or "PIN"** keeps that Request out of Memory, now also when it ended with an answer. It doesn't empty
+  the run log, as before.
+- **The parts of Memory weren't compared further.** The version with only pages and Notes from the issue was not run.

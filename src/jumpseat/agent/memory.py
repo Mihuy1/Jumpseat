@@ -41,8 +41,8 @@ class Last:
     asked: str = ""  # the question to the user it ended with
     denied: str = ""  # the action the user said no to
     repeat: Repeat | None = None
-    summary: str = ""  # a cloud model's own words when it ended the Request
-    note: str = ""  # its last Note, when there is no Summary
+    note: str = ""  # a cloud model's last Note
+    note_before: bool = False  # it was written before the last action
 
     @property
     def instant(self) -> bool:
@@ -67,7 +67,7 @@ class Memory:
         # including labels copied from the screen and questions written by the model.
         if never:
             phrase = last.repeat.phrase if last.repeat else ""
-            text = f"{last.request} {last.did} {last.answer} {last.asked} {last.denied} {phrase} {last.summary} {last.note}"
+            text = f"{last.request} {last.did} {last.answer} {last.asked} {last.denied} {phrase} {last.note}"
             names = [plain_app(a) for a in never.apps] + [site_host(s) for s in never.sites]
             said = " " + " ".join(words(text)) + " "
             if never.tab(text) or any(" " + " ".join(words(n)) + " " in said for n in names):
@@ -132,10 +132,8 @@ def backgrounds(earlier: list[Last]) -> str:
 def _told(last: Last) -> str:
     lines = [f"The user said: {quote(last.request, 300)}"] if last.request else []
     lines.append(f"What you did: {quote(last.did, 600) if last.did else 'nothing'}")
-    if last.summary:
-        lines.append(f"Your summary: {quote(last.summary, 400)}")
-    elif last.note:  # one that came with a question was written after what was done
-        lines.append(f"Your note{'' if last.asked else ' from before the last action'}: {quote(last.note, 400)}")
+    if last.note:
+        lines.append(f"Your note{' from before the last action' if last.note_before else ''}: {quote(last.note, 400)}")
     if last.answer:
         lines.append(f"Your answer: {quote(last.answer, 700)}")
     if last.denied:

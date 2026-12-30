@@ -55,7 +55,7 @@ def test_exactly_twelve_unique_cases_with_cloud_prompt_drawing_and_specialized_a
             for branch in prepared.schema["properties"]["tool_call"]["anyOf"]
             if branch["properties"]["tool_name"]["const"] == "answer"
         ]
-        assert [set(branch["properties"]) for branch in answer_branches] == [{"tool_name", "content", "marks", "summary"}]
+        assert [set(branch["properties"]) for branch in answer_branches] == [{"tool_name", "content", "marks"}]
         seen_specialized.update(prepared.specialized.keys())
 
     assert seen_specialized == {"set_checked", "set_checked_many", "select_option"}

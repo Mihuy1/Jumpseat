@@ -125,7 +125,7 @@ summary of the Action and its outcome without the original wording.
 
 When cloud planning is needed, the service receives your Request and the Screen list for the Current window. That can include messages and
 open tab titles. It may also receive a screenshot of that window. If the service host and Blocked rules still match, it may
-receive what you said and what was done in recent Requests, including a short Summary or Note from the model. It may also
+receive what you said and what was done in recent Requests, including the model's last Note. It may also
 receive what recent Instant Actions did. By default, Jumpseat remembers up to 5 of each, keeping each entry for 10 minutes.
 Use the **Memory** sliders on **Settings → Model** to adjust the limits or turn Memory between Requests off. Jumpseat
 filters matching Blocked tabs and skips Blocked windows. A password you say in the Request itself is sent.

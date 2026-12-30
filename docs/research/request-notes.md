@@ -8,7 +8,7 @@ screenshots. This was the input for the Memory plan, built later the same day: [
 - **Code writes old values:** `Set "Marginaali c/kWh" to 0 from 0.6`, for checkboxes, switches, option buttons, sliders and dropdowns, when the
   old value can be read. Not the old contents of text fields. If it and the model disagree, code's line counts.
 - **The model writes a short summary** for later Requests, asked for in one general sentence without examples:
-  "Before responding to the user, write a short summary of your actions for future requests." Tested below.
+  "Before responding to the user, write a short summary of your actions for future requests." Tested below, and [removed again](#with-and-without-the-summary) the same day.
 
 **The whole design, gone through again the same day.** Cloud models only; Holo keeps the memory of the last Request.
 The spec is [issue #61](https://github.com/Mihuy1/Jumpseat/issues/61).
@@ -145,7 +145,33 @@ remembered), and two questions about two long comment threads in two tabs.
 **Only one try each,** so small differences in time say little. The app with only pages and Notes was not run, to keep the test short, so the parts
 aren't told apart. Dropped pages, Instant Actions in between and "Forget after" weren't part of it.
 
+## With and without the Summary
+
+Same day, medium thinking, one try each, in the user's own Chrome. Three tasks of two Requests. The second asks for something the first one had to
+look at but didn't say, after another page was opened. Without the Summary the app passed on the last Note.
+
+1. Three Hacker News profiles in tabs: "Which of them has the most karma? Just tell me the name", then "And who is second, and with how much?"
+2. A long comment thread: "Who do the comments here say invented the pivoting rear wheel? Just the name", then "In what year was that?"
+3. Two profiles in tabs: "Go to the tab of the one with the older account", then "When did the other one join?"
+
+The second Request of tasks 1 and 2:
+
+| | With the Summary | Without, the last Note |
+|---|---|---|
+| Answered without looking again, of 6 | 0 | 5 |
+| Right, of 6 | 5 | 5 |
+| gpt-6-luna, seconds | 11.1, 7.7 | 2.7, 2.2 |
+| gpt-6.1-terra, seconds | 10.8, 6.8 | 2.5, 2.2 |
+| gemini-3.8-flash, seconds | failed, 13.1 | 15.7, failed |
+
+- **No Summary had the fact that was asked for next.** All six last Notes without it did.
+- **Task 3 compares nothing.** Its first Request ended with a click, so there was no Summary in either version. Five of six second Requests were right.
+  Three of those five looked again although the Note had the date.
+- **All three failures were Gemini's:** two calls without a complete answer in 20 seconds, one answer cut off for being too long. No answer was wrong.
+- **The tasks were chosen** so that the first answer leaves something out, so in ordinary use it matters less often.
+
+The Summary was removed after this, see [entry 81](../decisions.md#81-the-last-note-instead-of-a-summary).
+
 ## Not known
 
-- Whether the Summary is ever needed. It is short and costs no extra call.
 - How much of the gain with two long pages comes from the kept text and how much from the Notes. Luna noted the first fact before it went to the second thread.

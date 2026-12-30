@@ -42,7 +42,7 @@ from . import addresses, approval, drawing, instant, reveal, scrolling, search, 
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background, backgrounds
 from .pages import Page, keep
-from .prompt import LONGEST_ANSWER, messages, not_complete, observation, own_words, parse, schema
+from .prompt import LONGEST_ANSWER, last_note, messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
@@ -227,14 +227,11 @@ class Agent:
         if outcome.status != "refused" and not self._trace.concealed:
             did = " ".join(filter(None, [self._told_did(4, for_model=self._cloud), self._marked]))
             request = "" if outcome.instant else self._request
-            summary, note = own_words(self._answer) if host else ("", "")
-            if self._turns and self._turns[-1][0] is self._answer:
-                summary = ""  # of an answer that was sent back, as its marks were folded away: it ended nothing
-            note = "" if summary else note
-            if SECRET.search(note):  # a Summary was checked when it came
+            note, before = last_note(self._answer) if host else ("", False)
+            if SECRET.search(note):
                 return
             last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
-                        self._to_repeat() if outcome.status == "done" else None, summary, note)
+                        self._to_repeat() if outcome.status == "done" else None, note, before)
             self.memory.keep(last, host, self.never)
 
     def _to_repeat(self) -> Repeat | None:
@@ -880,7 +877,7 @@ class Agent:
         chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
         secret = any(e.secure for e in (target, *chosen) if e is not None)
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
-        if secret or SECRET.search(action.text) or cloud and SECRET.search(own_words(answer)[0]):
+        if secret or SECRET.search(action.text):
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,

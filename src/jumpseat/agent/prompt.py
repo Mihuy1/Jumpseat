@@ -137,7 +137,6 @@ is true for finish and answer.
 - answer ends a request by telling the user what they asked to know: one or two short sentences in content. \
 For a summary, give the main points first in up to four complete sentences. Keep content under 500 characters. If you \
 could not find it, say so there. Never put a completion claim in content: Jumpseat reports which actions worked.
-- Before responding to the user, write a short summary of your actions for future requests.
 
 Scrolling
 - scroll moves by a number of screens: 0.7 is a normal scroll, 0.25 a little, 1 a full screen. scroll_to_percent goes to \
@@ -295,7 +294,6 @@ NAME = {"type": "string", "maxLength": 200}  # addresses it makes up may never e
 # more often that a request is complete when it isn't.
 THOUGHT = {"type": "string", "maxLength": 200}
 NOTE = {"type": "string", "maxLength": 400}
-SUMMARY = {"type": "string", "maxLength": 400}
 LOCAL_ANSWER = {"type": "string", "maxLength": 300}
 LONGEST_ANSWER = 680  # room for "Answer: " in the panel and terminal
 ANSWER = {"type": "string", "maxLength": LONGEST_ANSWER}
@@ -342,8 +340,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     drawing = draws and not blocked
     leave = [_tool("open", name=NAME, url=NAME), _tool("ask", question=TEXT)]
     if cloud:
-        leave += [_tool("finish", summary=SUMMARY),
-                  _tool("answer", content=ANSWER, **({"marks": MARKS} if drawing else {}), summary=SUMMARY)]
+        leave += [_tool("finish"),
+                  _tool("answer", content=ANSWER, **({"marks": MARKS} if drawing else {}))]
     else:
         marks = {"asked_to_show": {"type": "boolean"}, "marks": MARKS} if drawing else {}
         leave += [
@@ -633,11 +631,11 @@ def not_complete(answer: str) -> str:
     return json.dumps({**json.loads(answer), "request_complete": False}, ensure_ascii=False)
 
 
-def own_words(answer: str) -> tuple[str, str]:
-    """The Summary and the Note in a cloud model's Decision, "" for what isn't there."""
+def last_note(answer: str) -> tuple[str, bool]:
+    """The Note in a cloud model's Decision, "" without one, and whether an action was chosen with it, so that it is from before that."""
     said = json.loads(answer) if answer else {}
-    summary, note = said.get("tool_call", {}).get("summary"), said.get("note")
-    return summary.strip() if isinstance(summary, str) else "", note.strip() if isinstance(note, str) else ""
+    note = said.get("note")
+    return note.strip() if isinstance(note, str) else "", said.get("tool_call", {}).get("tool_name") not in ("finish", "answer", "ask")
 
 
 MOST_SCREENS = 50.0
