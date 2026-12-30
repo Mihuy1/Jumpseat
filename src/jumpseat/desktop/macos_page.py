@@ -12,7 +12,7 @@ from typing import Any
 from ..types import Column, Element, Passage, Rect
 from . import macos_ax as ax
 from .macos_keys import utf16_len
-from .macos_tree import DIALOG_SUBROLES, READABLE, Handle, clean, intersect
+from .macos_tree import DIALOG_SUBROLES, READABLE, Handle, clean, intersect, without_copies
 
 FOLD = 0.4  # of the page's height: a box that hides text and is lower than this is folded, a taller one is scrolled
 TALL = 0.4  # of the page's height: what an element's column is at least
@@ -110,7 +110,7 @@ class _Reader:
         """What comes after the element, or before it, nearest first."""
         for n in range(self.top):
             (ref, _), (parent, _) = self.path[n], self.path[n + 1]
-            kids = list(ax.get(parent, "AXChildren") or [])
+            kids = without_copies(ax.get, parent, ax.get(parent, "AXRole"), list(ax.get(parent, "AXChildren") or []))
             at = next((i for i, kid in enumerate(kids) if kid == ref), None)
             if at is None:
                 continue
@@ -133,7 +133,7 @@ class _Reader:
         if role != "AXLink":  # a link is part of the sentence around it
             self.blocks += 1
             block = self.blocks
-        kids = list(got.get("AXChildren") or [])
+        kids = without_copies(ax.get, ref, role, list(got.get("AXChildren") or []))
         for kid in reversed(kids) if where == "above" else kids:
             yield from self.texts(kid, [*chain, rect], where, heading or role == "AXHeading", block)
 

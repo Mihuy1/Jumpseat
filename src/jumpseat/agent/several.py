@@ -127,7 +127,7 @@ def _alike(a: Element, before: Surroundings, b: Element, now: Surroundings) -> b
 def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
          only: Callable[[Element], bool] | None = None) -> Element | None:
     """`e` of `before` as it is in `now`, wherever it has moved. None when it is gone, or when it could be one of
-    two: then nothing may be clicked."""
+    two: then nothing may be clicked. One that is listed twice is still one."""
     if e.closes:
         tab = find(desktop, before.by_id(e.closes), before, now)
         return tab and next((o for o in now.elements if o.closes == tab.id), None)
@@ -135,7 +135,7 @@ def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
     keep = only or (lambda _: True)
     same = [o for o in now.elements if keep(o) and desktop.same(e, o) and _alike(e, old, o, new)]
     if same:
-        return same[0] if len(same) == 1 else None
+        return same[0]
     key = _key(e, old)
     was, found = ([o for o in seen.obs.elements if keep(o) and _key(o, seen) == key] for seen in (old, new))
     return found[0] if len(was) == 1 and len(found) == 1 else None

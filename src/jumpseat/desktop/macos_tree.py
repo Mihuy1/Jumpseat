@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from itertools import islice
 from typing import Any
@@ -139,6 +139,16 @@ def intersect(a: Rect, b: Rect) -> Rect | None:
     x, y = max(a.x, b.x), max(a.y, b.y)
     w, h = min(a.x + a.w, b.x + b.w) - x, min(a.y + a.h, b.y + b.h) - y
     return Rect(x, y, w, h) if w > 0 and h > 0 else None
+
+
+def without_copies(get: Callable[[Any, str], Any], ref: Any, role: str, kids: list[Any]) -> list[Any]:
+    """Children of something in a web page. A browser gives the cells of a table by row, then the same ones again by column,
+    and the column headers once more in a group. With rows, those say nothing new. Not for native tables, whose header
+    holds buttons that are nowhere else."""
+    if role not in ("AXTable", "AXOutline") or not get(ref, "AXRows"):
+        return kids
+    copies = [*(get(ref, "AXColumns") or []), get(ref, "AXHeader")]
+    return [kid for kid in kids if kid not in copies]
 
 
 def role_of(node: Node, parent: Node | None = None) -> str:

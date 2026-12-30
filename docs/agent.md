@@ -679,6 +679,13 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
 - **"nothing"** never asks.
 
+### Several that look the same
+
+Right before input the target is looked for again by its kind, name and place. If several fit, the one with the same accessibility
+handle and destination counts. If they all have one handle, they are one thing listed twice and it is clicked. Otherwise nothing is
+done, and the model is told that several things there look the same (`SEVERAL_FIT`) instead of that the screen changed, as
+choosing the same one again would fail again.
+
 ### Moved-button recheck
 
 The ordinary proximity check allows up to 12 points of drift per axis (`SAME_SPOT`). When it misses a named, enabled,
@@ -697,7 +704,7 @@ and clicks chosen by sight use their existing checks.
 
 The extra observation uses `patient=False`, so it does not wait for an unreadable page to load. On success the agent
 sends one click using the settled element with no new model decision or approval. A changed or ambiguous view goes
-through the usual changed-screen handling without a click. Read errors follow the usual desktop error handling. A stop
+through the usual changed-screen handling without a click, and an ambiguous one is told as several that look the same. Read errors follow the usual desktop error handling. A stop
 or pause during the extra read propagates before input.
 
 ## Pausing

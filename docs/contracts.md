@@ -254,6 +254,7 @@ The remaining details depend on the check:
 - `target_not_near` counts candidates with the same role, name and secure status when the action is ineligible for a
   moved-button recheck. For candidates with finite center offsets, it gives the nearest candidate's absolute horizontal
   and vertical offsets in screen points. Nearest is measured by the larger of the two offsets, matching the per-axis tolerance.
+- `target_unmatched` means that not exactly one thing nearby fits. `matches` says how many do.
   `tab_close_target_unmatched` means the target could not be resolved by its tab.
 - `target_moved_recovered` records a unique button whose identity, context, state, window, fields, safety and approval
   checks passed on `fresh` and one extra `recheck` observation. The original proximity check missed, both centers stayed

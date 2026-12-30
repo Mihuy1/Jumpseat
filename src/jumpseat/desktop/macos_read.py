@@ -15,7 +15,7 @@ from AppKit import NSRunningApplication
 
 from ..types import Rect
 from . import macos_ax as ax
-from .macos_tree import LIST_ROLES, TEXT_ROLES, Node, intersect, role_of
+from .macos_tree import LIST_ROLES, TEXT_ROLES, Node, intersect, role_of, without_copies
 
 BUDGET = 0.6  # seconds for one walk; normal windows take well under half of this
 MAX_NODES = 3000
@@ -293,7 +293,9 @@ def _measure_list(ref: Any, node: Node) -> None:
 
 def _children(ref: Any, role: str, attrs: dict[str, Any], web: bool) -> list[Any]:
     kids = list(attrs.get("AXChildren") or [])
-    if web or len(kids) < 30:
+    if web:
+        return without_copies(ax.get, ref, role, kids)
+    if len(kids) < 30:
         return kids
     if role in ("AXTable", "AXOutline"):
         rows = ax.get(ref, "AXVisibleRows")

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 from fake import FakeDesktop, changed_screen, click, el, finish, run, screen
 
-from jumpseat.agent.loop import CHANGED, RECHECK_DRIFT, Agent
+from jumpseat.agent.loop import CHANGED, RECHECK_DRIFT, SEVERAL_FIT, Agent
 from jumpseat.agent.trace import Trace
 from jumpseat.types import Action, Address, Area, DesktopError, Element, Item, Kind, Rect, Stopped
 
@@ -184,6 +184,27 @@ def test_a_point_can_change_or_become_blocked(ready, blocked):
     assert diagnostics(records(agent)) == [{
         "kind": "revalidation", "rule": "point_blocked" if blocked else "point_target_changed", "details": details,
     }]
+
+
+@pytest.mark.parametrize("handles", [("new", "new"), ("new", "other")], ids=["one thing listed twice", "two things"])
+def test_several_that_look_the_same(handles):
+    visit = el(1, "link", "Visit", handle="old")
+    before = screen(visit, el(2, "text", "Prices"))
+    fresh = changed_screen(before, elements=[
+        *(replace(visit, id=i, handle=handle) for i, handle in enumerate(handles, 1)), el(3, "text", "Prices")])
+    desktop = FakeDesktop(fresh, {("click", "Visit"): screen(el(1, "text", "Shop"), window="Shop")})
+    first, observe = iter([before]), desktop.observe
+    desktop.observe = lambda *args, **more: next(first, None) or observe(*args, **more)
+    r = run(desktop, click(1), finish())
+
+    if handles[0] == handles[1]:
+        assert r.sent == [("click", "Visit")]
+    else:
+        assert r.sent == []
+        assert SEVERAL_FIT in r.model.prompts[1] and CHANGED not in r.model.prompts[1]
+        assert diagnostics(records(r.agent)) == [{
+            "kind": "revalidation", "rule": "target_unmatched", "details": {"before": READ, "fresh": READ, "matches": 2},
+        }]
 
 
 def test_tab_close_target_failure_has_its_own_rule(ready):
