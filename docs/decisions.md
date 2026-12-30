@@ -1707,3 +1707,20 @@ date on the page, 30 December 2026, was not today.
 - **Every Decision has a line** such as "Date and time: Wednesday 30 December 2026, 09:23", from the Mac's clock and in its time zone.
 - **Next to the Current window, not in the rules,** as it changes every minute and the rules stay the same for the service's cache.
 - **Not for Holo.** Its prompt is kept to what was measured. Not with a Blocked Current window either, where only opening something is left.
+
+## 72. Cloud models know the last 5 Requests, for 10 minutes each
+
+2026-12-30, for [issue #66](https://github.com/Mihuy1/Jumpseat/issues/66), part of the Memory design in
+[request-notes.md](research/request-notes.md). Only the last Request was known, for 2 minutes, so "change it back" failed when another one came
+in between. How it works: "Earlier Requests" in [agent.md](agent.md#earlier-requests-memorypy).
+
+- **Starting a Request doesn't use them up.** Each one goes by its own time, or when five newer ones have ended.
+- **"Again" is kept apart:** still only the very last Request, for `remember_seconds`. An old Action isn't repeated by surprise.
+- **`remember_seconds` no longer decides what a cloud model gets.** Settings files have it written out as 120, so using it would have left everyone at 2 minutes.
+  Until the sliders are there, nothing turns this off for a cloud model.
+- **A Request that names something Blocked is dropped alone.** Another service or a changed Blocked list clears everything, also when it is changed back later.
+- **The latest Instant Action is beside them,** for the same 10 minutes, without taking a place. Places of their own for more of them come separately.
+- **The run log has the exact text** that was sent along, to explain a wrong answer.
+- **Holo's messages are the same as before,** as it was measured with them.
+
+**Not measured:** ordinary Requests with five unrelated ones in front, on real models with this wording.

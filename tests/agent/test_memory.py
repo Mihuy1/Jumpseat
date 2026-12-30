@@ -1,4 +1,5 @@
-"""The request before this one: known for a while, as background only."""
+"""The Requests before this one: known for a while, as background only. Holo gets the last one, a cloud model several."""
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -46,8 +47,11 @@ def test_the_next_request_knows_it_and_the_one_after_knows_only_that(talk):
     talk("play the first video", last(click(1)))
     r = talk("no, the other one", finish())
     before, new = told(r).split("The new request:\n")
-    assert "“play the first video”" in before and "Clicked “First video”." in before
-    assert "It was finished." in before and new == "no, the other one"
+    assert before == (  # measured with Holo in these words
+        "<earlier_request>\nThe user said: “play the first video”\nWhat you did: “Clicked “First video”.”\n"
+        "It was finished.\n</earlier_request>\nThat is over. Use it only to understand words like \"the other one\" or "
+        "\"go back\" in the new request. Never repeat or continue it otherwise. ")
+    assert new == "no, the other one"
     assert r.model.messages[0]["content"] == SYSTEM and len(r.model.messages) == 3
     assert "first video”" not in told(talk("go back", finish()))
 
@@ -72,11 +76,12 @@ def stopped(desktop):
     return answer
 
 
+@pytest.mark.parametrize("host", ["", "a.example"])
 @pytest.mark.parametrize("before, reply", [
     (call("ask", question="Shall I send it?"), "yes"), (click(3), "yes, allow it")])
-def test_it_is_never_an_approval(talk, before, reply):
-    talk("send it", before, allow=False)
-    r = talk(reply, click(3), allow=False)
+def test_it_is_never_an_approval(talk, before, reply, host):
+    talk("send it", before, allow=False, host=host)
+    r = talk(reply, click(3), allow=False, host=host)
     assert "earlier_request" in told(r) and len(r.asked) == 1 and r.sent == []
 
 
@@ -99,7 +104,7 @@ BANK = screen(el(1, "text", "HIDDEN"), window="HIDDEN", url="https://mybank.exam
 def test_a_refused_request_is_forgotten(talk, answer):
     apps = [AppRef("Discord", "com.hnc.Discord")]
     r = talk("open it", answer, desktop=FakeDesktop(LIST, apps=apps), never=NEVER)
-    assert r.outcome.status == "refused" and talk.memory._kept is None
+    assert r.outcome.status == "refused" and talk.memory._last is None
 
 
 @pytest.mark.parametrize("end", [finish(), call("ask", question="What now?"),
@@ -156,4 +161,65 @@ def test_secure_input_after_an_action_erases_the_request(talk, runs):
 def test_a_word_on_the_screen_does_not_cost_the_log_and_the_memory(talk):
     page = screen(el(1, "button", "Pin message"), el(2, "link", "Forgot password?"))
     talk("read it", finish(), desktop=FakeDesktop(page))
-    assert talk.memory._kept
+    assert talk.memory._last
+
+
+# --- Several, for a cloud model -------------------------------------------------------------------
+
+CLOUD = "a.example"
+
+
+def knows(r, *requests):
+    """Exactly these, in this order."""
+    said = [line.split("“", 1)[1][:-1] for line in told(r).splitlines() if line.startswith("The user said: ")]
+    return said == [*requests]
+
+
+def test_a_cloud_model_knows_the_last_five(talk, runs):
+    desktop = FakeDesktop(LIST)
+    talk("play the first video", last(click(1)), host=CLOUD)
+    talk("how long is it", call("answer", content="Four minutes."), host=CLOUD)
+    talk("open the mail from Tom", call("ask", question="Which Tom?"), host=CLOUD)
+    talk("send it", click(3), allow=False, host=CLOUD)
+    talk("play the second one", stopped(desktop), desktop=desktop, host=CLOUD)
+    r = talk("no, the first", finish(), host=CLOUD)
+    assert knows(r, "play the first video", "how long is it", "open the mail from Tom", "send it", "play the second one")
+    before, new = told(r).split("The new request:\n")
+    assert new == "no, the first"
+    parts = before.split("</earlier_request>\n")
+    for part, words in zip(parts, (
+            ("Clicked “First video”.", "It was finished."), ("Your answer: “Four minutes.”",),
+            ("You asked the user: “Which Tom?”",), ("The user did not allow this: ",), ("The user stopped it.",),
+            ("Those are over", "Never repeat or continue them")), strict=True):
+        assert all(w in part for w in words), part
+    logged = [json.loads(line) for line in max(runs.glob("*.jsonl")).read_text().splitlines()]
+    assert [e["text"] for e in logged if e["kind"] == "earlier"] == [told(r).removesuffix(new)]
+    r = talk("go on", finish(), host=CLOUD)
+    assert knows(r, "how long is it", "open the mail from Tom", "send it", "play the second one", "no, the first")
+
+
+def test_each_is_forgotten_by_its_own_time(talk, clock):
+    talk("play the first video", last(click(1)), host=CLOUD)
+    clock.at += 400
+    talk("play the second one", last(click(2)), host=CLOUD)
+    clock.at += 199
+    assert knows(talk("go back", finish(), host=CLOUD), "play the first video", "play the second one")
+    clock.at += 2
+    assert knows(talk("go back", finish(), host=CLOUD), "play the second one", "go back")
+
+
+@pytest.mark.parametrize("request_text, answer", [
+    ("what is on Discord", finish()), ("open it", go_to("my bank", "https://mybank.example")),
+    ("type my password hunter2", finish())])
+def test_one_that_is_not_kept_leaves_the_others(talk, request_text, answer):
+    talk("play the first video", last(click(1)), host=CLOUD, never=NEVER)
+    talk(request_text, answer, host=CLOUD, never=NEVER)
+    assert knows(talk("go back", finish(), host=CLOUD, never=NEVER), "play the first video")
+
+
+@pytest.mark.parametrize("changed", [{"host": "b.example"}, {"host": ""}, {"host": CLOUD, "never": NEVER}])
+def test_another_service_or_blocked_list_clears_them_all(talk, changed):
+    talk("play the first video", last(click(1)), host=CLOUD)
+    talk("play the second one", last(click(2)), host=CLOUD)
+    assert "earlier_request" not in talk("what is 2 plus 2", finish(), **changed).model.given
+    assert knows(talk("go back", finish(), host=CLOUD))  # also not once it is changed back

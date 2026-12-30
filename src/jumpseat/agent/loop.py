@@ -40,7 +40,7 @@ from ..types import (
 from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
-from .memory import Last, Memory, Repeat, background
+from .memory import Last, Memory, Repeat, background, backgrounds
 from .prompt import LONGEST_ANSWER, messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
@@ -114,7 +114,7 @@ class Agent:
         self.max_actions, self.max_seconds = max_actions, max_seconds
         self.runs = runs or runs_dir()
         self.never = never  # apps and sites the user blocked
-        self.memory = memory  # of the request before this one
+        self.memory = memory  # of the Requests before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
         self.screen_list = screen_list  # or "grouped"; read when a Request starts
         self._trace = Trace(None)
@@ -166,12 +166,20 @@ class Agent:
         if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
             self.desktop.plain_list = self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
+        if host:  # a cloud model is told of several, Holo of the last one
+            earlier = self.memory.recall(host, self.never) if self.memory else []
+            self._background = backgrounds(earlier)
+        else:
+            earlier = [self._before] if self._before else []
+            self._background = background(self._before) if self._before else ""
+        # What this one may answer. Among what the model is told of, so that both know the same.
+        self._replies_to = earlier[-1].request if earlier and earlier[-1].asked else ""
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
         if SECRET.search(request):
             self._trace.conceal()
-        self._trace.write("request", request=request, mode=self.mode, remembers=self._before is not None)
+        self._trace.write("request", request=request, mode=self.mode, remembers=bool(self._background))
         try:
             outcome = self._try_instantly() if instant_actions else None
             if outcome is None and self.model is None:
@@ -273,6 +281,8 @@ class Agent:
         return outcome
 
     def _loop(self) -> Outcome:
+        if self._background:
+            self._trace.write("earlier", text=self._background)
         return self._highlighted(self._turns_to_the_end())
 
     def _turns_to_the_end(self) -> Outcome:
@@ -805,7 +815,6 @@ class Agent:
                            cloud)
         began = time.monotonic()
         sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
-        before = background(self._before) if self._before else ""
         if self._pending_image and (self._pending_place != _screenshot_place(obs)
                                     or approval.blocked(Action(Kind.SCREENSHOT), obs, never=self.never)):
             self._drop_screenshot()
@@ -819,7 +828,7 @@ class Agent:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
             try:
                 answer = self.model.complete(
-                    messages(self._request, self._turns, seen, before, self.draws, cloud, image_url=image_url,
+                    messages(self._request, self._turns, seen, self._background, self.draws, cloud, image_url=image_url,
                              plain_list=bool(obs.outline) and not why),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
                            targets=targets, reads=self._unread),
@@ -2812,8 +2821,7 @@ class Agent:
         often calls that complete once Reddit is open. Also those of a request that this one completes."""
         if self._instant:  # recognized as the whole Request, in any of the languages
             return False
-        asked = self._before.request if self._before and self._before.asked else ""
-        return bool(_words(f"{asked} {self._request}") - _words(opened) - OPENING)
+        return bool(_words(f"{self._replies_to} {self._request}") - _words(opened) - OPENING)
 
     def _by_shortcut(self, action: Action, obs: Observation, element: Element | None) -> bool:
         """The close button of the tab in front is pressed as cmd+w, which is as sure and needs no aim. Not where
