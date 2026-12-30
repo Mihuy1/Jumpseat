@@ -1845,4 +1845,9 @@ the screen had changed. See [screen-list.md](screen-list.md#tables-in-web-pages)
 
 **Measured** on a product page with a small price table, read in a hidden Chromium and replayed through the old and the new reader: the table takes
 565 instead of 1,498 characters of the Plain list and the whole list 27% less, with no word lost. The Grouped list was the same there, as it
-already skipped columns. Not tried in the user's own Chrome or with a model yet.
+already skipped columns.
+
+**Tried on 2026-12-30 with Luna in real Chrome,** on a price comparison page, asking for one shop's offer: the shop opened in 4 of 4 Requests, 3 of
+them with `click` and 1 with `open_link`, in 7 to 14 seconds. In the one with `open_link` the shop opened, but was reported as not verified.
+Scrolling to the shop by name worked too. The version before, tried once, could not scroll to it, had the click refused 5 times and gave up after 30 seconds.
+Marks in a table are not tried with a model yet.
