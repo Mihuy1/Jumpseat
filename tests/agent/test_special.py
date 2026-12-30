@@ -67,6 +67,7 @@ def test_specialized_argument_types_are_checked(tool, fields):
 @pytest.mark.parametrize("after", [
     web(url=DESTINATION, window="Issues", loading=True),
     web(url="https://shop.example.com/offer", window="Offer", dialog="We use cookies"),
+    web(el(2, "textfield", "Password", secure=True, focused=True), url="https://example.com/login"),
 ])
 def test_final_link_click_completes_on_the_first_read_of_a_new_address(after, clock):
     desktop = FakeDesktop(web(LINK), {("click", LINK.name): after})
@@ -116,12 +117,24 @@ def test_click_refuses_a_blocked_link_destination(link, never, reason):
     assert reason in result.outcome.message
 
 
-def test_a_link_redirect_to_a_blocked_page_ends_the_request():
+@pytest.mark.parametrize("decision", [
+    call("click_by_sight", target=LINK.name),
+    call("click_all", targets=[{"title": "Other", "id": 2}, {"title": LINK.name, "id": 1}]),
+])
+def test_no_other_click_reaches_a_blocked_link_destination(decision):
+    other = el(2, "link", "Other", href="https://other.example/a", page=True)
+    desktop = FakeDesktop(web(LINK, other, url="https://other.example", hidden=()))
+    desktop.under = LINK
+    result = run(desktop, last(decision), host=HOST, never=Never(sites=("example.com",)))
+    assert result.outcome.status == "refused" and not result.sent
+
+
+def test_a_link_redirect_to_a_blocked_page_is_not_done_and_not_read():
     after = web(el(2, "text", "Private content"), url="https://blocked.example.com/")
     desktop = FakeDesktop(web(LINK), {("click", LINK.name): after})
-    result = run(desktop, click(1), host=HOST, never=Never(sites=("blocked.example.com",)))
+    result = run(desktop, last(click(1)), host=HOST, never=Never(sites=("blocked.example.com",)))
     assert result.outcome.status == "unverified" and result.sent == [("click", LINK.name)]
-    assert len(result.model.prompts) == 1 and "Private content" not in result.outcome.message
+    assert "off limits" in result.model.prompts[1] and "Private content" not in result.model.prompts[1]
 
 
 def test_the_title_with_the_number_of_an_unnamed_arrow_means_the_title():
@@ -286,10 +299,12 @@ def test_select_option_checks_that_the_popup_belongs_to_the_dropdown():
     assert r.outcome.status == "done" and r.sent == [("click", "Language"), ("click", "Deutsch")]
 
 
-def test_link_click_leaves_a_dialog_of_the_old_page_to_the_user():
-    after = web(LINK, dialog="Leave this page?")
-    result = run(FakeDesktop(web(LINK), {("click", LINK.name): after}), last(click(1)), host=HOST)
-    assert result.outcome.status == "unverified" and "Leave this page?" in result.outcome.message
+def test_a_request_goes_on_in_a_dialog_that_a_link_opened():
+    link = replace(LINK, name="Filters", href="https://example.com/issues#")
+    desktop = FakeDesktop(web(link), {("click", "Filters"): web(el(2, "button", "Open issues"), dialog="Filters"),
+                                      ("click", "Open issues"): web(link, el(3, "button", "Clear"))})
+    result = run(desktop, click(1), last(click(2)), host=HOST)
+    assert result.outcome.status == "done" and result.sent == [("click", "Filters"), ("click", "Open issues")]
 
 
 def test_a_link_redirect_waits_for_content_before_the_next_decision(clock):

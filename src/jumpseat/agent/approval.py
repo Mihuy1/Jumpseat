@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..never import Never
-from ..types import Action, Address, AppRef, Element, Kind, Observation
+from ..types import Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
 from .words import (
@@ -101,17 +101,10 @@ def blocked_app(app: AppRef, never: Never = NO_LIST) -> str:
 
 
 def blocked_destination(address: str, never: Never) -> str:
+    """Why a link with this address is not pressed, or ""."""
     if PASSWORD_PAGES.match(address):
         return "I don’t touch password managers."
     return off_limits(host(address)) or _listed(address, never)
-
-
-def protected_input(obs: Observation) -> str:
-    if obs.secure_input or (obs.focused and obs.focused.secure):
-        return "A password is being entered, so I’m keeping my hands off."
-    if obs.address is Address.UNREADABLE:
-        return "I can’t tell which page is in front."
-    return ""
 
 
 def blocked(action: Action, obs: Observation, element: Element | None = None,

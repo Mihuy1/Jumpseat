@@ -970,8 +970,7 @@ class Agent:
                 return None
             words = phrase(action, obs, element)
         browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
-        if why := (approval.blocked(action, obs, element, goal, self.never)
-                   or self._blocked_default(goal, browser) or self._blocked_link(action, obs, element)):
+        if why := self._blocked(action, obs, element, goal) or self._blocked_default(goal, browser):
             self._trace.write("blocked", action=words.ask, why=why)
             return self._told("refused", why)
         if double:
@@ -1002,8 +1001,7 @@ class Agent:
             obs, element = found
             action = replace(action, id=element.id)
             words = phrase(action, obs, element)
-            if why := (approval.blocked(action, obs, element, goal, self.never)
-                       or self._blocked_link(action, obs, element)):
+            if why := self._blocked(action, obs, element, goal):
                 self._trace.write("blocked", action=words.ask, why=why)
                 return self._told("refused", why)
         if (question := self._question(action, obs, element)) and not self._allowed(question):
@@ -1545,7 +1543,12 @@ class Agent:
         return None
 
     def _special_safe(self, action: Action, obs: Observation, element: Element) -> None:
-        if why := approval.blocked(action, obs, element, never=self.never) or approval.protected_input(obs):
+        why = approval.blocked(action, obs, element, never=self.never)
+        if not why and (obs.secure_input or (obs.focused and obs.focused.secure)):
+            why = "A password is being entered, so I’m keeping my hands off."
+        if not why and obs.address is Address.UNREADABLE:
+            why = "I can’t tell which page is in front."
+        if why:
             raise Halt("refused", why)
 
     def _special_fresh(self, action: Action, before: Observation, element: Element) -> tuple[Observation, Element]:
@@ -1934,7 +1937,7 @@ class Agent:
             return None
         targets = several.order(list({e.id: e for e, _ in picks}.values()), obs)
         for e in targets:  # before anything is sent
-            if why := approval.blocked(Action(Kind.CLICK, id=e.id), obs, e, never=self.never):
+            if why := self._blocked(Action(Kind.CLICK, id=e.id), obs, e):
                 return self._told("refused", why)
         if self.dry_run:
             first = phrase(Action(Kind.CLICK, id=targets[0].id), obs, targets[0]).ask
@@ -2024,7 +2027,7 @@ class Agent:
                     raise Halt("unverified", f"{CHANGED}.")
                 now, element = found
             click = Action(Kind.CLICK, id=element.id)
-            if why := approval.blocked(click, now, element, never=self.never):
+            if why := self._blocked(click, now, element):
                 raise Halt("refused", why)
             words = phrase(click, now, element)
             if question := self._question(click, now, element):
@@ -2033,7 +2036,7 @@ class Agent:
                     raise Halt("stopped", f"You didn’t allow it: {words.ask}")
                 fields, window = _fields(now), now.window
                 now, element = self._there(target, start)
-                if (approval.blocked(click, now, element, never=self.never) or self._question(click, now, element) != question
+                if (self._blocked(click, now, element) or self._question(click, now, element) != question
                         or (_fields(now), now.window) != (fields, window)):
                     raise Halt("unverified", f"{CHANGED}.")
             self._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
@@ -2208,30 +2211,23 @@ class Agent:
                 return approval.blocked_app(self.desktop.resolve_app("default browser"), self.never)
         return ""
 
-    def _click_link(self, action: Action, element: Element | None) -> Element | None:
-        if (action.kind == Kind.CLICK and element and element.role == "link"
-                and not self._instant and getattr(self.model, "host", "")):
-            return element
-        return None
+    def _on_link(self, action: Action, element: Element | None) -> bool:
+        """Whether a cloud model's click lands on a link."""
+        return (action.kind in (Kind.CLICK, Kind.LOOK) and element is not None and element.role == "link"
+                and not self._instant and bool(getattr(self.model, "host", "")))
 
-    def _blocked_link(self, action: Action, obs: Observation, element: Element | None) -> str:
-        if (link := self._click_link(action, element)) is None:
-            return ""
-        if why := approval.protected_input(obs):
+    def _blocked(self, action: Action, obs: Observation, element: Element | None, goal: AppRef | str = "") -> str:
+        """`approval.blocked`, and for a link also where it leads. A redirect can only be seen after the press."""
+        if (why := approval.blocked(action, obs, element, goal, self.never)) or not self._on_link(action, element):
             return why
-        if not link.enabled:
-            return "The link is disabled."
-        if not (href := special.link_address(link).strip()):
-            return ""
+        href = special.link_address(element).strip()
         if why := approval.blocked_destination(href, self.never):
             return why
         if not href.lower().startswith(("http://", "https://")):
-            scheme, colon, _ = href.partition(":")
-            return approval.blocked_app(AppRef(scheme, ""), self.never) if colon else ""
-        if not addresses.same_web_address(href, href):
-            return "The link's address could not be read as a web address."
-        # A press can't choose the browser. The Current window tells us whether it needs the default.
-        return self._blocked_default(href, self._browser(Action(Kind.CLICK), obs)) if self.never.apps else ""
+            return approval.blocked_app(AppRef(href.partition(":")[0], ""), self.never)
+        # A press can't choose the browser: it is the one in front, or else the default one.
+        why = self._blocked_default(href, None)
+        return why if why and self._browser(Action(Kind.CLICK), obs) is None else ""
 
     def _blocked_double_click_destination(self, element: Element, obs: Observation) -> str:
         """Known destinations of a double-click need the same checks as open."""
@@ -2388,17 +2384,17 @@ class Agent:
                 self._revalidation_failed("target_unmatched", obs, fresh, matches=len(matches))
                 return None
             now = matches[0]
+            if self._on_link(action, element) and (
+                    obs.window != fresh.window or fresh.truncated and not obs.truncated
+                    or not _valid_rect(now.rect) or not several.same_context(element, obs, now, fresh)
+                    or (element.page, element.popup, element.editable) != (now.page, now.popup, now.editable)
+                    or element.native_id and element.native_id != now.native_id
+                    or element.href.partition("#")[2] != now.href.partition("#")[2]):
+                self._revalidation_failed("link_target_changed", obs, fresh)
+                return None
         else:
             now = None
-        if (link := self._click_link(action, element)) is not None and (
-                now is None or obs.window != fresh.window or fresh.truncated and not obs.truncated
-                or not _valid_rect(now.rect) or not several.same_context(link, obs, now, fresh)
-                or (link.page, link.popup, link.editable) != (now.page, now.popup, now.editable)
-                or link.native_id and link.native_id != now.native_id
-                or link.href.partition("#")[2] != now.href.partition("#")[2]):
-            self._revalidation_failed("link_target_changed", obs, fresh)
-            return None
-        if approval.blocked(action, fresh, now, goal, self.never) or self._blocked_link(action, fresh, now):
+        if self._blocked(action, fresh, now, goal):
             self._revalidation_failed("blocked", obs, fresh)
             return None  # the next look says why
         if question:
@@ -2596,7 +2592,7 @@ class Agent:
             if double_target in self._unverified_doubles:
                 self._note(DOUBLE_CLICKED)
                 return None
-        link = self._click_link(action, found[1])
+        link = action.kind == Kind.CLICK and self._on_link(action, found[1])
         if self._instant or link:
             self.desktop.stop.check()
             if time.monotonic() > self._deadline:
@@ -2676,13 +2672,15 @@ class Agent:
             opened += " double click icon item file folder result"
         final = action.last and not unclear and not ((opening or double) and self._wants_more_than(opened))
 
-        def link_navigated(now: Observation) -> bool:
-            return bool(link and now.url and now.url != obs.url and now.address is not Address.UNREADABLE)
+        def navigated(now: Observation) -> bool:
+            """Another address is evidence enough for a link, wherever a redirect went."""
+            return (link and bool(now.url) and now.url != obs.url
+                    and Address.UNREADABLE not in (obs.address, now.address) and not self._blocked_place(now))
 
         def verified(now: Observation) -> bool:
             if now.address is Address.UNREADABLE or self._blocked_place(now):
                 return False
-            if link_navigated(now):
+            if navigated(now):
                 return True
             if now.dialog:
                 return False
@@ -2737,14 +2735,12 @@ class Agent:
                 after = self._settle(obs, opening or double, CALM if loose else 0,
                                      enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking,
-                                     link_click=action if link else None)
+                                     navigated=navigated if link and action.last else None)
             if closer is not None and not after.dialog and not self._gone(closer, obs, obs, after, [closer]):
                 after = self._settle(after, False)  # a question may take a moment to come up
                 if stays := not self._gone(closer, obs, obs, after, [closer]):
                     words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
                     self._did[-1], model_did = Did(sent.kind, words.did, False), ""
-        except Halt as halt:
-            return self._ended(halt.status, halt.why)
         except Paused:
             if searching:
                 self._did[-1] = Did(sent.kind, "Could not verify the search text in Spotlight", False)
@@ -2755,7 +2751,7 @@ class Agent:
             self._note(f"{model_did or words.did}. Result: see the screen")
             raise
         scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
-        if unclear and link_navigated(after):
+        if unclear and navigated(after):
             unclear, final = "", action.last
             self._did[-1] = self._did[-1]._replace(clear=True)
         same = _signature(after) == _signature(obs) and not scrolled
@@ -3001,11 +2997,11 @@ class Agent:
         return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
 
     def _settle(self, before: Observation, opening: bool, still: float = 0,
-                enough: Callable[[Observation], bool] | None = None, checked_for: float = 0, *,
-                link_click: Action | None = None) -> Observation:
+                enough: Callable[[Observation], bool] | None = None, checked_for: float = 0,
+                navigated: Callable[[Observation], bool] | None = None) -> Observation:
         """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
         without any change that it takes. `enough`: whether the request can end with what one look shows; then no second
-        one is needed. A new page also gets time to load."""
+        one is needed. A new page also gets time to load, unless `navigated` says that its address is enough."""
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         patience = max(0, patience - checked_for)  # direct control reads already waited for this change
         start, last, old = time.monotonic(), None, _signature(before)
@@ -3021,13 +3017,6 @@ class Agent:
             delay = min(0.24, delay * 2)
             began = time.monotonic()
             now = self._observe(patient=False)
-            if link_click:
-                known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
-                if self._blocked_place(known) or approval.protected_input(known):
-                    raise Halt("unverified", "A window that is off limits came to the front.")
-                if (now.dialog and now.dialog != before.dialog
-                        and (now.window_key, now.url) == (before.window_key, before.url)):
-                    raise Halt("unverified", _asks(now.dialog))
             took = time.monotonic() - start
             looks, looking, said = looks + 1, looking + time.monotonic() - began, said + bool(now.loading)
             calm = last is not None and _nearly(last, now)
@@ -3044,7 +3033,7 @@ class Agent:
                 held = "address" if took < PAGE_PATIENCE and (self.never.sites or now.window_key != self._silent) else ""
                 if not held:
                     self._silent = now.window_key
-            elif link_click and link_click.last and now.url and now.url != before.url:
+            elif navigated and navigated(now):
                 held, rule = "", "enough"
             elif coming:
                 held = coming

@@ -278,11 +278,19 @@ pages, Instant Actions, or controls whose middle can be seen, which cost nothing
 
 ### Links, checkboxes and dropdowns
 
-Cloud models use `click(element, id)` for listed links. The usual title and number correction applies. Jumpseat
-checks the link it will press, including its destination and the default browser when needed. After the press,
-a changed, readable address on an allowed page is enough evidence, including after a redirect. With the same
-address, Jumpseat uses the usual evidence from changes on the screen. If the Request continues, the same wait
-gives the new page's content time to load before the next Decision. Holo uses its existing click checks.
+Cloud models press a link with `click`, as anything else in the Screen list. Code sees that it is a link and does the rest. Holo's
+clicks stay as they were.
+
+- **Before the press** the link's own address is checked (`Agent._blocked`). The Request ends as refused if it leads to a Blocked website, a
+  password manager or a Blocked app, or if it would open in a Blocked default browser. `click_by_sight` and `click_all` check the same.
+  A redirect can't be known before the press: a Blocked page that opens is not read, and the model can only open something else.
+- **Still the same link?** The check before every click also compares the window's title, what the link belongs to and the part of
+  its address after "#". What follows the "?" may differ, as counted links and adverts change it by themselves.
+- **After the press** another address in the Current window is evidence enough. It doesn't have to be the link's own, so redirects count. If
+  the address stays the same, as with a link that opens a menu or a dialog, a tab in the background or another app, it is judged by what else changed, as for
+  any click. The model then goes on in a dialog.
+- **The wait** is the one of every click (`Agent._settle`). If the click ends the Request, it stops at the first look that shows another
+  address. If more follows, it goes on until the new page's content is there.
 
 Cloud models can set checkboxes and dropdowns when eligible controls have numbers in the Screen list.
 
@@ -301,10 +309,10 @@ Cloud models can set checkboxes and dropdowns when eligible controls have number
   A clipped, incomplete, unassociated, or ambiguous list is left open without choosing an option. Editable comboboxes
   use the existing tools. Controls that do not report the resulting value stay unverified.
 
-The checkbox and dropdown Actions use the existing Approval mode and desktop checks. Each press and verification
-wait appears in the run log. Selecting a dropdown option counts as one Action. If code cannot confirm the result,
-it reports what it observed. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause ends the
-Request.
+Checkboxes and dropdowns use the same Approval mode and desktop checks as other clicks. Each press and each wait for its result is in the run
+log, and choosing from a dropdown counts as one Action. If a press may have gone through but its result can't be seen, code never sends
+it again. When it was the last Action, the Request ends as `unverified`. Otherwise the model is told what could not be confirmed and decides
+from the new screen. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a press ends the Request.
 
 For fixtures, use a stable accessible name and a separately readable current value for a dropdown. In the headless
 browser, put `aria-expanded` and `aria-controls` on the combobox and put the `option` or `menuitem` entries in the

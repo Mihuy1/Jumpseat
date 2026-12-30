@@ -1854,18 +1854,23 @@ Marks in a table are not tried with a model yet.
 
 ## 80. Click opens links too
 
-Built on 2026-12-30 after the price comparison try in decision 79. Both tools pressed the same control.
-Picking between them made the model guess how the page described a link that looked like a button.
-The separate link wait could run for five seconds and still report no arrival after a successful redirect.
+Built on 2026-12-30, after the try in decision 79. Cloud models had two tools for the same press, `click` and `open_link`. They had to know
+whether something that looks like a button is a link, and chose differently for the same thing. `open_link` also waited 5 seconds for the link's own
+address, so after a redirect it said that it could not verify where the link opened, though the page was there: 26 of 52 uses in real logs ran out of time.
 
-- **One cloud tool for one press.** `click` takes the name and number and checks the target and its
-  destination before pressing. The Approval mode checks still apply. Saved Decisions using `open_link`
-  can be read as clicks. Holo keeps its own schema and click behavior.
-- **Use the ordinary wait.** A new readable address on an allowed page confirms the press, including
-  after a redirect. With the same address, the ordinary screen changes show what happened. When the
-  Request continues, the wait reads the new page's content for the next Decision.
-- **Dropped the separate destination wait.** Matching the link's address would still make every redirect
-  wait. The result says what the Current window shows.
+- **One tool.** The model clicks any listed thing, and code looks at whether it is a link. An `open_link` in an old Decision is read as `click`.
+- **Where a link leads is checked before the press,** as `open_link` did: Blocked websites and apps, password managers, a Blocked default
+  browser. Now also for `click_by_sight` and `click_all`, which never checked it.
+- **Another address is evidence enough.** It doesn't have to match the link's, so redirects count. A page that changes its own address just then
+  counts too. That is accepted. With the same address it is judged by what else changed, as for any click.
+- **One wait.** The Request ends at the first look with another address, or goes on once the new page's content is there. With a pretend
+  desktop that needs 0.2 s for a look and changes its page after 0.5 s, the time after the press went from 1.0 to 0.7 s for a last click and from
+  1.6 to 0.8 s when more follows. With a redirect it went from 5.0 and 5.2 s to the same 0.7 and 0.8 s.
+- **What a review took out again.** The first version kept `open_link`'s reasons to end the Request, also for links that only `click` had
+  pressed before. A link that opened a dialog, a password field that had the keyboard before or after the press, and an address of an
+  unusual form each ended it. Now they are treated as for any click.
+- **The check for the same single thing stays,** with what `open_link` compared on top for links with a name. Open: it includes the window's title, so on a page
+  whose title keeps changing, such as one with a running time, a link may be refused again and again. `click` alone didn't compare it.
+- **Holo** keeps its prompt, schema and clicks.
 
-A live run with a cloud model is still to try. The same check before the press still runs. A faster check
-is for a later change.
+Not tried with a real model yet.

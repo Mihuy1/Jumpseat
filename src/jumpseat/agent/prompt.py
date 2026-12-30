@@ -68,8 +68,9 @@ asked for, never the browser it is shown in, and url your best guess at its web 
 still have to read the results.
 
 Listed controls
-- click presses a listed link, button, tab or other control without a more specific action. Only things with a number can be clicked by id: \
-never pick another id instead. For a control without a name, say in element what it does.
+- click presses one listed thing, such as a link, button, tab or menu item, also when the user says "open". If an action \
+below is made for what you want to do, use that one. element is the thing's name; for one without a name, say what it does. \
+Only things with a number can be clicked by id: never pick another id instead.
 - double_click is for when the user asks for it or an item normally needs it to open, such as a Finder file, folder or \
 app result. Give its name and id, or id 0 and its visible label when it has no number. Two separate clicks only select \
 the item, and so did a double-click after which nothing opened.
