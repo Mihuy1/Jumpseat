@@ -1756,3 +1756,16 @@ closed again" failed after "scroll down". It replaces what [entry 72](#72-cloud-
 - **The closed tab's name is told.** It was only "Pressed cmd+w". Only to cloud models: Holo's messages stay as they were measured. In the panel nothing changes.
 
 **Not tried** on real models.
+
+## 75. Old values written by code
+
+2026-12-30. "Change it back to what it was" failed or had to guess when the model did not write down the value a control had before a
+change, especially when a Request ended with its last Action ([research/request-notes.md](research/request-notes.md)).
+
+- **Written by code for cloud models:** confirmed changes to checkboxes, switches, option buttons, sliders and dropdowns record
+  `" from …"` with the value read just before the change (for an option button, the option that was selected before in the same group;
+  for `set_checked_many`, only the controls that really changed).
+- **Omitted when uncertain or private:** left out when the old value could not be read or the change could not be confirmed, and never
+  recorded for text fields (including editable comboboxes typed into) or password fields.
+- **Model and log only:** included in tool outputs, the run log, and the record passed to the next Request. Cloud models are told that
+  Jumpseat's recorded line counts if something they wrote disagrees. What the user sees and Holo's messages stay unchanged.

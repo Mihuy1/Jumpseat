@@ -421,4 +421,4 @@ def test_follow_up_action_continues_after_batch(clock, monkeypatch):
             last(click(3)), host=HOST)
     assert r.outcome.status == "done"
     assert r.sent == [("click", "Email alerts"), ("click", "Push notifications"), ("click", "Save")]
-    assert "Set “Email alerts” and “Push notifications” to on." in r.model.prompts[1]
+    assert "Set “Email alerts” and “Push notifications” to on from off." in r.model.prompts[1]

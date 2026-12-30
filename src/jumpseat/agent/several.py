@@ -179,10 +179,12 @@ def told(done: list[str], unclear: list[str], left: list[str], tabs: bool) -> st
     return ". ".join(out)
 
 
-def told_checked(done: list[str], already: list[str], unclear: list[str], left: list[str], checked: bool) -> str:
+def told_checked(done: list[str], already: list[str], unclear: list[str], left: list[str], checked: bool,
+                 *, with_old: bool = False) -> str:
     """What happened to a checkbox group, by what code saw, in the names it gave them."""
     state = "on" if checked else "off"
-    out = [f"Set {_listed(done)} to {state}"] if done else []
+    old = f" from {'off' if checked else 'on'}" if with_old else ""
+    out = [f"Set {_listed(done)} to {state}{old}"] if done else []
     if already:
         verb = "was" if len(already) == 1 else "were"
         out.append(f"{_listed(already)} {verb} already {state}")
