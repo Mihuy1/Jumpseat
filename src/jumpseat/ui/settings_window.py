@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSlider,
     QStackedWidget,
     QToolBar,
     QToolButton,
@@ -59,6 +60,7 @@ class SettingsWindow(QMainWindow):
         *,
         on_applied: Callable[[], None] | None = None,
         on_never_changed: Callable[[], None] | None = None,
+        on_memory_changed: Callable[[], None] | None = None,
         current_approve: Callable[[], str] | None = None,
         approve_unsaved: Callable[[], bool] | None = None,
         on_approve_changed: Callable[[str], None] | None = None,
@@ -72,6 +74,7 @@ class SettingsWindow(QMainWindow):
         self.actions = actions
         self._on_applied = on_applied
         self._on_never_changed = on_never_changed
+        self._on_memory_changed = on_memory_changed
         self._current_approve = current_approve
         self._approve_unsaved = approve_unsaved
         self._on_approve_changed = on_approve_changed
@@ -195,6 +198,9 @@ class SettingsWindow(QMainWindow):
         self.model_stack.addWidget(self.model_form)
         self.model_stack.addWidget(self.local_form)
         page_layout.addWidget(self.model_stack)
+
+        self.memory_card = MemoryCard(save_memory=self.apply_memory)
+        page_layout.addWidget(self.memory_card)
 
         self.load_error = QLabel("")
         self.load_error.setTextFormat(Qt.TextFormat.PlainText)
@@ -350,6 +356,7 @@ class SettingsWindow(QMainWindow):
         else:
             self.use_cloud_button.setChecked(True)
         self._apply_use_ui()
+        self.memory_card.load_memory(loaded.remember_requests, loaded.remember_minutes)
         self.blocked_tab.load_never(loaded.never)
         self.permissions_tab.load_approve(approve_mode)
         self.permissions_tab.invalidate_checks()
@@ -379,6 +386,20 @@ class SettingsWindow(QMainWindow):
         self.load_error.hide()
         if self._on_never_changed is not None:
             self._on_never_changed()
+        return True
+
+    def apply_memory(self, requests: int, minutes: int) -> bool:
+        current = settings.read_existing()
+        updated = replace(current, remember_requests=requests, remember_minutes=minutes)
+        settings.save(updated)
+        self._loaded_settings = replace(
+            self._loaded_settings,
+            remember_requests=requests,
+            remember_minutes=minutes,
+        )
+        self.load_error.hide()
+        if self._on_memory_changed is not None:
+            self._on_memory_changed()
         return True
 
     def apply_approve(self, mode: str) -> bool:
@@ -559,6 +580,7 @@ class SettingsWindow(QMainWindow):
         self.load_error.setStyleSheet(f"color: {theme.css(t.accent)}")
         self.model_form.restyle()
         self.local_form.restyle()
+        self.memory_card.restyle(t)
         self.speech_form.restyle()
         self.blocked_tab.restyle(t)
         self.permissions_tab.restyle(t)
@@ -584,6 +606,7 @@ class SettingsWindow(QMainWindow):
     def _apply_use_ui(self) -> None:
         is_local = self.selected_use() == "local"
         self.model_stack.setCurrentIndex(1 if is_local else 0)
+        self.memory_card.setVisible(not is_local)
 
     def _handle_escape(self) -> None:
         if self.current_tab() == "speech":
@@ -698,6 +721,201 @@ class SettingsWindow(QMainWindow):
         width = max(button.sizeHint().width() for button in self.tabs.values())
         for button in self.tabs.values():
             button.setMinimumWidth(width)
+
+
+class MemoryCard(QFrame):
+    """Cloud Memory sliders on the Model tab. Saves immediately without reloading the model."""
+
+    def __init__(
+        self,
+        *,
+        save_memory: Callable[[int, int], bool] | None = None,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.setObjectName("memoryCard")
+        self._save_memory = save_memory
+        self._requests = settings.Settings().remember_requests
+        self._minutes = settings.Settings().remember_minutes
+        self._build()
+        self.load_memory(self._requests, self._minutes)
+        self.restyle(theme.current())
+
+    def _build(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(10)
+
+        header = QVBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(2)
+        self.title_label = QLabel("Memory")
+        self.title_label.setFont(theme.font(13, QFont.Weight.DemiBold))
+        self.hint_label = QLabel(
+            "What a cloud model knows from earlier Requests. Applies from the next Request."
+        )
+        self.hint_label.setFont(theme.font(11.5))
+        self.hint_label.setWordWrap(True)
+        header.addWidget(self.title_label)
+        header.addWidget(self.hint_label)
+        layout.addLayout(header)
+
+        self._divider1 = self._make_divider()
+        layout.addWidget(self._divider1)
+
+        req_top = QHBoxLayout()
+        req_top.setContentsMargins(0, 0, 0, 0)
+        self.requests_label = QLabel("Requests to remember")
+        self.requests_label.setFont(theme.font(12.5, QFont.Weight.Medium))
+        self.requests_value = QLabel("")
+        self.requests_value.setFont(theme.font(12.5, QFont.Weight.Medium))
+        self.requests_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        req_top.addWidget(self.requests_label)
+        req_top.addStretch(1)
+        req_top.addWidget(self.requests_value)
+        layout.addLayout(req_top)
+
+        self.requests_slider = QSlider(Qt.Orientation.Horizontal)
+        self.requests_slider.setRange(0, 10)
+        self.requests_slider.setSingleStep(1)
+        self.requests_slider.setPageStep(1)
+        self.requests_slider.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.requests_slider.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.requests_slider.setAccessibleName("Requests to remember")
+        self.requests_slider.setAccessibleDescription(
+            "Number of earlier Requests a cloud model remembers, from 0 to 10. 0 turns Memory off."
+        )
+        self.requests_label.setBuddy(self.requests_slider)
+        self.requests_slider.valueChanged.connect(self._on_requests_changed)
+        self.requests_slider.sliderReleased.connect(self._commit)
+        layout.addWidget(self.requests_slider)
+
+        self._divider2 = self._make_divider()
+        layout.addWidget(self._divider2)
+
+        min_top = QHBoxLayout()
+        min_top.setContentsMargins(0, 0, 0, 0)
+        self.minutes_label = QLabel("Forget after")
+        self.minutes_label.setFont(theme.font(12.5, QFont.Weight.Medium))
+        self.minutes_value = QLabel("")
+        self.minutes_value.setFont(theme.font(12.5, QFont.Weight.Medium))
+        self.minutes_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        min_top.addWidget(self.minutes_label)
+        min_top.addStretch(1)
+        min_top.addWidget(self.minutes_value)
+        layout.addLayout(min_top)
+
+        self.minutes_slider = QSlider(Qt.Orientation.Horizontal)
+        self.minutes_slider.setRange(1, 60)
+        self.minutes_slider.setSingleStep(1)
+        self.minutes_slider.setPageStep(5)
+        self.minutes_slider.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.minutes_slider.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.minutes_slider.setAccessibleName("Forget after")
+        self.minutes_slider.setAccessibleDescription(
+            "Minutes before each remembered Request is forgotten, from 1 to 60."
+        )
+        self.minutes_label.setBuddy(self.minutes_slider)
+        self.minutes_slider.valueChanged.connect(self._on_minutes_changed)
+        self.minutes_slider.sliderReleased.connect(self._commit)
+        layout.addWidget(self.minutes_slider)
+
+        self.error_label = QLabel("")
+        self.error_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.error_label.setWordWrap(True)
+        self.error_label.setFont(theme.font(11.5))
+        self.error_label.hide()
+        layout.addWidget(self.error_label)
+
+    @staticmethod
+    def _make_divider() -> QFrame:
+        line = QFrame()
+        line.setObjectName("memoryDivider")
+        line.setFixedHeight(1)
+        return line
+
+    @staticmethod
+    def _format_requests(value: int) -> str:
+        return "0 (off)" if value == 0 else str(value)
+
+    @staticmethod
+    def _format_minutes(value: int) -> str:
+        return "1 minute" if value == 1 else f"{value} minutes"
+
+    def load_memory(self, requests: int, minutes: int) -> None:
+        self._requests = max(0, min(10, requests))
+        self._minutes = max(1, min(60, minutes))
+        self._sync_sliders()
+        self.error_label.clear()
+        self.error_label.hide()
+
+    def restyle(self, t: theme.Theme) -> None:
+        c = semantic_colors(t)
+        self.setStyleSheet(
+            f"QFrame#memoryCard {{ background: {c['group_bg']};"
+            f" border: 1px solid {theme.css(t.border)}; border-radius: 10px; }}"
+            f"QFrame#memoryDivider {{ background: {c['divider']}; border: 0; }}"
+            f"QSlider::groove:horizontal {{ height: 4px; background: {theme.css(t.border)};"
+            f" border-radius: 2px; }}"
+            f"QSlider::sub-page:horizontal {{ background: {theme.css(t.accent)};"
+            f" border-radius: 2px; }}"
+            f"QSlider::handle:horizontal {{ background: {theme.css(t.surface)};"
+            f" border: 1.5px solid {theme.css(t.border)}; width: 14px; height: 14px;"
+            f" margin: -6px 0; border-radius: 8px; }}"
+            f"QSlider::handle:horizontal:hover, QSlider::handle:horizontal:focus {{"
+            f" border-color: {theme.css(t.accent)}; }}"
+        )
+        self.title_label.setStyleSheet(f"color: {theme.css(t.text)}")
+        self.hint_label.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.requests_label.setStyleSheet(f"color: {theme.css(t.text)}")
+        self.minutes_label.setStyleSheet(f"color: {theme.css(t.text)}")
+        self.requests_value.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.minutes_value.setStyleSheet(f"color: {theme.css(t.muted)}")
+        self.error_label.setStyleSheet(f"color: {theme.css(t.accent)}")
+
+    def _sync_sliders(self) -> None:
+        self.requests_slider.blockSignals(True)
+        self.requests_slider.setValue(self._requests)
+        self.requests_slider.blockSignals(False)
+        self.requests_value.setText(self._format_requests(self._requests))
+        self.minutes_slider.blockSignals(True)
+        self.minutes_slider.setValue(self._minutes)
+        self.minutes_slider.blockSignals(False)
+        self.minutes_value.setText(self._format_minutes(self._minutes))
+
+    def _on_requests_changed(self, value: int) -> None:
+        self.requests_value.setText(self._format_requests(value))
+        if not self.requests_slider.isSliderDown():
+            self._commit()
+
+    def _on_minutes_changed(self, value: int) -> None:
+        self.minutes_value.setText(self._format_minutes(value))
+        if not self.minutes_slider.isSliderDown():
+            self._commit()
+
+    def _commit(self) -> None:
+        requests = self.requests_slider.value()
+        minutes = self.minutes_slider.value()
+        if requests == self._requests and minutes == self._minutes:
+            return
+        if self._save_memory is not None:
+            try:
+                ok = bool(self._save_memory(requests, minutes))
+            except Exception as error:  # noqa: BLE001 - shown inline
+                self._revert(str(error).strip().split("\n")[0])
+                return
+            if not ok:
+                self._revert("Could not save Memory settings to config.toml.")
+                return
+        self._requests = requests
+        self._minutes = minutes
+        self.error_label.clear()
+        self.error_label.hide()
+
+    def _revert(self, message: str) -> None:
+        self._sync_sliders()
+        self.error_label.setText(message)
+        self.error_label.show()
 
 
 def _tab_icon(name: str, color: QColor) -> QIcon:

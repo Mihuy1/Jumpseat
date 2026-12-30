@@ -295,6 +295,39 @@ def test_how_long_a_request_is_remembered(config):
         settings.parse('remember_seconds = "long"')
 
 
+def test_cloud_memory_settings_default_validate_and_round_trip(config):
+    # Existing files without the two new settings get the defaults, whatever remember_seconds says.
+    for text in ("", "remember_seconds = 0\n", "remember_seconds = 30\n"):
+        parsed = parse(text)
+        assert parsed.remember_requests == 5
+        assert parsed.remember_minutes == 10
+
+    for requests, minutes in ((0, 1), (3, 25), (10, 60)):
+        target = Settings(remember_requests=requests, remember_minutes=minutes)
+        save(target)
+        loaded = load()
+        assert loaded.remember_requests == requests
+        assert loaded.remember_minutes == minutes
+
+    for bad in (
+        "remember_requests = -1\n",
+        "remember_requests = 11\n",
+        "remember_requests = true\n",
+        'remember_requests = "5"\n',
+    ):
+        with pytest.raises(SettingsError, match=r"Line 1 .*remember_requests .*0 to 10"):
+            parse(bad)
+
+    for bad in (
+        "remember_minutes = 0\n",
+        "remember_minutes = 61\n",
+        "remember_minutes = false\n",
+        'remember_minutes = "10"\n',
+    ):
+        with pytest.raises(SettingsError, match=r"Line 1 .*remember_minutes .*1 to 60"):
+            parse(bad)
+
+
 def test_screen_list_setting_defaults_to_plain_and_round_trips(config):
     assert parse("").screen_list == "plain"
     with pytest.raises(SettingsError, match=r'Line 1 .*screen_list must be "grouped" or "plain"'):

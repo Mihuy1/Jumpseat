@@ -8,7 +8,7 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str; remember_requests: int; remember_minutes: int    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
 class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
@@ -29,9 +29,12 @@ class ChosenModel:                      # what the controller and `do` start and
     def start(self) -> Model: ...       # reads settings and key each time; a ModelServer only for "local"
     def stop(self) -> None: ...
     def reload_never(self) -> Never: ...  # updates rules independently of model startup
+    def reload_memory(self) -> None: ...  # updates cloud Memory limits independently of model startup
     never: Never
     host: str
     remember_seconds: int
+    remember_requests: int
+    remember_minutes: int
 
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
@@ -75,8 +78,10 @@ class Agent:
     def run(self, request: str, *, instant_actions: bool = True) -> Outcome: ...         # blocking; stops through desktop.stop
 # Outcome.message is told by code, Outcome.answer by the model: untrusted, and always shown apart
 
-# agent/memory.py                       # the last 5 Requests and Instant Actions for a cloud model, the last one for Holo and "again"
+# agent/memory.py                       # recent Requests and Instant Actions for a cloud model, the last one for Holo and "again"
 class Memory:
+    places: int                         # remember_requests, counted separately for Requests and Instant Actions
+    known: float                        # remember_minutes converted to seconds
     def __init__(self, seconds: float = 120) -> None: ...  # remember_seconds in config.toml
     def keep(self, last: Last, host: str, never: Never) -> None: ...   # host: Model.host, "" when local
     def take(self, host: str, never: Never, *, peek: bool = False) -> Last | None: ...  # the very last one; peek keeps it

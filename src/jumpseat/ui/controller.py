@@ -357,6 +357,14 @@ class Controller(QObject):
         if server is not None and hasattr(server, "reload_never"):
             server.reload_never()
 
+    def reload_memory(self) -> None:
+        """Reloads cloud Memory settings live without restarting the model."""
+        if self._quitting:
+            return
+        server = self._server
+        if server is not None and hasattr(server, "reload_memory"):
+            server.reload_memory()
+
     @property
     def reload_pending(self) -> bool:
         return self._reload_pending

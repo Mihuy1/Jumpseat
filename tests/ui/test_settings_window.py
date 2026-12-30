@@ -64,8 +64,12 @@ class FakeActions:
 def make_window(app, config):
     windows: list[SettingsWindow] = []
 
-    def create(actions: SetupActions, *, on_applied=None, reload_target=None):
-        win = SettingsWindow(actions, on_applied=on_applied or reload_target)
+    def create(actions: SetupActions, *, on_applied=None, reload_target=None, on_memory_changed=None):
+        win = SettingsWindow(
+            actions,
+            on_applied=on_applied or reload_target,
+            on_memory_changed=on_memory_changed,
+        )
         win.show()
         app.processEvents()
         windows.append(win)
@@ -717,3 +721,119 @@ def test_service_model_list_handles_failures_local_mode_typing_and_open_popup(
     form.model_combo.hidePopup()
     app.processEvents()
     assert not form._pending_models_refresh
+
+
+def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, make_window):
+    fake = FakeActions()
+    applied: list[bool] = []
+    memory_events: list[bool] = []
+    win = make_window(
+        fake.actions,
+        on_applied=lambda: applied.append(True),
+        on_memory_changed=lambda: memory_events.append(True),
+    )
+
+    card = win.memory_card
+    req_slider = card.requests_slider
+    min_slider = card.minutes_slider
+
+    # Shown for Cloud with default values, current-value labels, keyboard focus, and screen-reader names.
+    assert not card.isHidden()
+    assert req_slider.value() == 5 and card.requests_value.text() == "5"
+    assert min_slider.value() == 10 and card.minutes_value.text() == "10 minutes"
+    assert req_slider.accessibleName() == "Requests to remember"
+    assert min_slider.accessibleName() == "Forget after"
+    assert req_slider.focusPolicy() == Qt.FocusPolicy.StrongFocus
+    assert min_slider.focusPolicy() == Qt.FocusPolicy.StrongFocus
+
+    # Hidden when Local is chosen; shown again when switching back to Cloud.
+    win.use_local_button.click()
+    app.processEvents()
+    assert card.isHidden()
+    win.use_cloud_button.click()
+    app.processEvents()
+    assert not card.isHidden()
+
+    # Keyboard movement updates label, saves immediately, and notifies without reloading the model.
+    req_slider.setFocus()
+    QTest.keyClick(req_slider, Qt.Key.Key_Left)
+    app.processEvents()
+    assert req_slider.value() == 4 and card.requests_value.text() == "4"
+    assert settings.parse(config.read_text(encoding="utf-8")).remember_requests == 4
+    assert len(memory_events) == 1 and applied == []
+
+    min_slider.setFocus()
+    QTest.keyClick(min_slider, Qt.Key.Key_Right)
+    app.processEvents()
+    assert min_slider.value() == 11 and card.minutes_value.text() == "11 minutes"
+    assert settings.parse(config.read_text(encoding="utf-8")).remember_minutes == 11
+    assert len(memory_events) == 2 and applied == []
+
+    # Setting 0 shows off and survives a restart (a fresh SettingsWindow).
+    req_slider.setValue(0)
+    app.processEvents()
+    assert card.requests_value.text() == "0 (off)"
+    assert settings.parse(config.read_text(encoding="utf-8")).remember_requests == 0
+
+    reopened = make_window(fake.actions)
+    assert reopened.memory_card.requests_slider.value() == 0
+    assert reopened.memory_card.requests_value.text() == "0 (off)"
+    assert reopened.memory_card.minutes_slider.value() == 11
+    assert reopened.memory_card.minutes_value.text() == "11 minutes"
+
+    # Applying the Model tab or another setting preserves the Memory slider values.
+    reopened.model_form.thinking_combo.setCurrentIndex(
+        reopened.model_form.thinking_combo.findData("low")
+    )
+    assert reopened.apply()
+    reopened.apply_approve("nothing")
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved.remember_requests == 0 and saved.remember_minutes == 11
+    assert saved.cloud.thinking == "low" and saved.approve == "nothing"
+
+    # An invalid settings file is not overwritten when moving a slider.
+    broken = "remember_requests = 99\n"
+    config.write_text(broken, encoding="utf-8")
+    reopened.memory_card.requests_slider.setValue(3)
+    app.processEvents()
+    assert config.read_text(encoding="utf-8") == broken
+    assert reopened.memory_card.requests_slider.value() == 0
+    assert not reopened.memory_card.error_label.isHidden()
+
+
+def test_memory_slider_applies_to_next_request_without_reloading_model(
+    app, config, make_window, world, until, monkeypatch
+):
+    from jumpseat.app import ChosenModel, real_parts
+
+    # Controller.reload_memory calls server.reload_memory without restarting the model.
+    reloads: list[bool] = []
+    world.server.reload_memory = lambda: reloads.append(True)
+    world.controller.load()
+    until(lambda: world.server.started == 1)
+    world.controller.reload_memory()
+    assert reloads == [True] and world.server.started == 1
+
+    # End-to-end: Settings slider -> config.toml -> ChosenModel.reload_memory -> next Request's Memory.
+    settings.save(settings.Settings(use="cloud"))
+    created: list[object] = []
+
+    def fake_make_agent(desktop, model, on_event, confirm, mode="some", dry_run=False, **kwargs):
+        created.append(kwargs["memory"])
+        return object()
+
+    monkeypatch.setattr("jumpseat.app.make_agent", fake_make_agent)
+    monkeypatch.setattr("jumpseat.voice.languages.infer_languages", lambda: ("en",))
+    parts = real_parts()
+    chosen: ChosenModel = parts.server()
+    chosen.reload_memory()
+
+    fake = FakeActions()
+    win = make_window(fake.actions, on_memory_changed=chosen.reload_memory)
+    win.memory_card.requests_slider.setValue(2)
+    win.memory_card.minutes_slider.setValue(15)
+    app.processEvents()
+
+    parts.agent(None, object(), lambda _: None, lambda _: True, "some")
+    assert created[-1].places == 2
+    assert created[-1].known == 15 * 60

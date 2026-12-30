@@ -67,6 +67,14 @@ class ChosenModel:
     def remember_seconds(self) -> int:
         return self._settings.remember_seconds if self._settings else Settings().remember_seconds
 
+    @property
+    def remember_requests(self) -> int:
+        return self._settings.remember_requests if self._settings else Settings().remember_requests
+
+    @property
+    def remember_minutes(self) -> int:
+        return self._settings.remember_minutes if self._settings else Settings().remember_minutes
+
     def reload_never(self) -> Never:
         """Re-reads `[never]` from settings so Blocked edits apply live without restarting."""
         with self._settings_lock:
@@ -74,9 +82,28 @@ class ChosenModel:
             if self._settings is None:
                 self._settings = updated
             else:
-                self._settings = replace(self._settings, never=updated.never,
-                                         remember_seconds=updated.remember_seconds)
+                self._settings = replace(
+                    self._settings,
+                    never=updated.never,
+                    remember_seconds=updated.remember_seconds,
+                    remember_requests=updated.remember_requests,
+                    remember_minutes=updated.remember_minutes,
+                )
             return self._settings.never
+
+    def reload_memory(self) -> None:
+        """Re-reads Memory settings so slider edits apply from the next Request without restarting."""
+        with self._settings_lock:
+            updated = load_settings()
+            if self._settings is None:
+                self._settings = updated
+            else:
+                self._settings = replace(
+                    self._settings,
+                    remember_seconds=updated.remember_seconds,
+                    remember_requests=updated.remember_requests,
+                    remember_minutes=updated.remember_minutes,
+                )
 
     def start(self) -> Any:
         from .model.client import Model
@@ -187,6 +214,8 @@ def real_parts(dry_run: bool = False) -> Parts:
 
     def agent(desktop: Any, model: Any, on_event: Any, confirm: Any, mode: str) -> Any:
         memory.seconds = chosen.remember_seconds
+        memory.places = chosen.remember_requests
+        memory.known = chosen.remember_minutes * 60
         return make_agent(desktop, model, on_event, confirm, mode, dry_run, never=chosen.never,
                           memory=memory, draws=bool(getattr(model, "host", "")),  # only tried with cloud models
                           screen_list=chosen.screen_list)
@@ -196,6 +225,8 @@ def real_parts(dry_run: bool = False) -> Parts:
         as the model may not have got that far."""
         never = chosen.reload_never()
         memory.seconds = chosen.remember_seconds
+        memory.places = chosen.remember_requests
+        memory.known = chosen.remember_minutes * 60
         return make_agent(desktop, None, on_event, confirm, mode, dry_run, never=never,
                           memory=memory, host=chosen.host, screen_list=chosen.screen_list)
 
@@ -283,6 +314,7 @@ def run(parts: Parts | None = None, dry_run: bool = False, *,
                 actions,
                 on_applied=controller.reload_settings,
                 on_never_changed=controller.reload_never,
+                on_memory_changed=controller.reload_memory,
                 current_approve=lambda: controller.approve,
                 approve_unsaved=lambda: controller.approve_unsaved,
                 on_approve_changed=lambda mode: controller.set_approval(mode, persist=False),

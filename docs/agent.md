@@ -573,14 +573,16 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 
 | | Cloud model | Holo |
 |---|---|---|
-| Which | the last 5 Requests and the last 5 Instant Actions, counted apart | only the very last one, a Request or an Instant Action |
-| How long | 10 minutes after each one ended | `remember_seconds` after it ended, 2 minutes by default |
+| Which | up to `remember_requests` Requests and as many Instant Actions, counted apart (5 of each by default, 0–10) | only the very last one, a Request or an Instant Action |
+| How long | `remember_minutes` after each one ended (10 by default, 1–60) | `remember_seconds` after it ended, 2 minutes by default |
 | When a new Request starts | they stay | it is taken out |
 
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to.
   Also when it was stopped, denied or failed: that is when "the other one" is said.
-- **The number and the time** for a cloud model are `PLACES` and `KNOWN` in `memory.py`, the same for Requests and Instant Actions, so with 0 places it gets neither. They are not settings yet. `remember_seconds` in `config.toml`
-  (0 to 3600, at the top level) is only for Holo and for "again", so 0 doesn't stop a cloud model from getting the earlier Requests.
+- **The number and the time** for a cloud model are `remember_requests` (0 to 10, default 5) and `remember_minutes` (1 to 60, default 10) at the top of `config.toml`,
+  also adjusted with the two **Memory** sliders on **Settings → Model** when Cloud is chosen. Changes save at once, apply from the next Request without reloading the model,
+  and a lower value trims what is already remembered. Both limits apply to Requests and Instant Actions. Setting **Requests to remember** to 0 turns Memory between Requests off. “Again” still works.
+  `remember_seconds` in `config.toml` (0 to 3600, at the top level) stays for Holo and for “again”.
 - **Never on disk as Memory**, and gone on quitting. But the run log has the exact text that went to the model, as `earlier`.
 - **Where in the prompt:** in the message with the new Request, in front of it, oldest first, each as `<earlier_request>`. After them the model is told that they are
   over, are only for understanding the new Request and must not be repeated or continued. With nothing remembered the message is only the Request.

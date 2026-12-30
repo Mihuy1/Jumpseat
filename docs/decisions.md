@@ -1717,7 +1717,7 @@ in between. How it works: "Earlier Requests" in [agent.md](agent.md#earlier-requ
 - **Starting a Request doesn't use them up.** Each one goes by its own time, or when five newer ones have ended.
 - **"Again" is kept apart:** still only the very last Request, for `remember_seconds`. An old Action isn't repeated by surprise.
 - **`remember_seconds` no longer decides what a cloud model gets.** Settings files have it written out as 120, so using it would have left everyone at 2 minutes.
-  Until the sliders are there, nothing turns this off for a cloud model.
+  Until the sliders are there, nothing turns this off for a cloud model. See [entry 76](#76-two-memory-sliders-on-the-model-tab-in-settings).
 - **A Request that names something Blocked is dropped alone.** Another service or a changed Blocked list clears everything, also when it is changed back later.
 - **The latest Instant Action is beside them,** for the same 10 minutes, without taking a place. Places of their own for more of them come separately.
 - **The run log has the exact text** that was sent along, to explain a wrong answer.
@@ -1769,3 +1769,15 @@ change, especially when a Request ended with its last Action ([research/request-
   recorded for text fields (including editable comboboxes typed into) or password fields.
 - **Model and log only:** included in tool outputs, the run log, and the record passed to the next Request. Cloud models are told that
   Jumpseat's recorded line counts if something they wrote disagrees. What the user sees and Holo's messages stay unchanged.
+
+## 76. Two Memory sliders on the Model tab in Settings
+
+2026-12-30, for [issue #69](https://github.com/Mihuy1/Jumpseat/issues/69), part of the Memory design in
+[request-notes.md](research/request-notes.md).
+
+- **Two new top-level settings** in `config.toml`: `remember_requests` (0 to 10, default 5) and `remember_minutes` (1 to 60, default 10).
+  Existing files without them get the defaults, whatever `remember_seconds` says; `remember_seconds` stays for Holo and for “again”.
+- **Shown only when Cloud is chosen** on **Settings → Model**, hidden for Holo.
+- **Saved at once, without reloading the model**, like Approval mode and the Blocked list. `Controller.reload_memory()` updates `ChosenModel`
+  and the next Request applies the new limits to `Memory` (trimming anything already remembered when lowered).
+- **The same limits apply to Requests and Instant Actions,** with a separate count for each. 0 Requests turns cloud Memory between Requests off, while “again” still works.
