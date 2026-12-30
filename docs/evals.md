@@ -27,7 +27,7 @@ Use this as seed data. Keep separate examples for measuring generalization. See 
 
 [Planner Action splits](research/planner-action-splits.md) is a compact 12-case single-decision benchmark
 over fixed synthetic Screen lists using Jumpseat's actual cloud prompt and JSON schema with drawing and
-specialized Actions (`open_link`, `set_checked`, `set_checked_many`, `select_option`), with no desktop backend. It tests
+specialized Actions (`set_checked`, `set_checked_many`, `select_option`), with no desktop backend. It tests
 six decision contrasts: open Google vs Google latest prices, completion after work vs factual answer vs
 mark a button, enable all mixed checkboxes vs disable a mixed subset, visual click vs inspect image color,
 field vs fieldless typing, and scroll to a named pricing section. Each case scores intent, arguments and

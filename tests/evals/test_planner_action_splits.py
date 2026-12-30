@@ -58,8 +58,7 @@ def test_exactly_twelve_unique_cases_with_cloud_prompt_drawing_and_specialized_a
         assert [set(branch["properties"]) for branch in answer_branches] == [{"tool_name", "content", "marks", "summary"}]
         seen_specialized.update(prepared.specialized.keys())
 
-    # Specialized Actions (open_link, set_checked, set_checked_many, select_option) are exercised across the suite.
-    assert seen_specialized == {"open_link", "set_checked", "set_checked_many", "select_option"}
+    assert seen_specialized == {"set_checked", "set_checked_many", "select_option"}
 
     # Scroll case must include the out-of-view Pricing heading and scroll position line.
     scroll_prep = bench.prepare_case(_by_id("scroll_to_pricing_section"))

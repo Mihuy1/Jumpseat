@@ -1851,3 +1851,21 @@ already skipped columns.
 them with `click` and 1 with `open_link`, in 7 to 14 seconds. In the one with `open_link` the shop opened, but was reported as not verified.
 Scrolling to the shop by name worked too. The version before, tried once, could not scroll to it, had the click refused 5 times and gave up after 30 seconds.
 Marks in a table are not tried with a model yet.
+
+## 80. Click opens links too
+
+Built on 2026-12-30 after the price comparison try in decision 79. Both tools pressed the same control.
+Picking between them made the model guess how the page described a link that looked like a button.
+The separate link wait could run for five seconds and still report no arrival after a successful redirect.
+
+- **One cloud tool for one press.** `click` takes the name and number and checks the target and its
+  destination before pressing. The Approval mode checks still apply. Saved Decisions using `open_link`
+  can be read as clicks. Holo keeps its own schema and click behavior.
+- **Use the ordinary wait.** A new readable address on an allowed page confirms the press, including
+  after a redirect. With the same address, the ordinary screen changes show what happened. When the
+  Request continues, the wait reads the new page's content for the next Decision.
+- **Dropped the separate destination wait.** Matching the link's address would still make every redirect
+  wait. The result says what the Current window shows.
+
+A live run with a cloud model is still to try. The same check before the press still runs. A faster check
+is for a later change.

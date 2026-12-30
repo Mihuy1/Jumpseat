@@ -376,7 +376,6 @@ class AppRef:
 class Kind(StrEnum):
     CLICK = "click"
     DOUBLE_CLICK = "double_click"
-    OPEN_LINK = "open_link"
     SET_CHECKED = "set_checked"
     SET_CHECKED_MANY = "set_checked_many"
     SELECT_OPTION = "select_option"

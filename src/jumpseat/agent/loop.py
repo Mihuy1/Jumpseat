@@ -866,15 +866,12 @@ class Agent:
         seconds = round(time.monotonic() - began, 2)
         self._answer = not_complete(answer)
         target = _target(action, obs)
-        # A link that was not offered is refused in `_special`, and so is a corrected one.
-        numbered = action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and action.id is not None or (
-            action.kind == Kind.OPEN_LINK and action.id in self._special_ids.get(Kind.OPEN_LINK, ()))
+        numbered = action.kind == Kind.CLICK or action.kind == Kind.DOUBLE_CLICK and action.id is not None
         if action.kind == Kind.CLICK and target is not None and target.closes:
             # By the tab's name, as all are called "Close". One that was not on the list is refused below.
             if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
                 action, target = replace(action, id=named.id), named
-        elif numbered and action.kind != Kind.DOUBLE_CLICK and (means_further(action.text, obs)
-                           or action.kind == Kind.CLICK and means_other(action.text, target, obs)):
+        elif action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
         elif numbered and (meant := means_named(action.text, target, obs, shown.ids)
@@ -974,7 +971,7 @@ class Agent:
             words = phrase(action, obs, element)
         browser = self._browser(action, obs) if isinstance(goal, str) and goal else None
         if why := (approval.blocked(action, obs, element, goal, self.never)
-                   or self._blocked_default(goal, browser)):
+                   or self._blocked_default(goal, browser) or self._blocked_link(action, obs, element)):
             self._trace.write("blocked", action=words.ask, why=why)
             return self._told("refused", why)
         if double:
@@ -1005,7 +1002,8 @@ class Agent:
             obs, element = found
             action = replace(action, id=element.id)
             words = phrase(action, obs, element)
-            if why := approval.blocked(action, obs, element, goal, self.never):
+            if why := (approval.blocked(action, obs, element, goal, self.never)
+                       or self._blocked_link(action, obs, element)):
                 self._trace.write("blocked", action=words.ask, why=why)
                 return self._told("refused", why)
         if (question := self._question(action, obs, element)) and not self._allowed(question):
@@ -1513,9 +1511,7 @@ class Agent:
                 obs, target = found
                 action = replace(action, id=target.id)
             before, current = self._special_fresh(action, obs, target)
-            if action.kind == Kind.OPEN_LINK:
-                after, did, model_did = self._open_link(action, before, current, words, step)
-            elif action.kind == Kind.SET_CHECKED:
+            if action.kind == Kind.SET_CHECKED:
                 after, did, model_did = self._set_checked(action, before, current, words, step)
             else:
                 after, did, model_did = self._select_option(action, before, current, words, step)
@@ -1546,27 +1542,10 @@ class Agent:
         self._note(f"{model_did or did}.")
         if action.last:
             return self._ended("done")
-        if action.kind == Kind.OPEN_LINK:  # the address comes before the content, which the next decision needs
-            self._screen = None
-            with suppress(DesktopError, Uncertain):
-                self._screen = self._settle(obs, True)
         return None
 
     def _special_safe(self, action: Action, obs: Observation, element: Element) -> None:
-        why = approval.blocked(action, obs, element, never=self.never)
-        if not why and (obs.secure_input or (obs.focused and obs.focused.secure)):
-            why = "A password is being entered, so I’m keeping my hands off."
-        if not why and obs.address is Address.UNREADABLE:
-            why = "I can’t tell which page is in front."
-        if not why and action.kind == Kind.OPEN_LINK and (href := special.link_address(element)):
-            why = approval.blocked(Action(Kind.OPEN), obs, target=href, never=self.never)
-            if not why and approval.PASSWORD_PAGES.match(href):
-                why = "I don’t touch password managers."
-            if not why and not addresses.same_web_address(href, href):
-                why = "The link's address could not be read as a web address."
-            if not why and self.never.apps:
-                why = self._blocked_default(href, self._browser(action, obs))
-        if why:
+        if why := approval.blocked(action, obs, element, never=self.never) or approval.protected_input(obs):
             raise Halt("refused", why)
 
     def _special_fresh(self, action: Action, before: Observation, element: Element) -> tuple[Observation, Element]:
@@ -1660,13 +1639,11 @@ class Agent:
                 known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
                 if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
                     raise Halt("unverified", "A window that is off limits came to the front.")
-                # A page that was opened may greet with a dialog of its own, such as one about cookies.
-                elsewhere = (now.window_key, now.url) != (before.window_key, before.url)
-                if now.dialog and now.dialog != before.dialog and not (action.kind == Kind.OPEN_LINK and elsewhere):
+                if now.dialog and now.dialog != before.dialog:
                     raise Halt("unverified", _asks(now.dialog))
                 # While a native menu is open, only the menu is read, not the dialog it was opened in.
                 here = replace(now, dialog=before.dialog) if now.menu_items is not None else now
-                if action.kind != Kind.OPEN_LINK and _place_of(here) != _place_of(before):
+                if _place_of(here) != _place_of(before):
                     raise Unseen("The window or page changed while I was checking the result.")
                 self.desktop.stop.check()
                 if now.address is not Address.UNREADABLE and ready(now):
@@ -1677,28 +1654,6 @@ class Agent:
         finally:
             self._trace.write("wait", tool=action.kind, seconds=round(time.monotonic() - began, 3),
                               looks=looks, verdict=verdict)
-
-    def _open_link(self, action: Action, obs: Observation, target: Element, words: Phrase,
-                   step: int) -> tuple[Observation, str, str]:
-        before, target, _ = self._special_click(action, obs, target, step,
-                                               refresh=lambda: self._special_fresh(action, obs, target))
-        last = None
-        address = special.link_address(target)
-
-        def arrived(now: Observation) -> bool:
-            nonlocal last
-            place = (now.app, now.window_key, now.url, now.window if not address else "")
-            if not special.link_arrived(self.desktop, target, before, now, address):
-                last = None
-                return False
-            same = last == place
-            last = place
-            return same
-
-        after = self._special_wait(action, before, PAGE_PATIENCE, arrived)
-        if after is None:
-            raise Unseen("I could not verify where the link opened.")
-        return after, words.did, ""
 
     def _set_checked_one(self, action: Action, obs: Observation, target: Element,
                          step: int) -> tuple[Observation, bool]:
@@ -2253,6 +2208,31 @@ class Agent:
                 return approval.blocked_app(self.desktop.resolve_app("default browser"), self.never)
         return ""
 
+    def _click_link(self, action: Action, element: Element | None) -> Element | None:
+        if (action.kind == Kind.CLICK and element and element.role == "link"
+                and not self._instant and getattr(self.model, "host", "")):
+            return element
+        return None
+
+    def _blocked_link(self, action: Action, obs: Observation, element: Element | None) -> str:
+        if (link := self._click_link(action, element)) is None:
+            return ""
+        if why := approval.protected_input(obs):
+            return why
+        if not link.enabled:
+            return "The link is disabled."
+        if not (href := special.link_address(link).strip()):
+            return ""
+        if why := approval.blocked_destination(href, self.never):
+            return why
+        if not href.lower().startswith(("http://", "https://")):
+            scheme, colon, _ = href.partition(":")
+            return approval.blocked_app(AppRef(scheme, ""), self.never) if colon else ""
+        if not addresses.same_web_address(href, href):
+            return "The link's address could not be read as a web address."
+        # A press can't choose the browser. The Current window tells us whether it needs the default.
+        return self._blocked_default(href, self._browser(Action(Kind.CLICK), obs)) if self.never.apps else ""
+
     def _blocked_double_click_destination(self, element: Element, obs: Observation) -> str:
         """Known destinations of a double-click need the same checks as open."""
         if element.role == "link" and not element.href and (address := special.link_address(element)):
@@ -2410,7 +2390,15 @@ class Agent:
             now = matches[0]
         else:
             now = None
-        if approval.blocked(action, fresh, now, goal, self.never):
+        if (link := self._click_link(action, element)) is not None and (
+                now is None or obs.window != fresh.window or fresh.truncated and not obs.truncated
+                or not _valid_rect(now.rect) or not several.same_context(link, obs, now, fresh)
+                or (link.page, link.popup, link.editable) != (now.page, now.popup, now.editable)
+                or link.native_id and link.native_id != now.native_id
+                or link.href.partition("#")[2] != now.href.partition("#")[2]):
+            self._revalidation_failed("link_target_changed", obs, fresh)
+            return None
+        if approval.blocked(action, fresh, now, goal, self.never) or self._blocked_link(action, fresh, now):
             self._revalidation_failed("blocked", obs, fresh)
             return None  # the next look says why
         if question:
@@ -2608,11 +2596,12 @@ class Agent:
             if double_target in self._unverified_doubles:
                 self._note(DOUBLE_CLICKED)
                 return None
-        if self._instant:
+        link = self._click_link(action, found[1])
+        if self._instant or link:
             self.desktop.stop.check()
             if time.monotonic() > self._deadline:
                 return self._ended("unverified", "I stopped here because it took too long.")
-            if len(self._did) >= self.max_actions:
+            if self._instant and len(self._did) >= self.max_actions:
                 return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         self._tried.append((_step(action, _target(action, obs)), _things(obs)))
         # Judged by what was found by sight, before the screen is read again.
@@ -2687,8 +2676,15 @@ class Agent:
             opened += " double click icon item file folder result"
         final = action.last and not unclear and not ((opening or double) and self._wants_more_than(opened))
 
+        def link_navigated(now: Observation) -> bool:
+            return bool(link and now.url and now.url != obs.url and now.address is not Address.UNREADABLE)
+
         def verified(now: Observation) -> bool:
-            if now.dialog or now.address is Address.UNREADABLE or self._blocked_place(now):
+            if now.address is Address.UNREADABLE or self._blocked_place(now):
+                return False
+            if link_navigated(now):
+                return True
+            if now.dialog:
                 return False
             if spotlight:
                 return _spotlight_ready(now)
@@ -2740,12 +2736,15 @@ class Agent:
                                        or action.kind == Kind.LOOK or element is not None and element.editable)
                 after = self._settle(obs, opening or double, CALM if loose else 0,
                                      enough=verified if quick or double or spotlight or searching else None,
-                                     checked_for=time.monotonic() - checking)
+                                     checked_for=time.monotonic() - checking,
+                                     link_click=action if link else None)
             if closer is not None and not after.dialog and not self._gone(closer, obs, obs, after, [closer]):
                 after = self._settle(after, False)  # a question may take a moment to come up
                 if stays := not self._gone(closer, obs, obs, after, [closer]):
                     words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
                     self._did[-1], model_did = Did(sent.kind, words.did, False), ""
+        except Halt as halt:
+            return self._ended(halt.status, halt.why)
         except Paused:
             if searching:
                 self._did[-1] = Did(sent.kind, "Could not verify the search text in Spotlight", False)
@@ -2756,6 +2755,9 @@ class Agent:
             self._note(f"{model_did or words.did}. Result: see the screen")
             raise
         scrolled = action.kind == Kind.SCROLL and _moved(obs, after)
+        if unclear and link_navigated(after):
+            unclear, final = "", action.last
+            self._did[-1] = self._did[-1]._replace(clear=True)
         same = _signature(after) == _signature(obs) and not scrolled
         finished = went.reached if went is not None else verified(after)
         if spotlight or searching:
@@ -2999,7 +3001,8 @@ class Agent:
         return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
 
     def _settle(self, before: Observation, opening: bool, still: float = 0,
-                enough: Callable[[Observation], bool] | None = None, checked_for: float = 0) -> Observation:
+                enough: Callable[[Observation], bool] | None = None, checked_for: float = 0, *,
+                link_click: Action | None = None) -> Observation:
         """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
         without any change that it takes. `enough`: whether the request can end with what one look shows; then no second
         one is needed. A new page also gets time to load."""
@@ -3018,6 +3021,13 @@ class Agent:
             delay = min(0.24, delay * 2)
             began = time.monotonic()
             now = self._observe(patient=False)
+            if link_click:
+                known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
+                if self._blocked_place(known) or approval.protected_input(known):
+                    raise Halt("unverified", "A window that is off limits came to the front.")
+                if (now.dialog and now.dialog != before.dialog
+                        and (now.window_key, now.url) == (before.window_key, before.url)):
+                    raise Halt("unverified", _asks(now.dialog))
             took = time.monotonic() - start
             looks, looking, said = looks + 1, looking + time.monotonic() - began, said + bool(now.loading)
             calm = last is not None and _nearly(last, now)
@@ -3034,6 +3044,8 @@ class Agent:
                 held = "address" if took < PAGE_PATIENCE and (self.never.sites or now.window_key != self._silent) else ""
                 if not held:
                     self._silent = now.window_key
+            elif link_click and link_click.last and now.url and now.url != before.url:
+                held, rule = "", "enough"
             elif coming:
                 held = coming
             elif enough and enough(now):
@@ -3116,7 +3128,7 @@ ALL_TOLD = 6  # actions that are told one by one
 DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "clicked", Kind.TYPE: "typed",
         Kind.KEY: "pressed keys", Kind.OPEN: "opened something", Kind.SEARCH_WEB: "searched the web",
         Kind.SCROLL: "scrolled", Kind.SCROLL_TO_TEXT: "scrolled", Kind.SLIDE: "set a slider", Kind.CLICK_ALL: "clicked several",
-        Kind.OPEN_LINK: "opened a link", Kind.SET_CHECKED: "set a checkbox",
+        Kind.SET_CHECKED: "set a checkbox",
         Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
 # Said when nothing but opening is wanted. A word that is missing here only costs another look.

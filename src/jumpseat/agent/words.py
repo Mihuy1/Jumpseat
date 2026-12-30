@@ -334,8 +334,6 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             where = " on Google" if action.engine == "google" else ""
             what = f"the web for {quote(action.text)}{where}"
             return Phrase(f"Search {what}", f"Searching {what}", f"Searched {what}")
-        case Kind.OPEN_LINK:
-            return Phrase(*(f"{verb} {name_of(element, obs)}" for verb in ("Open", "Opening", "Opened")))
         case Kind.SET_CHECKED:
             state = "on" if action.checked else "off"
             return Phrase(*(f"{verb} {name_of(element, obs)} to {state}" for verb in ("Set", "Setting", "Set")))
