@@ -108,10 +108,12 @@ def test_what_is_only_in_a_column_or_a_header_stays():
     assert set(plainly(Ref("AXWindow", PAGE, native))) == {("button", "Name"), ("row", "report.pdf")}
 
 
-def test_a_header_that_stays_in_view_is_listed_when_its_row_has_scrolled_away():
+@pytest.mark.parametrize("height", [30, 0], ids=["skipped", "flat"])
+def test_a_header_that_stays_in_view_is_listed_when_its_row_has_scrolled_away(height):
     shop = shops()
     first = shop.attrs["AXRows"][0]
     first.attrs["AXPosition"] = SimpleNamespace(x=0, y=-200)  # its cells are sticky, so they are still where they were
+    first.attrs["AXSize"] = SimpleNamespace(width=1000, height=height)  # flat: looked into, but after what is in view
     names = [name for _, name in listed(page(shop), lambda tree: plain.read([tree], browser=True).elements)]
     assert names.count("Seller") == names.count("Sort by price") == 1 and names.count("Visit") == 2
 
