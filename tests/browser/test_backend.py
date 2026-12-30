@@ -117,3 +117,13 @@ def test_radio_items_of_a_popup_are_counted_as_options(desktop):
     sort = find(desktop, "Sort", "combobox")
     options = [e for e in desktop.observe().elements if e.popup == "m" and e.role == "menuitem"]
     assert sort.option_count == len(options) == 2
+
+
+def test_what_folds_away_says_whether_it_is_open(desktop):
+    desktop.open("Settings")
+    desktop.evaluate("Settings", """() => { document.body.innerHTML =
+      '<details><summary>More</summary><button>Inside</button></details>' +
+      '<details open><summary>Less</summary></details>' +
+      '<button aria-expanded="false">Menu</button><button>Plain</button>' }""")
+    seen = {e.name: e.open_state for e in desktop.observe().elements}
+    assert seen == {"More": False, "Less": True, "Menu": False, "Plain": None}

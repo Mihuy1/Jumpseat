@@ -17,8 +17,10 @@ def double(id=1, name="Podcasts"):
     return call("double_click", element=name, id=id)
 
 
-def test_numbered_double_click_sends_one_native_action():
-    before = screen(PODCASTS, **FINDER)
+@pytest.mark.parametrize("open_state", [None, False])
+def test_numbered_double_click_sends_one_native_action(open_state):
+    """Also of a row that folds something away, such as one of a tree."""
+    before = screen(replace(PODCASTS, open_state=open_state), **FINDER)
     desktop = FakeDesktop(before, {("click", "Podcasts.app", 2): OPENED})
     r = run(desktop, last(double()), host=CLOUD)
     assert r.sent == [("click", "Podcasts.app", 2)]

@@ -1915,3 +1915,21 @@ Decided by the user on 2026-12-30, for [issue #70](https://github.com/Mihuy1/Jum
   read with the rest of what is in view.
 - **In a trial,** all 11 links were found in the same 0.4 s.
 - **On a page that is cut off,** a row that is partly in view may now lose words from its part out of view, as that waits too.
+
+## 83. Open or closed
+
+2026-12-30. What is in a closed section (`<details>`, or `aria-expanded="false"` with `display: none`, such as subsections in a table of
+contents) is not in Chrome's accessibility tree at all, so neither scrolling nor `read_page` can find it. The list showed the button that
+opens it the same whether open or closed, so the model couldn't know. See [screen-list.md](screen-list.md#the-screen-list).
+
+- **Controls of web pages say `open` or `closed`,** and the cloud model is told to click a closed one when what it needs is likely inside.
+- **False alone means nothing.** Chrome answers `AXExpanded` with False for every element, also ordinary buttons. It counts only when the
+  element names `AXExpanded` among its attributes. Checked in Chrome: named for `aria-expanded` buttons, links, tree items and comboboxes and
+  for `<summary>`, not for ordinary buttons, nor for popup buttons that only have `aria-haspopup`. Asking names took about 0.07 ms per control,
+  94 controls in 7 ms. A true value needs no name check. A state that isn't certain is not written.
+- **A field of its own,** `Element.open_state`. `Element.expanded` steers dropdowns and refuses double-clicks, and on macOS is False for every
+  combobox, so reusing it would have changed both.
+- **A click that only opens or closes a control has worked,** also with nothing else to see.
+- **Holo's** prompt is as before; its list says `closed` too.
+- **Not covered:** "Show more" buttons that report no state still depend on their name.
+- **Untested:** whether models choose better with it. Safari and Electron apps were not checked.

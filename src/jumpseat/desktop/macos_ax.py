@@ -119,6 +119,11 @@ def settable(ref: Any, name: str) -> bool:
     return not err and bool(yes)
 
 
+def attribute_names(ref: Any) -> list[str]:
+    err, names = AS.AXUIElementCopyAttributeNames(ref, None)
+    return [] if err or not names else list(names)
+
+
 def actions(ref: Any) -> list[str]:
     err, names = AS.AXUIElementCopyActionNames(ref, None)
     return [] if err or not names else list(names)
