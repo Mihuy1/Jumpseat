@@ -2384,14 +2384,6 @@ class Agent:
                 self._revalidation_failed("target_unmatched", obs, fresh, matches=len(matches))
                 return None
             now = matches[0]
-            if self._on_link(action, element) and (
-                    obs.window != fresh.window or fresh.truncated and not obs.truncated
-                    or not _valid_rect(now.rect) or not several.same_context(element, obs, now, fresh)
-                    or (element.page, element.popup, element.editable) != (now.page, now.popup, now.editable)
-                    or element.native_id and element.native_id != now.native_id
-                    or element.href.partition("#")[2] != now.href.partition("#")[2]):
-                self._revalidation_failed("link_target_changed", obs, fresh)
-                return None
         else:
             now = None
         if self._blocked(action, fresh, now, goal):

@@ -284,8 +284,8 @@ clicks stay as they were.
 - **Before the press** the link's own address is checked (`Agent._blocked`). The Request ends as refused if it leads to a Blocked website, a
   password manager or a Blocked app, or if it would open in a Blocked default browser. `click_by_sight` and `click_all` check the same.
   A redirect can't be known before the press: a Blocked page that opens is not read, and the model can only open something else.
-- **Still the same link?** The check before every click also compares the window's title, what the link belongs to and the part of
-  its address after "#". What follows the "?" may differ, as counted links and adverts change it by themselves.
+- **Still the same link?** The ordinary check before a click looks for one match in the same window and page, with the same name,
+  near the same spot. The address must match, although the part after "?" may change on the same control.
 - **After the press** another address in the Current window is evidence enough. It doesn't have to be the link's own, so redirects count. If
   the address stays the same, as with a link that opens a menu or a dialog, a tab in the background or another app, it is judged by what else changed, as for
   any click. The model then goes on in a dialog.

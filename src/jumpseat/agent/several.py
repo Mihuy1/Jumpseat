@@ -115,10 +115,6 @@ def _key(e: Element, obs: Surroundings) -> tuple:
     return e.role, e.secure, e.name, e.context, (owner.title, owner.details) if owner else ()
 
 
-def same_context(a: Element, before: Observation, b: Element, now: Observation) -> bool:
-    return _key(a, Surroundings(before)) == _key(b, Surroundings(now))
-
-
 def _alike(a: Element, before: Surroundings, b: Element, now: Surroundings) -> bool:
     """For two that the app says are one and the same: whether it still shows the same thing. A tab may be renamed
     a little, such as when it starts to play."""

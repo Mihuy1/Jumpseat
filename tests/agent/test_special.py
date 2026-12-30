@@ -163,12 +163,12 @@ def test_unnamed_link_follows_the_ordinary_questions_and_must_be_the_same_contro
 
 
 @pytest.mark.parametrize(("href", "sent"), [(DESTINATION + "?count=2", True), (DESTINATION + "0", False)])
-def test_link_click_allows_a_query_change_on_the_same_control(href, sent):
+def test_link_click_uses_ordinary_target_checks_when_the_title_changes(href, sent):
     link = replace(LINK, handle="link", href=DESTINATION + "?count=1")
     desktop = FakeDesktop(web(link), {("click", link.name): web(url=href)})
 
     def stale():
-        desktop.now = web(replace(link, href=href))
+        desktop.now = web(replace(link, href=href), window="Updated issues")
         return last(click(1))
 
     result = run(desktop, stale, finish(), host=HOST)

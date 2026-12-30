@@ -1869,8 +1869,9 @@ address, so after a redirect it said that it could not verify where the link ope
 - **What a review took out again.** The first version kept `open_link`'s reasons to end the Request, also for links that only `click` had
   pressed before. A link that opened a dialog, a password field that had the keyboard before or after the press, and an address of an
   unusual form each ended it. Now they are treated as for any click.
-- **The check for the same single thing stays,** with what `open_link` compared on top for links with a name. Open: it includes the window's title, so on a page
-  whose title keeps changing, such as one with a running time, a link may be refused again and again. `click` alone didn't compare it.
+- **The ordinary click check for the same single thing stays.** It checks the window and page, name, location and
+  address. A changing title or nearby content alone can be part of the same page. The link's own destination
+  still gets checked against the Blocked rules.
 - **Holo** keeps its prompt, schema and clicks.
 
 Not tried with a real model yet.
