@@ -2,6 +2,7 @@
 Against a fake service on this machine; waits are noted instead of slept where that is enough."""
 import json
 import socket
+import ssl
 import statistics
 import subprocess
 import sys
@@ -11,6 +12,7 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from jumpseat.model import client
@@ -278,6 +280,48 @@ def test_an_answer_that_only_trickles_is_given_up_on(service, waits):
     began = time.monotonic()
     assert failure(model) == f"{service.host} gave no complete answer in 0.5 seconds. Try again."
     assert time.monotonic() - began < 5 and service.requests == 1
+
+
+def test_a_broken_encrypted_connection_is_asked_once_more(service, monkeypatch):
+    real_post = httpx.AsyncClient.post
+    failures = [1]
+    attempts = 0
+
+    async def flaky_post(self, *args, **kwargs):
+        nonlocal attempts
+        attempts += 1
+        if failures[0] > 0:
+            failures[0] -= 1
+            raise ssl.SSLError(f"[SSL: SSLV3_ALERT_BAD_RECORD_MAC] SERVER-WORDS {KEY}")
+        return await real_post(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", flaky_post)
+    model = cloud(service)
+    assert ask(model) == "ok"
+    assert attempts == 2 and model.tried == 2 and service.requests == 1
+
+    attempts = 0
+    failures[0] = 5
+    assert failure(model) == (
+        f"The connection to {service.host} broke off. Check your internet connection and try again."
+    )
+    assert attempts == 2 and model.tried == 2 and service.requests == 1
+
+
+def test_esc_as_an_encrypted_connection_breaks_sends_no_retry(service, monkeypatch):
+    stop = StopToken()
+    attempts = 0
+
+    async def broken_post(self, *args, **kwargs):
+        nonlocal attempts
+        attempts += 1
+        stop.stop("esc")
+        raise ssl.SSLError("[SSL: SSLV3_ALERT_BAD_RECORD_MAC] ssl/tls alert bad record mac")
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", broken_post)
+    with pytest.raises(Stopped, match="esc"):
+        ask(cloud(service), stop=stop)
+    assert attempts == 1
 
 
 # The local model stays as it was

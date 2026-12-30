@@ -304,7 +304,7 @@ for each verification wait. The trace also records each dispatched click and any
 | Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (left out when `tier` is `""`, the default) | `chat_template_kwargs` |
 | `max_tokens` | always 2000 | what the caller asks for |
 | Gives up after | 20 s per Chat Completions attempt, 60 s total for Responses | 90 s |
-| Tries again | when busy, rate limited or a Responses stream stalls, see below | never |
+| Tries again | when busy, rate limited, an encrypted connection breaks or a Responses stream stalls, see below | never |
 | Error messages | what happened and what to do, never the answer | with the start of the answer |
 
 ## When a call to the cloud fails
@@ -323,6 +323,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | 400, 404, a redirect | check the `[cloud]` settings; redirects are not followed |
 | other 5xx and codes | said, not tried again |
 | no connection, or it breaks off | said, not tried again |
+| encrypted connection breaks (`ssl.SSLError`) | tried once more on a fresh connection; if it breaks again, reported as a broken connection |
 | Chat Completions timeout | report the timeout |
 | Responses connection timeout or 20 s without a data event | retry once on a fresh connection within the attempt and time limits |
 | Responses deadline of 60 s | report the timeout |

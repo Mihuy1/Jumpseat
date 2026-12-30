@@ -1,11 +1,13 @@
 """Cloud connection lifetimes over real HTTP/1.1 sockets on loopback."""
 import json
 import socket
+import ssl
 import threading
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from jumpseat.model.client import Model, ModelError
@@ -152,3 +154,52 @@ def test_completed_sse_does_not_wait_for_a_server_that_leaves_the_body_open(serv
         assert model.complete([], {}) == "{}"
         assert model.complete([], {}) == "{}"
     assert len(service.accepted) == 2
+
+
+def test_broken_encrypted_connection_retries_once_on_a_new_connection(service, monkeypatch):
+    model = Model.cloud(Cloud(service.url), "key")
+    clients = []
+    real_post = httpx.AsyncClient.post
+
+    async def flaky_post(self, *args, **kwargs):
+        clients.append(self)
+        if len(clients) == 2:
+            raise ssl.SSLError("[SSL: SSLV3_ALERT_BAD_RECORD_MAC] ssl/tls alert bad record mac")
+        return await real_post(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", flaky_post)
+    with model.connection_scope():
+        assert model.complete([], {}) == "{}"
+        assert model.complete([], {}) == "{}"
+        assert model.tried == 2
+
+    assert clients[0] is clients[1]
+    assert clients[2] is not clients[1]
+    assert len(service.accepted) == 2
+    assert [request[0] for request in service.requests] == [service.accepted[0], service.accepted[1]]
+
+
+def test_responses_broken_encrypted_connection_retries_once_on_a_new_connection(service, monkeypatch):
+    monkeypatch.setattr("jumpseat.model.client._is_openai_address", lambda address: True)
+    auth = SimpleNamespace(access_token=lambda: "token")
+    model = Model.chatgpt(Cloud(service.url), auth)
+    service.replies.extend([(200, SSE), (200, SSE)])
+    clients = []
+    real_stream = httpx.AsyncClient.stream
+
+    def flaky_stream(self, *args, **kwargs):
+        clients.append(self)
+        if len(clients) == 2:
+            raise ssl.SSLError("[SSL: SSLV3_ALERT_BAD_RECORD_MAC] ssl/tls alert bad record mac")
+        return real_stream(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "stream", flaky_stream)
+    with model.connection_scope():
+        assert model.complete([], {}) == "{}"
+        assert model.complete([], {}) == "{}"
+        assert model.tried == 2
+
+    assert clients[0] is clients[1]
+    assert clients[2] is not clients[1]
+    assert len(service.accepted) == 2
+    assert [request[0] for request in service.requests] == [service.accepted[0], service.accepted[1]]
