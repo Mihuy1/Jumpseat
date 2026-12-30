@@ -42,7 +42,7 @@ from . import addresses, approval, drawing, instant, reveal, scrolling, search, 
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background, backgrounds
 from .pages import Page, keep
-from .prompt import LONGEST_ANSWER, messages, not_complete, observation, parse, schema
+from .prompt import LONGEST_ANSWER, messages, not_complete, observation, own_words, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
@@ -231,8 +231,12 @@ class Agent:
                 name = quote(self._found.action.tab[2])
                 did = did.replace("Pressed cmd+w", f"Pressed cmd+w to close the tab {name}", 1)
             request = "" if outcome.instant else self._request
+            summary, note = own_words(self._answer) if host else ("", "")
+            note = "" if summary else note
+            if SECRET.search(note):  # a Summary was checked when it came
+                return
             last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
-                        self._to_repeat() if outcome.status == "done" else None)
+                        self._to_repeat() if outcome.status == "done" else None, summary, note)
             self.memory.keep(last, host, self.never)
 
     def _to_repeat(self) -> Repeat | None:
@@ -881,7 +885,7 @@ class Agent:
         chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
         secret = any(e.secure for e in (target, *chosen) if e is not None)
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
-        if secret or SECRET.search(action.text):
+        if secret or SECRET.search(action.text) or cloud and SECRET.search(own_words(answer)[0]):
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,

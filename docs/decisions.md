@@ -1800,3 +1800,21 @@ Built on 2026-12-30, for [issue #64](https://github.com/Mihuy1/Jumpseat/issues/6
 - **Holo stays as before.** It keeps `thought` (200 characters), its prompt, its schema, and `TRACK` unchanged.
 
 **Not tried** again with a real model beyond the prototype in [research/request-notes.md](research/request-notes.md).
+
+## 78. A Summary at the end of a Request, or the last Note
+
+Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/68), part of the
+[memory plan](https://github.com/Mihuy1/Jumpseat/issues/61). See [agent.md](agent.md#earlier-requests-memorypy).
+
+- **`finish` and `answer` have a `summary`** of at most 400 characters in the cloud schema. The rule is one sentence, without examples. It
+  comes with the last answer, so it costs no extra call.
+- **Without one, the last Note is kept,** marked as being from before the last Action. More than half of finished Requests end with their last
+  Action, and stopped or failed ones have no Summary either.
+- **Nothing is kept when either could give something away.** A Blocked name in the Summary or Note drops that one Request, and so does a word such as
+  "password" or "PIN". In a Summary that word also empties the run log, as in an answer. In a Note it doesn't: Notes say what is on screen,
+  where "Forgot password?" is common.
+- **In the run log, not in the panel.** What the user is told still comes from code.
+- **Not for Holo.** Its messages and schema are the same as before.
+
+**Not shown to help.** Nothing in the prototype's test depended on the Summary, see [research/request-notes.md](research/request-notes.md). If a
+comparison shows no use, it can go.
