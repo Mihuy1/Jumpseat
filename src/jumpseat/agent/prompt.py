@@ -632,10 +632,13 @@ def not_complete(answer: str) -> str:
 
 
 def last_note(answer: str) -> tuple[str, bool]:
-    """The Note in a cloud model's Decision, "" without one, and whether an action was chosen with it, so that it is from before that."""
+    """Return the cloud Decision's Note and whether it came with an Action."""
     said = json.loads(answer) if answer else {}
     note = said.get("note")
-    return note.strip() if isinstance(note, str) else "", said.get("tool_call", {}).get("tool_name") not in ("finish", "answer", "ask")
+    if not isinstance(note, str) or not (note := note.strip()):
+        return "", False
+    tool = said.get("tool_call", {}).get("tool_name")
+    return note, tool not in ("finish", "answer", "ask")
 
 
 MOST_SCREENS = 50.0

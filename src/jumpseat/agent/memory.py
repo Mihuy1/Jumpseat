@@ -4,10 +4,11 @@ looks at them."""
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..never import Never, plain_app, site_host, words
 from ..types import Action
+from .trace import SECRET
 from .words import quote
 
 KEPT = 120  # seconds since the last one ended, for "again" and for Holo, unless the settings say otherwise
@@ -72,6 +73,9 @@ class Memory:
             said = " " + " ".join(words(text)) + " "
             if never.tab(text) or any(" " + " ".join(words(n)) + " " in said for n in names):
                 return
+        # Check blocked names first, even in a Note we omit for mentioning a password.
+        if last.note and SECRET.search(last.note):
+            last = replace(last, note="", note_before=False)
         ended = time.time()  # not monotonic: that stands still during sleep
         if self.seconds > 0:
             self._last = last, ended

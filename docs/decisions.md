@@ -1899,4 +1899,5 @@ Decided by the user on 2026-12-30, for [issue #70](https://github.com/Mihuy1/Jum
 - **"From before the last action"** is now only said of a Note that came with an Action, not of one that came with the end of the Request.
 - **A last Note with a word such as "password" or "PIN"** is left out, and the rest of its Request is kept. Before, the whole Request was
   dropped, but such a Note often only says that the page has "Forgot password?". It doesn't empty the run log, as before.
+  A blocked name in the same Note still rules out the whole Request.
 - **The parts of Memory weren't compared further.** The version with only pages and Notes from the issue was not run.

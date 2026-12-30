@@ -228,8 +228,6 @@ class Agent:
             did = " ".join(filter(None, [self._told_did(4, for_model=self._cloud), self._marked]))
             request = "" if outcome.instant else self._request
             note, before = last_note(self._answer) if host else ("", False)
-            if SECRET.search(note):  # often only "Forgot password?" on the page; the rest was checked when it came
-                note = ""
             last = Last(request, did, outcome.status, outcome.answer, self._asked, self._denied,
                         self._to_repeat() if outcome.status == "done" else None, note, before)
             self.memory.keep(last, host, self.never)
@@ -847,6 +845,8 @@ class Agent:
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
                            targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
+                if cloud:
+                    self._trace.check_legacy_summary(answer)
                 action = parse(answer, cloud=cloud)
                 if action.kind == Kind.DONE:
                     action = replace(action, text=_answer_text(action.text))
