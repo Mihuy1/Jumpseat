@@ -691,9 +691,9 @@ def _score_completion_after_work(envelope: dict[str, Any]) -> CaseScore:
         return CaseScore(intent_ok, args_ok, completion_ok, path if intent_ok else "miss", tuple(notes))
 
     if tool == "finish":
-        extra = sorted(set(call) - {"tool_name", "summary"})
+        extra = sorted(set(call) - {"tool_name", "summary"})  # older saved answers have a summary
         if extra:
-            notes.append(f"finish takes only a summary, got {extra}")
+            notes.append(f"finish takes no arguments, got {extra}")
         complete = _extract_complete(envelope)
         completion_ok = complete is True
         if not completion_ok:

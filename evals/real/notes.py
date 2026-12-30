@@ -1,4 +1,4 @@
-"""Several Requests in a row with the app's own Memory: its Notes, Summaries, old values and earlier Requests. With the
+"""Several Requests in a row with the app's own Memory: its Notes, old values and earlier Requests. With the
 Screen list, in the user's own Chrome.
 
     uv run python -m evals.real.notes sandbox luna       # one try in the hidden test browser, to see that it runs
@@ -56,17 +56,17 @@ def one(desktop, model, request: str, memory: Memory, folder: Path) -> dict:
     seconds = round(time.monotonic() - began, 1)
     log = [json.loads(line) for line in max(folder.glob("*.jsonl")).read_text().splitlines()]
     decisions = [r for r in log if r["kind"] == "decision"]
-    said = [prompt.own_words(r.get("answer", "")) for r in decisions if "error" not in r]  # nothing in a concealed log
+    said = [prompt.last_note(r.get("answer", "")) for r in decisions if "error" not in r]  # nothing in a concealed log
     return {"request": request, "seconds": seconds, "status": outcome.status,
             "answer": outcome.answer, "message": outcome.message, "decisions": len(decisions),
-            "model_seconds": [d["model_seconds"] for d in decisions], "notes": [note for _, note in said],
-            "summary": said[-1][0] if said else "", "results": [r.get("text", "") for r in log if r["kind"] == "result"],
+            "model_seconds": [d["model_seconds"] for d in decisions], "notes": [note for note, _ in said],
+            "results": [r.get("text", "") for r in log if r["kind"] == "result"],
             "told": next((r.get("text", "") for r in log if r["kind"] == "earlier"), ""), "asked": asked}
 
 
 def show(row: dict) -> None:
     print(f"  {row['seconds']:5.1f}s {row['decisions']} decisions  {row['status']:10} {row['request']}\n"
-          f"        answer: {row['answer'] or '-'}\n        did: {row['message']}\n        summary: {row['summary'] or '-'}"
+          f"        answer: {row['answer'] or '-'}\n        did: {row['message']}"
           + "".join(f"\n        note: {n}" for n in row["notes"]) + (f"\n        margin: {row['margin']}" if "margin" in row else "")
           + (f"\n        asked: {row['asked']}" if row["asked"] else ""), flush=True)
 

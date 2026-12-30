@@ -4,13 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 from fake import FakeDesktop, Watched, call, click, el, finish, go_to, last, run, screen
-from test_reveal import Page
 
 from jumpseat.agent import memory as module
 from jumpseat.agent.memory import Memory
 from jumpseat.agent.prompt import SYSTEM
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Stopped
+from jumpseat.types import Address, AppRef
 
 LIST = screen(el(1, "link", "First video"), el(2, "link", "Second video"), el(3, "button", "Send"))
 VIDEO = screen(el(1, "button", "Pause"), window="First video")
@@ -258,51 +257,42 @@ def test_zero_requests_sends_nothing_from_before_while_again_still_works(talk):
     assert "earlier_request" not in told(talk("what did you open", finish(), desktop=desktop, host=CLOUD))
 
 
-# --- The model's own words: the Summary, or the last Note ----------------------------------------
+# --- The model's own words: its last Note --------------------------------------------------------
 
 
 def noted(answer, note):
     return answer | {"note": note}
 
 
-def test_the_summary_goes_with_its_request_or_else_the_last_note(talk, runs):
-    first = talk("play the first video", click(1), noted(call("finish", summary="Started the first."), "It plays."), host=CLOUD)
-    talk("how long is it", noted(call("answer", content="Four minutes.", summary="Read its length."), "4:00."), host=CLOUD)
+def test_the_last_note_goes_with_its_request(talk):
+    talk("play the first video", noted(click(1), "Two are listed."), noted(call("finish"), "It plays."), host=CLOUD)
+    talk("how long is it", noted(call("answer", content="Four minutes."), "4:00, the other 5:00."), host=CLOUD)
     talk("play the second one", noted(click(2), "Two are listed."), last(noted(click(1), "Opening the other one.")), host=CLOUD)
     desktop = FakeDesktop(LIST)
     talk("and the third", lambda: noted(stopped(desktop)(), "There is no third."), desktop=desktop, host=CLOUD)
     parts = told(talk("go back", finish(), host=CLOUD)).split("</earlier_request>\n")
-    summary, note = "Your summary: ", "Your note from before the last action: "
-    for part, words in zip(parts, (summary + "“Started the first.”", summary + "“Read its length.”",
-                                   note + "“Opening the other one.”", note + "“There is no third.”"), strict=False):
-        assert words in part and (summary in part) != (note in part), part
-    assert "Started the first." in min(runs.glob("*.jsonl")).read_text()
-    assert "Started" not in first.outcome.message + first.outcome.answer + "".join(e.text for e in first.events)
+    after, before = "Your note: ", "Your note from before the last action: "
+    for part, words in zip(parts, (after + "“It plays.”", after + "“4:00, the other 5:00.”",
+                                   before + "“Opening the other one.”", before + "“There is no third.”"), strict=False):
+        assert words in part and "Two are listed" not in part, part
 
 
-@pytest.mark.parametrize("answer", [
-    call("finish", summary="Sent it on {}."), last(noted(click(1), "This is for {}."))])
-@pytest.mark.parametrize("private", ["Discord", "the PIN 1234"])
-def test_own_words_that_must_not_be_passed_on_drop_only_that_request(talk, answer, private):
+@pytest.mark.parametrize("answer", [noted(call("finish"), "Sent it on {}."), last(noted(click(1), "This is for {}."))])
+@pytest.mark.parametrize("private, kept", [("Discord", []), ("Discord PIN", []), ("the PIN 1234", ["go on"])])
+def test_a_blocked_name_in_the_note_drops_that_request_and_a_password_only_the_note(talk, answer, private, kept):
     talk("play the first video", last(click(1)), host=CLOUD, never=NEVER)
     answer = json.loads(json.dumps(answer).replace("{}", private))
     talk("go on", click(2), answer, host=CLOUD, never=NEVER)
-    assert knows(talk("go back", finish(), host=CLOUD, never=NEVER), "play the first video")
+    r = talk("go back", finish(), host=CLOUD, never=NEVER)
+    assert knows(r, "play the first video", *kept) and private not in told(r)
 
 
-def test_the_summary_of_an_answer_that_was_sent_back_is_not_kept(talk):
-    page = Page(folded=range(60, 64))
-    page.top = 1700  # the end of the fold is in view
-    mark = {"shape": "box", "on": {"id": 0, "words": "Recruitment process", "area": ""}, "to": {"id": 0, "words": ""}, "label": ""}
-    answer = noted(call("answer", content="", marks=[mark], summary="Showed the process."), "It is on the page.")
-
-    def esc():
-        raise Stopped("esc")
-
-    r = talk("show me the process", answer, esc, desktop=page, host=CLOUD, draws=True)
-    assert "Open it first" in r.model.prompts[1] and r.outcome.status == "stopped"
-    said = told(talk("go on", finish(), host=CLOUD))
-    assert "Showed the process" not in said and "It is on the page." in said
+@pytest.mark.parametrize("tool", ["finish", "unknown"])
+def test_a_sensitive_legacy_summary_conceals_even_a_rejected_decision(talk, runs, tool):
+    talk("go on", click(1), call(tool, summary="The PIN is 1234"), call("finish"), host=CLOUD)
+    log = next(runs.glob("*.jsonl")).read_text()
+    assert "concealed" in log and "1234" not in log
+    assert knows(talk("go back", finish(), host=CLOUD))
 
 
 def test_a_reply_after_an_instant_action_still_completes_the_question(talk):

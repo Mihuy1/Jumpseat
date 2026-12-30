@@ -25,7 +25,7 @@ goes directly to planning even if the Current window changed while waiting.
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
 6. **End, or back to 2.** If the model set `request_complete` and the Action visibly worked, the Request can end without
-   another call. On a later decision, a cloud model uses `finish(summary)` to end completed work or `answer` to deliver facts or
+   another call. On a later decision, a cloud model uses `finish` to end completed work or `answer` to deliver facts or
    marks. Holo uses `answer` in both cases. The model can also ask the user a question, and the limits below can end the Request.
 
 The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
@@ -180,8 +180,8 @@ In a window that was only partly read, the first three go by what is listed. The
 | `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
 | `read_page()` | Gives the next decision up to 30,000 characters of the page's text, not 8,000, and keeps the text until the Request ends. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
 | `ask(question)` | Ends the Request with a question for the user |
-| `finish(summary)` | Ends completed work and reports the verified result. `summary` is for [later Requests](#earlier-requests-memorypy). Cloud only |
-| `answer(content, marks, summary)` | Ends with facts, marks, or both, and the same `summary`. Cloud only. `marks` is offered when drawing is available |
+| `finish()` | Ends completed work and reports the verified result. Cloud only |
+| `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
 | `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
@@ -505,11 +505,10 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 
 ## Answers
 
-The cloud model uses `finish(summary)` when the tool outputs confirm that the work is complete and no facts or marks are still
-needed. Jumpseat reports what it observed and can return "Please check" when a result is unresolved. The Summary is for later
-Requests. Jumpseat uses its own observations to verify what happened.
+The cloud model uses `finish` when the tool outputs confirm that the work is complete and no facts or marks are still
+needed. Jumpseat reports what it observed and can return "Please check" when a result is unresolved. Jumpseat uses its own observations to verify what happened.
 
-The cloud model uses `answer(content, marks, summary)` for a factual response, for showing something, or for both. It leaves
+The cloud model uses `answer(content, marks)` for a factual response, for showing something, or for both. It leaves
 `content` empty when it supplies marks alone. Holo uses `asked_to_know` to control whether its `content` is used.
 `Outcome.answer` carries the model's words and `Outcome.message` reports what Jumpseat did and observed.
 
@@ -586,9 +585,8 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to.
   Also when it was stopped, denied or failed: that is when "the other one" is said.
-- **In the model's own words,** with a cloud model only: the Summary (`summary` in `finish` and `answer`, at most 400 characters). When there is none, because
-  the Request ended with its last Action, was stopped or failed, the last Note is given instead, marked as being from before that Action. One that came with a question to the user isn't marked so. Both are in the run log
-  as part of the model's answers, and not in the panel.
+- **In the model's own words,** with a cloud model only: its last Note. One that came with an Action is marked as being from before that Action,
+  one that came with `finish`, `answer` or `ask` isn't. Notes are in the run log as part of the model's answers, and not in the panel.
 - **The number and the time** for a cloud model are `remember_requests` (0 to 10, default 5) and `remember_minutes` (1 to 60, default 10) at the top of `config.toml`,
   also adjusted with the two **Memory** sliders on **Settings → Model** when Cloud is chosen. Changes save at once, apply from the next Request without reloading the model,
   and a lower value trims what is already remembered. Both limits apply to Requests and Instant Actions. Setting **Requests to remember** to 0 turns Memory between Requests off. “Again” still works.
@@ -605,8 +603,9 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
   `remember_seconds`, with any model. See [instant-actions.md](instant-actions.md#again-and-a-little-more). A Request that only needed the planning model and couldn't
   have it leaves the Memory as it was.
 - **Not kept:** a refused Request, as its words may name what the user has blocked, and anything where a password may be involved.
-  That includes a Summary or last Note with a word such as "password" or "PIN" in it.
-  A blocked app, site or tab name in any of the words to keep, also in the Summary or Note, rules out that whole Request too. The others stay.
+  A blocked app, site or tab name anywhere in the words to keep, including the last Note, rules out the whole Request.
+  Otherwise, a word such as "password" or "PIN" in the last Note leaves out only that Note. The page may just say "Forgot password?".
+  If a cloud service still sends the old `summary` field with such a word, Jumpseat conceals the run log and keeps nothing from that Request.
   The final message is never passed on, because it can name an entry of `[never]`.
 - **All cleared** when a Request goes to another service than the ones before it, to Holo or from it, or when `[never]` changed.
 - **No check looks at it.** "Yes" after "Shall I send it?" still gets the question with Allow and Don't allow.
@@ -633,7 +632,7 @@ and took the date on a page for another day than today. Holo's prompt has no suc
 
 Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
 `<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
-it to `finish(summary)` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
+it to `finish` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
 Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished or go on?":
 
 | Layout | Right |

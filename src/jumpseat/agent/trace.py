@@ -52,6 +52,17 @@ class Trace:
         except OSError:  # a read-only folder must not keep the assistant from working
             self.path = None
 
+    def check_legacy_summary(self, answer: str) -> None:
+        """A service may ignore the schema. Check before logging even a rejected Decision."""
+        if self.concealed or ('"summary"' not in answer and r"\u" not in answer):
+            return
+        try:
+            summary = json.loads(answer)["tool_call"]["summary"]
+        except (ValueError, KeyError, TypeError):
+            return
+        if isinstance(summary, str) and SECRET.search(summary):
+            self.conceal()
+
     def conceal(self) -> None:
         """From here on only what happened and when, and nothing of what was written so far."""
         if self.concealed:
