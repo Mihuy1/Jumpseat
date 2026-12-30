@@ -1723,7 +1723,8 @@ in between. How it works: "Earlier Requests" in [agent.md](agent.md#earlier-requ
 - **The run log has the exact text** that was sent along, to explain a wrong answer.
 - **Holo's messages are the same as before,** as it was measured with them.
 
-**Not measured:** ordinary Requests with five unrelated ones in front, on real models with this wording.
+**Tried** on two real models: "change it back" worked, and unrelated Requests in front changed nothing. See
+[request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
 
 ## 73. Pages that were read are kept until the Request ends
 
@@ -1743,7 +1744,8 @@ It changes entry 67, where the text came with one decision only.
 **Trade-offs.** Two long pages add up to 60,000 characters to every later Decision, which can make it slower. A page whose title changes
 between two readings, such as by a count of new messages, counts as another page and is there twice.
 
-**Not tried** with a real model.
+**Tried** on two real models: of four questions about two long pages, one was right before and all four after. See
+[request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
 
 ## 74. Instant Actions have places of their own in Memory
 
@@ -1800,7 +1802,8 @@ Built on 2026-12-30, for [issue #64](https://github.com/Mihuy1/Jumpseat/issues/6
   UI.
 - **Holo stays as before.** It keeps `thought` (200 characters), its prompt, its schema, and `TRACK` unchanged.
 
-**Not tried** again with a real model beyond the prototype in [research/request-notes.md](research/request-notes.md).
+**Tried** on two real models with everything built, see [request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
+Not compared with the same app without Notes.
 
 ## 78. A Summary at the end of a Request, or the last Note
 
@@ -1817,5 +1820,6 @@ Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/6
 - **In the run log, not in the panel.** What the user is told still comes from code.
 - **Not for Holo.** Its messages and schema are the same as before.
 
-**Not shown to help.** Nothing in the prototype's test depended on the Summary, see [research/request-notes.md](research/request-notes.md). If a
-comparison shows no use, it can go.
+**Not shown to help.** Nothing in the prototype's test depended on the Summary, nor in the comparison of the finished app, see
+[request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
+Whether it stays is for the user to decide.
