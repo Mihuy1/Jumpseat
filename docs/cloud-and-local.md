@@ -24,7 +24,7 @@ tabs and eligible repeats. The tables below describe Requests that need planning
 An Instant Action sends no screen or Request to the planning service. A later Request can include a summary
 of the Action and its outcome for the same service and Blocked rules. Set `remember_seconds` at the top
 of `config.toml` to change the default 120 seconds for Holo and for “again”, or use 0 to turn those off. A cloud
-model gets the last 5 Requests for 10 minutes each, whatever that says. Cloud Speech still
+model gets the last 5 Requests and the last 5 Instant Actions for 10 minutes each, whatever that says. Cloud Speech still
 receives audio when selected. Typed Requests need no Speech model.
 
 Both models use the [Plain list](screen-list.md#the-plain-list) by default. Both see tab close buttons and
@@ -124,7 +124,7 @@ connection without sending a recording. `jumpseat listen <file.wav>` uses the sa
 - Click, type, press keys, scroll, open apps and websites, set sliders
 - Finding something on a screenshot when it isn't in the list
 - Requests with several steps, answers to questions
-- Remembering earlier Requests: with a cloud model the last 5 for 10 minutes, with Holo the last one for 2 minutes
+- Remembering earlier Requests: with a cloud model the last 5, and the last 5 Instant Actions, for 10 minutes, with Holo the last one for 2 minutes
 - Questions before sending, deleting or buying, and the apps and websites it must stay out of
 - Opening the post instead of a link inside it, when both are in view
 

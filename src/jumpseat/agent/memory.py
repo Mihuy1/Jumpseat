@@ -11,9 +11,8 @@ from ..types import Action
 from .words import quote
 
 KEPT = 120  # seconds since the last one ended, for "again" and for Holo, unless the settings say otherwise
-PLACES = 5  # Requests a cloud model gets
+PLACES = 5  # Requests a cloud model gets, and as many Instant Actions beside them
 KNOWN = 600  # seconds since each of them ended
-INSTANT_PLACES = 1  # Instant Actions beside them: only the latest
 
 ENDED = {
     "done": "It was finished.",
@@ -75,6 +74,9 @@ class Memory:
         if self.seconds > 0:
             self._last = last, ended
         if host:
+            # The same Instant Action again, as with scrolling, takes the place of the one before it.
+            if last.instant and self._earlier and _told(self._earlier[-1][0]) == _told(last):
+                self._earlier.pop()
             self._earlier.append((last, ended))
             self._forget()
 
@@ -104,7 +106,7 @@ class Memory:
     def _forget(self) -> None:
         """What is too old or has no place any more."""
         now, kept = time.time(), []
-        left = {False: self.places, True: INSTANT_PLACES}
+        left = {False: self.places, True: self.places}  # by `Last.instant`
         for last, ended in reversed(self._earlier):
             if left[last.instant] > 0 and 0 <= now - ended <= self.known:
                 left[last.instant] -= 1
