@@ -589,6 +589,9 @@ includes the schema; a test holds it to the exact text that was measured. `CLOUD
 once, by what the user wants: opening or searching, listed controls, typing, what the list does not show, answering, ending and
 scrolling. `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `DRAWING_CLOUD` follow it.
 
+A cloud model also gets the Mac's date and time with every look at the Current window, right after the open app. It can't know them itself,
+and took the date on a page for another day than today. Holo's prompt has no such line, as it is kept as measured.
+
 Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
 `<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
 it to `finish()` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)

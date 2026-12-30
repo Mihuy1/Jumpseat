@@ -47,9 +47,25 @@ _Avoid_: Minimal list, raw list
 One thing done to the computer, such as a click, typed text or an opened address.
 _Avoid_: Step, command
 
+**Decision**:
+One time the planning model is asked what to do next. A Request can take several Decisions.
+_Avoid_: Request (only for what the user asked), model call, turn
+
+**Note**:
+What the planning model writes down with a Decision for its later ones: what it found and what it still needs.
+_Avoid_: Thought, reasoning
+
 **Instant Action**:
 An Action Jumpseat recognizes on this computer and can perform without asking the planning model.
 _Avoid_: Local Action (the planning model can also run locally)
+
+**Memory**:
+What Jumpseat still knows of the last few Requests when a new one is made. It is gone after a while and when Jumpseat quits.
+_Avoid_: History (the record of runs), context
+
+**Summary**:
+What the planning model writes at the end of a Request, for the Requests after it. The user doesn't see it.
+_Avoid_: Note (belongs to one Decision), answer
 
 **Assistant pointer**:
 The visible pointer Jumpseat moves across the screen to show where each Action lands.
