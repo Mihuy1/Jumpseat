@@ -106,8 +106,10 @@ there is.
 - read_page clicks nothing and scrolls nothing: it gives you far more of the text of the page, on and off screen. It is \
 offered while the page has more text than the list shows. Use it when the request needs that text, such as to sum up a \
 long page or its comments, or to find a passage that the user describes and the list doesn't have. The text comes with \
-the next screen only: answer or mark from it at once, or keep in thought what you still need. Don't use it when what you \
-need is in the list already, or when the user gives the very words to go to: scroll_to_text looks for those in the whole page.
+the next screen and is kept until the request ends, so you can read several pages and then answer from all of them. Kept \
+text is from an earlier decision, without numbers, and has the title and address of its page. If a page was dropped to \
+make room and you still need it, go back to it and read it again. Don't use read_page when what you need is in the list \
+or in kept text already, or when the user gives the very words to go to: scroll_to_text looks for those in the whole page.
 - If what you need is likely further on and read_page is not offered or did not show it, scroll. If it is likely folded \
 away, or a text is cut short, click "show more", \
 or use click_by_sight for "show more" if that is not in the list, which is common.
@@ -486,10 +488,11 @@ def observation(obs: Observation, listing: str, why: str = "", private: bool = F
 
 def messages(request: str, turns: list[tuple[str, str]], seen: str,
              before: str = "", draws: bool = False, cloud: bool = False,
-             image_url: str = "", *, plain_list: bool = False) -> list[dict[str, Any]]:
+             image_url: str = "", *, plain_list: bool = False, pages: dict[int, str] | None = None) -> list[dict[str, Any]]:
     """`turns`: earlier answers of the model, each with what came of it. Only the last screen is
     given in full. `before`: about the Requests before this one. `image_url`: optional PNG data URL
-    attached to this single observation only."""
+    attached to this single observation only. `pages`: by the number of the turn, what is told in place of its old
+    screen. They have a limit of their own, so they also stay when their turn is too old for the history."""
     if cloud:
         if plain_list:
             system = SYSTEM_PLAIN_DRAWS if draws else SYSTEM_PLAIN_CLOUD
@@ -502,8 +505,11 @@ def messages(request: str, turns: list[tuple[str, str]], seen: str,
     remind += TRACK if len(turns) >= SEVERAL else ""
     remind += STILL.format(len(turns)) if len(turns) >= MANY else ""
     history = _cloud_history(turns) if cloud else _within(turns)
-    for answer, result in history:
-        out += [_says("user", OLD_SCREEN),
+    pages = {turn: f"<observation>\n{said}\n</observation>" for turn, said in (pages or {}).items() if turn < len(turns)}
+    first = len(turns) - len(history)
+    out += [_says("user", said) for turn, said in pages.items() if turn < first]
+    for turn, (answer, result) in enumerate(history, first):
+        out += [_says("user", pages.get(turn, OLD_SCREEN)),
                 _says("assistant", answer),
                 _says("user", TOOL_OUTPUT.format(result))]
     obs_text = f"<observation>\n{seen}\n</observation>" + remind

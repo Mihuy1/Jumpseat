@@ -121,7 +121,7 @@ Its own answers and what each action changed. Old screens are left out, so from 
 it knows and what is left. Cloud requests reserve up to 14,000 characters for earlier actions and results, including the surrounding tags.
 Jumpseat keeps recent steps first. When a step would exceed the remaining space, it can shorten text, sample the first
 targets in a group and keep the beginning and end of the result. Older steps may drop out entirely. This budget excludes
-the original request and current screen. Holo keeps its previous behavior of shortening older steps in groups of five.
+the original request, the current screen and the pages that were read with `read_page`, which [stay](#actions) until the Request ends. Holo keeps its previous behavior of shortening older steps in groups of five.
 
 ## Actions
 
@@ -165,7 +165,7 @@ In a window that was only partly read, the first three go by what is listed. The
 | `search_web(query, engine)` | Search the web via the browser address bar (`default`) or Google (`google`). Cloud only, see below |
 | `click_by_sight(target)` | Screenshot, the model points, `element_at` says what is there, then the same checks as a click |
 | `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
-| `read_page()` | Gives the single next decision up to 30,000 characters of the page's text, not 8,000. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
+| `read_page()` | Gives the next decision up to 30,000 characters of the page's text, not 8,000, and keeps the text until the Request ends. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
 | `ask(question)` | Ends the Request with a question for the user |
 | `finish()` | Ends completed work and reports the verified result. Cloud only |
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
@@ -197,7 +197,15 @@ every step. For a summary of a long page, or a passage the user only describes, 
 scrolled or clicked. Words the user gives are left to `scroll_to_text`, which looks through the whole loaded page.
 
 - The page is read again for the next decision, for up to 1.5 s instead of 0.25 s, and the list gets up to 30,000 characters (`READ` in `listing.py`).
-  Later decisions get the usual list, so the model is told to answer at once or keep what it needs in its thought.
+  Later decisions get the usual list.
+- The text is kept for all later decisions of the Request (`pages.py`). It stands in the history where it was read, in place of
+  "old screen left out", so the start of the prompt stays the same for the service's cache. With it come the page's title and address, and
+  that it is from an earlier decision. Only texts and the names of links are kept, without numbers: old ones must not be clicked.
+- One page is kept with at most 30,000 characters, what was in view included, so of a very long page what is furthest away can be missing. Then it says `(there is more)`.
+- All pages together have 60,000 characters, apart from the 14,000 for earlier steps. Over that, whole pages are dropped, the oldest first,
+  and one line in its place says which. A page stays also when the step it was read with is too old for the history.
+- A page that is read again is there once, with the newest text. It is the same page when the window, its title, address and dialog are the same.
+- Nothing of a page is kept after the Request. The log has the text with the decision that first got it.
 - It isn't offered in the decision that gets the text. If even that wasn't all, the list says `(there is more)` and the model has to scroll on.
 - When the window, its title, page or dialog is another one by then, the usual list comes and the model is told that it did not get the text.
 - When the user interrupts that decision, it is made again, with the text read again.

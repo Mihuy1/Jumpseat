@@ -495,6 +495,19 @@ def _beyond(column: Column, room: int) -> tuple[str, bool]:
     return "\n".join(out), any(more.values())
 
 
+def page_text(obs: Observation) -> str:
+    """The text of a page to keep after it was read: at most READ characters, without numbers, as those are only good for
+    the screen they were given with. Like the list with `more=READ`: what was in view, then what is nearest to it."""
+    longer, room = _longer(obs), READ - 400  # for the rest of a line and the heading
+    out = ["## on screen then"]
+    for e in obs.elements:
+        if e.page and e.role in ("text", "link") and e.name and not e.secure and room > 0:
+            out.append(f'{e.role} "{_plain(longer.get(e.id) or e.full or e.name, room)}"')
+            room -= len(out[-1]) + 1
+    beyond = _beyond(obs.column, max(room, 0))[0] if obs.column else ""
+    return "\n".join([*out, *([beyond.replace(f"{OPEN_IT}\n", "")] if beyond else [])])
+
+
 # --- fitting ---------------------------------------------------------------------------------------
 
 

@@ -41,6 +41,7 @@ from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background, backgrounds
+from .pages import Page, keep
 from .prompt import LONGEST_ANSWER, messages, not_complete, observation, parse, schema
 from .several import NOT_NAMES
 from .tabs import hide
@@ -159,6 +160,8 @@ class Agent:
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`
         self._pictured = False  # the last decision was made with a screenshot
         self._reading: tuple | None = None  # the page whose text the next decision gets more of
+        self._pages: list[Page] = []  # what was read of pages, for all later decisions
+        self._read: Page | None = None  # the one this decision gets, kept once something came of it
         self._unread = False  # the last Screen list left text of the page out, and `read_page` was offered
         self._last_observed = None
         self._reset_instant()
@@ -202,6 +205,7 @@ class Agent:
         self._trace.close()
         self._tried.clear()
         self._revealed.clear()
+        self._pages, self._read = [], None
         self._remember(outcome, host)
         return outcome
 
@@ -806,6 +810,8 @@ class Agent:
         screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
         self._unread = shown.unread and not reading
+        self._read = (Page(len(self._turns), reading, obs.window, obs.url, listing.page_text(obs)) if reading else None)
+        pages = keep(self._pages, self._read) if self._read else self._pages  # as they will be after this decision
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         targets = special.targets(obs, shown.ids) if cloud and not why else None
         private = bool(self.never.place(obs))
@@ -829,7 +835,7 @@ class Agent:
             try:
                 answer = self.model.complete(
                     messages(self._request, self._turns, seen, self._background, self.draws, cloud, image_url=image_url,
-                             plain_list=bool(obs.outline) and not why),
+                             plain_list=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages}),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
                            targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
@@ -997,7 +1003,7 @@ class Agent:
         return self._act(action, obs, element, point, goal, browser, words, question)
 
     def _read_page(self, action: Action, obs: Observation) -> Outcome | None:
-        """Only notes that the next decision gets more text: `_decide` reads it then."""
+        """Only notes that the next decision gets more text: `_decide` reads it then, and `_note` keeps it."""
         if not self._unread:
             raise DesktopError("there is no more text to get from here. Scroll if you need what is further on")
         if self.dry_run:
@@ -3024,6 +3030,8 @@ class Agent:
 
     def _note(self, text: str) -> None:
         text, self._hint, self._reading = text + self._hint, "", None
+        if self._read:
+            self._pages, self._read = keep(self._pages, self._read), None
         self._turns.append((self._answer, text))
         self._trace.write("result", text=text)
 
@@ -3102,7 +3110,7 @@ NOT_ATTACHED = ("Took a screenshot, but the screen may have changed since, so yo
                 "if you still need it")
 
 
-READING = "Read more of the page. Its text comes with the next screen only"
+READING = "Read more of the page. Its text is kept until the request ends, unless it has to make room for other pages"
 NOT_READ = "The page changed before more of it could be read, so you did not get its text"
 
 
