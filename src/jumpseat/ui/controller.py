@@ -1,7 +1,8 @@
 """Connects voice, agent, watcher and panel. Lives on the Qt main thread.
 
 Other threads only emit the underscore signals, with one exception: `_on_takeover` sets stop tokens
-directly on the watcher thread, so stopping and pausing never wait for the UI.
+directly on the watcher thread, so stopping and pausing never wait for the UI. `_on_return` runs there
+too, and only reads.
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ class Parts:
     agent: Callable[..., Any]  # (desktop, model, on_event, confirm, mode)
     transcriber: Callable[[Speech], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
-    watcher: Callable[..., Any]  # (on_ptt, on_takeover)
+    watcher: Callable[..., Any]  # (on_ptt, on_takeover, on_return)
     loading_text: Callable[[], str] = lambda: "Starting the model"
     permission_problem: Callable[[], str] = lambda: ""
     read_speech: Callable[[], Speech] = Speech
@@ -87,6 +88,7 @@ class Controller(QObject):
     _full = Signal()
     _event = Signal(object)
     _asked = Signal(object)
+    _returned = Signal(object)  # the Confirmation that was open when Return was pressed
     _ended = Signal(object)
 
     def __init__(
@@ -160,6 +162,7 @@ class Controller(QObject):
             (self._full, self._on_full),
             (self._event, self._on_event),
             (self._asked, self._on_asked),
+            (self._returned, self._on_returned),
             (self._ended, self._on_ended),
         ):
             signal.connect(slot)
@@ -300,7 +303,7 @@ class Controller(QObject):
         try:
             # Before the server, which can take minutes: Esc has to work while a request waits.
             if self._watcher is None:
-                watcher = self.parts.watcher(self._talk.emit, self._on_takeover)
+                watcher = self.parts.watcher(self._talk.emit, self._on_takeover, self._on_return)
                 watcher.start()
                 self._watcher = watcher
                 self._watching.emit()
@@ -413,6 +416,7 @@ class Controller(QObject):
         self._next = None
         self._linger.stop()
         if self._watcher:
+            self._watcher.ask(False)  # `_show` does nothing from here on
             self._watcher.stop()
         if self.desktop:
             self.desktop.stop.stop("quit")
@@ -684,6 +688,21 @@ class Controller(QObject):
                                   confirmation.deadline - self._clock()))
         QTimer.singleShot(int(confirmation.timeout * 1000), lambda: self._expired(confirmation))
 
+    def _on_return(self) -> bool:
+        """Watcher thread, while the app in front waits for its key: only looks. True: the Return is
+        the answer to this question, and the app doesn't get it."""
+        confirmation = self._confirmation
+        if (confirmation is None or self._quitting or self.desktop.stop.stopped
+                or self._clock() >= confirmation.deadline):
+            return False
+        self._returned.emit(confirmation)
+        return True
+
+    @Slot(object)
+    def _on_returned(self, confirmation: Confirmation) -> None:
+        if self._confirmation is confirmation:  # not one that was asked after the key was pressed
+            self.answer(True)
+
     def _expired(self, confirmation: Confirmation) -> None:
         if self._confirmation is confirmation:
             self.answer(False)
@@ -892,6 +911,11 @@ class Controller(QObject):
             return
         was_dim = self.state.mode in {Mode.PAUSED, Mode.CONFIRM}
         now_dim = state.mode in {Mode.PAUSED, Mode.CONFIRM}
+        asked, was_asked = state.mode is Mode.CONFIRM, self.state.mode is Mode.CONFIRM
+        # The only place that switches Return: whatever ends a question changes what is shown.
+        changed = asked != was_asked or (asked and state.deadline != self.state.deadline)
+        if self._watcher and changed:
+            self._watcher.ask(asked)
         self.state = state
         self.state_changed.emit(state)
         if was_dim != now_dim:

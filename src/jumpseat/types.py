@@ -392,6 +392,7 @@ class Kind(StrEnum):
     SLIDE = "slide"  # put a slider at a value
     CLOSE_TABS = "close_tabs"
     CLICK_ALL = "click_all"  # click several things, one after the other
+    QUIT = "quit_app"  # only an Instant Action: the planning model is never offered it
     DONE = "done"
     ASK = "ask"
 
@@ -466,6 +467,7 @@ class Outcome:
     answer: str = ""  # the model's words, only when the user asked to know something. Not to be trusted
     drawing: Drawing | None = field(default=None, repr=False)  # to be put on the screen
     instant: bool = False  # it was an Instant Action
+    reason: str | None = None  # why it ended or what to check, without the actions. None: `message` names none
 
     @property
     def only_answered(self) -> bool:

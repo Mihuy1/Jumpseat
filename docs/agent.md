@@ -36,8 +36,9 @@ short English list. A word missing there costs one more call, nothing else. Earl
 `request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
-it says how many of each kind, the last two, and those that were interrupted or unclear. An answer to a question is
-shown apart from it, see below. "Done" means that the model
+it says how many of each kind, the last two, and those that were interrupted or unclear. That is `Outcome.message`, kept
+in the run log and printed by `jumpseat do`. The panel shows only `Outcome.reason`: why the Request ended or what to
+check, without the Actions. An answer to a question is shown apart from both, see below. "Done" means that the model
 called it finished and the agent saw evidence of the result. An app already in front or a slider already at the requested
 value can satisfy a request without a visible change. Otherwise it says "Please check".
 It also says so when a click by sight hit something else than the text it looked for, although that text is on the page (`missed_words`):
@@ -512,11 +513,14 @@ needed. Jumpseat reports what it observed and can return "Please check" when a r
 
 The cloud model uses `answer(content, marks)` for a factual response, for showing something, or for both. It leaves
 `content` empty when it supplies marks alone. Holo uses `asked_to_know` to control whether its `content` is used.
-`Outcome.answer` carries the model's words and `Outcome.message` reports what Jumpseat did and observed.
+`Outcome.answer` carries the model's words, `Outcome.message` reports what Jumpseat did and observed, and `Outcome.reason`
+is the same without the Actions (`None` when the message names none).
 
-- A question answered without performing any Actions appears under "Answer, no actions".
-- After Actions, the "Done" panel shows the answer. Open **••• → Recent requests** for the Actions. "Please check"
-  keeps the details above the labeled answer.
+- The "Done" panel shows the answer as it is, with no "Answer:" in front, also when no Action was needed.
+  Open **••• → Recent requests** for the Actions.
+- "Please check" and "Couldn’t do it" show the reason above the answer. When only the last Action tells what went
+  wrong, such as one that did not work out as asked or a group of several, the reason is what was said of that Action.
+  With nothing more to say and no answer it is "I’m not sure it worked."
 - With a blocked Current window, the reason is shown too. The model answers without having seen the window.
 
 ### Drawing
@@ -544,8 +548,8 @@ without a specific place to mark. For showing one section, heading, result or pa
 - **The screen is read again first**, and the marks go where the things are then. In another window, or a blocked one, nothing is drawn.
 - **Words, not columns.** `Desktop.written` gives one place per line of the words. An underline follows the lines, other shapes go around
   them. If the exact place isn't known, nothing is drawn: never a larger box instead.
-- **Code says what was drawn** ("Marked 2 things on the screen."), and how many places it didn't find. If nothing could be drawn, it says why
-  and the result is "Please check". An answer to a question is still shown.
+- **Code says what was drawn** ("Marked 2 things on the screen."), and how many places it didn't find. The panel leaves out the first, as
+  the marks are on the screen. If nothing could be drawn, it says why and the result is "Please check". An answer to a question is still shown.
 - **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then (see decisions.md, 36).
 
 ### Bringing it into view

@@ -138,6 +138,45 @@ def test_stop_during_a_question_means_no(ready, until):
     assert ready.answers == [False]
 
 
+ENDINGS = {"allow": lambda world: world.controller.answer(True),
+           "deny": lambda world: world.controller.answer(False),
+           "return": lambda world: world.watcher.press_return(),
+           "esc": lambda world: world.watcher.takeover("esc"),
+           "stop button": lambda world: world.controller.stop_clicked(),
+           "timeout": lambda world: world.controller._expired(world.controller._confirmation),
+           "speaking": lambda world: world.watcher.ptt(True),
+           "quit": lambda world: world.controller.shut_down()}
+
+
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_return_is_left_alone_once_a_question_is_over(ready, until, ending):
+    ready.script = asks(ready)
+    ready.controller.request("send it")
+    until(lambda: ready.mode == "confirm")
+    assert ready.watcher.asking
+    ENDINGS[ending](ready)
+    until(lambda: not ready.watcher.asking and ready.answers)
+    assert not ready.watcher.press_return()
+    assert ready.answers == [ending in ("allow", "return")]
+
+
+def test_a_late_return_does_not_answer_the_next_question(ready, until):
+    def script(desktop, on_event, confirm):
+        for question in ("Send?", "Delete?"):
+            ready.answers.append(confirm(question))
+        return Outcome("done", "")
+
+    ready.script = script
+    ready.controller.request("tidy up")
+    until(lambda: ready.mode == "confirm")
+    first = ready.controller._confirmation
+    ready.controller.answer(False)
+    until(lambda: ready.controller.state.detail == "Delete?")
+    ready.controller._on_returned(first)  # pressed for the first one, arriving now
+    assert ready.mode == "confirm" and ready.watcher.asking and ready.answers == [False]
+    ready.controller.answer(False)
+
+
 def test_option_plus_letter_is_not_speech(ready, until):
     ready.watcher.ptt(True)
     until(lambda: ready.mode == "listening")

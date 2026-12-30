@@ -1,0 +1,21 @@
+{
+  "words": {
+    "close": ["close", "close down", "quit", "exit", "shut down",
+      "stäng", "stänga", "stäng ner", "stäng ned", "stänga ner", "stänga ned", "avsluta"],
+    "sulje": ["sulje", "sulkea", "suljetko", "sulkisitko", "lopeta", "lopettaa", "lopetatko", "lopettaisitko",
+      "sammuta", "sammuttaa", "sammutatko", "sammuttaisitko"],
+    "put": ["laita", "pistä", "laittaa", "pistää", "laitatko", "laittaisitko", "pistätkö"],
+    "this": ["this", "the", "the current", "this current", "current", "the active",
+      "tämä", "tää", "tämän", "tän", "nykyinen", "nykyisen",
+      "den här", "denna", "den aktuella", "den nuvarande", "nuvarande", "aktuell"],
+    "app": ["app", "application", "program",
+      "sovellus", "sovelluksen", "appi", "appin", "ohjelma", "ohjelman",
+      "appen", "programmet", "applikationen"],
+    "browser": ["browser", "web browser", "selain", "selaimen", "webbläsare", "webbläsaren"]
+  },
+  "app": ["{close|sulje} {this?} {app}", "{put} {this?} {app} kiinni"],
+  "browser": ["{close|sulje} {this?} {browser}", "{put} {this?} {browser} kiinni"],
+  "named": ["{close} {name}"],
+  "finnish": ["{sulje} {name}", "{put} {name} kiinni"],
+  "not_names": ["settings", "preferences", "default browser"]
+}

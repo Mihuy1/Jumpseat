@@ -44,7 +44,6 @@ TITLES = {
     Mode.FAILED: "Couldn’t do it",
     Mode.STOPPED: "Stopped",
 }
-ONLY_ANSWERED = "Answer, no actions"
 READING = 14  # characters a second, unhurried
 
 
@@ -177,29 +176,18 @@ def finished(state: PanelState, outcome: Outcome) -> PanelState:
         "needs_user": Mode.ASKING,
     }.get(outcome.status, Mode.FAILED)
     state = replace(show(state, mode), instant=outcome.instant)
-    # Recent requests keeps the action history. A zero-step message can explain a blocked window.
+    # What was done is in Recent requests. A zero-step message can explain a blocked window.
     if mode is Mode.DONE and outcome.answer and (outcome.steps or outcome.drawing):
         return replace(state, answer=outcome.answer)
     # "stopped" messages are internal reasons such as "esc"; the title already says it.
-    result = replace(show(state, mode, "" if mode is Mode.STOPPED else outcome.message), instant=outcome.instant)
+    why = outcome.message if outcome.reason is None else outcome.reason
+    result = replace(show(state, mode, "" if mode is Mode.STOPPED else why), instant=outcome.instant)
     if outcome.status == "refused":
         result = replace(result, title="Not allowed")
-    if outcome.only_answered:
-        result = replace(result, title=ONLY_ANSWERED)
-    return replace(result, answer=told_answer(outcome))
-
-
-def told_answer(outcome: Outcome) -> str:
-    """Marked, so that it can't pass for what was done. When there is only an answer, the title does that."""
-    text = outcome.answer
-    return f"Answer: {text}" if text and not outcome.only_answered else text
+    return replace(result, answer=outcome.answer)
 
 
 def sentence(text: str) -> str:
     """Capital first letter; the rest is left alone because it may quote the screen."""
     text = " ".join(text.split())
     return text[:1].upper() + text[1:]
-
-
-def seconds_left(state: PanelState, now: float) -> int:
-    return max(0, int(state.deadline - now + 0.999))

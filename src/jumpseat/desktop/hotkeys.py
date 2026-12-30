@@ -8,7 +8,7 @@ if sys.platform == "darwin":
 else:
 
     class InputWatcher:  # type: ignore[no-redef]
-        def __init__(self, on_ptt, on_takeover) -> None:
+        def __init__(self, on_ptt, on_takeover, on_return=None) -> None:
             raise NotImplementedError(f"no input watcher for {sys.platform} yet")
 
 

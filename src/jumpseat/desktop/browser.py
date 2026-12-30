@@ -297,6 +297,12 @@ class BrowserDesktop:
             raise DesktopError(f"no app called {name!r}")
         return AppRef(app, _app_id(app))
 
+    def running(self, app: AppRef) -> int:
+        raise DesktopError("these made-up apps can't be closed")
+
+    def quit(self, app: AppRef) -> None:
+        raise DesktopError("these made-up apps can't be closed")
+
     def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
         if isinstance(target, AppRef):
             if target.app_id != _app_id(target.name):

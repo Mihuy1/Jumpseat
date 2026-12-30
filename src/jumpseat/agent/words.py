@@ -330,6 +330,8 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.OPEN:
             return Phrase(*(f"{verb} {place or action.text}"
                             for verb in ("Open", "Opening", "Opened")))
+        case Kind.QUIT:
+            return Phrase(*(f"{verb} {action.text}" for verb in ("Close", "Closing", "Closed")))
         case Kind.SEARCH_WEB:
             where = " on Google" if action.engine == "google" else ""
             what = f"the web for {quote(action.text)}{where}"

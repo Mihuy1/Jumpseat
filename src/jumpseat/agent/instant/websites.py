@@ -110,7 +110,7 @@ def arrived(goal: str, before: Observation, now: Observation, desktop: Desktop) 
 
 def _tab_changed(before: Observation, now: Observation, desktop: Desktop) -> bool:
     """Whether a new or different tab is in front in the same window."""
-    if now.truncated or now.tabs is None or now.hidden is None:
+    if now.tabs is None or now.hidden is None:
         return False
     old = [e for e in before.elements if is_tab(e)]
     new = [e for e in now.elements if is_tab(e)]

@@ -88,6 +88,18 @@ ESCAPE = Press(NAMED["escape"], 0)
 SHOW_SPOTLIGHT = Press(NAMED["space"], COMMAND)
 
 
+def _alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    try:
+        os.kill(pid, 0)  # sends nothing
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        pass
+    return True
+
+
 def _pooled(method: Callable) -> Callable:
     """Worker threads have no autorelease pool, so without this every call would leak."""
 
@@ -209,7 +221,7 @@ class MacDesktop:
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=areas,
             outline=outline,
-            tabs=_tabs(front, roots),
+            tabs=() if not cut and front.window is None and not front.window_id and not roots else _tabs(front, roots),
             menu_items=_menu_items(roots),
         )
 
@@ -1246,10 +1258,37 @@ class MacDesktop:
         if isinstance(front, Spotlight):
             return False
         app = NSRunningApplication.runningApplicationWithProcessIdentifier_(front.pid)
-        if app is None or app.bundleIdentifier() == "com.apple.finder":
+        return app is not None and self._terminate(app)
+
+    def _terminate(self, app: Any) -> bool:
+        """Asks a running app to quit, never by force. False when it wasn't asked."""
+        if app.bundleIdentifier() == "com.apple.finder":
             return False
         self._sending()
         return bool(app.terminate())
+
+    def _instances(self, target: AppRef) -> list[Any]:
+        """The list is only updated while a run loop turns, so whether each process is still there is asked too."""
+        found = NSRunningApplication.runningApplicationsWithBundleIdentifier_(target.app_id)
+        return [a for a in found if not a.isTerminated() and _alive(a.processIdentifier())]
+
+    @_pooled
+    def running(self, app: AppRef) -> int:
+        return len(self._instances(app))
+
+    @_pooled
+    def quit(self, app: AppRef) -> None:
+        self.stop.check()
+        found = self._instances(app)
+        if len(found) != 1 or found[0].processIdentifier() == os.getpid():
+            raise DesktopError(f"{app.name} can't be closed")
+        # A renamed copy can share the bundle ID without sharing the vetted name.
+        bundle = found[0].bundleURL()
+        if not bundle or Path(str(bundle.path())).stem != app.name:
+            raise DesktopError(f"{app.name} is not the running app")
+        self.stop.check()
+        if not self._terminate(found[0]):
+            raise DesktopError(f"{app.name} did not take the request to quit")
 
     # --- apps and menus -------------------------------------------------------------------------
 

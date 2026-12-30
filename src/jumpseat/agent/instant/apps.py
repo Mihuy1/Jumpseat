@@ -100,11 +100,8 @@ def _resolve(target: str, explicit_switch: bool, obs: Observation,
 
     # 1. Existing Open precedence: a matching control or item in the Current window wins
     # over switching apps or tabs (skip for explicit app-switch verbs and "default browser").
-    if not explicit_switch and not is_browser_alias:
-        if obs.truncated:
-            return None
-        if _in_current_window(lookup, obs):
-            return None
+    if not explicit_switch and not is_browser_alias and _in_current_window(lookup, obs):
+        return None
 
     # 2. Open window tab (checked before installed apps, matching Agent._destination).
     if not is_browser_alias:
@@ -140,7 +137,7 @@ def _website(target: str, explicit_switch: bool, obs: Observation,
     site = websites.named(target)
     if site is None:
         return None
-    if not explicit_switch and (obs.truncated or any(_in_current_window(n, obs) for n in site.names)):
+    if not explicit_switch and any(_in_current_window(n, obs) for n in site.names):
         return None
     states = {name: _tab_match(name, obs) for name in site.names}
     if "ambiguous" in states.values():
@@ -301,22 +298,28 @@ def _in_current_window(target: str, obs: Observation) -> bool:
     return False
 
 
-def _tab_match(target: str, obs: Observation) -> str:
-    """Return 'unique', 'ambiguous', or 'none' for matching open window tabs."""
-    if obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure):
+def _tab_match(target: str, obs: Observation, *, behind_dialog: bool = False) -> str:
+    """Return 'unique', 'ambiguous', or 'none' for matching open window tabs. A tab behind a dialog or a
+    password field can't be clicked, so it counts only with `behind_dialog`."""
+    if not behind_dialog and (obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure)):
         return "none"
-    if approval.blocked_place(obs):
+    if not behind_dialog and approval.blocked_place(obs):
         return "none"
-    if obs.hidden is None:
+    if obs.hidden is None or (behind_dialog and (obs.tabs is None or obs.hidden)):
         return "ambiguous"
     wanted = plain(target)
     if not wanted:
         return "none"
+    tabs = [e for e in obs.elements if e.role == "tab" and not e.page and (behind_dialog or e.enabled)]
+    # The independent list may include a tab or group missing from the controls.
+    places = {tab.rect for tab in tabs}
+    for title, rect in obs.tabs or ():
+        title = re.sub(r"^\(\d+\)\s*", "", title)
+        if rect not in places and (wanted == plain(title) or wanted in map(plain, _TAB_SPLIT.split(title))):
+            return "ambiguous"
     exact = 0
     partial = 0
-    for tab in obs.elements:
-        if tab.role != "tab" or tab.page or not tab.enabled:
-            continue
+    for tab in tabs:
         title = _tab_title(tab)
         if wanted == plain(title):
             exact += 1

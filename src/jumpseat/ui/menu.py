@@ -155,11 +155,9 @@ class Menu(QMenu):
             if extra > 0:
                 word = "action" if extra == 1 else "actions"
                 _add_summary(submenu, f"… {extra} more {word}")
-        elif entry.status == "done" and entry.answer:
-            _add_summary(submenu, "Answer, no actions")
 
         if entry.answer:
-            _add_summary(submenu, f"Answer: {clean(entry.answer, SUMMARY_LIMIT)}")
+            _add_summary(submenu, clean(entry.answer, SUMMARY_LIMIT))
 
         submenu.addSeparator()
         if entry.answer:

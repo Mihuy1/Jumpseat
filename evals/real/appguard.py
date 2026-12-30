@@ -423,6 +423,10 @@ class Guarded(MacDesktop):
     def menu(self, path: tuple[str, ...]) -> None:
         self._allow("menu", None, " > ".join(path))
 
+    def quit(self, app: Any) -> None:
+        self.guard.refused.append(f"quit {app.name}: not used in this test")
+        raise Refused("the test does not allow this: no app is quit")
+
     def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
         self._allow("scroll", element, direction)
         super().scroll(direction, element, by)

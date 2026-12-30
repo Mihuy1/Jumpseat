@@ -529,6 +529,9 @@ class Gated:
     def menu(self, path: tuple[str, ...]) -> None:
         self._input("menu", text=" > ".join(path))
 
+    def quit(self, app: Any) -> None:
+        self._ask("no app is quit", f"quit {app.name}")
+
     def scroll(self, direction: str, element: Element | None = None, by: float | None = None) -> None:
         self._input("scroll", element, direction)
         super().scroll(direction, element, by)

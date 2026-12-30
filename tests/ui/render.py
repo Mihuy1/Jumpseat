@@ -52,7 +52,8 @@ def states() -> dict[str, s.PanelState]:
             answer="Your ferry to Suomenlinna leaves on Friday at 9:40 from pier 3. Hilma sent the tickets.")),
         "long-answer": s.finished(run, Outcome("done", "", answer=LONG)),
         "check": s.finished(run, Outcome(
-            "unverified", "I pressed Archive, but could not confirm that it worked.")),
+            "unverified", "Clicked “Archive”. I could not see that it changed anything.", steps=1,
+            reason="I could not see that it changed anything.")),
         "failed": s.finished(run, Outcome("failed", "There is no button called “Archive” here.")),
         "asking": s.finished(run, Outcome("needs_user", "Which Tom: Tom Baker or Tom Reed?")),
         "broken": s.broken(ready, "Could not download the model. Check the internet connection."),

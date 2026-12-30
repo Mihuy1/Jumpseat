@@ -76,5 +76,8 @@ answers 0–1000 relative to the image it was given; `Capture.to_screen` convert
 
 ## Stopping and pausing
 
+A question before an Action is answered with a click, or with Return (allow) and Esc (no), while the app in
+front keeps the keyboard ([ui.md](ui.md#questions)).
+
 One `StopToken` per request. Esc, the Stop button and a new request stop it; mouse and keyboard input pauses it until 2 s
 after the last touch. Backends check it before every input event, so both take effect between two keystrokes.

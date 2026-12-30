@@ -18,6 +18,7 @@ from jumpseat.desktop.hotkeys_macos import (
     RIGHT_OPTION,
     InputWatcher,
     Interpreter,
+    ReturnKey,
 )
 from jumpseat.desktop.macos_input import TAG, _source, is_ours
 from jumpseat.desktop.macos_screen import _wait, pick_region
@@ -105,6 +106,47 @@ def test_our_own_events_are_ignored():
     assert h.takeover == []
 
 
+def repeated(code):
+    event = key(code)
+    Q.CGEventSetIntegerValueField(event, Q.kCGKeyboardEventAutorepeat, 1)
+    return event
+
+
+def question(typed=None):
+    """One that appeared at 10 s."""
+    answer = ReturnKey(lambda: True)
+    if typed:
+        answer.typed(Q.kCGEventKeyDown, key(0), typed)
+    answer.ask(True, 10)
+    return answer
+
+
+def test_only_a_deliberate_return_answers_a_question():
+    assert not ReturnKey(lambda: True).takes(key(36), 11)  # nothing asked
+    assert question().takes(key(36), 10.7) and question().takes(key(76), 10.7)
+    assert not question().takes(key(36), 10.5)  # it has only just appeared
+    assert not question(typed=9.8).takes(key(36), 10.7)  # typing from before the question
+    assert question(typed=9.8).takes(key(36), 10.9)
+    typing = question()
+    assert not typing.takes(key(0), 11) and not typing.takes(key(36), 11.5)
+    for flag in (Q.kCGEventFlagMaskCommand, Q.kCGEventFlagMaskShift,
+                 Q.kCGEventFlagMaskAlternate, Q.kCGEventFlagMaskControl):
+        assert not question().takes(key(36, flags=flag), 11)
+    assert not question().takes(key(36, source=_source), 11)  # our own
+    assert not question().takes(repeated(36), 11)  # held since before
+    nobody = ReturnKey(lambda: False)  # the question ended as the key went down
+    nobody.ask(True, 10)
+    assert not nobody.takes(key(36), 11) and nobody.held is None
+
+
+def test_a_held_return_stays_kept_back_after_its_question():
+    answer = question()
+    assert answer.takes(key(36), 11)
+    answer.ask(False, 11)
+    assert answer.takes(repeated(36), 11.5) and answer.wanted
+    assert not answer.takes(key(36), 12) and not answer.wanted  # pressed anew
+
+
 @pytest.fixture
 def silent_tap(monkeypatch):
     """A real run loop around a port that never receives anything, instead of an event tap."""
@@ -134,6 +176,42 @@ def test_watcher_stopped_before_its_loop_runs_still_ends(silent_tap, monkeypatch
     thread = watcher._thread
     watcher.stop()
     assert not thread.is_alive()
+
+
+def test_the_second_tap_is_on_only_for_a_question_and_a_held_return(silent_tap, monkeypatch):
+    switched, down = [], [True]
+    monkeypatch.setattr(Q, "CGEventTapEnable", lambda tap, on: switched.append((tap, on)))
+    monkeypatch.setattr(Q, "CGEventSourceKeyState", lambda source, code: down[0])
+    watcher = InputWatcher(lambda down: None, lambda what: None, lambda: True)
+    watcher.ask(True)  # before there is a tap
+    watcher.start()
+    tap = watcher._return_tap
+
+    def on():
+        return [value for switch, value in switched if switch is tap][-1]
+
+    try:
+        assert on()
+        watcher.ask(False)
+        assert not on()
+        watcher.ask(True)
+        watcher._return.held = 36
+        watcher.ask(False)
+        assert on()  # its repeats are still to come
+        down[0] = False
+        time.sleep(0.5)
+        assert not on()
+        watcher.ask(True)
+        watcher._return.held = 36
+        watcher.ask(False)
+        assert on()
+        assert watcher._return_callback(None, Q.kCGEventKeyDown, key(0), None) is not None
+        assert not on()  # another key ended the hold before the poll saw the key up
+        watcher.ask(True)
+    finally:
+        watcher.stop()
+    assert not on()
+    watcher.ask(True)  # after the end
 
 
 def test_push_to_talk_ends_when_secure_input_hides_the_key_up(silent_tap, monkeypatch):

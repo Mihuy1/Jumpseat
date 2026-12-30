@@ -143,6 +143,14 @@ class Desktop(Protocol):
         """An app from `resolve_app`, or an http(s) URL. Nothing else: no files, no other schemes.
         `browser`: where the URL opens; None is the default one."""
 
+    def running(self, app: AppRef) -> int:
+        """How many instances of an app from `resolve_app` run now. Cheap: asked again and again while one closes."""
+
+    def quit(self, app: AppRef) -> None:
+        """Asks an app from `resolve_app` to quit, also one in the background, without bringing it to the front or
+        pressing keys. Never by force: the app itself asks about unsaved work, and may stay open. DesktopError when
+        not exactly one instance runs or it can't be asked."""
+
     def menu_items(self) -> list[tuple[str, ...]]:
         """Paths of enabled menu bar items, e.g. ("File", "New Window"). [] if none."""
 

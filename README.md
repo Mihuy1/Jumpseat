@@ -6,9 +6,9 @@ by default. You can choose a local planning model instead. A separate Speech mod
 
 ## Instant Actions
 
-Try “scroll down half a screen”, “Öö, tota, avaa Chrome.”, “mene Redditiin” or “stäng den här fliken”. A lightning bolt marks an
+Try “scroll down half a screen”, “Öö, tota, avaa Chrome.”, “mene Redditiin”, “stäng den här fliken” or “quit Spotify”. A lightning bolt marks an
 Instant Action in the panel and in Recent requests. Jumpseat checks the whole Request and the Current window
-before scrolling, navigating, switching, opening or closing tabs, or opening an app or website. Blocked rules and Approval
+before scrolling, navigating, switching, opening or closing tabs, opening or closing an app, or opening a website. Blocked rules and Approval
 mode still apply.
 
 Typed Requests work without a Speech model. Instant Actions also work while the planning model is loading
@@ -152,6 +152,7 @@ for Jumpseat.
 - **Talk:** hold the right Option key, speak, let go.
 - **Type:** tap right Option twice, or choose it in the menu.
 - **Stop:** press Esc.
+- **Answer a question:** press Return to allow it, or Esc to say no and stop. Clicking works too.
 - **Menu** — click the wave in the menu bar or the three dots on the panel. Hover over one of the five most
   recent Requests to see its Actions and answer. Choose **Copy answer**, **Open log** or **Run again…**.
   Run again opens the Request for editing. Press Return to send it. The menu also includes **Settings…**,

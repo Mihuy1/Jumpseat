@@ -105,7 +105,10 @@ def _parse_trace(path: Path, stamp: datetime) -> RecentRequest | None:
                                 actions.append(cleaned)
                 elif kind == "outcome":
                     raw_status = record.get("status")
-                    raw_message = record.get("message")
+                    # Without the actions, which have rows of their own. Older logs only have the message.
+                    raw_message = record.get("reason")
+                    if not isinstance(raw_message, str):
+                        raw_message = record.get("message")
                     raw_answer = record.get("answer")
                     instant = record.get("instant") is True
                     if isinstance(raw_status, str):
