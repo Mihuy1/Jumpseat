@@ -41,6 +41,7 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |
 | **Asking for more of a long page's text** (`read_page`, decision 67), up to 30,000 characters, and keeping it until the Request ends (decision 73) | Has to scroll | `READ` and `page_text` in `listing.py`, `_read_page` and `_decide` in `loop.py`, `pages.py`, `CLOUD_RULES` in `prompt.py` | Would not fit its context |
+| **Writing a Note with every Decision** (`note`, at most 400 characters, decision 77) | Keeps `thought` (at most 200 characters) and the third-step reminder | `NOTE`, `CLOUD_RULES`, `schema` and `messages` in `prompt.py` | Holo was measured with `thought` |
 | **Seeing the host and path of web links** (decision 56), up to 3000 extra characters | Knows only the name | `destination` in `listing.py` | Longer prompt, untested locally |
 | **Grouped list only** — up to 32 unnamed links and buttons with their Item or nearby text | Isn't told of them | `_icons` in `macos_tree.py`, set by `include_unnamed` | Longer prompt, untested locally |
 | **Opening a link and checking arrival** by title and number | Uses `click` | `open_link` in `loop.py` and `special.py` | Local tool choice untested |

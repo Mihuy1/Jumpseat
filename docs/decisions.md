@@ -1781,3 +1781,22 @@ change, especially when a Request ended with its last Action ([research/request-
 - **Saved at once, without reloading the model**, like Approval mode and the Blocked list. `Controller.reload_memory()` updates `ChosenModel`
   and the next Request applies the new limits to `Memory` (trimming anything already remembered when lowered).
 - **The same limits apply to Requests and Instant Actions,** with a separate count for each. 0 Requests turns cloud Memory between Requests off, while “again” still works.
+
+## 77. A Note with every Decision for cloud models
+
+Built on 2026-12-30, for [issue #64](https://github.com/Mihuy1/Jumpseat/issues/64), part of the
+[memory plan](https://github.com/Mihuy1/Jumpseat/issues/61). See [agent.md](agent.md#what-it-knows-of-earlier-steps).
+
+- **Why:** earlier screens are left out once the model moves on, so a fact from an earlier screen could be lost. `thought`
+  was limited to one short sentence (200 characters) and only loosened from the third step on.
+- **`note` replaces `thought` in the cloud schema.** It comes first, allows up to 400 characters, and costs no extra call.
+- **Same wording for all cloud models.** `CLOUD_RULES` tells the model that its Notes, the tool outputs and the pages it
+  read with `read_page` are all it has of earlier screens, and to start every Decision with `note`: whether the last Action
+  worked, every fact needed later, and what is left, without copying kept page text into `note`.
+- **No `thought` in cloud instructions.** `inspect_screen` refers to `note`, and the third-step `TRACK` reminder is only
+  added for Holo.
+- **In the run log, not in the panel.** Each Decision's raw answer in the trace holds its `note`; nothing shows it in the
+  UI.
+- **Holo stays as before.** It keeps `thought` (200 characters), its prompt, its schema, and `TRACK` unchanged.
+
+**Not tried** again with a real model beyond the prototype in [research/request-notes.md](research/request-notes.md).
