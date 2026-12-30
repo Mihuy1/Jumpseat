@@ -1724,3 +1724,23 @@ in between. How it works: "Earlier Requests" in [agent.md](agent.md#earlier-requ
 - **Holo's messages are the same as before,** as it was measured with them.
 
 **Not measured:** ordinary Requests with five unrelated ones in front, on real models with this wording.
+
+## 73. Pages that were read are kept until the Request ends
+
+Built on 2026-12-30, the first part of the [memory plan](https://github.com/Mihuy1/Jumpseat/issues/61). See [agent.md](agent.md#actions).
+It changes entry 67, where the text came with one decision only.
+
+- **Why:** when the answer needed two pages, such as both pages of a comment thread, the model went back and forth between them. It had seen
+  everything, but never at the same time.
+- **In the history, where it was read,** not next to the current screen. The start of the prompt stays the same, which helps the service's cache.
+- **Only the text, without numbers.** Old numbers no longer point at anything. Names of links are kept, as they are often who wrote something
+  or what a heading says. Buttons and fields are not.
+- **60,000 characters for all pages,** apart from the limit for earlier Actions, so two of the longest fit. Over it, the oldest page goes
+  whole, and one line says which, so that the model reads it again instead of guessing.
+- **A page read again replaces its older text.** What was only in the older one is not merged in.
+- **Not for Holo.** It has no `read_page`.
+
+**Trade-offs.** Two long pages add up to 60,000 characters to every later Decision, which can make it slower. A page whose title changes
+between two readings, such as by a count of new messages, counts as another page and is there twice.
+
+**Not tried** with a real model.

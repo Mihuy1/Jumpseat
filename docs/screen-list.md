@@ -123,7 +123,7 @@ Cloud only. After the list comes text of the column with the main text, without 
     (there is more)
 
 What doesn't fit is announced with `(there is more)`. A paragraph that is too long for what room is left is cut with “…”, not left out.
-The model can then ask for up to 30,000 characters once, also of a single text: [`read_page`](agent.md#actions).
+The model can then ask for up to 30,000 characters, also of a single text: [`read_page`](agent.md#actions).
 
 There is also `above, not on screen` and one for folded text, which tells the model to open it first. It shares the 8000 characters with the long texts,
 which come first. The nearest text comes in full; of what is further away, headings only, up to 800 characters.

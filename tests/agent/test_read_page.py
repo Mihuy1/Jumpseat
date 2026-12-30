@@ -1,4 +1,4 @@
-"""`read_page`: once, more of the text of a page than the Screen list has room for."""
+"""`read_page`: more of the text of a page than the Screen list has room for, kept until the Request ends."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -6,6 +6,9 @@ from dataclasses import replace
 from fake import FakeDesktop, Watched, call, changed_screen, el, run, screen
 
 from jumpseat import listing
+from jumpseat.agent.loop import Agent
+from jumpseat.agent.memory import Memory
+from jumpseat.agent.pages import LIMIT
 from jumpseat.agent.prompt import schema
 from jumpseat.types import Address, Area, Column, Passage, Paused, Rect
 
@@ -38,11 +41,88 @@ def offered(model, i):
     return "read_page" in str(model.schemas[i])
 
 
-def test_the_next_decision_gets_the_text_and_the_one_after_does_not():
+def told(model, i):
+    """All that a decision is told after the instructions."""
+    return "\n".join(m["content"] for m in model.all_messages[i][1:])
+
+
+class Site(FakeDesktop):
+    """Page after page: each scroll goes to the next of `steps`, an address and its texts."""
+
+    def __init__(self, *steps):
+        self.steps = [(replace(PAGE, url=f"https://example.com/{name}", window=f"Page {name}"), texts)
+                      for name, texts in steps]
+        super().__init__(self.steps[0][0])
+
+    def scroll(self, *args, **more):
+        super().scroll(*args, **more)
+        self.steps.pop(0)
+        self.now = self.steps[0][0]
+
+    def column(self, element, seconds=0.25):
+        return column(*self.steps[0][1])
+
+
+def long(*words, size=20):
+    return [f"Paragraph {i}. " + "word " * 180 for i in range(size)] + list(words)
+
+
+READ, ON = call("read_page"), call("scroll", direction="down")
+
+
+def test_pages_that_were_read_are_kept_until_the_request_ends():
+    desktop = Site(("a", long("the keeper left")), ("b", long("the lamp went out")), ("c", ["short"]))
+    model = Watched(READ, ON, READ, ON, call("answer", content="Both."), call("answer", content="No."))
+    model.host = "api.example.com"
+    agent = Agent(desktop, model, on_event=lambda e: None, confirm=lambda q: True, memory=Memory())
+    assert agent.run("compare the pages").answer == "Both."
+    end = told(model, 4)
+    first, second = end.index("the keeper left"), end.index("the lamp went out")
+    assert first < second < end.index("Date and time")  # where they were read, before the screen as it is now
+    assert "Page: Page a\nAddress: https://example.com/a" in end and "from an earlier decision" in end
+    assert 'link "Next"' in end[:second] and '2 link "Next"' not in end[:second]
+    assert "next screen only" not in str(model.all_messages[4]).split("read_page clicks nothing")[1]
+    agent.run("and now?")
+    assert "Both." in told(model, 5)  # the Request is remembered, its pages are not
+    assert "the keeper left" not in told(model, 5) and "the lamp went out" not in told(model, 5)
+
+
+def test_a_page_read_again_is_there_once_with_its_newest_text():
+    desktop = Site(("a", long("ten comments")), ("a", long("twelve comments")), ("b", ["short"]))
+    model = Watched(READ, ON, READ, ON, call("answer", content="Twelve."))
+    run(desktop, model=model, host="api.example.com")
+    assert "ten comments" in told(model, 2)
+    for i in (3, 4):  # with the screen, then in the history
+        assert "ten comments" not in told(model, i) and told(model, i).count("twelve comments") == 1
+
+
+def test_the_oldest_page_is_dropped_whole_when_there_is_too_much():
+    desktop = Site(*((name, long(size=40)) for name in "abc"), ("d", ["short"]))
+    model = Watched(READ, ON, READ, ON, READ, ON, call("answer", content="Done."))
+    run(desktop, model=model, host="api.example.com")
+    two, three = told(model, 4), told(model, 6)
+    assert "Page: Page a" in two and "Page: Page b" in two  # two of the longest fit
+    assert "Page: Page a" not in three and "Page: Page b" in three and "Page: Page c" in three
+    dropped = [line for line in three.splitlines() if "dropped to make room" in line]
+    assert len(dropped) == 1 and '"Page a" (https://example.com/a)' in dropped[0]
+    assert len(three.split("Date and time")[0]) < LIMIT + 3000
+
+
+def test_a_page_outlasts_the_action_it_was_read_with():
+    """Earlier Actions have a limit of their own, and the oldest go first."""
+    desktop = Site(("a", long("the keeper left")), *((name, ["short"]) for name in "bcdefg"))
+    model = Watched(READ, *[ON | {"extra": "x" * 3200}] * 6, call("answer", content="Done."))
+    run(desktop, model=model, host="api.example.com")
+    end = told(model, -1)
+    assert '"read_page"' not in end and "the keeper left" in end
+
+
+def test_the_text_comes_with_the_next_decision_and_is_kept_after_it():
     model = Watched(call("read_page"), call("scroll", direction="down"), call("answer", content="In spring."))
     result = run(Page(PAGE, texts=LONG), model=model, host="api.example.com")
     screens = [m[-1]["content"] for m in model.all_messages]
     assert [FAR in s for s in screens] == [False, True, False]
+    assert FAR in told(model, 2)
     assert [offered(model, i) for i in range(3)] == [True, False, True]
     assert result.outcome.answer == "In spring."
 
