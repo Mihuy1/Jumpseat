@@ -278,12 +278,13 @@ def test_the_last_note_goes_with_its_request(talk):
 
 
 @pytest.mark.parametrize("answer", [noted(call("finish"), "Sent it on {}."), last(noted(click(1), "This is for {}."))])
-@pytest.mark.parametrize("private", ["Discord", "the PIN 1234"])
-def test_a_note_that_must_not_be_passed_on_drops_only_that_request(talk, answer, private):
+@pytest.mark.parametrize("private, kept", [("Discord", []), ("the PIN 1234", ["go on"])])
+def test_a_blocked_name_in_the_note_drops_that_request_and_a_password_only_the_note(talk, answer, private, kept):
     talk("play the first video", last(click(1)), host=CLOUD, never=NEVER)
     answer = json.loads(json.dumps(answer).replace("{}", private))
     talk("go on", click(2), answer, host=CLOUD, never=NEVER)
-    assert knows(talk("go back", finish(), host=CLOUD, never=NEVER), "play the first video")
+    r = talk("go back", finish(), host=CLOUD, never=NEVER)
+    assert knows(r, "play the first video", *kept) and private not in told(r)
 
 
 def test_a_reply_after_an_instant_action_still_completes_the_question(talk):

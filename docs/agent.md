@@ -603,7 +603,7 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
   `remember_seconds`, with any model. See [instant-actions.md](instant-actions.md#again-and-a-little-more). A Request that only needed the planning model and couldn't
   have it leaves the Memory as it was.
 - **Not kept:** a refused Request, as its words may name what the user has blocked, and anything where a password may be involved.
-  That includes a last Note with a word such as "password" or "PIN" in it.
+  A last Note with a word such as "password" or "PIN" in it is left out alone: the page may only say "Forgot password?".
   A blocked app, site or tab name in any of the words to keep, also in the Note, rules out that whole Request too. The others stay.
   The final message is never passed on, because it can name an entry of `[never]`.
 - **All cleared** when a Request goes to another service than the ones before it, to Holo or from it, or when `[never]` changed.
