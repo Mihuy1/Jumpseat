@@ -83,6 +83,18 @@ class Stroke:
                 next_d = db + step
         return out
 
+    def translated(self, dx: float, dy: float) -> Stroke:
+        """A copy shifted by `(dx, dy)` in screen points, preserving arc lengths."""
+        moved = Stroke.__new__(Stroke)
+        moved.width = self.width
+        moved.closed = self.closed
+        moved.sharp = self.sharp
+        offset = QPointF(dx, dy)
+        moved.points = [pt + offset for pt in self.points]
+        moved.along = list(self.along)
+        moved.length = self.length
+        return moved
+
 
 def _ink(p: QPainter, strokes: list[tuple[Stroke, float]], color: QColor) -> None:
     """A light halo under all of them, so that they show on a dark or a red page, and then the ink."""
@@ -252,7 +264,51 @@ def _label_font(words: str) -> QFont:
     return _hand(30 if _number(words) else 19)
 
 
-Plan = list[tuple[list[Stroke], tuple[QRectF, str] | None, float, float]]
+PlanEntry = tuple[list[Stroke], tuple[QRectF, str] | None, float, float]
+Plan = list[PlanEntry]
+
+
+def _mark_box(mark: Mark, strokes: list[Stroke], taken: list[QRectF]) -> QRectF:
+    """Bounding box for placing a label beside `mark`, adding stroke obstacles to `taken`."""
+    if mark.shape == "arrow":  # a slanted line is in the way only where it goes
+        taken += [QRectF(d.x() - 4, d.y() - 4, 8, 8) for s in strokes for d in s.sample()]
+        return QRectF(*mark.on).adjusted(-6, -5, 6, 5)
+    dots = [point for s in strokes for point in s.points]
+    return QPolygonF(dots).boundingRect().adjusted(-2, -2, 2, 2)
+
+
+def _place_label(words: str, box: QRectF, bounds: QRectF, taken: list[QRectF],
+                 others: list[QRectF]) -> tuple[QRectF, str]:
+    metrics = QFontMetricsF(_label_font(words))
+    h = metrics.height() - (6 if _number(words) else -2)
+    w = max(h, metrics.horizontalAdvance(words) + 14)
+    return spot_beside(box, w, h, bounds, taken, others), words
+
+
+def shift_entry(entry: PlanEntry, dx: float, dy: float) -> PlanEntry:
+    """Shift a planned mark's strokes and label rect by `(dx, dy)` without changing its timing."""
+    strokes, label, start, end = entry
+    moved_strokes = [s.translated(dx, dy) for s in strokes]
+    moved_label = (label[0].translated(dx, dy), label[1]) if label else None
+    return moved_strokes, moved_label, start, end
+
+
+def replan_mark(mark: Mark, bounds: QRectF, seen: list[Element], other_marks: list[Mark],
+                other_entries: Plan, start: float, end: float) -> PlanEntry:
+    """Re-plan one mark (e.g. an arrow whose ends moved differently), keeping its timing."""
+    others = ink_of(seen)
+    strokes = _strokes(mark, bounds, others)
+    label = None
+    if mark.label:
+        taken: list[QRectF] = []
+        for m, (ss, lbl, *_) in zip(other_marks, other_entries, strict=True):
+            taken.append(_mark_box(m, ss, taken))
+            if lbl:
+                taken.append(lbl[0])
+        box = _mark_box(mark, strokes, taken)
+        taken.append(box)
+        label = _place_label(mark.label, box, bounds, taken, others)
+    return strokes, label, start, end
 
 
 def plan(marks: list[Mark], bounds: QRectF, seen: list[Element] = ()) -> Plan:
@@ -262,23 +318,14 @@ def plan(marks: list[Mark], bounds: QRectF, seen: list[Element] = ()) -> Plan:
     drawn = [_strokes(m, bounds, others) for m in marks]
     taken, boxes = [], []
     for m, strokes in zip(marks, drawn, strict=True):
-        if m.shape == "arrow":  # a slanted line is in the way only where it goes
-            taken += [QRectF(d.x() - 4, d.y() - 4, 8, 8) for s in strokes for d in s.sample()]
-            boxes.append(QRectF(*m.on).adjusted(-6, -5, 6, 5))
-        else:
-            dots = [point for s in strokes for point in s.points]
-            boxes.append(QPolygonF(dots).boundingRect().adjusted(-2, -2, 2, 2))
+        boxes.append(_mark_box(m, strokes, taken))
         taken.append(QRectF(boxes[-1]))
     out, clock = [], 0.0
     for m, strokes, box in zip(marks, drawn, boxes, strict=True):
         label = None
         if m.label:
-            metrics = QFontMetricsF(_label_font(m.label))
-            h = metrics.height() - (6 if _number(m.label) else -2)
-            w = max(h, metrics.horizontalAdvance(m.label) + 14)
-            spot = spot_beside(box, w, h, bounds, taken, others)
-            taken.append(spot)
-            label = spot, m.label
+            label = _place_label(m.label, box, bounds, taken, others)
+            taken.append(label[0])
         takes = min(0.6, max(0.3, sum(s.length for s in strokes) / 1200))
         out.append((strokes, label, clock, clock + takes))
         clock += takes + (0.15 if label else 0.05)  # the pen is lifted, longer when it writes

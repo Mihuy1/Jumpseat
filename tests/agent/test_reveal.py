@@ -335,3 +335,142 @@ def test_uncover_handles_cut_tab_close_button_and_skips_ready_checkbox():
     box = replace(el(1, "checkbox", "Sync", checked=True, handle="box"), cut=True)
     r = run(FakeDesktop(screen(box)), call("set_checked", id=1, checked=True, last=True), host="api.example")
     assert r.sent == [] and r.outcome.status == "done"
+
+
+def _make_agent(desktop):
+    from jumpseat.agent.loop import Agent
+
+    return Agent(desktop, None, on_event=lambda e: None, confirm=lambda m: True, draws=True)
+
+
+def test_come_to_rest_rides_out_mid_scroll_stall_and_ease_out_tail(monkeypatch):
+    """A smooth scroll (~1.2s) with a 140ms stall and ease-out tail must settle at its final position."""
+    import jumpseat.agent.loop as loop_mod
+    from jumpseat.agent import drawing
+
+    clock = [0.0]
+
+    def fake_monotonic():
+        return clock[0]
+
+    def y_at(t):
+        if t < 0.35:
+            return 900.0 - 1000.0 * t  # 900 -> 550
+        if t < 0.49:
+            return 550.0  # 140ms mid-scroll stall
+        if t < 0.90:
+            return 550.0 - 800.0 * (t - 0.49)  # 550 -> 222
+        if t < 1.20:
+            # Slow ease-out tail: 222 -> 200
+            left = (1.20 - t) / 0.30
+            return 200.0 + 22.0 * (left * left)
+        return 200.0
+
+    target = el(1, "text", "Listing A", page=True, handle=object())
+    desktop = FakeDesktop(screen(target))
+    desktop.stop.wait = lambda seconds: clock.__setitem__(0, clock[0] + seconds)
+    desktop.written = lambda e, words="", last=False: Written((Rect(100, y_at(clock[0]), 200, 20),), True)
+    monkeypatch.setattr(loop_mod.time, "monotonic", fake_monotonic)
+
+    final_y = _make_agent(desktop)._come_to_rest(drawing.Part(target), 900.0)
+    assert final_y == 200.0
+    assert 1.20 <= clock[0] <= 1.60
+
+
+def test_come_to_rest_exits_early_when_nothing_moves(monkeypatch):
+    import jumpseat.agent.loop as loop_mod
+    from jumpseat.agent import drawing
+
+    clock = [0.0]
+    target = el(1, "text", "Listing A", page=True, handle=object())
+    desktop = FakeDesktop(screen(target))
+    desktop.stop.wait = lambda seconds: clock.__setitem__(0, clock[0] + seconds)
+    desktop.written = lambda e, words="", last=False: Written((Rect(100, 500.0, 200, 20),), True)
+    monkeypatch.setattr(loop_mod.time, "monotonic", lambda: clock[0])
+
+    assert _make_agent(desktop)._come_to_rest(drawing.Part(target), 500.0) == 500.0
+    assert 0.50 < clock[0] < 0.65
+
+
+def test_come_to_rest_falls_back_to_look_at_when_written_is_none(monkeypatch):
+    import jumpseat.agent.loop as loop_mod
+    from jumpseat.agent import drawing
+
+    clock = [0.0]
+    target = el(1, "button", "Details", page=True, handle=object())
+    desktop = FakeDesktop(screen(target))
+    desktop.stop.wait = lambda seconds: clock.__setitem__(0, clock[0] + seconds)
+    desktop.written = lambda e, words="", last=False: None
+    desktop.look_at = lambda e: (Rect(100, 260.0 if clock[0] >= 0.08 else 400.0, 200, 20), e.name)
+    monkeypatch.setattr(loop_mod.time, "monotonic", lambda: clock[0])
+
+    assert _make_agent(desktop)._come_to_rest(drawing.Part(target), 400.0) == 260.0
+    assert clock[0] < 0.4
+
+
+def test_one_time_shift_between_marks_aligns_both_marks_and_held_baselines():
+    """A 38pt shift between measuring mark 1 and mark 2 must re-align both marks and their Watch baselines."""
+    a = el(1, "text", "Listing A", page=True, handle=object())
+    b = el(2, "text", "Listing B", page=True, handle=object())
+    a.rect, b.rect = Rect(100, 200, 200, 20), Rect(100, 300, 200, 20)
+    obs = screen(a, b, areas=(Area("main content", (1, 2)),), url="https://listings.test/")
+    desktop = FakeDesktop(obs)
+
+    shifted = False
+
+    def pos(e):
+        base = 200.0 if e.name == "Listing A" else 300.0
+        return Rect(100, base - (38.0 if shifted else 0.0), 200, 20)
+
+    def written(e, words="", last=False):
+        nonlocal shifted
+        r = pos(e)
+        if e.name == "Listing A" and not shifted:
+            shifted = True  # shift happens right after mark 1 is measured
+        return Written((r,), True)
+
+    desktop.written = written
+    desktop.look_at = lambda e: (pos(e), e.name)
+    r = run(desktop, shows(mark(words="Listing A", shape="underline"),
+                           mark(words="Listing B", shape="underline")), draws=True)
+    d = r.outcome.drawing
+    assert r.outcome.status == "done"
+    assert [m.on.y for m in d.marks] == [162.0, 262.0]
+    assert [group[0][1][0].y for group in d.held] == [162.0, 262.0]
+    assert d.owners == ((0, False), (1, False))
+
+
+@pytest.mark.parametrize("moving_name, stable_name, stable_y", [
+    ("Ticker", "Listing B", 300.0),
+    ("Ticker", "Listing A", 200.0),
+])
+def test_continuously_moving_target_is_dropped_without_drifting_stable_mark(moving_name, stable_name, stable_y):
+    a = el(1, "text", "Listing A" if stable_name == "Listing A" else moving_name, page=True, handle=object())
+    b = el(2, "text", "Listing B" if stable_name == "Listing B" else moving_name, page=True, handle=object())
+    a.rect, b.rect = Rect(100, 200, 200, 20), Rect(100, 300, 200, 20)
+    obs = screen(a, b, areas=(Area("main content", (1, 2)),), url="https://listings.test/")
+    desktop = FakeDesktop(obs)
+    step = [0]
+
+    def pos(e):
+        if e.name == moving_name:
+            return Rect(100, 150.0 + 12.0 * step[0], 200, 20)
+        return Rect(100, stable_y, 200, 20)
+
+    def written(e, words="", last=False):
+        if e.name == moving_name:
+            step[0] += 1
+        return Written((pos(e),), True)
+
+    desktop.written = written
+    desktop.look_at = lambda e: (pos(e), e.name)
+
+    r = run(desktop, shows(mark(words=a.name, shape="underline"),
+                           mark(words=b.name, shape="underline")), draws=True)
+    d = r.outcome.drawing
+    assert r.outcome.status == "unverified"
+    assert d is not None and len(d.marks) == 1
+    assert d.marks[0].on.y == stable_y
+    assert d.held[0][0][1][0].y == stable_y
+    assert d.owners == ((0, False),)
+    assert step[0] < 10  # bounded retries

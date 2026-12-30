@@ -273,3 +273,37 @@ def test_degenerate_rects_plan_and_paint_without_error(app, mark):
     _, _, start, end = made[0]
     _render(made, t=(start + end) / 2)
     _render(made, t=None)
+
+
+def test_stroke_translated_and_shift_entry_preserve_geometry_and_timing(app):
+    bounds = QRectF(0, 0, 600, 400)
+    made = pen.plan([Mark("box", Rect(40, 40, 100, 40), label="1")], bounds)
+    orig_strokes, orig_label, start, end = made[0]
+    shifted_strokes, shifted_label, s2, e2 = pen.shift_entry(made[0], 15.0, 38.0)
+
+    assert (s2, e2) == (start, end)
+    assert shifted_label == (orig_label[0].translated(15.0, 38.0), orig_label[1])
+    for orig, moved in zip(orig_strokes, shifted_strokes, strict=True):
+        assert moved.points == [pt + QPointF(15.0, 38.0) for pt in orig.points]
+        assert moved.along == orig.along
+        assert moved.length == orig.length
+        assert moved.width == orig.width
+        assert moved.closed == orig.closed
+        assert moved.sharp == orig.sharp
+
+
+def test_replan_mark_updates_arrow_and_keeps_timing(app):
+    bounds = QRectF(0, 0, 600, 400)
+    other = Mark("box", Rect(40, 260, 80, 30))
+    arrow = Mark("arrow", Rect(40, 40, 80, 30), Rect(300, 180, 80, 30), label="go")
+    made = pen.plan([other, arrow], bounds)
+    orig_start, orig_end = made[1][2:]
+
+    moved_arrow = Mark("arrow", Rect(40, 100, 80, 30), Rect(300, 180, 80, 30), label="go")
+    replanned = pen.replan_mark(moved_arrow, bounds, [], [other], [made[0]], orig_start, orig_end)
+    assert replanned[2:] == (orig_start, orig_end)
+    assert replanned[0][0].points[0].y() > made[1][0][0].points[0].y()
+    tip = replanned[0][0].points[-1]
+    to_box = QRectF(*moved_arrow.to).adjusted(-6, -5, 6, 5)
+    assert to_box.left() <= tip.x() <= to_box.right() and to_box.top() <= tip.y() <= to_box.bottom()
+    assert replanned[1] is not None and replanned[1][1] == "go"

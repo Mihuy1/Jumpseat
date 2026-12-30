@@ -57,6 +57,10 @@ STUCK = 5  # tries in a row that changed nothing visible, then the request ends
 PATIENCE = 3.0  # seconds for a first answer; normal ones take up to 2.5, lost in thought it is 4 to 8
 LONGEST_KEYS = 30  # characters typed without a field
 MOVES = 3  # scrolls to bring a marked place into view: one, and two corrections
+REST_POLL = 0.04  # seconds between position reads while waiting for a scroll to settle
+REST_STABLE = 5  # consecutive identical readings (~160ms span) to ride out smooth-scroll stalls
+REST_IDLE = 0.5  # seconds before giving up when nothing has moved at all
+REST_MAX = 2.0  # seconds; smooth scrolls can animate for ~1.2s
 SEARCH = 1.5  # seconds to look through the rest of a long page for words to be shown
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
 LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
@@ -452,6 +456,14 @@ class Agent:
         ready = [f for f in found if f.shown]
         kept, moved_off = self._still_there(now, ready) if now is not None else ([], [])
         ready += kept
+        if ready and now is not None:
+            ready, unstable = drawing.settle(ready, self.desktop, now.column, trim=self._trim_place)
+            if unstable:
+                moved_off.extend(f for f in unstable if any(f is k for k in kept))
+                lost += sum(not any(f is k for k in kept) for f in unstable)
+                if not ready:
+                    changed = True
+            ready = [f for f in ready if f.shown]
         made = drawing.draw(ready, now, self.desktop) if ready and now is not None else None
         self._trace.write("drawing", marks=len(ready) if made else 0, lost=lost, changed=changed,
                           out_of_view=len(found) - len(ready))
@@ -627,6 +639,15 @@ class Agent:
                 now = self._observe()
                 if not self._blocked_place(now):
                     ready, gone = self._still_there(now, [])
+                    if ready:
+                        def _col(f: drawing.Found, obs: Observation = now) -> Column | None:
+                            return self._column(obs, f.places[0].parts[0].element) if any(p.trimmed for p in f.places) else obs.column
+
+                        ready, unstable = drawing.settle(ready, self.desktop, _col, trim=self._trim_place)
+                        gone += unstable
+                        off = [f for f in ready if not f.shown]
+                        gone += off
+                        ready = [f for f in ready if f.shown]
                     made = drawing.draw(ready, now, self.desktop) if ready else None
                 break
             except Paused:
@@ -749,10 +770,14 @@ class Agent:
 
     def _part_of_it(self, found: list[drawing.Found], column: Column) -> None:
         """Of something too tall for the window, what can be seen is marked."""
+        for place in (p for f in found for p in f.places):
+            self._trim_place(place, column)
+
+    def _trim_place(self, place: drawing.Place, column: Column) -> None:
         view = column.view
-        for place in (p for f in found for p in f.places if p.rect.h > reveal.FITS * view.h and not p.folded):
-            if seen := [r for r in place.lines if r.y >= view.y and r.y + r.h <= view.y + view.h]:
-                place.lines, place.shown = seen, True
+        if (place.rect.h > reveal.FITS * view.h and not place.folded
+                and (seen := [r for r in place.lines if r.y >= view.y and r.y + r.h <= view.y + view.h])):
+            place.lines, place.shown, place.trimmed = seen, True, True
 
     def _may_scroll(self, now: Observation) -> bool:
         """What goes for every other action."""
@@ -787,16 +812,21 @@ class Agent:
 
     def _come_to_rest(self, part: drawing.Part, old: float) -> float:
         """Where the words are once they have stopped moving, or when nothing seems to come."""
-        start, last = time.monotonic(), None
+        start, last, same, moved = time.monotonic(), None, 0, False
         while True:
-            self.desktop.stop.wait(0.07)
+            self.desktop.stop.wait(REST_POLL)
             written = self.desktop.written(part.element, part.words, part.last)
             look = None if written else self.desktop.look_at(part.element)
             now = written.lines[0].y if written else look[0].y if look else old
+            if now != old:
+                moved = True
+            if now == last:
+                same += 1
+            else:
+                last, same = now, 1
             took = time.monotonic() - start
-            if now == last and (now != old or took > 0.5) or took > 1.5:
+            if moved and same >= REST_STABLE or not moved and took > REST_IDLE or took > REST_MAX:
                 return now
-            last = now
 
     def _decide(self, obs: Observation, why: str) -> Action:
         """`why`: nothing in this window may be touched, so the model doesn't see it either."""

@@ -167,3 +167,63 @@ def test_the_same_words_twice_mark_two_places_and_never_one_place_twice():
     assert places(o) == [logo.rect, note.rect]
     o = draws(FakeDesktop(mail), mark(1, "Harbour"), mark(1, "Harbour"))
     assert places(o) == [logo.rect] and o.message == "Marked 1 thing on the screen."
+
+
+def test_find_does_not_double_measure_anchored_marks():
+    from jumpseat.agent import drawing
+
+    desktop = FakeDesktop(SHOP)
+    measured = []
+    real_written = desktop.written
+
+    def count_written(element, words="", last=False):
+        measured.append((element.id, words))
+        return real_written(element, words, last)
+
+    desktop.written = count_written
+    found, lost = drawing.find(
+        (mark(1, "USB hub"), mark(3, "Keyboard"), mark(1, "39 €")),
+        frozenset(e.id for e in SHOP.elements),
+        SHOP, SHOP, desktop,
+    )
+    assert lost == 0 and len(found) == 3
+    # Each anchored mark is measured once, not once in anchor() and again in the main loop.
+    assert len(measured) == 3
+
+
+def test_draw_reuses_held_baseline_and_populates_owners_for_marks_and_arrows():
+    from jumpseat.agent import drawing
+
+    desktop = FakeDesktop(SHOP)
+    looks = []
+    real_look_at = desktop.look_at
+
+    def count_look(element):
+        looks.append(element.id)
+        return real_look_at(element)
+
+    desktop.look_at = count_look
+    found, lost = drawing.find(
+        (mark(1), mark(3, shape="arrow", to=2)),
+        frozenset(e.id for e in SHOP.elements),
+        SHOP, SHOP, desktop,
+    )
+    assert lost == 0 and len(found) == 2
+    before_draw = len(looks)
+    made = drawing.draw(found, SHOP, desktop)
+    assert made is not None
+    assert len(looks) == before_draw  # draw() did not re-call look_at() for already-measured places
+    assert made.owners == ((0, False), (1, False), (1, True))
+    assert len(made.held) == len(made.owners)
+
+
+def test_draw_falls_back_to_held_for_unmeasured_place():
+    from jumpseat.agent import drawing
+
+    desktop = FakeDesktop(SHOP)
+    unmeasured = drawing.Place([drawing.Part(CHEAP)], lines=[CHEAP.rect], shown=True)
+    assert unmeasured.held is None
+    made = drawing.draw([drawing.Found("circle", "", [unmeasured])], SHOP, desktop)
+    assert made is not None
+    assert len(made.held) == 1 and made.held[0][0][0] is CHEAP
+    assert made.owners == ((0, False),)
