@@ -123,6 +123,13 @@ Jumpseat keeps recent steps first. When a step would exceed the remaining space,
 targets in a group and keep the beginning and end of the result. Older steps may drop out entirely. This budget excludes
 the original request, the current screen and the pages that were read with `read_page`, which [stay](#actions) until the Request ends. Holo keeps its previous behavior of shortening older steps in groups of five.
 
+When a cloud model changes a checkbox, switch, option button, slider or dropdown and code confirms the change, code adds
+the old value read just before it (`from …`) to the tool output, the run log, and the record kept for the next Request
+(decision 75). For an option button it names the option that was selected before in the same group; for `set_checked_many`
+only the controls that actually changed are named. It is left out when the old value could not be read or the change could
+not be confirmed, and never recorded for text fields or password fields. Cloud models are told that Jumpseat's recorded
+line counts if something they wrote disagrees. What the user sees and Holo's messages stay unchanged.
+
 ## Actions
 
 Cloud models and Holo have different names for five tools. Holo's names, prompt and schema stay as they were measured. Code

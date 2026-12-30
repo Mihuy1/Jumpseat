@@ -123,8 +123,9 @@ or live information, recent events, specific prices, hours, specs, or anything y
 answer from what you find, instead of guessing or saying you lack access.
 
 Ending
-- The tool outputs say what worked. If an action failed or its result is unclear, check the screen or try another way. \
-Never do more than was asked.
+- The tool outputs say what worked, and for changed controls the old value ("from …") read from the screen. If something \
+you wrote disagrees with what Jumpseat recorded, Jumpseat's line counts. If an action failed or its result is unclear, \
+check the screen or try another way. Never do more than was asked.
 - request_complete says whether the request is complete once this action has worked. A plain click, scroll or group action \
 that was all the user asked for is complete. It is false when any part still has to be done afterwards: another step, a \
 question you still have to answer, or what this action only prepares, such as closing something that is in the way. It \
