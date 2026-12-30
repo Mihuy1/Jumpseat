@@ -12,6 +12,7 @@ import json
 import math
 import re
 import socket
+import ssl
 import threading
 import time
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
@@ -796,7 +797,7 @@ class Model:
 
     async def _post(self, body: dict, stop: StopToken | None,
                     patience: float | None = None, *, token: str | None = None,
-                    stream: _Stream | None = None) -> httpx.Response:
+                    stream: _Stream | None = None, fresh: bool = False) -> httpx.Response:
         """One try. Cancelling an unfinished response closes its connection."""
         sent = math.inf  # patience starts after upload, so a slow connection doesn't use it up
 
@@ -834,7 +835,7 @@ class Model:
                     response, body["tool_choice"]["name"], str(body.get("model") or ""),
                     stream=stream, drain_until=drain_until if self._transport() is not None else None)
 
-        async with self._http(fresh=bool(stream and stream.fresh)) as http:
+        async with self._http(fresh=fresh or bool(stream and stream.fresh)) as http:
             answer = asyncio.create_task(request(http))
             try:
                 while not (await asyncio.wait({answer}, timeout=0.03))[0]:
@@ -873,7 +874,7 @@ class Model:
                         if drain_until is not None:
                             # Consume the end of the HTTP body to release a reusable connection,
                             # but give up promptly if the server leaves the stream open.
-                            with suppress(TimeoutError, httpx.HTTPError):
+                            with suppress(TimeoutError, httpx.HTTPError, ssl.SSLError):
                                 async with asyncio.timeout(min(0.02, drain_until - time.monotonic())):
                                     async for _ in lines:
                                         pass
@@ -1036,7 +1037,7 @@ class Model:
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
         began = time.monotonic()
-        refreshed = retried_timeout = False
+        refreshed = retried_timeout = retried_ssl = fresh = False
         for tried in itertools.count(1):
             self.tried, failed = tried, None
             token: str | None = None
@@ -1044,20 +1045,26 @@ class Model:
                 if stop is not None and stop.stopped:
                     raise Stopped(stop.reason)
                 token = self._auth.access_token()
-            stream = _Stream(began + self._timeout, retried_timeout) if self._api == "responses" else None
+            stream = _Stream(began + self._timeout, fresh) if self._api == "responses" else None
             result = "error"
-            retry = False
+            retry = ""
             try:
-                post_call = self._post(body, stop, patience, token=token, stream=stream)
+                post_call = self._post(body, stop, patience, token=token, stream=stream, fresh=fresh)
                 transport = self._transport()
                 r = transport.run(post_call) if transport is not None else _run(post_call)
                 result = "completed" if r.status_code == 200 else "http_error"
             except Stopped:
                 result = "stopped"
                 raise
-            except httpx.HTTPError as error:
+            except (httpx.HTTPError, ssl.SSLError) as error:
                 failed = self._no_answer(error)
-                if stream and isinstance(error, httpx.TimeoutException):
+                if isinstance(error, ssl.SSLError):
+                    expired = bool(stream and time.monotonic() >= stream.deadline)
+                    if expired:
+                        result = "deadline"
+                    elif self.host and not retried_ssl and tried < self.tries:
+                        retry = "ssl"
+                elif stream and isinstance(error, httpx.TimeoutException):
                     expired = time.monotonic() >= stream.deadline
                     if expired:
                         result = "deadline"
@@ -1065,7 +1072,8 @@ class Model:
                         result = "connect_timeout"
                     else:
                         result = "idle_timeout"
-                    retry = not expired and not retried_timeout and tried < self.tries
+                    if not expired and not retried_timeout and tried < self.tries:
+                        retry = "timeout"
                     if result == "idle_timeout":
                         failed = ModelError(f"OpenAI sent no new event for {self.stream_idle:g} seconds. Try again.")
             except httpx.InvalidURL:
@@ -1074,12 +1082,17 @@ class Model:
             finally:
                 if stream:
                     stream.report(tried, result)
+            fresh = False
             if retry:
-                if stop is not None:
-                    stop.check()
-                retried_timeout = True
-                if observer := _observer.get():
-                    observer("status", text="OpenAI timed out. Retrying once…")
+                if stop is not None and stop.stopped:
+                    raise Stopped(stop.reason)
+                fresh = True
+                if retry == "timeout":
+                    retried_timeout = True
+                    if observer := _observer.get():
+                        observer("status", text="OpenAI timed out. Retrying once…")
+                else:
+                    retried_ssl = True
                 continue
             if stop is not None and stop.stopped:
                 raise Stopped(stop.reason)
@@ -1116,7 +1129,7 @@ class Model:
                 raise Stopped(stop.reason)
             time.sleep(min(left, 0.03))
 
-    def _no_answer(self, error: httpx.HTTPError) -> ModelError:
+    def _no_answer(self, error: httpx.HTTPError | ssl.SSLError) -> ModelError:
         late = isinstance(error, httpx.TimeoutException)
         if not self.host:
             if late:
