@@ -1874,4 +1874,13 @@ address, so after a redirect it said that it could not verify where the link ope
   still gets checked against the Blocked rules.
 - **Holo** keeps its prompt, schema and clicks.
 
-Not tried with a real model yet.
+**Tried in real Chrome.** All three Datatronic Requests reached the product after a redirect. All four Google
+Requests opened the first result. Chrome exposed a direct address for that result. The three follow-up Decisions
+began 1.51 to 1.72 seconds after the press and answered from the new page. A separate test with a pretend desktop
+checks the follow-up after a redirect.
+
+The local pages confirmed the dialog and its follow-up click, a new tab, a title changing every 0.3 seconds,
+and refusal of a Blocked link before any press. With an empty password field focused, Luna ended the Request
+without pressing the password help link. A scripted Decision for the same kind of link passed the click checks.
+On the long Wikipedia article, Luna reached the parent section on retry and scrolled to the requested heading.
+The requested subsection did not appear as a link in its Screen list, and Luna never clicked it.
