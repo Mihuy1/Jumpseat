@@ -1717,9 +1717,9 @@ in between. How it works: "Earlier Requests" in [agent.md](agent.md#earlier-requ
 - **Starting a Request doesn't use them up.** Each one goes by its own time, or when five newer ones have ended.
 - **"Again" is kept apart:** still only the very last Request, for `remember_seconds`. An old Action isn't repeated by surprise.
 - **`remember_seconds` no longer decides what a cloud model gets.** Settings files have it written out as 120, so using it would have left everyone at 2 minutes.
-  Until the sliders are there, nothing turns this off for a cloud model. See [entry 76](#76-two-memory-sliders-on-the-model-tab-in-settings).
+  A cloud model has [two settings of its own](#76-two-memory-sliders-on-the-model-tab-in-settings).
 - **A Request that names something Blocked is dropped alone.** Another service or a changed Blocked list clears everything, also when it is changed back later.
-- **The latest Instant Action is beside them,** for the same 10 minutes, without taking a place. Places of their own for more of them come separately.
+- **Instant Actions are beside them** without taking a place, see [entry 74](#74-instant-actions-have-places-of-their-own-in-memory).
 - **The run log has the exact text** that was sent along, to explain a wrong answer.
 - **Holo's messages are the same as before,** as it was measured with them.
 
@@ -1747,13 +1747,13 @@ between two readings, such as by a count of new messages, counts as another page
 
 ## 74. Instant Actions have places of their own in Memory
 
-2026-12-30, for [issue #67](https://github.com/Mihuy1/Jumpseat/issues/67). A cloud model knew only the latest Instant Action, so "open that tab I
-closed again" failed after "scroll down". It replaces what [entry 72](#72-cloud-models-know-the-last-5-requests-for-10-minutes-each) says about them.
+2026-12-30, for [issue #67](https://github.com/Mihuy1/Jumpseat/issues/67). Only the latest Instant Action was known, so "open that tab I
+closed again" failed after "scroll down".
 
 - **As many places as for Requests, counted apart,** and the same 10 minutes. One number for both, so 0 turns both off.
 - **The same one several times in a row takes one place,** or scrolling would push out a closed tab. The same means that the model would be told the same,
   so closing two tabs with different names takes two. How often it was done is not told.
-- **The closed tab's name is told.** It was only "Pressed cmd+w". Only to cloud models: Holo's messages stay as they were measured. In the panel nothing changes.
+- **The closed tab's name is told,** also when the planning model closed it. It was only "Pressed cmd+w". Only to cloud models: Holo's messages stay as they were measured. In the panel nothing changes.
 
 **Not tried** on real models.
 
@@ -1765,9 +1765,10 @@ change, especially when a Request ended with its last Action ([research/request-
 - **Written by code for cloud models:** confirmed changes to checkboxes, switches, option buttons, sliders and dropdowns record
   `" from …"` with the value read just before the change (for an option button, the option that was selected before in the same group;
   for `set_checked_many`, only the controls that really changed).
-- **Omitted when uncertain or private:** left out when the old value could not be read or the change could not be confirmed, and never
+- **Omitted when uncertain or private:** left out when the old value could not be read or the change could not be confirmed. An option
+  button counts as the old one only when it was seen to be deselected, as another group may look like the same one. It is never
   recorded for text fields (including editable comboboxes typed into) or password fields.
-- **Model and log only:** included in tool outputs, the run log, and the record passed to the next Request. Cloud models are told that
+- **Model and log only:** included in tool outputs, the run log, and the record passed to later Requests. Cloud models are told that
   Jumpseat's recorded line counts if something they wrote disagrees. What the user sees and Holo's messages stay unchanged.
 
 ## 76. Two Memory sliders on the Model tab in Settings

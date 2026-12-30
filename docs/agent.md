@@ -123,16 +123,17 @@ characters): whether its last Action worked, what it found and what is left. Ear
 Decisions, and are in the run log and not in the panel. Cloud requests reserve up to 14,000 characters for earlier
 actions, Notes and results, including the surrounding tags.
 Jumpseat keeps recent steps first. When a step would exceed the remaining space, it can shorten text, sample the first
-targets in a group and keep the beginning and end of the result. Older steps may drop out entirely. This budget excludes
+targets in a group and keep the beginning and end of the result. The Note stays whole. Older steps may drop out entirely, with their Notes. This budget excludes
 the original request, the current screen and the pages that were read with `read_page`, which [stay](#actions) until the
 Request ends. Holo keeps `thought` (at most 200 characters), gets a reminder from the third step on that old screens are
 left out, and shortens older steps in groups of five.
 
 When a cloud model changes a checkbox, switch, option button, slider or dropdown and code confirms the change, code adds
-the old value read just before it (`from …`) to the tool output, the run log, and the record kept for the next Request
+the old value read just before it (`from …`) to the tool output, the run log, and the record kept for later Requests
 (decision 75). For an option button it names the option that was selected before in the same group; for `set_checked_many`
 only the controls that actually changed are named. It is left out when the old value could not be read or the change could
-not be confirmed, and never recorded for text fields or password fields. Cloud models are told that Jumpseat's recorded
+not be confirmed, such as when no option button of the group is seen to be deselected, and never recorded for text fields or password
+fields. Nor for `click_all`, which only says what was clicked. Cloud models are told that Jumpseat's recorded
 line counts if something they wrote disagrees. What the user sees and Holo's messages stay unchanged.
 
 ## Actions
@@ -585,7 +586,7 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 - **What:** the user's words, the actions as told by code (of more than six only the numbers and the last four), how it ended, and the answer, our question or the action the user said no to.
   Also when it was stopped, denied or failed: that is when "the other one" is said.
 - **In the model's own words,** with a cloud model only: the Summary (`summary` in `finish` and `answer`, at most 400 characters). When there is none, because
-  the Request ended with its last Action, was stopped or failed, the last Note is given instead, marked as being from before that Action. Both are in the run log
+  the Request ended with its last Action, was stopped or failed, the last Note is given instead, marked as being from before that Action. One that came with a question to the user isn't marked so. Both are in the run log
   as part of the model's answers, and not in the panel.
 - **The number and the time** for a cloud model are `remember_requests` (0 to 10, default 5) and `remember_minutes` (1 to 60, default 10) at the top of `config.toml`,
   also adjusted with the two **Memory** sliders on **Settings → Model** when Cloud is chosen. Changes save at once, apply from the next Request without reloading the model,
@@ -594,8 +595,9 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 - **Never on disk as Memory**, and gone on quitting. But the run log has the exact text that went to the model, as `earlier`.
 - **Where in the prompt:** in the message with the new Request, in front of it, oldest first, each as `<earlier_request>`. After them the model is told that they are
   over, are only for understanding the new Request and must not be repeated or continued. With nothing remembered the message is only the Request.
-- **After an Instant Action:** what it did and how it ended, not the words of the Request. A cloud model is also told the name of the tab that "close this tab"
-  closed. The panel and Holo only get "Pressed cmd+w".
+- **After an Instant Action:** what it did and how it ended, not the words of the Request.
+- **A closed tab:** a cloud model is told its name, also when the planning model closed it: `Pressed cmd+w to close the tab “News”`. The panel and Holo only
+  get "Pressed cmd+w".
 - **The same Instant Action several times in a row** takes one place, the newest. It is the same when the model would be told the same of it. The model isn't told how
   often. With a Request in between that is remembered, it takes another place.
 - **Once more:** for “again” and “a little more” it also keeps the Action and where it was done, only after **Done**, and only for the very last Request, within
