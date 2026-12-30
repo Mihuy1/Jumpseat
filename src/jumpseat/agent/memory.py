@@ -134,8 +134,8 @@ def _told(last: Last) -> str:
     lines.append(f"What you did: {quote(last.did, 600) if last.did else 'nothing'}")
     if last.summary:
         lines.append(f"Your summary: {quote(last.summary, 400)}")
-    elif last.note:
-        lines.append(f"Your note from before the last action: {quote(last.note, 400)}")
+    elif last.note:  # one that came with a question was written after what was done
+        lines.append(f"Your note{'' if last.asked else ' from before the last action'}: {quote(last.note, 400)}")
     if last.answer:
         lines.append(f"Your answer: {quote(last.answer, 700)}")
     if last.denied:

@@ -20,7 +20,7 @@ from jumpseat.model.client import (
     observe_streams,
 )
 from jumpseat.settings import Cloud
-from jumpseat.types import Capture, Stopped, StopToken
+from jumpseat.types import Capture, Paused, Stopped, StopToken
 
 ACCESS_TOKEN = "jwt-secret-access-token-123"
 REFRESH_TOKEN = "jwt-secret-refresh-token-456"
@@ -571,3 +571,24 @@ def test_stop_before_retry_sends_no_second_request(sse_service, keychain):
     with observe_streams(lambda kind, **info: stop.stop()), pytest.raises(Stopped):
         model.complete(MESSAGES, {"type": "object"}, stop=stop)
     assert len(sse_service.requests) == 1
+
+
+def test_a_pause_before_the_retry_lets_the_screen_be_read_again(sse_service, keychain):
+    sse_service.replies = ["trickle"]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.2
+    stop = StopToken()
+    with observe_streams(lambda kind, **info: stop.pause()), pytest.raises(Paused):
+        model.complete(MESSAGES, {"type": "object"}, stop=stop)
+    assert len(sse_service.requests) == 1
+
+
+def test_all_tries_after_a_timeout_have_a_connection_of_their_own(sse_service, keychain, monkeypatch):
+    sse_service.replies = ["trickle", (503, {}, {}), sse_completed("action", {"ok": True})]
+    model = chatgpt_model(sse_service, keychain)
+    model.stream_idle = 0.2
+    monkeypatch.setattr(model, "_wait", lambda *_: None)
+    fresh, real = [], model._http
+    monkeypatch.setattr(model, "_http", lambda fresh_=False, **more: (fresh.append(more.get("fresh", fresh_)), real(**more))[1])
+    assert json.loads(model.complete(MESSAGES, {"type": "object"})) == {"ok": True}
+    assert fresh == [False, True, True]

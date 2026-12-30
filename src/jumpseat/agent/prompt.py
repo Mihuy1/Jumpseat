@@ -569,16 +569,18 @@ def _excerpt(value: str, limit: int) -> str:
 
 
 def _compact_action(answer: str, limit: int) -> str:
+    """Shorter, but with the whole Note: it has what later Decisions need of a screen that is gone."""
     said = json.loads(answer)
     call = said["tool_call"]
+    note = {"note": _excerpt(said["note"], NOTE["maxLength"])} if isinstance(said.get("note"), str) else {}
     # Keep progressively smaller samples of nested targets and marks, with their IDs.
     for items, chars in ((24, 240), (8, 120), (2, 60)):
-        compact = _compact_value(said, items, chars)
-        compact["history_compacted"] = True
+        compact = {**_compact_value(said, items, chars), **note, "history_compacted": True}
         rendered = json.dumps(compact, ensure_ascii=False, separators=(",", ":"))
         if len(rendered) <= limit:
             return rendered
     rendered = json.dumps({
+        **note,
         "tool_call": {"tool_name": call["tool_name"]},
         "request_complete": said.get("request_complete", False),
         "history_compacted": True,

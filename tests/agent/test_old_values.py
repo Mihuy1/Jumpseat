@@ -205,3 +205,20 @@ def test_holo_messages_are_unchanged(control, action_call, after_control, runs):
     m2 = Watched(finish())
     r2 = run(FakeDesktop(screen(after_control)), model=m2, request="change it back", memory=memory, tmp=runs, host="")
     assert " from " not in _told(r2)
+
+
+@pytest.mark.parametrize("direct", [True, False])  # the last Action is checked by reading the control itself
+@pytest.mark.parametrize("small_after", [True, None])
+def test_an_option_button_never_gets_the_value_of_another_group(direct, small_after):
+    """Nothing on the screen says that there are two groups, and none was selected in the one that is changed."""
+    light, dark, small = (el(i, "radio", name, checked=i == 3, handle=name) for i, name in enumerate(("Light", "Dark", "Small"), 1))
+    after = screen(light, replace(dark, checked=True), *([small] if small_after else []))
+
+    class Desktop(FakeDesktop):
+        def control_state(self, element):
+            return next((e.checked for e in self.now.elements if e.handle == element.handle), None) if direct else None
+
+    memory = Memory()
+    run(Desktop(screen(light, dark, small), {("click", "Dark"): after}), last(click(2)), request="dark", memory=memory, host=HOST)
+    r = run(FakeDesktop(after), finish(), request="change it back", memory=memory, host=HOST)
+    assert "Clicked “Dark”" in _told(r) and "from “Small”" not in _told(r)

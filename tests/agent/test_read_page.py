@@ -10,6 +10,7 @@ from jumpseat.agent.loop import Agent
 from jumpseat.agent.memory import Memory
 from jumpseat.agent.pages import LIMIT
 from jumpseat.agent.prompt import schema
+from jumpseat.never import Never
 from jumpseat.types import Address, Area, Column, Passage, Paused, Rect
 
 TITLE = el(1, "text", "A long story", page=True)
@@ -148,6 +149,19 @@ def test_another_page_meanwhile_gets_no_extra_text():
     model = Moving(call("read_page"), call("answer", content="I can't see it."))
     run(desktop, model=model, host="api.example.com")
     assert FAR not in model.all_messages[1][-1]["content"]
+    assert "you did not get its text" in str(model.all_messages[1])
+
+
+def test_a_window_that_is_blocked_by_then_gives_no_text():
+    desktop = Page(PAGE, texts=LONG)
+
+    def read():
+        desktop.now = replace(PAGE, url="https://mybank.example/")
+        return call("read_page")
+
+    model = Watched(read, call("open", name="Notes", url=""), call("answer", content="No."))
+    run(desktop, model=model, host="api.example.com", never=Never(sites=("mybank.example",)))
+    assert len(model.all_messages) > 1 and FAR not in str(model.all_messages)
     assert "you did not get its text" in str(model.all_messages[1])
 
 

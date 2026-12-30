@@ -193,3 +193,13 @@ def test_again_is_only_the_very_last_request(talk):
     talk("what is 2 plus 2", host="model.test")
     r = talk("again", host="model.test")
     assert r.moved == 0 and len(r.model.prompts) == 1
+
+
+@pytest.mark.parametrize("close", [call("press_keys", keys="cmd+w"), call("click", element="Tom's bread", id=21)])
+def test_a_tab_the_planning_model_closed_is_told_by_name_too(talk, close):
+    before, after = browser("Tom's bread", "Docs"), browser("Docs")
+    r = talk("I don't need this one", close | {"request_complete": True}, host="model.test",
+             on=FakeDesktop(before, {("key", "cmd+w"): after}, apps=APPS))
+    assert r.outcome.message == "Pressed cmd+w."
+    r = talk("open it again", host="model.test")
+    assert "Pressed cmd+w to close the tab “Tom's bread”." in r.model.given
