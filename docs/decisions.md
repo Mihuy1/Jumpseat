@@ -1943,4 +1943,7 @@ opens it the same whether open or closed, so the model couldn't know. See [scree
 - **A click that only opens or closes a control has worked,** also with nothing else to see.
 - **Holo's** prompt is as before; its list says `closed` too.
 - **Not covered:** "Show more" buttons that report no state still depend on their name.
-- **Untested:** whether models choose better with it. Safari and Electron apps were not checked.
+- **Tried once** with Luna, before and after both changes, in a test Chrome with presses only. "Click Viking Age in the contents" on the Norway
+  article failed after 5 Decisions before, and took 2 after. A question whose answer was in a closed section was answered both times, but before
+  it ended with "could not see that it changed anything". Two questions that needed nothing opened led to no clicks, before or after.
+- **Untested:** other models, Gmail, Safari and Electron apps.
