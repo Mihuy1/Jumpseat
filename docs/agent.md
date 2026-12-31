@@ -117,7 +117,9 @@ said that it was loading, the agent waits up to 1 s through such a gap. A browse
   a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
 - After a click three changes don't end the wait, as what the click is for may still come (`_reacted`): the focus moving, unless to another
   field; a text that already changed by itself between the Decision and the click, such as a clock; and the clicked button turning
-  itself off, unless this is the last Action. When nothing else changes within the usual 1.2 s, the wait ends as before.
+  itself off, unless this is the last Action. When nothing else changes within the usual 1.2 s, the wait ends as before. While that
+  button is still off it can last until 2 s. The words of the texts are compared, not how they are divided: Chrome lists the same words as
+  one text or as two. A button that was off for a moment confirms the click, and the model hears about it.
 - When a wait ended without proof, the next looks can still bring it: another address after a click on a link, the opened app, tab or website
   in front, the closed tab gone, or the control switched. With `finish` the agent looks once more for this. Any other late change proves nothing,
   and after a pause, an error or a new Action the earlier one is no longer checked. Double-clicks are left out.

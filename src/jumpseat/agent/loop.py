@@ -73,6 +73,7 @@ REST_MAX = 2.0  # seconds; smooth scrolls can animate for ~1.2s
 QUITTING = 5.0  # seconds an app gets to close
 SEARCH = 1.5  # seconds to look through the rest of a long page for words to be shown
 CALM = 0.6  # seconds without a change after keys without a field: games turn tiles over one by one
+BUSY = 2.0  # seconds a clicked button that turned itself off gets; a pop-up came 1.0 to 1.2 after the click
 LOADING = 5.0  # seconds a new page gets to load; of 22 real ones the slowest took 3.3
 PART = 1.5  # seconds without a change after which a page that is still loading will do; real ones paused for up to 1.2
 FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9. Also the longest wait for
@@ -2873,7 +2874,13 @@ class Agent:
 
         checkbox = (not self._instant and action.kind == Kind.CLICK and element is not None
                     and element.role == "checkbox" and element.checked is not None)
-        toggled = False
+        toggled = busy = False  # `busy`: the clicked button was seen to turn itself off
+
+        def reacted(now: Observation) -> bool | None:
+            nonlocal busy
+            result = self._reacted(element, quick or self._instant, obs, now)
+            busy = busy or result is None
+            return result
 
         def verified(now: Observation, late: bool = False) -> bool:
             """`late`: long after the action only what it alone brings about counts, not just any change."""
@@ -2913,7 +2920,7 @@ class Agent:
                 return toggled if checkbox and not late else self._toggled(element, obs, now)
             if late:
                 return False
-            if action.kind == Kind.CLICK and element is not None and self._disabled(element, obs, now):
+            if action.kind == Kind.CLICK and element is not None and (busy or self._disabled(element, obs, now)):
                 return True
             return _finished(action, element, obs, now)
 
@@ -2942,8 +2949,7 @@ class Agent:
                                      enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking,
                                      navigated=navigated if link and action.last else None,
-                                     reacted=partial(self._reacted, element, quick or self._instant, obs)
-                                     if sent.kind in (Kind.CLICK, Kind.LOOK) else None)
+                                     reacted=reacted if sent.kind in (Kind.CLICK, Kind.LOOK) else None)
             if closer is not None and not after.dialog and not self._gone(closer, obs, obs, after, [closer]):
                 after = self._settle(after, False)  # a question may take a moment to come up
                 if stays := not self._gone(closer, obs, obs, after, [closer]):
@@ -2962,7 +2968,7 @@ class Agent:
         if unclear and navigated(after):
             unclear, final = "", action.last
             self._did[-1] = self._did[-1]._replace(clear=True)
-        same = _signature(after) == _signature(obs) and not scrolled
+        same = _signature(after) == _signature(obs) and not scrolled and not busy
         finished = went.reached if went is not None else verified(after)
         if spotlight or searching:
             self._awaiting_spotlight = False
@@ -2987,6 +2993,8 @@ class Agent:
         changed = changes(obs, after, self.never)
         if scrolled and _signature(after) == _signature(obs):
             changed = "it moved a little, and the same things are in view"
+        elif busy and _signature(after) == _signature(obs):
+            changed = "it was disabled for a moment, and nothing else visible changed"
         elif _unfilled(obs, after):
             changed += ". The main content may still be loading"
         changed += (f" (unclear: {unclear})" if unclear else "")
@@ -3240,18 +3248,19 @@ class Agent:
         self._restless.update(place for place, state in _things(now)[1] if old.get(place, state) != state)
         # The middle of a clock moves with the width of its digits. Texts that only moved have their words elsewhere.
         was, texts = ([e for e in seen.elements if e.role == "text"] for seen in (before, now))
-        names, left = {e.name for e in was}, {e.name for e in texts}
-        gone = [e for e in was if e.name not in left]
+        said, says = ({word for e in seen for word in e.name.split()} for seen in (was, texts))
+        gone = [e for e in was if not says.issuperset(e.name.split())]
         self._ticking.update((now.window_key, now.url, *e.rect.center) for e in texts
-                             if e.name not in names and any(g.rect.contains(*e.rect.center) for g in gone))
+                             if not said.issuperset(e.name.split()) and any(g.rect.contains(*e.rect.center) for g in gone))
 
     def _same_screen(self, a: tuple, b: tuple) -> bool:
         """But for what keeps changing by itself. Once may be the late result of an action."""
         return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
 
-    def _reacted(self, clicked: Element | None, final: bool, before: Observation, now: Observation) -> bool:
+    def _reacted(self, clicked: Element | None, final: bool, before: Observation, now: Observation) -> bool | None:
         """Whether a click did more than move the focus, let a clock tick or, unless `final`, turn its own button off: what
-        it is for may come after that. The keyboard in another field is what some clicks are for."""
+        it is for may come after that. None: nothing more, and the button is still off. The keyboard in another field is what
+        some clicks are for."""
         if _signature(before)[:4] != _signature(now)[:4]:
             return True
         field, was = now.focused, before.focused
@@ -3260,23 +3269,26 @@ class Agent:
         spots = [(x, y) for window, url, x, y in self._ticking if (window, url) == (now.window_key, now.url)]
         old, new = ([e for e in seen.elements if e.role != "text" or not any(e.rect.contains(*s) for s in spots)]
                     for seen in (before, now))
+        off = False
         if clicked is not None and clicked.enabled and not final:
             # A busy button may be called otherwise, so it is known by its handle first.
             same = next((e for e in new if self.desktop.same(clicked, e)), None) or several.find(self.desktop, clicked, before, now)
-            if same is not None and not same.enabled:
+            if off := same is not None and not same.enabled:
                 old = [e for e in old if e is not clicked and not self.desktop.same(clicked, e)]
                 new = [e for e in new if e is not same]
-        one, two = ([_state(replace(e, focused=False)) for e in seen] for seen in (old, new))
-        return one != two
+        # Chrome lists the same words as one text or as two from one look to the next.
+        words = [[w for e in seen if e.role == "text" for w in (e.full or e.name).split()] for seen in (old, new)]
+        rest = [[_state(replace(e, focused=False)) for e in seen if e.role != "text"] for seen in (old, new)]
+        return True if words[0] != words[1] or rest[0] != rest[1] else None if off else False
 
     def _settle(self, before: Observation, opening: bool, still: float = 0,
                 enough: Callable[[Observation], bool] | None = None, checked_for: float = 0,
                 navigated: Callable[[Observation], bool] | None = None,
-                reacted: Callable[[Observation], bool] | None = None) -> Observation:
+                reacted: Callable[[Observation], bool | None] | None = None) -> Observation:
         """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
         without any change that it takes. `enough`: whether the request can end with what one look shows; then no second
         one is needed. A new page also gets time to load, unless `navigated` says that its address is enough. `reacted`:
-        whether something changed, when not every change counts."""
+        whether something changed, when not every change counts; None gets it until BUSY."""
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         patience = max(0, patience - checked_for)  # direct control reads already waited for this change
         start, last, old = time.monotonic(), None, _signature(before)
@@ -3332,7 +3344,7 @@ class Agent:
                 held = "keys"
             else:
                 changed = reacted(now) if reacted else _signature(now) != old
-                held = "" if changed or _moved(before, now) or took > patience else "nothing new"
+                held = "" if changed or _moved(before, now) or took > (BUSY if changed is None else patience) else "nothing new"
             rule = held or rule
             if not held or took >= limit and not coming and held != "address":
                 acting, self._sent = None if self._sent is None else round(start - self._sent, 3), None
@@ -3885,9 +3897,14 @@ def _was_open(before: Observation, now: Observation) -> bool:
 
 
 def _moved(a: Observation, b: Observation) -> bool:
-    """Whether things that are on both screens are further up or down. One alone may be something else of the same name."""
-    was = {(e.role, e.name): e.rect.y for e in a.elements if not e.closes}
-    return sum(abs(e.rect.y - was.get((e.role, e.name), e.rect.y)) > 3 for e in b.elements if not e.closes) > 1
+    """Whether things that are on both screens are further up or down. One alone may be something else of the same name. Of
+    several with one name, none may be where one was before."""
+    was, now = defaultdict(list), defaultdict(list)
+    for seen, places in (a, was), (b, now):
+        for e in seen.elements:
+            if not e.closes:
+                places[e.role, e.name].append(e.rect.y)
+    return sum(all(abs(y - old) > 3 for y in ys for old in was[name]) for name, ys in now.items() if name in was) > 1
 
 
 def _asks(dialog: str) -> str:
