@@ -1020,7 +1020,7 @@ class Agent:
             element, goal = self._destination(action, obs)
             words = phrase(action, obs, place=_place(action, element, goal))
         elif action.kind == Kind.LOOK or double and (action.id is None or action.id in self._texts):
-            # Before a picture is taken of it.
+            # Asked first, as no picture may be taken of a blocked window.
             if why := approval.blocked(action, obs, element, never=self.never):
                 return self._told("refused", why)
             if double and self.dry_run:
@@ -2128,7 +2128,7 @@ class Agent:
             elif several.is_tab(element):
                 wrong = "click_all only selects tabs. Use close_tabs with tab ids to close them or click to switch."
                 break
-            elif i in self._texts and not _calls(name, element.name):  # which words of it are meant has to be looked up
+            elif i in self._texts and not _calls(name, element.name):
                 wrong = f"number {i} is a text that is not called just {quote(name, several.NAME)}, so click it on its own"
                 break
             picks.append((element, name))
@@ -2828,7 +2828,7 @@ class Agent:
             if self._instant and len(self._did) >= self.max_actions:
                 return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
         self._tried.append((_step(chosen, _target(chosen, obs)), _things(obs)))
-        # Judged by what was found by sight, before the screen is read again.
+        # Judged by what was at the point when it was chosen, not by the fresh look.
         missed = sent.kind == Kind.LOOK and missed_words(action.text, element, obs, point)
         obs, element = found
         if approval.LETTERS in question:  # only when that is what the user was asked

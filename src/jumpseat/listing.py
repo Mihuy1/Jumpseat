@@ -37,10 +37,10 @@ NESTING = "A line indented under another is inside it, two spaces for each level
 @dataclass(frozen=True, slots=True)
 class Listing:
     text: str
-    ids: frozenset[int]  # the elements the model may name, because it can see them
+    ids: frozenset[int]  # the numbered controls
     trimmed: bool = False  # something was left out to stay within the limit
     unread: bool = False  # the page has more text than `more` had room for, or than could be read in the time
-    texts: frozenset[int] = frozenset()  # those with a number, which are only for clicking
+    texts: frozenset[int] = frozenset()  # the numbered texts, which can only be clicked
 
 
 def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
@@ -74,9 +74,9 @@ def _label(e: Element) -> str:
     return _plain(e.name).rstrip(" :*")
 
 
-def _own_place(e: Element, outer: _Row | None, controls: set[str]) -> bool:
-    """Whether a text is clicked by itself. One in a control with a number is part of that, but a row can hold several
-    things. One that is called the same as one of the `controls` beside it is its label."""
+def _clicked_by_itself(e: Element, outer: _Row | None, controls: set[str]) -> bool:
+    """Not a text in a control with a number, unless that is a row, which can hold several things. Not a label either: that is
+    called the same as one of the `controls` beside it."""
     if _label(e) in controls:
         return False
     while outer:
@@ -198,7 +198,7 @@ def _describe(obs: Observation, limit: int, more: int) -> Listing:
         return {_label(e) for line in lines if (e := elements.get(line.element)) and _usable(e)}
 
     def text_line(e: Element, kind: str, outer: _Row | None, controls: set[str]) -> str:
-        if cloud and _own_place(e, outer, controls):
+        if cloud and _clicked_by_itself(e, outer, controls):
             texts.add(e.id)
         return f'{text_kind(e, kind)} "{_plain(e.name)}"'
 

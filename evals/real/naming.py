@@ -330,7 +330,7 @@ def main() -> None:
                 if model.over or args.only and case.name not in args.only or (label, case.name, turn) in done:
                     continue
                 row = trial(case, model, args.out)
-                if model.failed or not row["said"]:  # the service's fault, so it is asked again next time
+                if model.failed or not row["said"]:
                     print(f"NOT COUNTED {label} {case.name}: {model.over or model.failed or 'no usable answer'}", flush=True)
                     continue
                 append(results, {"model": label, "case": case.name, "turn": turn, **row})
