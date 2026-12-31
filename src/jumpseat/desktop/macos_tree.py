@@ -1,7 +1,7 @@
-"""Turns a raw accessibility tree into the short element list the model chooses from.
+"""The nodes of an accessibility tree, and what can be told from them: roles, names, order, lists and tabs.
 
-Pure code: no macOS imports, so all the judgement about names, duplicates and order is testable
-anywhere. `macos_read` produces the nodes.
+Pure code: no macOS imports, so all the judgement about them is testable anywhere. `macos_read`
+produces the nodes, and `plain` makes the elements of the Screen list from them.
 """
 from __future__ import annotations
 

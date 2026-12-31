@@ -135,14 +135,14 @@ class Element:
     focused: bool = False
     selected: bool = False
     checked: bool | None = None  # None: not a toggle
-    editable: bool = False  # text can be put into it
+    editable: bool = False
     search: bool = False  # the page or the app marks it as a place to search
     secure: bool = False  # password field: never read, never typed into
     page: bool = False  # in a web page, not in the app's own window around it
     low: float | None = None  # sliders: the ends of the range, both or neither
     high: float | None = None
     said: str = ""  # sliders: the value as the app words it, such as "1:20 of 23:52"
-    context: str = ""  # nearest named container (row, dialog, toolbar), for ranking and safety
+    context: str = ""  # nearest named container (row, dialog, toolbar), to tell controls apart and for safety
     native_id: str = ""  # AXIdentifier / AutomationId when the app provides one
     list: str = ""  # rows: opaque id of the list they are in, a key of `Observation.lists`
     handle: Any = field(default=None, repr=False, compare=False)  # opaque, backend only
@@ -435,8 +435,8 @@ class Drawing:
 
 @dataclass(slots=True)
 class Event:
-    """Progress for the UI and the log. kind: status, heard, plan, action, result, paused,
-    highlight, instant (what follows is an Instant Action)."""
+    """Progress for the UI and the log. kind: status, action, paused, highlight,
+    instant (what follows is an Instant Action)."""
 
     kind: str
     text: str = ""
@@ -455,7 +455,7 @@ class Outcome:
     seconds: float = 0.0
     answer: str = ""  # the model's words, only when the user asked to know something. Not to be trusted
     drawing: Drawing | None = field(default=None, repr=False)  # to be put on the screen
-    instant: bool = False  # it was an Instant Action
+    instant: bool = False
     reason: str | None = None  # why it ended or what to check, without the actions. None: `message` names none
 
     @property

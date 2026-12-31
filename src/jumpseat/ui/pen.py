@@ -209,7 +209,7 @@ def _room(target: QRectF, others: list[QRectF]) -> tuple[float, float]:
                 up = min(up, target.top() - o.bottom())
             else:
                 down = min(down, o.top() - target.bottom())
-    return max(3.5, up - 2.5), max(3.5, down - 2.5)  # the pen has a width, and the end drifts out
+    return max(3.5, up - 2.5), max(3.5, down - 2.5)  # the pen has a width
 
 
 def _strokes(m: Mark, bounds: QRectF, others: list[QRectF]) -> list[Stroke]:

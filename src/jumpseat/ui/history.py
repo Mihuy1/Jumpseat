@@ -25,7 +25,7 @@ class RecentRequest:
     message: str
     log_path: Path
     total_actions: int = 0
-    instant: bool = False  # it was an Instant Action
+    instant: bool = False
 
 
 def read_recent(folder: Path, limit: int = DEFAULT_LIMIT) -> list[RecentRequest]:

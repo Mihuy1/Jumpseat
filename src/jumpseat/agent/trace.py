@@ -1,6 +1,6 @@
 """One JSON object per line about everything that happened in a task, for debugging.
 
-Traces hold whatever was on screen, so they stay in a local, git-ignored folder, readable only by
+Traces hold whatever was on screen, so they stay in a local folder (see `runs_dir`), readable only by
 the user, and never contain what is in or meant for a password field. When a password may be part
 of the request, `conceal` keeps every word out: what the user said, what the model made of it, the
 prompts and the messages all repeat it.

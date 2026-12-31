@@ -1,6 +1,6 @@
 """Window behaviour Qt can't express: a macOS panel that never activates our app.
 
-Every function is a no-op on other platforms and on Qt's offscreen platform.
+On other platforms and on Qt's offscreen platform the panel functions do nothing special: only plain Qt is left.
 """
 from __future__ import annotations
 

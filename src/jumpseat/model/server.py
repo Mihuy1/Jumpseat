@@ -143,7 +143,7 @@ def download_model_files(
         try:
             cached = hf_hub_download(files.repo, name, local_files_only=True)
         except LocalEntryNotFoundError:
-            pass  # not cached yet
+            pass
         else:
             if on_progress is not None:
                 try:

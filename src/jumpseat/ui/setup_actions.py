@@ -27,7 +27,7 @@ class SetupActions:
     # Cloud connection probe returning a doctor.Check result.
     test_cloud: Callable[[Cloud], Check]
 
-    # Extension points for OAuth (#4), local model (#6), system/permissions (#7), onboarding (#8).
+    # Optional: what is missing is not offered in Settings and Onboarding.
     cached_chatgpt_models: Callable[[], list[tuple[str, str]] | None] = lambda: None
     login_chatgpt: Callable[..., Any] | None = None
     logout_chatgpt: Callable[[], bool] | None = None

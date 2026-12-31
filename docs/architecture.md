@@ -81,3 +81,23 @@ front keeps the keyboard ([ui.md](ui.md#questions)).
 
 One `StopToken` per request. Esc, the Stop button and a new request stop it; mouse and keyboard input pauses it until 2 s
 after the last touch. Backends check it before every input event, so both take effect between two keystrokes.
+
+## Lint checks
+
+Run these from the repository root before submitting a change.
+
+```sh
+uv run ruff check .
+uv run python scripts/check_suppressions.py
+```
+
+The second command compares the working tree, including untracked Python files, with `HEAD`.
+Pass a base commit to check a whole branch, for example
+`uv run python scripts/check_suppressions.py "$(git merge-base HEAD origin/main)"`.
+CI compares the pull request merge result with the target commit, or a push to main with its previous tip.
+
+Fix the underlying finding instead of adding a suppression. The check rejects new or changed
+lines containing `noqa`, `type: ignore` or `pyright: ignore` comments in Python files and stubs.
+It also rejects new global or per-file Ruff ignores in the root `pyproject.toml`.
+An existing suppressed line can move within its file or be deleted. Once removed from main,
+it cannot be reintroduced in a later change.

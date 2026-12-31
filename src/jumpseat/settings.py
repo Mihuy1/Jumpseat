@@ -131,7 +131,7 @@ class Settings:
     approve: str = "some"
     cloud_models: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
-    remember_seconds: int = 120  # how long the last Request is remembered; 0: not at all
+    remember_seconds: int = 120  # how long "again" and a model on this Mac know the last Request; 0: not at all
     remember_requests: int = 5  # how many earlier Requests a cloud model remembers; 0: off
     remember_minutes: int = 10  # how long a cloud model remembers each Request, in minutes
 

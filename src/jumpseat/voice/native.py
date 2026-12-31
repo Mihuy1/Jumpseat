@@ -223,7 +223,7 @@ def remove_cached(model: tuple[str, str]) -> None:
 
 def _download_failure(error: Exception) -> tuple[int | None, bool]:
     # The Hub can wrap network errors in LocalEntryNotFoundError when its cache is empty.
-    # Its transport changed across supported versions (requests, httpx, or httpx2).
+    # It uses httpx2 now. Earlier versions used requests or httpx.
     transport_errors = (ConnectionError, TimeoutError)
     for name in ("httpx", "httpx2"):
         if module := sys.modules.get(name):
