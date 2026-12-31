@@ -548,6 +548,15 @@ def test_folder_catalog_is_reused_while_running_apps_and_default_browser_stay_fr
     assert catalog._folder_entries.cache_info().misses == misses + 1
 
 
+def test_an_app_is_found_by_what_it_calls_itself(apps, tmp_path):
+    """Brave Browser.app calls itself Brave, and so does everybody."""
+    contents = tmp_path / "Brave Browser.app/Contents"
+    contents.mkdir(parents=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.example.brave", "CFBundleName": "Brave"}))
+    macos.macos_apps._folder_entries.cache_clear()
+    assert apps.desktop.resolve_app("brave").name == "Brave Browser"
+
+
 @pytest.mark.parametrize("app_id, agrees, sent", [
     ("com.google.Chrome", True, ["quit"]), ("com.google.Chrome", False, ["quit", "cmd+q"]),
     ("com.apple.finder", True, ["cmd+q"])])

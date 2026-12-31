@@ -30,6 +30,16 @@ def window(*kids):
     return Node("AXWindow", WHOLE, WHOLE, kids=list(kids))
 
 
+def test_the_preview_of_a_tab_does_not_stop_the_question_whether_the_page_is_loading():
+    """It is a window of Chrome's over the one in front. Another window with a page, or two pages side by side, does."""
+    front, preview, other = window(page("a")), window(), window(page("b"))
+    front.ref, preview.ref, other.ref = "front", "preview", "other"
+    assert macos._only_page_is_in("front", [preview, front])
+    assert not macos._only_page_is_in("front", [other, front])
+    front.kids.append(page("c", HALF))
+    assert not macos._only_page_is_in("front", [front])
+
+
 @pytest.fixture
 def desktop(monkeypatch):
     fake = SimpleNamespace(

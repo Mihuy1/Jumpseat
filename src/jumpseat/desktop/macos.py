@@ -166,7 +166,7 @@ class MacDesktop:
     @_pooled
     def observe(self) -> Observation:
         browser_deadline = time.monotonic() + macos_read.BUDGET + macos_browser.TIMEOUT
-        screen = self._observe_surfaces = macos_read.surfaces()
+        self._observe_surfaces = macos_read.surfaces()
         try:
             front = self._front()
             if isinstance(front, Spotlight):
@@ -218,16 +218,13 @@ class MacDesktop:
             tabs=() if not cut and front.window is None and not front.window_id and not roots else _tabs(front, roots),
             menu_items=_menu_items(roots),
         )
-        # A sheet, popover or split tab may describe a different page from Chromium's front tab.
         if (observation.loading is False and bundle is not None and not cut and not observation.dialog
-                and front.window_id and _top_window(front.pid, screen) == front.window_id
-                and len(roots) == 1 and roots[0].role == "AXWindow" and roots[0].ref == front.window
-                and len(macos_read.pages(roots[0])) == 1
+                and _only_page_is_in(front.window, roots)
                 and any(e.role == "tab" and e.selected and not e.page for e in read.elements)
                 and (launched := running.launchDate()) is not None):
             target = macos_browser.Browser(front.pid, bundle, launched.timeIntervalSinceReferenceDate())
             if self._browsers.loading(target, browser_deadline):
-                observation.browser_loading = _top_window(front.pid, macos_read.surfaces()) == front.window_id
+                observation.browser_loading = self.window_key() == front.key
         return observation
 
     def _observe_spotlight(self, front: Spotlight) -> Observation:
@@ -1454,8 +1451,14 @@ def _page_address(ref: Any) -> str:
 
 
 def _top_window(pid: int, screen: list[macos_read.Surface]) -> int:
-    """Chromium orders scriptable windows front to back. Use window 1 only for the top browser window."""
     return next((s.id for s in screen if s.pid == pid and s.layer == 0), 0)
+
+
+def _only_page_is_in(window: Any, roots: list[Node]) -> bool:
+    """False under a sheet or another window with a page, and for a split tab: Chromium's front tab may be another page
+    then. A bubble over the window, such as the preview of a tab, has no page and doesn't count."""
+    with_page = [r for r in roots for _ in macos_read.pages(r)]
+    return len(with_page) == 1 and with_page[0].role == "AXWindow" and with_page[0].ref == window
 
 
 def _menu_items(roots: list[Node]) -> int | None:

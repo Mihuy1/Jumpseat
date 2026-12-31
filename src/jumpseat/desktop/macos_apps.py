@@ -100,7 +100,7 @@ def looks_like_path_or_scheme(target: str) -> bool:
 
 
 def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
-    """Names to app bundles: the file name and the name Finder shows in the user's language.
+    """Names to app bundles: the file name, the name Finder shows in the user's language, and what the app calls itself.
     Running apps come first, wherever they are, and "default browser" is the user's own."""
     from AppKit import NSFileManager
 
@@ -113,7 +113,7 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
     for name, bundle in _folder_entries(tuple(folders), int(time.monotonic() // CATALOG_SECONDS)):
         out.setdefault(name, bundle)
     for bundle in active:
-        for name in OTHER_NAMES.get(_catalog_id(bundle), ()):
+        for name in names(bundle):
             out.setdefault(name, bundle)
     if browser := default_browser():
         out["default browser"] = browser
@@ -134,7 +134,7 @@ def _folder_entries(folders: tuple[Path, ...], period: int) -> tuple[tuple[str, 
         (name, bundle) for bundle in bundles
         for name in (bundle.stem, str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"))
     ]
-    other = [(name, bundle) for bundle in bundles for name in OTHER_NAMES.get(_catalog_id(bundle), ())]
+    other = [(name, bundle) for bundle in bundles for name in names(bundle)]
     return (*own, *other)
 
 

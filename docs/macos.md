@@ -95,9 +95,9 @@ Inside web content, only the web area's `AXLoaded` is read.
 
 - Chrome 159 and Brave 159.1 used the classic toolbar in new profiles. Accessibility still described the old page while the
   server was preparing a response. If Accessibility reports the page as loaded, Jumpseat can ask the browser for the loading
-  state of its front tab. It uses this reply only when the Current window is the browser's top window with a selected tab and
-  a single visible page. Chromium can report the tab as busy while a subframe loads, so this reply can extend the wait for
-  navigation while the old page is still visible. Accessibility still supplies the loading state used to confirm arrival.
+  state of its front tab. It uses this reply only when the Current window has a selected tab and the only page in view.
+  A small bubble over it, such as the preview of a tab, doesn't matter. Chromium can report the tab as busy while a subframe
+  loads, so this reply can extend the wait for navigation while the old page is still visible. Accessibility still supplies the loading state used to confirm arrival.
 
 The browser check needs **Automation** permission for each browser. Jumpseat can ask after showing the result of a Request, when
 no other Request is waiting, at most once per browser per run. A Request submitted during the macOS pop-up waits for it to
