@@ -132,6 +132,10 @@ class InputWatcher:
   The ordinary `click` and `click_by_sight` (Holo: `look`) Actions use the default count of one.
 - `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
   `Uncertain` once a key was sent.
+- `Desktop.key(combo)`: sends one shortcut or key press. Raises `InvalidKeyCombo` (a `DesktopError` subtype) with the parse
+  diagnostic and no tool advice when `combo` cannot be parsed, having sent no keys. The agent formats typing tool advice
+  (`type_in_field` or `type_without_field` for cloud models; `type` for local models) from that error type rather than
+  rewriting backend text.
 - `Desktop.set_slider(element, to, share=False)` returns the value the slider has afterwards, which may be another one, or `None` when it can't
   be read. The agent tells that value and never assumes. `share`: `to` is a part of the track, 0 to 1, for a slider without a known range.
 - `Element.low` and `high`: a slider's range, both or neither. `said`: its value as the app words it.

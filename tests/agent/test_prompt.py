@@ -7,7 +7,7 @@ import pytest
 from fake import FakeDesktop, call, click, el, finish, run, screen
 
 from jumpseat.agent import prompt
-from jumpseat.types import DesktopError, Kind
+from jumpseat.types import DesktopError, InvalidKeyCombo, Kind
 
 
 def action(tool="click", **fields):
@@ -221,16 +221,51 @@ def test_what_code_tells_the_model_names_the_tools_it_has(cloud):
     desktop = FakeDesktop(screen(field))
 
     def key(combo):
-        raise DesktopError("there is no key 'word'. For a word, use type")
+        raise InvalidKeyCombo("unrecognized shortcut 'word'")
 
     desktop.key = key
     r = run(desktop, click(1), call("press_keys", keys="word"), finish(), host="model.test" if cloud else "")
     assert ("to write in it, use type_in_field" in r.model.prompts[1]) is cloud
     assert "to write in it, use type" in r.model.prompts[1]
-    told = "For a word, use type_in_field or type_without_field" if cloud else "For a word, use type\n"
+    assert "unrecognized shortcut 'word'" in r.model.prompts[2]
+    told = "For a word, use type_in_field or type_without_field\n" if cloud else "For a word, use type\n"
     assert told in r.model.prompts[2]
+    assert desktop.sent == [("click", "Search")]
     spotlight = replace(screen(field), app_id="com.apple.Spotlight")
     assert ("Use type_in_field on the numbered" in prompt.observation(spotlight, "", cloud=cloud)) is cloud
+
+
+@pytest.mark.parametrize("cloud", [False, True])
+@pytest.mark.parametrize("diagnostic", ["unknown key 'word' in 'word'", "reworded diagnostic."])
+def test_invalid_key_combo_formats_typing_advice_from_error_type(cloud, diagnostic):
+    field = el(1, "textfield", "Search", editable=True)
+    desktop = FakeDesktop(screen(field))
+
+    def key(combo):
+        raise InvalidKeyCombo(diagnostic)
+
+    desktop.key = key
+    r = run(desktop, call("press_keys", keys="word"), finish(), host="model.test" if cloud else "")
+    advice = "For a word, use type_in_field or type_without_field" if cloud else "For a word, use type"
+    expected = f"Not possible, nothing was done: {diagnostic.rstrip('. ')}. {advice}\n"
+    assert expected in r.model.prompts[1]
+    assert desktop.sent == []
+
+
+@pytest.mark.parametrize("cloud", [False, True])
+def test_unrelated_desktop_error_with_old_phrase_is_unchanged(cloud):
+    field = el(1, "textfield", "Search", editable=True)
+    desktop = FakeDesktop(screen(field))
+    original = "the app reported: For a word, use type"
+
+    def key(combo):
+        raise DesktopError(original)
+
+    desktop.key = key
+    r = run(desktop, call("press_keys", keys="word"), finish(), host="model.test" if cloud else "")
+    assert f"Not possible, nothing was done: {original}\n" in r.model.prompts[1]
+    assert "type_in_field or type_without_field" not in r.model.prompts[1]
+    assert desktop.sent == []
 
 
 def test_only_the_cloud_prompt_with_a_list_explains_image_lines():

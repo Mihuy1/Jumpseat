@@ -149,7 +149,8 @@ acting on it raises `StaleTarget`.
   A refusal after a press, click or key already went out is `Uncertain`, not `DesktopError`.
 - **Passwords**: typing and keys are refused while a password field has focus or any app has secure input on.
 - **Shortcuts** use the user's keyboard layout. macOS only reveals it on the main thread, so create
-  `MacDesktop` there; elsewhere a US layout is assumed.
+  `MacDesktop` there; elsewhere a US layout is assumed. An invalid key combination raises `InvalidKeyCombo`
+  with the diagnostic from `parse_combo`, no tool advice, and no keys sent.
 - **Menus** are pressed by path without being opened. The Apple menu and Services are left out.
 - **Opening**: `resolve_app` turns a name into one installed app (file name and bundle id) without opening it. A
   near match counts only if it is the only one. `open` takes that result, or an http(s) address, and starts only

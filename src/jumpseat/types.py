@@ -31,6 +31,10 @@ class StaleTarget(DesktopError):
     """The element is gone, moved, disabled, or its window is no longer in front."""
 
 
+class InvalidKeyCombo(DesktopError):
+    """A key combination could not be parsed, so no keys were sent."""
+
+
 class Uncertain(Exception):
     """Input may have reached the app but the outcome is unknown. Observe again, never blindly retry."""
 

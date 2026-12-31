@@ -13,7 +13,16 @@ if sys.platform != "darwin":
 
 from jumpseat.desktop import macos, macos_ax, macos_read, plain
 from jumpseat.desktop.macos_tree import Handle, Node
-from jumpseat.types import AppRef, DesktopError, Element, Line, Rect, StaleTarget, Uncertain
+from jumpseat.types import (
+    AppRef,
+    DesktopError,
+    Element,
+    InvalidKeyCombo,
+    Line,
+    Rect,
+    StaleTarget,
+    Uncertain,
+)
 
 APP, OTHER = 11, 22
 SPOT = Rect(10, 10, 100, 20)
@@ -391,6 +400,27 @@ def test_quitting_does_not_depend_on_holding_the_keys(world, monkeypatch, app_id
         runningApplicationWithProcessIdentifier_=lambda pid: app))
     world.desktop.key("Command+Q")
     assert world.sent == sent
+
+
+@pytest.mark.parametrize("combo, match", [
+    ("word", "unknown key 'word' in 'word'"),
+    ("bogus+a", "unknown modifier 'bogus' in 'bogus+a'"),
+])
+def test_invalid_key_combo_preserves_diagnostic_without_tool_advice_or_keys(world, combo, match):
+    with pytest.raises(InvalidKeyCombo) as raised:
+        world.desktop.key(combo)
+    assert isinstance(raised.value, DesktopError)
+    assert match in str(raised.value)
+    assert "For a word" not in str(raised.value)
+    assert "use type" not in str(raised.value)
+    assert world.sent == []
+
+
+def test_type_keys_invalid_char_is_not_invalid_key_combo(world):
+    with pytest.raises(DesktopError) as raised:
+        world.desktop.type_keys("é")
+    assert not isinstance(raised.value, InvalidKeyCombo)
+    assert world.sent == []
 
 
 def test_a_view_the_app_drew_is_a_button_when_it_takes_a_press_and_text_when_not(monkeypatch):

@@ -20,7 +20,16 @@ from jumpseat.desktop import macos_apps, macos_read
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop.macos import MacDesktop
 from jumpseat.desktop.macos_keys import parse_combo
-from jumpseat.types import AppRef, Capture, DesktopError, Element, Observation, Rect, StaleTarget
+from jumpseat.types import (
+    AppRef,
+    Capture,
+    DesktopError,
+    Element,
+    InvalidKeyCombo,
+    Observation,
+    Rect,
+    StaleTarget,
+)
 
 from . import pages
 
@@ -252,7 +261,7 @@ class TestMac(MacDesktop):
         try:
             parse_combo(combo)
         except ValueError as error:
-            raise DesktopError(f"{error}. For a word, use type") from None
+            raise InvalidKeyCombo(str(error)) from None
         combo = combo.lower().replace(" ", "").replace("command", "cmd").replace("enter", "return")
         self.log.append(f"key {combo}")
         self._sending()
