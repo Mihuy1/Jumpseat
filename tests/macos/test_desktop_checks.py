@@ -209,10 +209,162 @@ def test_the_caret_goes_behind_what_is_there(world):
 @pytest.mark.parametrize("now, before, text, took", [
     ("dogs", "cats", "dogs", True), ("catsdogs", "cats", "dogs", False), ("dogscats", "cats", "dogs", False),
     ("1,000", "5", "1000", True), ("dogs and more", "cats", "dogs", True), ("cats", "cats", "dogs", False),
-    ("cats", "cats", "cats", True), ("cats and dogs", "cats", "cats and dogs", True), (None, "cats", "dogs", True),
-    ("••••", "", "dogs", True), ("👋", "", "👋", True)])
+    ("cats", "cats", "cats", True), ("cats and dogs", "cats", "cats and dogs", True), (None, "cats", "dogs", False),
+    ("••••", "", "dogs", False), ("👋", "", "👋", True)])
 def test_what_a_field_holds_is_compared_with_what_was_typed(now, before, text, took):
     assert macos._took(now, before, text) == took
+
+
+@pytest.mark.parametrize("now, before, text, status", [
+    ("dogs", "cats", "dogs", "confirmed"),
+    ("1,000", "5", "1000", "confirmed"),
+    ("1 000", "5", "1000", "confirmed"),
+    ("1.000", "5", "1000", "confirmed"),
+    ("1,000", "5", "1,000", "confirmed"),
+    ("1000", "5", "1,000", "confirmed"),
+    ("(555) 123-4567", "", "5551234567", "confirmed"),
+    ("dogs and more", "cats", "dogs", "confirmed"),
+    ("cats", "cats", "cats", "confirmed"),
+    ("cats and dogs", "cats", "cats and dogs", "confirmed"),
+    ("👋", "", "👋", "confirmed"),
+    ("hello 👋", "hello", "hello 👋", "confirmed"),
+    ("hello 👋 world", "hello", "hello 👋", "confirmed"),
+    ("...", "", "...", "confirmed"),
+    ("!!!", "old", "!!!", "confirmed"),
+    ("a•b", "", "a•b", "confirmed"),
+    ("", "old", "", "confirmed"),
+    ("", "", "", "confirmed"),
+    ("catsdogs", "cats", "dogs", "mismatch"),
+    ("dogscats", "cats", "dogs", "mismatch"),
+    ("cats", "cats", "dogs", "mismatch"),
+    ("cats", "cats", "cat", "mismatch"),
+    ("••a", "", "a", "unavailable"),
+    ("100", "", "-100", "mismatch"),
+    ("1000", "", "100", "mismatch"),
+    ("abc", "", "abc!", "mismatch"),
+    ("hi👋", "", "hi👋👋", "mismatch"),
+    ("51,000", "5", "1000", "mismatch"),
+    ("1,000", "5", "2000", "mismatch"),
+    ("old", "old", "", "mismatch"),
+    ("", "old", "dogs", "mismatch"),
+    ("👋", "", "🎉", "mismatch"),
+    ("👋", "cats", "dogs", "mismatch"),
+    ("hello 🎉", "hello", "hello 👋", "mismatch"),
+    ("hello ", "hello", "hello 👋", "mismatch"),
+    ("...", "cats", "dogs", "mismatch"),
+    ("???", "", "...", "mismatch"),
+    ("cats...", "cats", "...", "mismatch"),
+    ("cats 👋", "cats", "👋", "mismatch"),
+    ("—", "", "dogs", "mismatch"),
+    ("100 $", "", "100 €", "mismatch"),
+    (None, "cats", "dogs", "unavailable"),
+    (None, "cats", "", "unavailable"),
+    ("••••", "", "dogs", "unavailable"),
+    ("••••", "••••", "dogs", "unavailable"),
+    ("●●●●", "", "dogs", "unavailable"),
+    ("····", "", "dogs", "unavailable"),
+    ("••••", "", "••••", "unavailable"),
+    ("••••", "old", "", "unavailable"),
+    (object(), "cats", "dogs", "unavailable"),
+])
+def test_field_value_readback_distinguishes_confirmed_mismatch_and_unavailable(now, before, text, status):
+    assert macos._check_value(now, before, text) == status
+
+
+@pytest.mark.parametrize("before, readback, text, expected_sent, match", [
+    ("cats", None, "dogs", ["cmd+a", "dogs"], "could not read back"),
+    ("cats", "••••", "dogs", ["cmd+a", "dogs"], "masked"),
+    ("old", None, "", ["cmd+a", "delete"], "could not read back"),
+    ("old", "••••", "", ["cmd+a", "delete"], "masked"),
+    ("cats", "cats", "dogs", ["cmd+a", "dogs"], "something else"),
+    ("cats", "...", "dogs", ["cmd+a", "dogs"], "something else"),
+    ("cats", "👋", "dogs", ["cmd+a", "dogs"], "something else"),
+    ("old", "old", "", ["cmd+a", "delete"], "still has text"),
+])
+def test_set_text_raises_uncertain_when_value_is_unverified(world, before, readback, text, expected_sent, match):
+    field = element(AXValue=before)
+    focus(world, field)
+    get = world.get
+
+    def fixed_read(ref, name):
+        if ref == field.handle.ref and name == "AXValue" and world.sent:
+            return readback
+        return get(ref, name)
+
+    world.get = fixed_read
+    with pytest.raises(Uncertain, match=match) as caught:
+        world.desktop.set_text(field, text)
+    assert world.sent == expected_sent
+    if text:
+        assert text not in str(caught.value)
+    if isinstance(readback, str) and readback:
+        assert readback not in str(caught.value)
+
+
+@pytest.mark.parametrize("delayed", [None, "••••", "cats"])
+def test_set_text_waits_for_delayed_readback_within_bound(world, delayed):
+    field = element(AXValue="cats")
+    focus(world, field)
+    reads = 0
+    get = world.get
+
+    def delayed_read(ref, name):
+        nonlocal reads
+        if ref == field.handle.ref and name == "AXValue" and world.sent:
+            reads += 1
+            return delayed if reads < 3 else "dogs"
+        return get(ref, name)
+
+    world.get = delayed_read
+    world.desktop.set_text(field, "dogs")
+    assert world.sent == ["cmd+a", "dogs"]
+    assert reads == 3
+
+
+@pytest.mark.parametrize("before, typed, shown, expected_sent", [
+    ("5", "1000", "1,000", ["cmd+a", "1000"]),
+    ("", "👋", "👋", ["👋"]),
+    ("", "...", "...", ["..."]),
+    ("old", "", "", ["cmd+a", "delete"]),
+])
+def test_set_text_preserves_formatting_emoji_punctuation_and_clearing(world, before, typed, shown, expected_sent):
+    field = element(AXValue=before)
+    focus(world, field)
+    get = world.get
+
+    def formatted_read(ref, name):
+        if ref == field.handle.ref and name == "AXValue" and world.sent:
+            return shown
+        return get(ref, name)
+
+    world.get = formatted_read
+    world.desktop.set_text(field, typed)
+    assert world.sent == expected_sent
+
+
+def test_set_text_stops_without_reading_value_if_field_becomes_secure(world):
+    field = element(AXValue="old")
+    focus(world, field)
+    reads = []
+    get = world.get
+
+    def turn_secure():
+        field.handle.ref.attrs["AXSubrole"] = "AXSecureTextField"
+        field.handle.ref.attrs["AXValue"] = "super-secret"
+
+    def tracking_read(ref, name):
+        if ref == field.handle.ref and world.sent:
+            reads.append(name)
+        return get(ref, name)
+
+    world.after["new"] = turn_secure
+    world.get = tracking_read
+    with pytest.raises(Uncertain, match="password field") as caught:
+        world.desktop.set_text(field, "new")
+    assert world.sent == ["cmd+a", "new"]
+    assert "AXValue" not in reads
+    assert "super-secret" not in str(caught.value)
+    assert "new" not in str(caught.value)
 
 
 @pytest.mark.parametrize("text", ["new", ""])
@@ -276,9 +428,14 @@ def test_scrolling_without_any_known_area_is_refused(world):
     assert world.sent == []
 
 
+def _unverified_set_text(desktop):
+    with pytest.raises(Uncertain):
+        desktop.set_text(element(AXFocused=True, AXValue=None), "x")
+
+
 @pytest.mark.parametrize("between", [
     lambda d: d.key("cmd+a"), lambda d: d.type_text("x"), lambda d: d.scroll("down"),
-    lambda d: d.set_text(element(AXFocused=True, AXValue=None), "x"),
+    _unverified_set_text,
 ])
 def test_only_a_second_click_in_a_row_uses_the_mouse(world, between):
     button = element("button")

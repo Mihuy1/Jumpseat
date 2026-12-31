@@ -16,7 +16,8 @@ the Request as unverified before typing anything into the app underneath.
 
 Jumpseat checks the window, the field, and secure input before each portion of text.
 Search text and Escape go directly to the Spotlight process. To confirm the search,
-Jumpseat reads back the query in the same focused Spotlight window and checks that it matches. The Screen list exposes
+Jumpseat reads back the query in the same focused Spotlight window and checks that it matches;
+absent or masked values leave the search unverified. The Screen list exposes
 the search field. Return, other result-opening shortcuts, and pointer input are
 unavailable because Jumpseat cannot check which result they would open. The usual
 blocked app, password field, Pause, and Stop checks apply.

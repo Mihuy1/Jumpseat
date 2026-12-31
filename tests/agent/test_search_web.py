@@ -407,12 +407,14 @@ def test_google_search_does_not_fallback_on_uncertain_typing():
     desktop = FakeDesktop(google_home, apps=APPS)
 
     def uncertain_set_text(element, text):
+        desktop.sent.append(("set_text", element.name, text))
         raise Uncertain("partially typed")
 
     desktop.set_text = uncertain_set_text
-    r = run(desktop, web_search("cats", engine="google", complete=True), finish(),
+    r = run(desktop, web_search("cats", engine="google", complete=True),
+            web_search("cats", engine="google", complete=True), finish(),
             request="google cats", host="api.example")
-    assert r.sent == []
+    assert r.sent == [("set_text", "Search", "cats")]
     assert r.outcome.status == "unverified"
     assert "uncertain" in r.model.prompts[1]
 

@@ -192,6 +192,89 @@ def test_a_mix_of_old_and_new_text_is_never_sent():
     desktop.then = {("set_text", "Search", "dogs"): mixed}
     r = run(desktop, call("type", id=1, text="dogs", submit=True))
     assert r.sent == [("set_text", "Search", "dogs")] and "did not press Return" in r.model.prompts[1]
+    assert r.outcome.status == "unverified"
+
+
+@pytest.mark.parametrize("submit", [True, False])
+def test_unverified_replacement_stays_unverified_even_when_screen_changes(submit):
+    changed = screen(el(1, "textfield", "Search", value="catsdogs", focused=True))
+    desktop = FakeDesktop(screen(el(1, "textfield", "Search", value="cats")))
+
+    def unverified():
+        desktop.now = changed
+        raise Uncertain("could not read back its value")
+
+    desktop.then = {("set_text", "Search", "dogs"): unverified}
+    r = run(desktop, call("type", id=1, text="dogs", submit=submit), finish())
+    assert r.sent == [("set_text", "Search", "dogs")]
+    assert r.outcome.status == "unverified"
+    assert "Tried to type" in r.outcome.message
+    if submit:
+        assert "did not press Return" in r.model.prompts[1]
+
+
+def test_unverified_replacement_blocks_duplicate_typing_and_return_on_later_decisions():
+    changed = screen(el(1, "textfield", "Search", value="catsdogs", focused=True))
+    desktop = FakeDesktop(screen(el(1, "textfield", "Search", value="cats")))
+
+    def unverified():
+        desktop.now = changed
+        raise Uncertain("could not read back its value")
+
+    desktop.then = {("set_text", "Search", "dogs"): unverified}
+    r = run(
+        desktop,
+        call("type", id=1, text="dogs", submit=True),
+        call("type", id=1, text="dogs", submit=True),
+        call("type", id=1, text="dogs", submit=False),
+        finish(),
+    )
+    assert r.sent == [("set_text", "Search", "dogs")]
+    assert r.outcome.status == "unverified"
+
+
+def test_unverified_replacement_blocks_explicit_return_on_focused_field():
+    changed = screen(el(1, "textfield", "Search", value="catsdogs", focused=True))
+    desktop = FakeDesktop(screen(el(1, "textfield", "Search", value="cats")))
+
+    def unverified():
+        desktop.now = changed
+        raise Uncertain("could not read back its value")
+
+    desktop.then = {("set_text", "Search", "dogs"): unverified}
+    r = run(
+        desktop,
+        call("type", id=1, text="dogs", submit=False),
+        call("press_keys", keys="return"),
+        finish(),
+    )
+    assert r.sent == [("set_text", "Search", "dogs")]
+    assert r.outcome.status == "unverified"
+
+
+def test_unverified_replacement_does_not_block_other_field_and_stays_unverified():
+    search_field = el(1, "textfield", "Search", value="cats")
+    note_field = el(2, "textfield", "Note", value="")
+    changed = screen(el(1, "textfield", "Search", value="catsdogs", focused=True), note_field)
+    after_note = screen(el(1, "textfield", "Search", value="catsdogs"), el(2, "textfield", "Note", value="hi", focused=True))
+    desktop = FakeDesktop(screen(search_field, note_field))
+
+    def unverified():
+        desktop.now = changed
+        raise Uncertain("could not read back its value")
+
+    desktop.then = {
+        ("set_text", "Search", "dogs"): unverified,
+        ("set_text", "Note", "hi"): after_note,
+    }
+    r = run(
+        desktop,
+        call("type", id=1, text="dogs", submit=True),
+        call("type", id=2, text="hi", submit=False),
+        finish(),
+    )
+    assert r.sent == [("set_text", "Search", "dogs"), ("set_text", "Note", "hi")]
+    assert r.outcome.status == "unverified"
 
 
 # Sight
@@ -219,6 +302,8 @@ def test_no_return_in_another_window():
     r = run(FakeDesktop(screen(el(1, "textfield", "Search")), {("set_text", "Search", "x"): other}),
             call("type", id=1, text="x", submit=True))
     assert r.sent == [("set_text", "Search", "x")]
+    assert r.outcome.status == "unverified"
+    assert "Typed “x” into “Search”, but did not press Return" in r.outcome.message
 
 
 # Where "open" goes

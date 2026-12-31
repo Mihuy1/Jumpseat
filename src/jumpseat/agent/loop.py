@@ -87,7 +87,11 @@ class Did(NamedTuple):
 
 
 class NoReturn(Uncertain):
-    """The text was typed, but the Return after it was not sent."""
+    """Return was not sent after typing. `verified`: False if replacement wasn't confirmed."""
+
+    def __init__(self, message: str, *, verified: bool = True) -> None:
+        super().__init__(message)
+        self.verified = verified
 
 
 class Halt(Exception):
@@ -143,6 +147,7 @@ class Agent:
         self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
         self._awaiting_spotlight = False
         self._unverified_doubles: set[tuple] = set()  # a double-click may already have taken effect
+        self._unverified_edits: list[tuple[tuple, Element]] = []  # unconfirmed replacements
         self._letters: set[tuple] = set()  # where the user allowed letters without a field
         self._hint = ""  # for the next note
         self._sure = True  # the last action visibly did something
@@ -1184,6 +1189,16 @@ class Agent:
         final = action.last and not self._wants_more_than(f"{query} {engine} {words.did} search web google for")
         if engine == "google":
             if field is not None:
+                if self._has_unverified_edit(obs, field):
+                    self._trace.write("search_web", engine=action.engine, route="google_field",
+                                      verified=False, reason="unverified_edit")
+                    return self._finish_search_failure(
+                        action,
+                        f"Tried to search Google for {quote(query)}, "
+                        "but the previous edit in the search field was unverified",
+                        UNVERIFIED_EDIT,
+                        after=obs,
+                    )
                 try:
                     return self._search_google_field(action, obs, field, words, final)
                 except DesktopError:
@@ -1199,7 +1214,9 @@ class Agent:
         try:
             self._type(type_action, obs, field)
         except NoReturn as error:
-            if isinstance(error.__cause__, Uncertain):
+            if not error.verified:
+                self._record_unverified_edit(obs, field)
+            if not error.verified or isinstance(error.__cause__, Uncertain):
                 return self._finish_search_failure(
                     action, f"Tried to search Google for {quote(query)}, but typing was uncertain",
                     f"Typing into the Google search field was uncertain ({error}), so I did not press Return",
@@ -1209,6 +1226,7 @@ class Agent:
                 f"Tried to search Google for {quote(query)}, but did not press Return: {error}",
             )
         except Uncertain as error:
+            self._record_unverified_edit(obs, field)
             return self._finish_search_failure(
                 action, f"Tried to search Google for {quote(query)}, but typing was uncertain",
                 f"Typing into the Google search field was uncertain ({error}), so I did not press Return",
@@ -2710,13 +2728,21 @@ class Agent:
             return None
         double = action.kind == Kind.DOUBLE_CLICK
         double_target = None
+        fresh, current = found
         if double:
-            fresh, current = found
             assert current is not None  # both double-click routes require an identified target
             double_target = (_place_of(fresh), _double_click_name(current).casefold())
             if double_target in self._unverified_doubles:
                 self._note(DOUBLE_CLICKED)
                 return None
+        if (action.kind == Kind.TYPE and current is not None
+                and self._has_unverified_edit(fresh, current)
+                or action.kind == Kind.KEY and approval.combo(action.text) in ("return", "enter")
+                and fresh.focused is not None and self._has_unverified_edit(fresh, fresh.focused)):
+            if self._turns and self._turns[-1][1] == UNVERIFIED_EDIT:
+                return self._ended("unverified", UNVERIFIED_EDIT)
+            self._note(UNVERIFIED_EDIT)
+            return None
         link = action.kind == Kind.CLICK and self._on_link(action, found[1])
         if self._instant or link:
             self.desktop.stop.check()
@@ -2782,11 +2808,20 @@ class Agent:
             raise
         except NoReturn as error:
             unclear = str(error)
-            did = words.did.removesuffix(" and pressed Return")
+            if not error.verified:
+                if element is not None:
+                    self._record_unverified_edit(obs, element)
+                tried = f"Tried to {words.ask[:1].lower()}{words.ask[1:]}"
+                did = tried.removesuffix(" and press Return")
+            else:
+                did = words.did.removesuffix(" and pressed Return")
             words = words._replace(did=f"{did}, but did not press Return")
         except Uncertain as error:
             unclear = str(error)
-            if double:
+            if sent.kind == Kind.TYPE and element is not None and approval.replaces(sent, element):
+                self._record_unverified_edit(obs, element)
+                words = words._replace(did=f"Tried to {words.ask[:1].lower()}{words.ask[1:]}")
+            elif double:
                 words = words._replace(did=f"Tried to {words.ask[:1].lower()}{words.ask[1:]}")
         self._did.append(Did(sent.kind, words.did, not unclear, model_did))
         self._doubt = self._doubt or missed
@@ -2903,7 +2938,7 @@ class Agent:
               or action.kind == Kind.CLICK and element is not None and not element.editable):
             self._sure = finished
         else:
-            self._sure = not same and not stays
+            self._sure = not same and not stays and not unclear
         if not self._same_screen(_things(obs), _things(after)):
             self._idle = -1  # `_turns_to_the_end` adds one
         changed = changes(obs, after, self.never)
@@ -3123,7 +3158,7 @@ class Agent:
                 self.desktop.set_text(element, action.text)
             except Uncertain as error:  # what is in the field may be a mix, so it is not sent
                 if action.submit:
-                    raise NoReturn(str(error)) from error
+                    raise NoReturn(str(error), verified=False) from error
                 raise
         if action.submit:
             try:
@@ -3131,6 +3166,20 @@ class Agent:
                 self.desktop.key("return")
             except (DesktopError, Uncertain) as error:
                 raise NoReturn(str(error)) from error
+
+    def _record_unverified_edit(self, obs: Observation, element: Element) -> None:
+        place = _place_of(obs)
+        if not any(p == place and self._same_edit_field(old, element)
+                   for p, old in self._unverified_edits):
+            self._unverified_edits.append((place, element))
+
+    def _same_edit_field(self, a: Element, b: Element) -> bool:
+        return self.desktop.same(a, b) or (a.role == b.role and _same_field(a, b))
+
+    def _has_unverified_edit(self, obs: Observation, element: Element) -> bool:
+        place = _place_of(obs)
+        return any(p == place and self._same_edit_field(old, element)
+                   for p, old in self._unverified_edits)
 
     def _has_keyboard(self, element: Element, obs: Observation) -> None:
         """Uncertain unless keys go to that field: a click or typing may have opened something else. A
@@ -3249,7 +3298,7 @@ class Agent:
         question stays apart from that. The reason is the message without the actions, for the panel.
         `problem`: what of `extra` belongs in the reason, by default all of it."""
         did = self._told_did()
-        if self._unverified_doubles and status == "done":
+        if (self._unverified_doubles or self._unverified_edits) and status == "done":
             status = "unverified"
         missed, added = self._missed, []
         if missed is not None:
@@ -3298,6 +3347,7 @@ REPEATED = ("You chose the same action again, but it changed nothing the last ti
 REPEATED_CLOUD = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "
                   "Try another way, answer the question, or ask for help")
 DOUBLE_CLICKED = "I haven’t confirmed the previous double-click on this item. Check what opened or do something else"
+UNVERIFIED_EDIT = "I haven’t confirmed the previous edit in this field. Check what is in it or do something else"
 
 
 CHANGED = "The screen changed before it could be done, so nothing was done"

@@ -267,3 +267,45 @@ def test_generic_writable_field_is_not_a_search_target(world):
     with pytest.raises(DesktopError):
         world.desktop.type_text("test")
     assert not world.events
+
+
+@pytest.mark.parametrize("readback, match", [
+    (None, "could not read back"),
+    ("••••", "masked"),
+    ("wrong", "something else"),
+])
+def test_spotlight_rejects_unverified_readback(world, monkeypatch, readback, match):
+    [field] = world.desktop.observe().elements
+    post = world.post
+
+    def post_without_update(pid, event):
+        post(pid, event)
+        if event.down and pid == SPOTLIGHT and event.text:
+            world.attrs["search"]["AXValue"] = readback
+
+    monkeypatch.setattr(macos_input.Q, "CGEventPostToPid", post_without_update)
+    with pytest.raises(Uncertain, match=match):
+        world.desktop.set_text(field, "Mail")
+    assert [(pid, event.text, event.down) for pid, event in world.events] == [
+        (SPOTLIGHT, "Mail", True), (SPOTLIGHT, "Mail", False),
+    ]
+
+
+def test_spotlight_accepts_delayed_exact_readback(world, monkeypatch):
+    [field] = world.desktop.observe().elements
+    reads = 0
+    read = world.read
+
+    def delayed_read(ref, attr):
+        nonlocal reads
+        if ref == "search" and attr == "AXValue" and world.events:
+            reads += 1
+            return (0, None) if reads < 3 else (0, "Mail")
+        return read(ref, attr)
+
+    monkeypatch.setattr(macos_ax, "get", lambda ref, attr: delayed_read(ref, attr)[1])
+    world.desktop.set_text(field, "Mail")
+    assert reads == 3
+    assert [(pid, event.text, event.down) for pid, event in world.events] == [
+        (SPOTLIGHT, "Mail", True), (SPOTLIGHT, "Mail", False),
+    ]
