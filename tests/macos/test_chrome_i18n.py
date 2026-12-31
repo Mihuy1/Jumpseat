@@ -183,18 +183,28 @@ def test_loading_ignores_web_spoofs_classic_reload_button_and_unscoped_groups(mo
     assert macos_read.loading([_node("AXWindow", 0, 0, 800, 600, disabled, page)]) is False
 
 
-def test_safari_is_loading_before_the_server_answers_and_a_web_page_cannot_pretend_it(monkeypatch):
-    """As read from Safari 27.3 in Finnish. AXLoaded still says that the old page is loaded."""
+def test_safari_reports_loading_for_the_main_page_only(monkeypatch):
+    """AXLoaded still says the old page is loaded when Safari is waiting for the server."""
     monkeypatch.setattr(macos_read.ax, "get", lambda ref, name: True if name == "AXLoaded" else None)
 
-    def window(loaded: str, *in_page: Node) -> Node:
-        page = _node("AXWebArea", 0, 100, 800, 500, *in_page, web=True)
-        return _node("AXWindow", 0, 0, 800, 600, _node(
-            "AXGroup", 0, 100, 800, 500, page, identifier=f"BrowserView?IsPageLoaded={loaded}&WebViewProcessID=4711"))
+    def view(loaded: str, x: int, width: int, *in_page: Node) -> Node:
+        page = _node("AXWebArea", x, 100, width, 500, *in_page, web=True)
+        return _node("AXGroup", x, 100, width, 500, page,
+                     identifier=f"BrowserView?IsPageLoaded={loaded}&WebViewProcessID=4711")
 
-    fake = _node("AXGroup", 0, 100, 40, 24, identifier="BrowserView?IsPageLoaded=false", web=True)
-    assert macos_read.loading([window("false")]) is True
-    assert macos_read.loading([window("true", fake)]) is False
+    def loading(*views: Node) -> bool | None:
+        return macos_read.loading([_node("AXWindow", 0, 0, 800, 600, *views)])
+
+    pending = view("false", 0, 500)
+    fake = _node("AXGroup", 0, 100, 40, 24, identifier=pending.identifier, web=True)
+    idle = view("true", 0, 500, fake)
+
+    assert loading(pending) is True
+    assert loading(idle) is False
+    assert loading(idle, view("false", 500, 300)) is False
+
+    pending.kids.clear()
+    assert loading(pending) is True  # The tree can show the view before the web area has been read.
 
 
 def test_loading_preserves_english_stop_tooltip_fallback(monkeypatch):

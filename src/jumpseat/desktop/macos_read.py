@@ -561,7 +561,7 @@ def web_area(root: Node) -> Node | None:
 
 
 def _main_page(roots: list[Node]) -> Node | None:
-    found = [area for root in roots if (area := web_area(root))]
+    found = (page for root in roots for page in pages(root))
     return max(found, key=lambda n: n.visible.w * n.visible.h, default=None)
 
 
@@ -588,25 +588,31 @@ def _is_webui_reload(node: Node, in_webui: bool, in_reload: bool) -> tuple[bool,
     return webui, reload
 
 
-SAFARI_LOADING = "BrowserView?IsPageLoaded=false"  # how the identifier begins; the rest differs per page
+SAFARI_LOADING = "BrowserView?IsPageLoaded=false"  # followed by the web view process ID
 STOPS = "stop loading"  # fallback for classic toolbars where the reload button's name stays "Reload"
 
 
 def loading(roots: list[Node]) -> bool | None:
     """Whether a browser is still loading its page. None when it doesn't say. In Chrome's WebUI toolbar the reload
     control is an AXPopUpButton at rest and an AXButton while loading (including before the server answers), in every
-    language. Safari says it in the identifier of the group around the page. Elsewhere, AXLoaded knows every language
-    once the new page answers, and the English tooltip covers the gap before it, where the browser has one."""
+    language. Safari says it in the identifier of the native group around the main page. Elsewhere, AXLoaded knows
+    every language once the new page answers, and the English tooltip covers the gap before it where available."""
     page = _main_page(roots)
-    waiting = [(node, False, False) for root in roots if root is not page for node in root.kids]
+    waiting = [
+        (node, False, False) for root in roots if root.role != "AXWebArea" and not root.web for node in root.kids
+    ]
     while waiting:
         node, in_webui, in_reload = waiting.pop()
-        if node is page or node.role == "AXWebArea" or node.web:
+        if node.role == "AXWebArea" or node.web:
             continue
         in_webui, in_reload = _is_webui_reload(node, in_webui, in_reload)
         if in_reload and node.role == "AXButton" and node.enabled:
             return True
-        if node.identifier.startswith(SAFARI_LOADING) or node.help.casefold().startswith(STOPS):
+        if node.help.casefold().startswith(STOPS):
+            return True
+        # A read can find Safari's view before it has read the web area.
+        if (node.role == "AXGroup" and node.identifier.partition("&")[0] == SAFARI_LOADING
+                and (page in pages(node) or (page is None and node.visible is not None))):
             return True
         waiting.extend((kid, in_webui, in_reload) for kid in node.kids)
     loaded = ax.get(page.ref, "AXLoaded") if page else None
