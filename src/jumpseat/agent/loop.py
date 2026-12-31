@@ -1894,7 +1894,7 @@ class Agent:
         if not wrong and len(targets) < 2:
             wrong = "set_checked_many needs at least two different checkboxes"
         if wrong:
-            self._sure = False
+            self._sure, self._late = False, None
             self._note(f"Nothing was changed: {wrong}")
             self._screen = obs
             return None
@@ -2109,7 +2109,7 @@ class Agent:
             picks.append((element, name))
         wrong = wrong or several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks])
         if wrong:
-            self._sure = False
+            self._sure, self._late = False, None
             self._note(f"Nothing was clicked: {wrong}")
             self._screen = obs
             return None

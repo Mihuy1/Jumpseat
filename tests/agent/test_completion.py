@@ -233,3 +233,17 @@ def test_a_page_that_comes_after_the_wait_still_proves_the_click(meanwhile, stat
 
     r = run(desktop, click(1), deciding, finish(), host="cloud.test")
     assert r.outcome.status == status and len(r.sent) == 1
+
+
+def test_a_late_page_does_not_prove_a_group_that_was_refused():
+    shop = screen(el(1, "link", "Checkout", page=True, href="https://shop.test/pay"), el(2, "button", "Help", page=True),
+                  el(3, "button", "Menu", page=True), url="https://shop.test/", address=Address.WEBSITE)
+    desktop = FakeDesktop(shop)
+
+    def deciding():
+        desktop.now = screen(el(1, "link", "Terms", page=True), url="https://shop.test/pay", address=Address.WEBSITE)
+        return finish()
+
+    group = call("click_all", targets=[{"title": "Red", "id": 2}, {"title": "Blue", "id": 3}])
+    r = run(desktop, click(1), group, deciding, host="cloud.test")
+    assert r.outcome.status == "unverified" and len(r.sent) == 1
