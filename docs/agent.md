@@ -171,7 +171,7 @@ still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`)
 A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
 
 - `close_tabs`: a listed tab with its Close button.
-- `click_all`: at least two enabled, numbered things that are not tabs, Close buttons of tabs or controls without a name.
+- `click_all`: at least two enabled, numbered things, texts included, that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
 - `read_page`: a web page whose text doesn't all fit in the list, or could not all be read in the time.
@@ -181,8 +181,8 @@ In a window that was only partly read, the first three go by what is listed. The
 
 | | |
 |---|---|
-| `click(element, id)` | Press one listed link, button, tab or other control |
-| `double_click(element, id)` | One double-click on a named item. Use its number or `0` to find its visible label by sight. Cloud only |
+| `click(element, id)` | Press one listed link, button, tab or other control. Cloud: also a text, by its own number |
+| `double_click(element, id)` | One double-click on a named item. Use its number, or `0` to find by sight what is not in the list. Cloud only |
 | `close_tabs(targets)` | Close one or more browser tabs by tab title and tab ID. Cloud only, offered when a tab can be closed |
 | `click_all(targets)` | Several things, one after the other. Cloud only, see "Several in one action" |
 | `set_checked_many(targets, checked)` | Set two or more listed checkboxes or switches to the same state, skipping already-correct ones. Cloud only |
@@ -203,14 +203,21 @@ In a window that was only partly read, the first three go by what is listed. The
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
 | `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
-**What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
-words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
-that has no number (searched for by sight), or a thing elsewhere on the list with exactly that name.
+**What is named and what is numbered.** A click says in words what it means and gives a number; some services write the words under `text`, the name typing uses,
+and they count the same. When the two disagree, code takes what is named if exactly one thing on the list has exactly that
+name (`means_named`): a control, or else a text with a number. Only Holo, whose list has no numbers for texts, also gets a
+search by sight when its words fit a text and not the control it numbered (`means_other`).
+
+**A click on a text's number** (cloud only) goes to where the words are written, without a picture or another call to the model. The
+app says where: the words the model named, or the whole text when it gave its name (`Agent._written`, `drawing.written`). When
+the words are not in it, or the app can't tell where they are, the text is searched for by sight, as with `click_by_sight`.
+Either way `element_at` then says what is really at that point, and the Blocked list and the questions go by that. So a text "Delete" on
+a Delete button is asked about like the button.
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
-the point found by sight. It checks the Current window, focus and target again just before dispatching both presses in
-one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is found by sight. A dry
+the point where a text is written or that was found by sight. It checks the Current window, focus and target again just before dispatching both presses in
+one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is a text or found by sight. A dry
 run stops before taking a picture or sending input.
 
 A double-click requires a named target. Controls for serious actions and controls such as toggles, fields and tab
@@ -359,6 +366,8 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
   the same text around it. What the model says of it is a guess at what it does, so it is not corrected to another control of
   that name.
 - **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
+- **A text** is clicked where it is written, and judged by what is there. It has to be given by its whole name: words out of a
+  longer text click nothing, and the model is told to click it on its own.
 - **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
   of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,
   context, and title and details of what it belongs to, numbers included, as lists reuse their rows.
@@ -644,7 +653,7 @@ For "no, the other one", "change it back", or a reply to a question of ours. Eve
 
 ## What is out of view
 
-Only things in view have a number. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
+Only things in view have a number, for cloud models texts too. A cloud model also gets the text of the main column that is further up, further down or folded, under headings
 of its own ([screen-list.md](screen-list.md)). It is told (`CLOUD_RULES` in `prompt.py`): answer only from what the list
 says about the thing asked, scroll or open "show more" if it is likely there, else say it can't be seen, and never claim that something
 doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
