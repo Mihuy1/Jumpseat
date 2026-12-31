@@ -1,4 +1,4 @@
-"""Setting sliders and typing without a field, against the fake layer of test_desktop_checks."""
+"""Setting sliders and typing without a field, against the fake layer of fake_mac."""
 from __future__ import annotations
 
 import sys
@@ -9,7 +9,7 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from test_desktop_checks import APP, OTHER, SPOT, Ref, element, focus, world  # noqa: F401
+from fake_mac import APP, OTHER, SPOT, Ref, element, focus
 
 from jumpseat.desktop import macos, macos_read
 from jumpseat.desktop.macos_tree import Handle
@@ -26,7 +26,7 @@ class Slider:
     """Behaves like one kind of slider. `sets`: the value can be written; `step`: what one press does;
     `track`: a click on it works."""
 
-    def __init__(self, world, monkeypatch, value=30.0,  # noqa: F811
+    def __init__(self, world, monkeypatch, value=30.0,
                  low=0.0, high=100.0, *, sets=False, step=0.0, track=False,
                  rect=SPOT, parent=None):
         self.world, self.sets, self.step, self.track, self.rect = world, sets, step, track, rect
@@ -77,13 +77,13 @@ class Slider:
 
 
 @pytest.mark.parametrize("to", [75, 0])
-def test_a_slider_that_takes_a_value(world, monkeypatch, to):  # noqa: F811
+def test_a_slider_that_takes_a_value(world, monkeypatch, to):
     s = Slider(world, monkeypatch, sets=True)
     assert world.desktop.set_slider(s.element, to) == to and s.presses == 0 and s.clicks == []
 
 
 @pytest.mark.parametrize("step, to, ends", [(5, 75, 75), (10, 74, 70), (1, 3, 3)])
-def test_a_slider_that_only_takes_steps(world, monkeypatch, step, to, ends):  # noqa: F811
+def test_a_slider_that_only_takes_steps(world, monkeypatch, step, to, ends):
     s = Slider(world, monkeypatch, step=step)
     s.track = False
     assert world.desktop.set_slider(s.element, to) == ends
@@ -91,14 +91,14 @@ def test_a_slider_that_only_takes_steps(world, monkeypatch, step, to, ends):  # 
 
 @pytest.mark.parametrize("rect", [Rect(10, 10, 300, 20), Rect(10, 10, 20, 300)])
 @pytest.mark.parametrize("part", [0.2])
-def test_a_slider_that_only_takes_the_mouse(world, monkeypatch, rect, part):  # noqa: F811
+def test_a_slider_that_only_takes_the_mouse(world, monkeypatch, rect, part):
     s = Slider(world, monkeypatch, 60.0, 0.0, 1432.0, track=True, rect=rect)
     assert world.desktop.set_slider(s.element, 1432 * part) == pytest.approx(1432 * part, abs=8)
     assert 1 <= len(s.clicks) <= 3
 
 
 @pytest.mark.parametrize("beside, clicked", [([], True), (["button"], False)])
-def test_a_knob_is_moved_on_the_track_it_lies_in(world, monkeypatch, beside, clicked):  # noqa: F811
+def test_a_knob_is_moved_on_the_track_it_lies_in(world, monkeypatch, beside, clicked):
     track = Ref(AXRole="AXGroup", AXChildren=beside)
     track.attrs["AXPosition"], track.attrs["AXSize"] = SimpleNamespace(x=10, y=16), SimpleNamespace(width=300, height=8)
     s = Slider(world, monkeypatch, track=True, rect=Rect(90, 10, 20, 20), parent=track)
@@ -109,12 +109,12 @@ def test_a_knob_is_moved_on_the_track_it_lies_in(world, monkeypatch, beside, cli
     assert bool(s.clicks) is clicked
 
 
-def test_a_slider_that_never_moves_is_reported_where_it_is(world, monkeypatch):  # noqa: F811
+def test_a_slider_that_never_moves_is_reported_where_it_is(world, monkeypatch):
     s = Slider(world, monkeypatch)
     assert world.desktop.set_slider(s.element, 75) == 30 and s.presses == 1 and len(s.clicks) == 1
 
 
-def test_another_window_in_the_middle_ends_the_steps(world, monkeypatch):  # noqa: F811
+def test_another_window_in_the_middle_ends_the_steps(world, monkeypatch):
     s = Slider(world, monkeypatch, step=1)
     s.meanwhile = lambda n: setattr(world, "front", OTHER) if n == 10 else None
     with pytest.raises(Uncertain):
@@ -122,7 +122,7 @@ def test_another_window_in_the_middle_ends_the_steps(world, monkeypatch):  # noq
     assert s.presses == 10
 
 
-def test_esc_in_the_middle_ends_the_steps(world, monkeypatch):  # noqa: F811
+def test_esc_in_the_middle_ends_the_steps(world, monkeypatch):
     s = Slider(world, monkeypatch, step=1)
     s.meanwhile = lambda n: world.desktop.stop.stop("esc") if n == 10 else None
     with pytest.raises(Stopped):
@@ -133,7 +133,7 @@ def test_esc_in_the_middle_ends_the_steps(world, monkeypatch):  # noqa: F811
 class Incrementor:
     """Simulates a Chromium <input type=number> (web=True) or native NSStepper (web=False)."""
 
-    def __init__(self, world, monkeypatch, value="", low=None, high=None, *,  # noqa: F811
+    def __init__(self, world, monkeypatch, value="", low=None, high=None, *,
                  web=True, name="What is your age?", settable=True,
                  accepts_str=True, accepts_float=False, accepts_type=True,
                  can_focus=True, step=0.0, clamp=None, reject=False, subrole=""):
@@ -216,39 +216,39 @@ class Incrementor:
 @pytest.mark.parametrize("initial, to, expected_str", [
     ("", 25.0, "25"), ("", 0.0, "0"), ("", -12.5, "-12.5"), (42.0, 99.0, "99"),
 ])
-def test_web_numeric_input_uses_string_axvalue(world, monkeypatch, initial, to, expected_str):  # noqa: F811
+def test_web_numeric_input_uses_string_axvalue(world, monkeypatch, initial, to, expected_str):
     n = Incrementor(world, monkeypatch, value=initial)
     assert world.desktop.set_slider(n.element, to) == to
     assert ("AXValue", expected_str) in n.puts
     assert n.clicks == [] and n.presses == 0 and n.typed == []
 
 
-def test_web_numeric_input_bounded_and_clamped(world, monkeypatch):  # noqa: F811
+def test_web_numeric_input_bounded_and_clamped(world, monkeypatch):
     n = Incrementor(world, monkeypatch, value=30.0, low=18.0, high=89.0, clamp=(18.0, 50.0))
     assert world.desktop.set_slider(n.element, 99.0) == 50.0
     assert n.clicks == [] and n.presses == 0
 
 
-def test_web_numeric_input_already_at_target_sends_nothing(world, monkeypatch):  # noqa: F811
+def test_web_numeric_input_already_at_target_sends_nothing(world, monkeypatch):
     n = Incrementor(world, monkeypatch, value=25.0)
     assert world.desktop.set_slider(n.element, 25.0) == 25.0
     assert n.puts == [] and n.typed == [] and n.presses == 0
 
 
 @pytest.mark.parametrize("initial, to, expected", [("", 25.0, "25"), (42.0, 25.0, "25")])
-def test_web_numeric_input_falls_back_to_focus_and_typing(world, monkeypatch, initial, to, expected):  # noqa: F811
+def test_web_numeric_input_falls_back_to_focus_and_typing(world, monkeypatch, initial, to, expected):
     n = Incrementor(world, monkeypatch, value=initial, accepts_str=False, accepts_type=True)
     assert world.desktop.set_slider(n.element, to) == to
     assert n.typed == [expected] and n.clicks == [] and n.presses == 0
 
 
-def test_web_numeric_input_staying_empty_raises_uncertain(world, monkeypatch):  # noqa: F811
+def test_web_numeric_input_staying_empty_raises_uncertain(world, monkeypatch):
     n = Incrementor(world, monkeypatch, value="", reject=True)
     with pytest.raises(Uncertain, match="still empty"):
         world.desktop.set_slider(n.element, 25.0)
 
 
-def test_incrementor_refuses_track_percentage_with_nothing_sent(world, monkeypatch):  # noqa: F811
+def test_incrementor_refuses_track_percentage_with_nothing_sent(world, monkeypatch):
     for web in (True, False):
         n = Incrementor(world, monkeypatch, value="", web=web)
         with pytest.raises(DesktopError, match="no track"):
@@ -256,7 +256,7 @@ def test_incrementor_refuses_track_percentage_with_nothing_sent(world, monkeypat
         assert n.puts == [] and n.clicks == [] and n.typed == []
 
 
-def test_aria_spinbutton_falls_through_to_steps_without_track_click(world, monkeypatch):  # noqa: F811
+def test_aria_spinbutton_falls_through_to_steps_without_track_click(world, monkeypatch):
     n = Incrementor(
         world, monkeypatch, value=5.0, low=0.0, high=10.0,
         accepts_str=False, can_focus=False, step=1.0,
@@ -265,14 +265,14 @@ def test_aria_spinbutton_falls_through_to_steps_without_track_click(world, monke
     assert n.presses == 3 and n.clicks == [] and n.typed == []
 
 
-def test_native_stepper_preserves_float_axvalue_and_never_types(world, monkeypatch):  # noqa: F811
+def test_native_stepper_preserves_float_axvalue_and_never_types(world, monkeypatch):
     n = Incrementor(world, monkeypatch, value=10.0, web=False, accepts_str=False, accepts_float=True)
     assert world.desktop.set_slider(n.element, 25.0) == 25.0
     assert ("AXValue", 25.0) in n.puts
     assert n.typed == [] and n.clicks == []
 
 
-def test_web_numeric_input_refuses_secure_field_and_secure_input(world, monkeypatch):  # noqa: F811
+def test_web_numeric_input_refuses_secure_field_and_secure_input(world, monkeypatch):
     sec = Incrementor(world, monkeypatch, value="", subrole="AXSecureTextField")
     with pytest.raises(DesktopError, match="password"):
         world.desktop.set_slider(sec.element, 25.0)
@@ -288,7 +288,7 @@ def test_web_numeric_input_refuses_secure_field_and_secure_input(world, monkeypa
 # Letters without a field
 
 @pytest.fixture
-def keys(world, monkeypatch):  # noqa: F811
+def keys(world, monkeypatch):
     names = {8: "c", 15: "r", 0: "a"}
     monkeypatch.setattr(world, "press", lambda key, stop: world.send(names[key.code] + ("^" if key.flags else "")))
     world.desktop._layout = macos.parse_combo.__defaults__[0]

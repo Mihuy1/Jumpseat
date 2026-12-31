@@ -41,9 +41,9 @@ class Window(NSWindow):
 
 class Rows(NSObject):
     def initWithCount_name_(self, count, name):
-        self = objc.super(Rows, self).init()  # noqa: PLW0642 - how Objective-C initialisers work
-        self.count, self.name = count, name
-        return self
+        made = objc.super(Rows, self).init()
+        made.count, made.name = count, name
+        return made
 
     def numberOfRowsInTableView_(self, table):
         return self.count

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import sys
 import time
@@ -27,6 +28,8 @@ from PySide6.QtGui import (
 from jumpseat.ui import pen
 
 from . import service
+
+log = logging.getLogger("evals")
 
 OUT = Path("runs/drawing")  # not in git
 
@@ -72,7 +75,8 @@ def sketch(model, only: frozenset[int] = frozenset(), out: Path = OUT) -> None:
                     note = "" if drawn.isValid() else "not valid SVG"
                 else:
                     note = f"{len(said['shapes'])} shapes, {sum(not _free(p, s) for s in said['shapes'])} not usable"
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
+                log.exception("%s could not be drawn for %r", arm, request)
                 note = repr(error)[:200]
             p.end()
             image.save(str(out / f"sketch-{number}-{arm}.png"))
@@ -123,9 +127,10 @@ def main() -> None:
     from PySide6.QtWidgets import QApplication
 
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    app = QApplication(sys.argv[:1])  # noqa: F841 - fonts need it
+    app = QApplication(sys.argv[:1])  # fonts need it
     with service.chosen(SimpleNamespace(url=None, model=args.model)) as model:
         sketch(model, args.only, args.out)
+    app.shutdown()
 
 
 if __name__ == "__main__":

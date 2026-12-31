@@ -22,6 +22,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from playwright.sync_api import Error
+
 from jumpseat import listing
 from jumpseat.agent.loop import Agent
 from jumpseat.desktop.areas import main_text
@@ -471,7 +473,7 @@ def feeds(mac: TestMac, only: str, wait: float | None = None, verbose: bool = Fa
             time.sleep(0.3)
             try:
                 top, room, loaded, url = mac.page.evaluate(GOT)
-            except Exception:  # noqa: BLE001 - the page went away
+            except Error:  # the page went away
                 top, room, loaded, url = 0, 0, -1, "?"
             wrong = []
             message = outcome.message

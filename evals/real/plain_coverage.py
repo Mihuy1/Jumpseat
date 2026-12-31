@@ -3,16 +3,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
 
 from jumpseat.desktop import plain
 from jumpseat.desktop.macos_tree import IGNORED_ROLES, Node
+from jumpseat.diagnostics import redacted
 from jumpseat.listing import MORE, describe
 from jumpseat.types import Line, Observation, Rect
 
 from .ax_snapshot import decode
+
+log = logging.getLogger("evals")
 
 
 def _controls(node: Node, parent: Node | None = None) -> Iterator[tuple[Node, str]]:
@@ -82,8 +86,8 @@ def main(argv: list[str] | None = None) -> int:
                 counts.update(_coverage(data))
                 windows += 1
                 incomplete += bool(data.get("truncated"))
-            except Exception:  # noqa: BLE001
-                # Exceptions can contain file names or screen content. Report only the count.
+            except Exception as error:  # its message can hold file names or screen content
+                log.warning("A saved window could not be read: %s", type(error).__name__, exc_info=redacted(error))
                 errors += 1
     except OSError:
         errors += 1

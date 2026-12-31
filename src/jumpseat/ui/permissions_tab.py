@@ -1,6 +1,7 @@
 """Reusable permission rows and the Settings Permissions tab."""
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable
 
@@ -20,10 +21,13 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from ..diagnostics import redacted
 from . import theme
 from .cloud_form import semantic_colors
 from .doctor import Check, CheckFailure, CheckState, run_checks
 from .setup_actions import SetupActions
+
+log = logging.getLogger(__name__)
 
 _APPROVAL_SPECS: tuple[tuple[str, str, str, str], ...] = (
     (
@@ -715,7 +719,9 @@ class PermissionsTab(_DiagnosticsTab):
         if self._save_approve is not None:
             try:
                 ok = bool(self._save_approve(mode))
-            except Exception as error:  # noqa: BLE001 - shown inline
+            except Exception as error:
+                log.warning("Saving the Approval mode failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
                 self._revert_approve(str(error).strip().split("\n")[0])
                 return
             if not ok:

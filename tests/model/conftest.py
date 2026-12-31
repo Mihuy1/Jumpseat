@@ -22,6 +22,7 @@ from jumpseat.model.server import ModelServer
 from jumpseat.types import Stopped, StopToken
 
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(0, str(Path(__file__).parents[1] / "agent"))
 
 
 def pytest_configure(config):

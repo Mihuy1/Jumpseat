@@ -17,6 +17,7 @@ from enum import Enum, auto
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..diagnostics import redacted
 from ..settings import Cloud, Settings, SettingsError, Speech, read_existing
 from ..settings import load as load_settings
 from ..voice.catalog import local_speech_model
@@ -215,7 +216,9 @@ def check_speech(speech: Speech) -> Check:
     title = f"{local.name} (Local)" if local else f"{speech.model} (Cloud)"
     try:
         native.library()
-    except Exception as error:  # noqa: BLE001 - whatever breaks a native import
+    except Exception as error:
+        log.warning("Loading local speech support failed: %s", type(error).__name__,
+                    exc_info=redacted(error))
         return Check("Speech model", False, f"{title} · local speech support could not load ({error})",
                      "Run uv sync and try again.", required=False)
     weights = native.cached(local.files) if local else None

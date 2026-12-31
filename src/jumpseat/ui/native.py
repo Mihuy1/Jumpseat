@@ -4,17 +4,21 @@ On other platforms and on Qt's offscreen platform the panel functions do nothing
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import subprocess
 import sys
-from contextlib import suppress
 from pathlib import Path
 from weakref import WeakSet
 
 from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QGuiApplication, QIcon, QKeySequence, QScreen
 from PySide6.QtWidgets import QMenu, QWidget
+
+from ..diagnostics import redacted
+
+log = logging.getLogger(__name__)
 
 FLAGS = (
     Qt.WindowType.Tool
@@ -36,7 +40,7 @@ def _set_bundle_identity() -> None:
     """Sets macOS bundle/process name so Dock, App Switcher, and menu bar show Jumpseat."""
     if sys.platform != "darwin":
         return
-    with suppress(Exception):
+    try:
         from Foundation import NSBundle, NSProcessInfo
 
         info = NSBundle.mainBundle().infoDictionary()
@@ -46,6 +50,9 @@ def _set_bundle_identity() -> None:
         proc = NSProcessInfo.processInfo()
         if proc.respondsToSelector_("setProcessName:"):
             proc.setProcessName_(APP_NAME)
+    except Exception as error:  # only looks: the app works without it
+        log.warning("Naming the app for macOS failed: %s", type(error).__name__,
+                    exc_info=redacted(error))
 
 
 def apply_app_identity(icon_png: bytes | None = None) -> None:
@@ -53,7 +60,7 @@ def apply_app_identity(icon_png: bytes | None = None) -> None:
     if sys.platform != "darwin" or QGuiApplication.platformName() != "cocoa":
         return
     _set_bundle_identity()
-    with suppress(Exception):
+    try:
         from AppKit import NSApplication, NSImage
         from Foundation import NSData
 
@@ -79,6 +86,9 @@ def apply_app_identity(icon_png: bytes | None = None) -> None:
                     title = str(item.title() or "")
                     if "Python" in title:
                         item.setTitle_(title.replace("Python", APP_NAME))
+    except Exception as error:  # only looks: the app works without it
+        log.warning("Setting the app's icon and menu name failed: %s", type(error).__name__,
+                    exc_info=redacted(error))
 
 
 def before_app() -> None:

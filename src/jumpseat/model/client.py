@@ -473,12 +473,13 @@ async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **opti
             loop.call_soon_threadsafe(lambda: found.done() or set_it(value))
 
     def work() -> None:
+        answer = found.set_exception, OSError("The look-up ended unexpectedly.")
         try:
-            result = socket.getaddrinfo(host, port, **options)
-        except Exception as error:  # noqa: BLE001 - raised where it is waited for
-            tell(found.set_exception, error)
-        else:
-            tell(found.set_result, result)
+            answer = found.set_result, socket.getaddrinfo(host, port, **options)
+        except (OSError, ValueError, OverflowError) as error:  # no such host, or not a host or port at all
+            answer = found.set_exception, error
+        finally:  # whatever happened, nobody may wait forever
+            tell(*answer)
 
     threading.Thread(target=work, name="look-up", daemon=True).start()
     return await found

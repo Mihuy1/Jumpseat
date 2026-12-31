@@ -63,12 +63,12 @@ class Flipped(NSView):
 
 class App(NSObject):
     def initWithState_(self, state):
-        self = objc.super(App, self).init()  # noqa: PLW0642 - how Objective-C initialisers work
-        self.state = state
-        self.rows = [f"Invoice {PEOPLE[i % 10]} {i + 1}" for i in range(40)]
-        self.letters = [f"Letter {PEOPLE[i % 10]} {i + 1}" for i in range(20)]
-        self.popover = None
-        return self
+        made = objc.super(App, self).init()
+        made.state = state
+        made.rows = [f"Invoice {PEOPLE[i % 10]} {i + 1}" for i in range(40)]
+        made.letters = [f"Letter {PEOPLE[i % 10]} {i + 1}" for i in range(20)]
+        made.popover = None
+        return made
 
     # --- window ---
 

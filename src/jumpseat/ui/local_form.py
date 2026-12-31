@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..diagnostics import redacted
+from ..model.client import ModelError
 from ..model.server import DownloadCancelled, DownloadProgress
 from ..settings import Local
 from . import theme
@@ -296,7 +297,9 @@ class LocalModelForm(QWidget):
         else:
             try:
                 self._server_check = self.actions.check_local_server()
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
+                log.warning("Checking the model server failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
                 self._server_check = Check("Model server", False, _first_line(error))
         self._free_gb, self._memory_problem = None, ""
         if self.actions.available_memory_gb is not None:
@@ -341,7 +344,10 @@ class LocalModelForm(QWidget):
                 if not self._closed:
                     self._signals.finished.emit(seq, False, True, _first_line(error))
                 return
-            except Exception as error:  # noqa: BLE001 - surfaced inline
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Downloading the local model failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 if not self._closed:
                     self._signals.finished.emit(seq, False, False, _first_line(error))
                 return

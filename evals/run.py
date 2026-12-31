@@ -5,6 +5,7 @@ uv run python evals/run.py --agent oracle      # no model: checks fixtures, back
 """
 import argparse
 import json
+import logging
 import math
 import re
 import statistics
@@ -22,6 +23,8 @@ from evals.judge import judge
 from evals.tasks import TASKS, Task
 from jumpseat.desktop.browser import APPS, BrowserDesktop
 from jumpseat.types import Outcome, StopToken
+
+log = logging.getLogger("evals")
 
 RESULTS = ROOT / "evals" / "results"
 
@@ -57,7 +60,8 @@ def run_task(desktop, task: Task, solve, limit: float) -> dict:
     watchdog.start()
     try:
         outcome = solve(task, desktop, on_event, confirm, limit)
-    except Exception:  # noqa: BLE001 - one broken run must not end the suite
+    except Exception:  # one broken run must not end the suite
+        log.exception("%s crashed", task.id)
         outcome = Outcome("crashed", traceback.format_exc(limit=8))
     finally:
         watchdog.cancel()

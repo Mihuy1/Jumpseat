@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import re
 import shutil
@@ -19,7 +20,6 @@ import signal
 import subprocess
 import sys
 import time
-import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -62,6 +62,8 @@ from .appguard import (
 from .apps import idle, settings, theme
 from .landmark_providers import Paced
 from .landmarks import CLOUD
+
+log = logging.getLogger("evals")
 
 MODELS = ("luna", "flash36")
 MOST_SECONDS = 90
@@ -205,6 +207,7 @@ class Mac:
         self.before: dict = {}
         self.forecast: tuple[float, str] = (0.0, "")
         self.watcher = InputWatcher(lambda down: None, self._takeover)
+        log.addHandler(logging.FileHandler(out / "errors.txt", delay=True))
 
     def _takeover(self, what: str) -> None:
         self.touched.append(what)
@@ -282,7 +285,8 @@ class Mac:
             try:
                 self.check()
                 do()
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
+                log.exception("putting back %s failed", what)
                 failed.append(what)
                 self.log(f"putting back {what} failed: {type(error).__name__}: {error}")
 
@@ -995,12 +999,11 @@ def run(mac: Mac, out: Path, chosen: list[Request], models: dict, tries: int) ->
             except NotRun as error:
                 mac.log(f"{request.key}: not run, {error}")
                 break
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
                 if not (mac.touched or locked()):
                     failures += 1
                     mac.log(f"{label}: the test failed: {type(error).__name__}: {error}")
-                    with (out / "errors.txt").open("a") as f:
-                        f.write(traceback.format_exc())
+                    log.exception("%s: the test failed", label)
                     if failures >= 3:
                         mac.log(f"{request.key}: given up")
                         break

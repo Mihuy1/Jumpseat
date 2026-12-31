@@ -3,15 +3,11 @@
 `wants` is everything that may be sent, in order. Websites are named by their domain, whatever page of them is opened."""
 from __future__ import annotations
 
-import sys
 from dataclasses import dataclass, field
-from pathlib import Path
-
-from jumpseat.types import AppRef, Area, Element, Observation, Rect
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "agent"))
 
 from fake import Card, plain
+
+from jumpseat.types import AppRef, Area, Element, Observation, Rect
 
 
 class Page:

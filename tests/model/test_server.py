@@ -263,7 +263,7 @@ def starting(s):
     def run():
         try:
             result.append(s.start())
-        except BaseException as e:  # noqa: BLE001
+        except ModelError as e:
             result.append(e)
 
     thread = threading.Thread(target=run, daemon=True)

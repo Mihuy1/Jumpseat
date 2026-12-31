@@ -1,8 +1,8 @@
 """Colours, sizes and the user's display preferences."""
 from __future__ import annotations
 
+import logging
 import sys
-from contextlib import suppress
 from dataclasses import dataclass
 
 from PySide6.QtCore import QBuffer, QIODevice, QPointF, QRectF, Qt
@@ -18,6 +18,10 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
 )
+
+from ..diagnostics import redacted
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +54,7 @@ def current() -> Theme:
     if scheme == Qt.ColorScheme.Light:
         return LIGHT
     if sys.platform == "darwin":
-        with suppress(Exception):
+        try:
             from AppKit import NSApplication
 
             appearance = NSApplication.sharedApplication().effectiveAppearance()
@@ -59,6 +63,9 @@ def current() -> Theme:
             )
             if best == "NSAppearanceNameDarkAqua":
                 return DARK
+        except Exception as error:
+            log.warning("Asking macOS for its appearance failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
     return LIGHT
 
 

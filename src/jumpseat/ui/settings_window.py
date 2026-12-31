@@ -1,6 +1,7 @@
 """The PySide6 Settings window with macOS top toolbar tabs."""
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable
 from dataclasses import replace
@@ -36,6 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from ..diagnostics import redacted
 from ..never import Never
 from ..voice.download import SpeechDownload
 from . import native, theme
@@ -46,6 +48,8 @@ from .permissions_tab import PermissionsTab
 from .setup_actions import SetupActions
 from .speech_form import SpeechSelector
 from .system_tab import SystemTab
+
+log = logging.getLogger(__name__)
 
 WIDTH = 620
 
@@ -922,7 +926,9 @@ class MemoryCard(QFrame):
         if self._save_memory is not None:
             try:
                 ok = bool(self._save_memory(requests, minutes))
-            except Exception as error:  # noqa: BLE001 - shown inline
+            except Exception as error:
+                log.warning("Saving the Memory settings failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
                 self._revert(str(error).strip().split("\n")[0])
                 return
             if not ok:

@@ -1,79 +1,85 @@
-"""Reject new Python suppressions relative to the PR base or the previous main tip."""
+"""Reject every comment and setting that turns a check off."""
 
-import argparse
+import ast
 import io
 import re
 import subprocess
+import sys
 import tokenize
 import tomllib
-from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 DIRECTIVE = re.compile(
-    r"#\s*(?:(?:(?:ruff|flake8)\s*:\s*)?noqa\b|(?:type|pyright)\s*:\s*ignore\b)",
-    re.IGNORECASE,
+    r"""\#\s*(?:
+        (?:(?:ruff|flake8)\s*:\s*)?noqa\b
+        | ruff\s*:\s*(?:ignore|file-ignore|disable)\b
+        | (?:ruff\s*:\s*)?isort\s*:\s*(?:skip|skip_file|off)\b
+        | (?:type|ty|pyright|pyrefly|mypy)\s*:\s*ignore\b
+        | pyright\s*:\s*(?:basic\b|report\w+\s*=)
+        | mypy\s*:\s*(?:disable-error-code|allow-)
+        | pylint\s*:\s*(?:disable|skip-file)\b
+        | pragma\s*:\s*no\s+cover\b
+        | nosec\b
+    )""",
+    re.IGNORECASE | re.VERBOSE,
+)
+RUFF_FILES = ("pyproject.toml", "ruff.toml", ".ruff.toml")
+IGNORES = (
+    "ignore", "extend-ignore", "per-file-ignores", "extend-per-file-ignores", "exclude", "extend-exclude", "include",
+    "select",  # replaces Ruff's own set of rules; `extend-select` adds to it
+    "extend",  # takes settings from a file that isn't looked at here
 )
 
 
-def suppressions(source: bytes):
+def comments(source: bytes) -> Iterator[tuple[int, str]]:
     for token in tokenize.tokenize(io.BytesIO(source).readline):
         if token.type == tokenize.COMMENT and DIRECTIVE.search(token.string):
             yield token.start[0], token.line.strip()
 
 
-def additions(before: bytes, after: bytes):
-    remaining = Counter(line for _, line in suppressions(before))
-    for number, line in suppressions(after):
-        if remaining[line]:
-            remaining[line] -= 1
-        else:
-            yield number, line
+def blanket(source: bytes) -> Iterator[int]:
+    """Where `suppress(Exception)` hides any error, which Ruff doesn't notice."""
+    for node in ast.walk(ast.parse(source)):
+        if (isinstance(node, ast.Call) and "suppress" in (getattr(node.func, "id", ""), getattr(node.func, "attr", ""))
+                and any(getattr(arg, "id", "") in ("Exception", "BaseException") for arg in node.args)):
+            yield node.lineno
 
 
-def ignores(source: bytes) -> set[tuple[str, str]]:
-    lint = tomllib.loads(source.decode()).get("tool", {}).get("ruff", {}).get("lint", {})
-    rules = {("*", rule) for rule in lint.get("ignore", [])}
-    for key in ("per-file-ignores", "extend-per-file-ignores"):
-        for pattern, codes in lint.get(key, {}).items():
-            rules.update((pattern, code) for code in codes)
-    return rules
+def ignores(name: str, source: bytes) -> list[str]:
+    """The settings that make Ruff skip a rule or a file. Ruff also reads them outside of `lint`."""
+    ruff = tomllib.loads(source.decode())
+    if name == "pyproject.toml":
+        ruff = ruff.get("tool", {}).get("ruff", {})
+    return [prefix + key for prefix, table in (("", ruff), ("lint.", ruff.get("lint", {})))
+            for key in IGNORES if key in table]
 
 
-def git(*args: str) -> bytes:
-    return subprocess.check_output(["git", *args])
+def linted() -> set[Path]:
+    shown = subprocess.check_output([sys.executable, "-m", "ruff", "check", "--show-files", "."], text=True)
+    return {Path(line).resolve() for line in shown.splitlines()}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base", nargs="?", default="HEAD")
-    base = parser.parse_args().base
-    if base == "0" * 40:  # first push to a new branch
-        base = git("hash-object", "-t", "tree", "/dev/null").decode().strip()
-
-    paths = ("*.py", "*.pyi", "pyproject.toml")
-    changes = (
-        git("diff", "--no-renames", "--diff-filter=AMT", "--name-status", "-z", base, "--", *paths)
-        .decode()
-        .split("\0")[:-1]
-    )
-    files = {path: status for status, path in zip(changes[::2], changes[1::2], strict=True)}
-    for path in (
-        git("ls-files", "--others", "--exclude-standard", "-z", "--", *paths).decode().split("\0")
-    ):
-        if path:
-            files[path] = "A"
-
+    listed = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"])
+    checked = linted()
     failed = False
-    for path, status in files.items():
-        before = b"" if status == "A" else git("show", f"{base}:{path}")
-        after = Path(path).read_bytes()
-        if path == "pyproject.toml":
-            for pattern, rule in sorted(ignores(after) - ignores(before)):
-                print(f"{path}: new Ruff ignore for {pattern} ({rule})")
+    for path in map(Path, filter(None, listed.decode().split("\0"))):
+        if not path.is_file():  # deleted, but not yet in Git
+            continue
+        if path.suffix in (".py", ".pyi"):
+            if path.resolve() not in checked:
+                print(f"{path}: skipped by Ruff")
                 failed = True
-        else:
-            for number, line in additions(before, after):
-                print(f"{path}:{number}: new or changed suppression: {line}")
+            for number in blanket(path.read_bytes()):
+                print(f"{path}:{number}: suppress() of any error: name the expected ones, or catch and log it")
+                failed = True
+            for number, line in comments(path.read_bytes()):
+                print(f"{path}:{number}: suppression: {line}")
+                failed = True
+        elif path.name in RUFF_FILES:
+            for key in ignores(path.name, path.read_bytes()):
+                print(f"{path}: Ruff setting that skips checks: {key}")
                 failed = True
     return int(failed)
 

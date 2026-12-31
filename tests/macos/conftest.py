@@ -36,6 +36,13 @@ def no_waiting(pretend_time):
     """See `pretend_time`."""
 
 
+@pytest.fixture
+def world(monkeypatch):
+    import fake_mac  # imports macOS modules
+
+    return fake_mac.pretend(monkeypatch)
+
+
 def screen_locked() -> bool:
     import Quartz
 

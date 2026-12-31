@@ -1,6 +1,7 @@
 """Settings tab for the user's `[never]` blocked apps, websites, and extra tab words."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import replace
 
@@ -19,10 +20,13 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from ..diagnostics import redacted
 from ..never import Never, plain_app, site_host, words
 from . import theme
 from .cloud_form import semantic_colors
 from .widgets import FlowLayout
+
+log = logging.getLogger(__name__)
 
 _ALWAYS_BLOCKED_TEXT = (
     "Always blocked (cannot be removed)\n"
@@ -310,7 +314,9 @@ class BlockedTab(QWidget):
         if self._save_never is not None:
             try:
                 ok = bool(self._save_never(updated))
-            except Exception as error:  # noqa: BLE001 - shown inline
+            except Exception as error:
+                log.warning("Saving the blocked rules failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
                 self._show_error(section, str(error).strip().split("\n")[0])
                 return False
             if not ok:

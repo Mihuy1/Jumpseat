@@ -101,13 +101,14 @@ uv run ruff check .
 uv run python scripts/check_suppressions.py
 ```
 
-The second command compares the working tree, including untracked Python files, with `HEAD`.
-Pass a base commit to check a whole branch, for example
-`uv run python scripts/check_suppressions.py "$(git merge-base HEAD origin/main)"`.
-CI compares the pull request merge result with the target commit, or a push to main with its previous tip.
+No check may be turned off, and CI fails when one is. The second command looks at every Python file, also untracked
+ones, for:
 
-Fix the underlying finding instead of adding a suppression. The check rejects new or changed
-lines containing `noqa`, `type: ignore` or `pyright: ignore` comments in Python files and stubs.
-It also rejects new global or per-file Ruff ignores in the root `pyproject.toml`.
-An existing suppressed line can move within its file or be deleted. Once removed from main,
-it cannot be reintroduced in a later change.
+- comments such as `noqa`, `ruff: ignore`, `isort: skip`, `type: ignore` and `pragma: no cover`
+- `suppress(Exception)`, which hides any error without Ruff noticing
+- Ruff settings that drop rules or files, and files that Ruff doesn't check
+
+Fix the finding instead. Where any error has to be caught, log it with `exc_info=redacted(error)`
+([diagnostics.py](../src/jumpseat/diagnostics.py)), which leaves out its message.
+
+`StyledComboBox` replaces Qt's `QComboBox` in the app; `tests/test_lint.py` checks that.
