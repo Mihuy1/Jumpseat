@@ -2,11 +2,22 @@
 import json
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 from fake import Card, FakeDesktop, call, changed_screen, el, finish, run, screen
 
-from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent, _unfilled
+from jumpseat.agent.loop import (
+    FILLING,
+    LOADING,
+    PART,
+    TEXTS,
+    THIN,
+    Agent,
+    _moved,
+    _things,
+    _unfilled,
+)
 from jumpseat.agent.trace import Trace
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos_tree import Node
@@ -202,3 +213,74 @@ def test_unfilled_ignores_shrinking_old_results_sidebar_details_and_clocks():
     assert not _unfilled(old, view(NEW, ["Order confirmed"], role="text"))
     assert _unfilled(old, view(NEW, ["12:34"], role="text"))
     assert _unfilled(old, view(NEW, ["Loading…"], role="text"))
+
+
+@pytest.mark.parametrize("until, url, least, most", [(2.0, NEW, 2.0, 2.7), (9, OLD.url, 2.3, 3.0)])
+def test_the_moment_without_a_sign_while_the_pages_are_swapped(until, url, least, most):
+    waiting, gap = (page(20, OLD.url, window="Start", first="Old", **says) for says in ({"browser_loading": True}, {"loading": None}))
+    after, took = settled((0, waiting), (1.4, gap), (until, page(30)))
+    assert after.url == url and least <= took < most
+
+
+def test_things_with_the_same_name_have_not_moved():
+    def feed(up, *more):
+        posts = [replace(el(10 * i + n, role, name), rect=Rect(10, 200 * i + 30 * n - up, 90, 20))
+                 for i in range(1, 4) for n, (role, name) in enumerate([("link", "Reply"), ("link", "Share"), ("text", "Offer")])]
+        return screen(el(1, "button", "Menu"), *posts, *more)
+
+    assert not _moved(feed(0), feed(0)) and not _moved(feed(0), feed(0, el(50, "link", "Reply"), el(51, "link", "Share")))
+    assert _moved(feed(0), feed(120))
+
+
+def shop(*more, button="\ue001 Add", enabled=True, focused=False, clock="10:00:00", field=False, text="Empty",
+         price=("18.95 € -50%",)):
+    clocks = el(2, "text", clock, page=True)
+    clocks.rect = Rect(10, 60, 6 * len(clock), 20)  # its middle moves with its width
+    return screen(el(1, "button", button, page=True, enabled=enabled, focused=focused, handle="add"), clocks,
+                  el(3, "text", text, page=True), *[el(10 + i, "text", p, page=True) for i, p in enumerate(price)],
+                  *[el(20 + i, "link", f"More {i % 2}", page=True) for i in range(4)], el(4, "textfield", "Code", page=True, focused=field), *more, url=OLD.url)
+
+
+@pytest.mark.parametrize("things, comes, seen, least, most", [
+    ({"focused": True, "clock": "9:59:11", "price": ("18.95 €", "-50%")}, 0.6, True, 0.6, 1.2),
+    ({"focused": True, "enabled": False, "button": "\ue002 Add"}, 1.6, True, 1.6, 2.4),  # its icon changes too
+    ({"focused": True, "enabled": False}, 9, False, 2.0, 2.5),
+    ({"field": True}, 0.6, False, 0, 0.6), ({"text": "1 thing in the cart"}, 0.6, False, 0, 0.6)])
+def test_what_is_no_reaction_to_a_click_yet(things, comes, seen, least, most):
+    desktop = Timed((0, shop(**things)), (comes, shop(el(5, "link", "View cart", page=True), **things)), first=shop())
+    waits = []
+
+    def ticked():
+        desktop.now = shop(clock="9:59:59")
+        return call("click", id=1)
+
+    def looked():
+        waits.append(time.monotonic() - desktop.began)
+        return finish()
+
+    r = run(desktop, ticked, looked)
+    assert ("View cart" in r.model.prompts[1]) is seen and least <= waits[0] < most
+
+
+def test_what_changes_by_itself_is_known_per_page_and_a_late_change_is_forgotten():
+    agent = Agent(FakeDesktop(OLD), None, on_event=lambda e: None, confirm=lambda q: False)
+    agent._restless = []
+    late = {"text": "1 thing in the cart"}
+    for before, now in [("9:59:58", "9:59:59"), ("9:59:59", "10:00:00"), ("10:00:05", "10:00:06")]:
+        agent._watch(shop(clock=before), shop(clock=now, **late))
+        late = {}
+
+    def reacted(a, b):
+        return agent._reacted(None, True, a, b)
+
+    assert reacted(shop(), shop(clock="10:00:07")) is False and reacted(shop(), shop(text="2 things in the cart"))
+    assert agent._same_screen(_things(shop(clock="9:59:59")), _things(shop()))
+    assert not agent._same_screen(_things(shop()), _things(shop(text="2 things in the cart")))
+    elsewhere = [replace(shop(clock=c), url=NEW) for c in ("9:59:59", "10:00:00")]
+    assert reacted(*elsewhere) and not agent._same_screen(*map(_things, elsewhere))
+
+
+def test_a_button_that_was_off_for_a_moment_did_something():
+    desktop = Timed((0, shop(enabled=False)), (0.8, shop()), first=shop())
+    r = run(desktop, call("click", id=1), finish())
+    assert r.outcome.status == "done" and "disabled for a moment" in r.model.prompts[1]

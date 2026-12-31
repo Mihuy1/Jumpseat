@@ -65,7 +65,7 @@ class Paced(Model):
             return
         at, requests, tokens = self._left
         # Cerebras sets aside the whole answer limit when it counts tokens.
-        need = len(json.dumps(body)) / 4 + (self._max_tokens or 0)
+        need = len(json.dumps(body)) / 4 + self._least_max_tokens
         if requests < 1 or tokens < need:
             self._sleep(at + 61 - time.monotonic(), "minute limit nearly used")
         self._left = None

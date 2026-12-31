@@ -215,3 +215,35 @@ def test_clicked_submit_disabling_with_dialog_still_needs_another_look():
     )
     r = run(d, last(click(1)), finish())
     assert r.outcome.status == "unverified" and len(r.model.prompts) == 2
+
+
+@pytest.mark.parametrize("meanwhile, status", [
+    ("page", "done"), ("page, then another click", "done"), ("page after a pause", "unverified"), ("button", "unverified")])
+def test_a_page_that_comes_after_the_wait_still_proves_the_click(meanwhile, status):
+    shop = screen(el(1, "link", "Checkout", page=True, href="https://shop.test/pay"), url="https://shop.test/", address=Address.WEBSITE)
+    pay = screen(el(1, "link", "Terms", page=True), url="https://shop.test/pay", address=Address.WEBSITE)
+    banner = screen(*shop.elements, el(2, "button", "Accept", page=True), url=shop.url, address=Address.WEBSITE)
+    desktop = FakeDesktop(shop)
+
+    def deciding():
+        desktop.now = pay if "page" in meanwhile else banner
+        if "pause" in meanwhile:
+            desktop.stop.pause(0.03)
+        return click(1) if "click" in meanwhile else finish()
+
+    r = run(desktop, click(1), deciding, finish(), host="cloud.test")
+    assert r.outcome.status == status and len(r.sent) == 1
+
+
+def test_a_late_page_does_not_prove_a_group_that_was_refused():
+    shop = screen(el(1, "link", "Checkout", page=True, href="https://shop.test/pay"), el(2, "button", "Help", page=True),
+                  el(3, "button", "Menu", page=True), url="https://shop.test/", address=Address.WEBSITE)
+    desktop = FakeDesktop(shop)
+
+    def deciding():
+        desktop.now = screen(el(1, "link", "Terms", page=True), url="https://shop.test/pay", address=Address.WEBSITE)
+        return finish()
+
+    group = call("click_all", targets=[{"title": "Red", "id": 2}, {"title": "Blue", "id": 3}])
+    r = run(desktop, click(1), group, deciding, host="cloud.test")
+    assert r.outcome.status == "unverified" and len(r.sent) == 1

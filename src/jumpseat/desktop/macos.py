@@ -218,7 +218,8 @@ class MacDesktop:
             tabs=() if not cut and front.window is None and not front.window_id and not roots else _tabs(front, roots),
             menu_items=_menu_items(roots),
         )
-        if (observation.loading is False and bundle is not None and not cut and not observation.dialog
+        # While the pages are swapped there is no answer from Accessibility, but there is from the browser.
+        if (browser and observation.loading is not True and bundle is not None and not cut and not observation.dialog
                 and _only_page_is_in(front.window, roots)
                 and any(e.role == "tab" and e.selected and not e.page for e in read.elements)
                 and (launched := running.launchDate()) is not None):

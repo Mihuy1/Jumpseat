@@ -1,7 +1,6 @@
 """Confirmations, Serious actions, name checks and revalidation that depend on what a control is inside."""
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -445,7 +444,7 @@ def test_moved_button_recheck_distinguishes_cards_and_catches_card_swap(tmp_path
     desktop = FakeDesktop(moved)
     agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
     agent._trace = Trace(tmp_path)
-    agent._restless = Counter()
+    agent._restless = []
     agent._letters = set()
     try:
         question = agent._question(action, before, target)
@@ -530,7 +529,7 @@ def test_nearby_links_keep_the_chosen_handle_or_unique_address(nested):
     before = links_screen(first, target)
     desktop = FakeDesktop(before)
     agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
-    agent._restless, agent._letters = Counter(), set()
+    agent._restless, agent._letters = [], set()
     action = Action(Kind.CLICK, id=2)
 
     def matched(*links):
