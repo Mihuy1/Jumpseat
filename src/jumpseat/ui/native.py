@@ -91,6 +91,16 @@ def before_app() -> None:
         NSApplication.sharedApplication().setActivationPolicy_(1)  # accessory
 
 
+def _to_background(app) -> None:
+    """For when no normal window is open. Without the private method that `float_above` needs, our app may never become
+    the active one: then too a click on the panel leaves the user's app in front."""
+    from AppKit import NSPanel
+
+    app.setActivationPolicy_(1)  # accessory
+    if not NSPanel.instancesRespondToSelector_("_setPreventsActivation:"):
+        app.setActivationPolicy_(2)  # prohibited. Straight from regular, macOS would hide our app, panel and all.
+
+
 def after_app() -> None:
     """Right after QApplication exists. Qt activates the app once its event loop starts, whatever
     the policy was before, so activation is forbidden until that moment has passed."""
@@ -104,7 +114,7 @@ def after_app() -> None:
 
     def finish_startup() -> None:
         if not _INTERACTIVE:
-            app.setActivationPolicy_(1)
+            _to_background(app)
 
     QTimer.singleShot(STARTUP_MS, finish_startup)
 
@@ -134,7 +144,7 @@ def float_above(widget: QWidget, *, click_through: bool = False, below: bool = F
     # small x that was all of it.
     window.setStyleMask_((window.styleMask() | NONACTIVATING) & ~RESIZABLE)
     # Set after the window was made, that style doesn't reach the window server, and a click would bring our app to
-    # the front. Only this private method tells it.
+    # the front. Only this private method tells it. `_to_background` covers for it if it is ever gone.
     if window.respondsToSelector_("_setPreventsActivation:"):
         window._setPreventsActivation_(True)
     window.setLevel_(STATUS_LEVEL - below)
@@ -245,14 +255,14 @@ def show_interactive(widget: QWidget) -> None:
 
 
 def leave_interactive(widget: QWidget) -> None:
-    """Returns macOS to accessory background mode when the last interactive window closes."""
+    """Puts our app in the background again when the last interactive window closes."""
     _INTERACTIVE.discard(widget)
     if any(w.isVisible() for w in list(_INTERACTIVE)):
         return
     if sys.platform == "darwin" and QGuiApplication.platformName() == "cocoa":
         from AppKit import NSApplication
 
-        NSApplication.sharedApplication().setActivationPolicy_(1)  # accessory
+        _to_background(NSApplication.sharedApplication())
 
 
 _MNEMONIC_RE = re.compile(r"&(.)")
