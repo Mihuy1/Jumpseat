@@ -1678,11 +1678,12 @@ class Agent:
         if not element.enabled:
             raise DesktopError("the control is disabled")
         self._event("action", words.doing)
-        self._event("highlight", rect=tuple(element.rect), **_highlight_meta(click, obs))
         granted = question(element, obs)
         if granted and not self._allowed(granted):
             self._denied = words.ask
             raise Halt("stopped", f"You didn’t allow it: {words.ask}")
+        # After the question, whose card could cover the target again.
+        self._event("highlight", rect=tuple(element.rect), **_highlight_meta(click, obs))
         old = obs
         self.desktop.stop.check()
         fresh_enough = (not granted and self._last_observed is not None

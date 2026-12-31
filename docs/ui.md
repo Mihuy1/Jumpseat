@@ -118,11 +118,16 @@ and a question the user moved to with the keyboard. When either closes, the keyb
 agent continues. `ui/native.py` has the window flags.
 
 Before each action the Assistant pointer (`ui/pointer.py`) spawns at the first target (or glides smoothly from its last
-spot inside the existing 0.25 s pause) and plays an animation for the action (`click`, `double_click`, `type`, `scroll`,
+spot inside the 0.25 s pause) and plays an animation for the action (`click`, `double_click`, `type`, `scroll`,
 or `slide`). It stays parked between actions, dims during a Pause or confirmation question, lingers briefly (~1.8 s)
 after a finished request before fading out, and fades out immediately on Stop. If the panel covers the target it jumps
 to another place first, the bottom last, because a click there would otherwise hit the panel. It returns when the task
 ends.
+
+The Action waits until the UI has handled this, and the pause is counted from then. A panel that is on its way elsewhere
+moves at once if any part of its way crosses the target. A question about a checkbox or a dropdown is asked before the
+pointer and the panel move, so that its card can't cover the target afterwards. If the UI doesn't answer within 3 s, the
+Request ends, nothing more is done, and the panel says why. Stop and Pause don't wait for the UI.
 
 Two things about macOS windows that `native.float_above` has to set right, both measured on 2026-12-23:
 
@@ -352,7 +357,8 @@ or takes it from a pipe.
   is in the log in `~/Library/Application Support/Jumpseat/runs` (or `JUMPSEAT_RUNS`), and `jumpseat do` prints it.
 - While a request to the model is under way, Stop takes effect when it returns. Nothing is clicked or typed
   in between, but "Stopping" can stay for a few seconds.
-- If the app itself hangs for longer than 0.25 s, the panel may not have moved before a click.
+- A panel that covers a large part of the screen, or a target as large as a whole page, can't be fully cleared: the panel
+  goes where it covers the least.
 - The first headless/automatic download shows no percentage; downloads started inside Onboarding or Settings show
   progress and can be cancelled.
 - `kill -9` on the app leaves the model server running.

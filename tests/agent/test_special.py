@@ -3,7 +3,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, call, click, el, finish, last, run, screen
+from fake import FakeDesktop, FakeModel, call, click, el, finish, last, run, screen
 
 from jumpseat.agent import loop, prompt
 from jumpseat.never import Never
@@ -494,3 +494,16 @@ def test_special_click_reuses_fresh_look_unless_stale_or_confirmed(clock, monkey
     serious_box = replace(BOX, name="Delete backups")
     r_conf, n_conf = run_counted(serious_box, allow=True, dialog="Confirm deletion")
     assert r_conf.outcome.status == "done" and r_conf.asked and n_conf == 4
+
+
+def test_a_special_click_is_highlighted_after_its_question():
+    """The panel makes room at the highlight, and a question afterwards could cover the target again."""
+    box = replace(BOX, name="Delete backups")
+    desktop = FakeDesktop(screen(box, dialog="Confirm deletion"),
+                          {("click", box.name): screen(replace(box, checked=True), dialog="Confirm deletion")})
+    order = []
+    model = FakeModel(action("set_checked", True))
+    model.host = HOST
+    loop.Agent(desktop, model, on_event=lambda event: order.append(event.kind),
+               confirm=lambda question: not order.append("question")).run("do it")
+    assert [kind for kind in order if kind in ("question", "highlight")] == ["question", "highlight"]
