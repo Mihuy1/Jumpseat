@@ -15,7 +15,6 @@ from .. import addresses
 from ..several import is_tab
 
 _WORDS = Path(__file__).with_name("websites.json")
-_SITES = Path(__file__).parent.parent / "sites.json"
 _VOWELS = "aeiouyåäö"
 _LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
 
@@ -39,10 +38,9 @@ def _words() -> tuple[dict, re.Pattern[str], re.Pattern[str]]:
 @lru_cache(maxsize=1)
 def _sites() -> dict[str, Site]:
     """Every name and form of a name, and the site it means."""
-    data = json.loads(_SITES.read_text(encoding="utf-8"))
     listed: dict[str, Site] = {}
     derived: dict[str, set[Site]] = {}
-    for address, entry in data.items():
+    for address, entry in addresses.listed_sites().items():
         names = tuple(" ".join(name.casefold().split()) for name in entry["names"])
         site = Site("https://" + address, names)
         for name in (*names, *entry.get("forms", ())):

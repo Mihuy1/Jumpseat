@@ -19,7 +19,7 @@ from ...desktop.base import Desktop
 from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
 from ...types import Action, AppRef, DesktopError, Kind, Observation, SeveralApps
 from .. import approval, words
-from ..addresses import FILE_ENDINGS, _tab_title, open_tab, plain
+from ..addresses import FILE_ENDINGS, TabMatch, match_tab, plain, titled
 from . import tab_actions, websites
 
 _VOCAB_PATH = Path(__file__).with_name("apps.json")
@@ -28,7 +28,6 @@ _BREAK_PUNCT = re.compile(r"[.!?…]\s|[,;\n\r\t\"“”]")
 _EDGE_QUOTE = re.compile(r"^['‘’]|['‘’]$")
 _BAD_TARGET = re.compile(r"[/\\:<>|*?#\x00-\x1f]|^[-.~]")
 _WORD = re.compile(r"[^\W_]+(?:['’][^\W_]+)?")
-_TAB_SPLIT = re.compile(r"\s[-–—|·:/]\s")
 _CURRENT_WINDOW_ROLES = frozenset(
     ("link", "button", "row", "menuitem", "checkbox", "radio", "combobox", "tab")
 )
@@ -105,10 +104,10 @@ def _resolve(target: str, explicit_switch: bool, obs: Observation,
 
     # 2. Open window tab (checked before installed apps, matching Agent._destination).
     if not is_browser_alias:
-        tab_state = _tab_match(lookup, obs)
-        if tab_state == "ambiguous":
+        state = _tab_match(lookup, obs).state
+        if state == "ambiguous":
             return None
-        if tab_state == "unique":
+        if state == "unique":
             return Action(Kind.OPEN, text=lookup, last=True)
 
     # 3. Running or installed app via the provided desktop resolver.
@@ -139,13 +138,13 @@ def _website(target: str, explicit_switch: bool, obs: Observation,
         return None
     if not explicit_switch and any(_in_current_window(n, obs) for n in site.names):
         return None
-    states = {name: _tab_match(name, obs) for name in site.names}
-    if "ambiguous" in states.values():
+    matches = {name: _tab_match(name, obs) for name in site.names}
+    if any(match.state == "ambiguous" for match in matches.values()):
         return None
-    if tabs := [name for name, state in states.items() if state == "unique"]:
-        if len({getattr(open_tab(name, obs), "id", None) for name in tabs}) != 1:
+    if tabs := {name: match.tab.id for name, match in matches.items() if match.tab}:
+        if len(set(tabs.values())) != 1:
             return None
-        return OpenNamed(Kind.OPEN, text=tabs[0], last=True, said=target)
+        return OpenNamed(Kind.OPEN, text=next(iter(tabs)), last=True, said=target)
     apps = []
     for name in site.names:
         try:
@@ -292,41 +291,29 @@ def _in_current_window(target: str, obs: Observation) -> bool:
     return False
 
 
-def _tab_match(target: str, obs: Observation, *, behind_dialog: bool = False) -> str:
-    """Return 'unique', 'ambiguous', or 'none' for matching open window tabs. A tab behind a dialog or a
-    password field can't be clicked, so it counts only with `behind_dialog`."""
+def _tab_match(target: str, obs: Observation, *, behind_dialog: bool = False) -> TabMatch:
+    """`match_tab` over the window tabs, with the doubts that make an Instant Action defer. A tab behind a
+    dialog or a password field can't be clicked, so it counts only with `behind_dialog`."""
     if not behind_dialog and (obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure)):
-        return "none"
+        return TabMatch("missing")
     if not behind_dialog and approval.blocked_place(obs):
-        return "none"
+        return TabMatch("missing")
     if obs.hidden is None or (behind_dialog and (obs.tabs is None or obs.hidden)):
-        return "ambiguous"
+        return TabMatch("ambiguous")
     wanted = plain(target)
     if not wanted:
-        return "none"
+        return TabMatch("missing")
     tabs = [e for e in obs.elements if e.role == "tab" and not e.page and (behind_dialog or e.enabled)]
     # The independent list may include a tab or group missing from the controls.
     places = {tab.rect for tab in tabs}
-    for title, rect in obs.tabs or ():
-        title = re.sub(r"^\(\d+\)\s*", "", title)
-        if rect not in places and (wanted == plain(title) or wanted in map(plain, _TAB_SPLIT.split(title))):
-            return "ambiguous"
-    exact = 0
-    partial = 0
-    for tab in tabs:
-        title = _tab_title(tab)
-        if wanted == plain(title):
-            exact += 1
-        elif wanted in map(plain, _TAB_SPLIT.split(title)):
-            partial += 1
-    count = exact or partial
-    if count == 1:
-        # The tab lookup ignores punctuation. A domain or dotted app name must
-        # never be mistaken for a tab with the same words separated by spaces.
-        return "ambiguous" if re.search(r"[^\w ]", target) else "unique"
-    if count > 1:
-        return "ambiguous"
-    return "none"
+    if any(rect not in places and titled(wanted, title) for title, rect in obs.tabs or ()):
+        return TabMatch("ambiguous")
+    match = match_tab(target, tabs)
+    # The tab lookup ignores punctuation. A domain or dotted app name must
+    # never be mistaken for a tab with the same words separated by spaces.
+    if match.state == "unique" and re.search(r"[^\w ]", target):
+        return TabMatch("ambiguous")
+    return match
 
 
 def _safe_resolve(resolver: Callable[[str], AppRef], name: str) -> AppRef | None:

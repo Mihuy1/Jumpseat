@@ -3,7 +3,6 @@ Against a fake service on this machine; waits are noted instead of slept where t
 import json
 import socket
 import ssl
-import statistics
 import subprocess
 import sys
 import threading
@@ -339,36 +338,13 @@ def test_the_local_model_is_not_asked_again(service, waits, status):
 # Esc and the pause
 
 
-def until_stopped(model, ready):
-    """Seconds from Esc, pressed once `ready` is set, until the call has ended."""
-    stop, pressed = StopToken(), []
-
-    def press():
-        ready.wait(5)
-        time.sleep(0.05)  # well into it
-        pressed.append(time.monotonic())
-        stop.stop("esc")
-
-    thread = threading.Thread(target=press)
-    thread.start()
-    with pytest.raises(Stopped, match="esc"):
-        ask(model, stop=stop)
-    ended = time.monotonic()
-    thread.join()
-    ready.clear()
-    return ended - pressed[0]
-
-
-# The median of a few, because another program can hold up any one of them.
-
-
-def test_esc_ends_a_call_at_once(service):
+def test_esc_ends_a_call_at_once(service, esc_delay):
     service.replies = ["trickle"]
-    took = [until_stopped(cloud(service), service.asked) for _ in range(5)]
-    assert statistics.median(took) < 0.1, took
+    model = cloud(service)
+    assert esc_delay(lambda stop: ask(model, stop=stop), service.asked) < 0.1
 
 
-def test_esc_ends_a_wait_between_tries_at_once(service, monkeypatch):
+def test_esc_ends_a_wait_between_tries_at_once(service, monkeypatch, esc_delay):
     waiting, wait = threading.Event(), Model._wait
 
     def noted(self, seconds, stop):
@@ -377,12 +353,12 @@ def test_esc_ends_a_wait_between_tries_at_once(service, monkeypatch):
 
     monkeypatch.setattr(Model, "_wait", noted)
     service.replies = [limit("10s")]
-    took = [until_stopped(cloud(service), waiting) for _ in range(5)]
-    assert statistics.median(took) < 0.1, took
-    assert service.requests == 5  # none was asked again
+    model = cloud(service)
+    assert esc_delay(lambda stop: ask(model, stop=stop), waiting) < 0.1
+    assert service.requests == 1  # not asked again
 
 
-def test_esc_does_not_wait_for_a_name_that_is_being_looked_up(monkeypatch):
+def test_esc_does_not_wait_for_a_name_that_is_being_looked_up(monkeypatch, esc_delay):
     looking, release = threading.Event(), threading.Event()
 
     def hang():
@@ -392,10 +368,9 @@ def test_esc_does_not_wait_for_a_name_that_is_being_looked_up(monkeypatch):
 
     model = names(monkeypatch, hang)
     try:
-        took = [until_stopped(model, looking) for _ in range(3)]
+        assert esc_delay(lambda stop: ask(model, stop=stop), looking) < 0.1
     finally:
         release.set()
-    assert statistics.median(took) < 0.1, took
 
 
 def test_after_esc_nothing_is_sent_or_waited_for(service):

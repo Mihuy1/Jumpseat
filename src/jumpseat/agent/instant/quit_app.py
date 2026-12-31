@@ -115,7 +115,8 @@ def _tabbed(name: str, obs: Observation) -> bool:
     """Whether an open window tab goes by this name, or by another one of the same website."""
     name = name.removesuffix(".app")
     site = websites.named(name)
-    return any(apps._tab_match(n, obs, behind_dialog=True) != "none" for n in (name, *(site.names if site else ())))
+    names = (name, *(site.names if site else ()))
+    return any(apps._tab_match(n, obs, behind_dialog=True).state != "missing" for n in names)
 
 
 def _runs_once(app: AppRef, desktop: Desktop) -> bool:

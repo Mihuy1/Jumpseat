@@ -134,8 +134,8 @@ anything about windows or popups go to the planning model. So does "close this t
 ## Opening websites
 
 Handled by `apps.py` and `websites.py`, with words in `apps.json` and `websites.json`. The sites known by name are in
-[`agent/sites.json`](../src/jumpseat/agent/sites.json). To add a site for Instant Actions, add its address and names there;
-the planning model's `open` keeps its own short list in `addresses.py`.
+[`agent/sites.json`](../src/jumpseat/agent/sites.json). To add a site for Instant Actions, add its address and names there.
+The planning model's `open` knows only the sites marked `"planned": true`, and only by their first name.
 
 | Said | Examples (EN / FI / SV / mixed) |
 |---|---|
@@ -177,6 +177,19 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 - A switch verb ("switch to", "vaihda", "siirry", "byt till") asks for what is open already: it never opens a website. "Siirry sivulle …" and "siirry osoitteeseen …" are open verbs.
 - With a dialog, a password field or secure input, no website is opened, as the tabs can't be told then.
 - The address is fixed when the Request is recognized. It is checked again before input, and a tab or app that has appeared meanwhile makes it defer.
+
+### Differences from the planning model's `open`
+
+Both find a tab by the same rule (`addresses.match_tab`): the whole title, or else a part of it, and only when one tab
+answers. Both go through the same Blocked checks and Approval mode. These differences are intended:
+
+| Case | Instant Action | Planning model's `open` |
+|---|---|---|
+| Names of a website | Every name and Finnish form in `sites.json`, or a said domain. Nothing is guessed | The first name of a `planned` site, a domain, or else the address the model gives |
+| Several tabs answer to the name | Defers | Goes on to an app, then a website |
+| A dialog, password field or secure input | Tabs don't count; an app can still open, a website doesn't | Tabs count |
+| Tab visibility is incomplete | Defers | Uses the tabs that were read |
+| A name with punctuation ("reddit.com") matches one tab | Defers | Uses the tab |
 
 ### Preserved targets and limits
 

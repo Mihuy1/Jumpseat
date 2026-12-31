@@ -248,7 +248,9 @@ code scrolls it into view and the model then picks its number. Once per text in 
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
-"Gmail" is never Mail), a site known by name (`addresses.py`), the address the model guessed. "My browser" is the default one.
+"Gmail" is never Mail), a site known by name (those marked `planned` in `sites.json`), the address the model guessed.
+"My browser" is the default one. [Instant Actions](instant-actions.md#differences-from-the-planning-models-open) differ
+in some cases.
 The installed app catalog also recognizes “Apple Podcasts” for `com.apple.podcasts` on both the Instant Action
 and planner paths. [Spotlight](spotlight.md) supports search only. Use its focused, numbered field with
 `submit` false and leave the choice of result to the user.

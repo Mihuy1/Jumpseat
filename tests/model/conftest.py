@@ -6,14 +6,20 @@ uv run pytest tests/model -m model -s            # development cases
 HELD_OUT=1 uv run pytest tests/model -m model -s # held-out cases; don't tune on these
 """
 
+import asyncio
+import math
 import os
 import sys
+import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from jumpseat.model import client
 from jumpseat.model.client import Model
 from jumpseat.model.server import ModelServer
+from jumpseat.types import Stopped, StopToken
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -42,3 +48,41 @@ def model():
 @pytest.fixture(scope="session")
 def held():
     return bool(os.environ.get("HELD_OUT"))
+
+
+@pytest.fixture
+def esc_delay(monkeypatch):
+    """Presses Esc during a call, just after the client looked for it, and returns how many seconds
+    the client asked to sleep from then on. A busy machine wakes it later than it asked, so the real
+    time only has to show that nothing else was waited for."""
+
+    def measure(call, ready):
+        stop, slept, looks, pressed = StopToken(), [], 0, 0.0
+
+        def sleeping(seconds):
+            nonlocal looks, pressed
+            looks += ready.is_set()
+            if looks == 2:  # well into it
+                pressed = time.monotonic()
+                stop.stop("esc")
+            if stop.stopped:
+                slept.append(math.inf if seconds is None else seconds)
+
+        def sleep(seconds):
+            sleeping(seconds)
+            time.sleep(seconds)
+
+        async def wait(tasks, *, timeout=None, **options):
+            sleeping(timeout)
+            return await real_wait(tasks, timeout=timeout, **options)
+
+        real_wait = asyncio.wait
+        with monkeypatch.context() as patch:
+            patch.setattr(client, "time", SimpleNamespace(monotonic=time.monotonic, sleep=sleep))
+            patch.setattr(asyncio, "wait", wait)
+            with pytest.raises(Stopped, match="esc"):
+                call(stop)
+        assert time.monotonic() - pressed < 2
+        return sum(slept)
+
+    return measure
