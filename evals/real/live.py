@@ -14,6 +14,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from playwright.sync_api import Error
+
 from jumpseat.agent.loop import Agent
 from jumpseat.types import StopToken
 
@@ -137,9 +139,9 @@ def main() -> None:
                         request = request.format(title=mac.page.evaluate(pick[0]))
                     if want is None:
                         raise ValueError("nothing there")
-                except Exception as error:  # noqa: BLE001  the page is not as expected
+                except (Error, ValueError) as error:  # the page is not as expected
                     done += 1
-                    print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
+                    print(f"SKIP {request!r}: can't read what is right ({type(error).__name__})", flush=True)
                     continue
                 mac.stop, asked, model.failed = StopToken(), [], ""
                 agent = Agent(mac, model, on_event=lambda e: None, max_seconds=45,

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import signal
 import subprocess
@@ -20,22 +21,26 @@ import tempfile
 import threading
 import time
 import urllib.request
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 import Quartz
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 from jumpseat.agent.loop import Agent
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.hotkeys_macos import InputWatcher
 from jumpseat.desktop.macos import MacDesktop
+from jumpseat.diagnostics import redacted
 from jumpseat.types import StopToken
 
 from . import service
 from .apps import idle, settings, theme
+
+log = logging.getLogger("evals")
 
 SKYFALL = "/Applications/Skyfall.app/Contents/MacOS/Skyfall"
 CHROME, SETTINGS = "Google Chrome", "System Settings"
@@ -307,11 +312,9 @@ class Stage:
             for n in range(40 if needed else 0):  # some pages fill in slowly
                 if n == 20:
                     page.reload(wait_until="domcontentloaded")
-                try:
+                with suppress(Error):
                     if page.evaluate(needed):
                         break
-                except Exception:  # noqa: BLE001, S110
-                    pass
                 time.sleep(0.5)
         return page
 
@@ -320,19 +323,15 @@ class Stage:
         for name in ("Reject all", "Reject the use of cookies", "I do not agree", "Reject additional cookies", "Refuse non-essential cookies", "Only necessary",
                      "Vain välttämättömät", "Reject optional cookies"):
             button = page.get_by_role("button", name=name)
-            try:
+            with suppress(Error):  # gone by itself
                 if button.count() and button.first.is_visible():
                     button.first.click(timeout=2000)
                     page.wait_for_timeout(2500)
                     return
-            except Exception:  # noqa: BLE001, S110  gone by itself
-                pass
 
     def close(self) -> None:
-        try:
+        with suppress(Error):
             self._browser.new_browser_cdp_session().send("Browser.close")
-        except Exception:  # noqa: BLE001, S110
-            pass
         self._play.stop()
         subprocess.run(["pkill", "-x", SETTINGS], check=False)
 
@@ -353,8 +352,8 @@ def click_auto() -> None:
         for name in ("Light", "Auto"):  # the pane can still show Auto as chosen, and then a click on it does nothing
             desktop.click(next(e for e in desktop.observe().elements if e.name == name))
             time.sleep(1.5)
-    except Exception as error:  # noqa: BLE001
-        print("SET THE APPEARANCE BACK TO AUTO BY HAND:", error)
+    except Exception as error:
+        log.error("SET THE APPEARANCE BACK TO AUTO BY HAND", exc_info=redacted(error))
     finally:
         desktop.close()
 
@@ -432,9 +431,10 @@ def main() -> None:
                         page = stage.open(test)
                         title = page.evaluate(test.pick) if test.pick else ""
                         want = "js:" + page.evaluate(test.want[3:]) if test.want.startswith("js:") else test.want
-                    except Exception as error:  # noqa: BLE001
-                        print(f"SKIP {test.id}: the page is not as expected: {str(error)[:160]}", flush=True)
-                        rows.append({"id": test.id, "agent": agent and agent.name, "skipped": str(error)[:300]})
+                    except Exception as error:
+                        log.warning("%s: the page is not as expected", test.id, exc_info=redacted(error))
+                        print(f"SKIP {test.id}: the page is not as expected: {type(error).__name__}", flush=True)
+                        rows.append({"id": test.id, "agent": agent and agent.name, "skipped": type(error).__name__})
                         continue
                     finally:
                         signal.alarm(0)

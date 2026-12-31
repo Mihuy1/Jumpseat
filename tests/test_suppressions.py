@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.check_suppressions import additions, ignores
+from scripts.check_suppressions import blanket, comments, ignores
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_suppressions.py"
 
@@ -16,58 +16,66 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_suppressions.py"
         "# NOQA: BLE001",
         "# reason  # noqa: S110",
         "# ruff: noqa: F401",
+        "# ruff: ignore[F401]",
+        "# ruff:file-ignore[F401]",
+        "# ruff: disable[F401]",
         "# flake8: noqa",
+        "# isort: skip",
         "# type: ignore[assignment]",
+        "# ty: ignore",
         "# pyright: ignore[reportUnknownMemberType]",
+        "# pragma: no cover",
     ],
 )
-def test_new_suppression(comment):
+def test_suppression(comment):
     source = f"x = 1  {comment}"
-    assert list(additions(b"", source.encode())) == [(1, source)]
+    assert list(comments(source.encode())) == [(1, source)]
 
 
-def test_existing_suppression_cannot_cover_a_second_line_or_change_rules():
-    line = b"except Exception:  # noqa: BLE001\n"
-    assert not list(additions(line, b"\n" + line))
-    assert list(additions(line, line * 2)) == [(2, line.decode().strip())]
-    assert list(additions(line, line.rstrip() + b", S110"))
-    assert not list(additions(line, b""))
-    assert not list(additions(b"", b'example = "# noqa: BLE001"\n'))
+def test_only_comments_count():
+    assert not list(comments(b'example = "# noqa: BLE001"  # the type: ignore it\n'))
 
 
-def test_config_ignores():
-    assert ignores(b"""
+def test_suppressing_any_error():
+    source = b"with suppress(OSError): pass\nwith suppress(Exception): pass\nwith contextlib.suppress(OSError, BaseException): pass"
+    assert list(blanket(source)) == [2, 3]
+    assert list(blanket(b"from contextlib import suppress as quiet\nwith quiet(builtins.Exception): pass")) == [2]
+
+
+def test_settings_that_skip_checks():
+    problems = ignores("pyproject.toml", b"""
+[tool.ruff]
+extend-exclude = ["evals"]
 [tool.ruff.lint]
+extend-select = ["S110"]
 ignore = ["S110"]
 per-file-ignores = {"tests/**" = ["TID251"]}
-extend-per-file-ignores = {"app.py" = ["BLE001"]}
-""") == {("*", "S110"), ("tests/**", "TID251"), ("app.py", "BLE001")}
+""")
+    assert {"extend-exclude", "lint.ignore", "lint.per-file-ignores"} <= set(problems)
+    assert {"extend", "lint.select"} <= set(ignores("ruff.toml", b'extend = "other.toml"\nlint.select = []'))
+    assert "fix-only" in ignores("ruff.toml", b"fix-only = true")
 
 
-def test_check_against_git_base(tmp_path):
-    def git(*args):
-        subprocess.run(["git", *args], cwd=tmp_path, check=True)
-
+def test_every_file_is_checked(tmp_path):
     def check():
-        return subprocess.run(
-            [sys.executable, SCRIPT, "HEAD"],
-            cwd=tmp_path,
-            check=False,
-            capture_output=True,
-            text=True,
-        )
+        return subprocess.run([sys.executable, SCRIPT], cwd=tmp_path, check=False, capture_output=True, text=True)
 
-    git("init", "-q")
-    module = tmp_path / "module.py"
-    module.write_text("import sys  # noqa: F401\n")
-    git("add", "module.py")
-    git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "base")
-    module.write_text("\nimport sys  # noqa: F401\n")
-    assert check().returncode == 0
-    module.write_text("import os  # noqa: F401\n")
-    git("add", "module.py")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "pyproject.toml").write_bytes((SCRIPT.parents[1] / "pyproject.toml").read_bytes())
+    old = tmp_path / "old.py"
+    old.write_text("import sys  # noqa: F401\n")
+    subprocess.run(["git", "add", "old.py"], cwd=tmp_path, check=True)
     (tmp_path / "new file.pyi").write_text("x: int  # type: ignore[assignment]\n")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub/ruff.toml").write_text('exclude = ["old.py"]\n')
+    (tmp_path / "hidden.py").write_text("x = 1\n")
+    (tmp_path / ".ignore").write_text("hidden.py\n")
     result = check()
     assert result.returncode == 1
-    assert "module.py:1:" in result.stdout
-    assert "new file.pyi:1:" in result.stdout
+    assert all(name in result.stdout for name in ("old.py:1:", "new file.pyi:1:", "sub/ruff.toml:",
+                                               "hidden.py: skipped"))
+    for path in (old, tmp_path / "new file.pyi", tmp_path / "sub/ruff.toml", tmp_path / ".ignore"):
+        path.unlink()
+    assert check().returncode == 0
+    (tmp_path / "sub/ruff.toml").write_text("line-length = 80")
+    assert "B904" in check().stdout

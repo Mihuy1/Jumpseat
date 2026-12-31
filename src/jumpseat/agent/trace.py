@@ -47,12 +47,8 @@ class Trace:
         try:
             folder.mkdir(parents=True, exist_ok=True)
             self.path = folder / f"{datetime.now():%Y%m%d-%H%M%S-%f}.jsonl"
-            self._file = open(  # noqa: SIM115
-                self.path,
-                "x",
-                encoding="utf-8",
-                opener=lambda p, flags: os.open(p, flags, 0o600),
-            )
+            private = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            self._file = os.fdopen(private, "w", encoding="utf-8")
         except OSError as error:  # a read-only folder must not keep the assistant from working
             self.path = None
             self._give_up(error)

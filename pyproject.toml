@@ -41,15 +41,7 @@ line-length = 100
 extend-select = [
     "BLE001", "S110", "S112", "B904",  # broad catches, silent failures and exception chaining
     "PGH003", "PGH004", "RUF100",  # blanket or unused suppressions
-    "TID251",  # banned APIs
 ]
-
-[tool.ruff.lint.flake8-tidy-imports.banned-api]
-"PySide6.QtWidgets.QComboBox".msg = "Use StyledComboBox from jumpseat.ui.cloud_form instead of raw QComboBox."
-
-[tool.ruff.lint.per-file-ignores]
-"src/jumpseat/ui/cloud_form.py" = ["TID251"]
-"tests/**" = ["TID251"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

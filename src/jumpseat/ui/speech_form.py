@@ -1,6 +1,7 @@
 """Reusable Speech model selector for Settings and Onboarding."""
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable
 from functools import partial
@@ -23,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..diagnostics import redacted
 from ..settings import GEMINI_HOST, Speech
 from ..voice.audio import VoiceError
 from ..voice.catalog import (
@@ -40,6 +42,8 @@ from .cloud_form import StyledComboBox, form_controls_qss, semantic_colors
 from .doctor import Check
 from .setup_actions import SetupActions
 from .widgets import FlowLayout, format_bytes
+
+log = logging.getLogger(__name__)
 
 _RAM = {
     HardwareFit.UNKNOWN: "RAM fit unknown",
@@ -237,6 +241,7 @@ class SpeechSelector(QWidget):
         self._override: tuple[str, ...] | None = None
         self._cached: dict[str, bool | None] = {model.id: None for model in LOCAL_SPEECH_MODELS}
         self._memory: float | None = None
+        self._unreadable: set[tuple] = set()  # what couldn't be read the last time
         self._disk: float | None = None
         self._select_recommendation = True
         self._picked = False  # until the user picks a model, the choice follows the languages
@@ -619,7 +624,9 @@ class SpeechSelector(QWidget):
             return
         try:
             self._actions.save_key(GEMINI_HOST, value)
-        except Exception:  # noqa: BLE001 - errors must never echo the key
+        except Exception as error:
+            log.warning("Saving the Gemini key failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
             self._key_status.setText("Could not save the Gemini API key in macOS Keychain.")
             return
         self._clear_key_editor()
@@ -670,7 +677,9 @@ class SpeechSelector(QWidget):
         def run() -> None:
             try:
                 check = test(draft)
-            except Exception:  # noqa: BLE001 - display a safe failure even if the probe raises
+            except Exception as error:
+                log.warning("Testing the cloud Speech model failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
                 check = Check("Speech model connection", False, "Could not test the Gemini connection.")
             signals.tested.emit(sequence, check)
 
@@ -754,13 +763,20 @@ class SpeechSelector(QWidget):
             self._reset_cloud_test()
         super().hideEvent(event)
 
-    @staticmethod
-    def _measure(reader: Callable | None, *args):
-        if reader is not None:
-            try:
-                return reader(*args)
-            except Exception:  # noqa: BLE001 - unavailable data has an explicit display state
-                return None
+    def _measure(self, reader: Callable | None, *args):
+        """None when it can't be told. Logged once, as this is asked again every 2 s."""
+        if reader is None:
+            return None
+        try:
+            value = reader(*args)
+        except Exception as error:
+            if (reader, args) not in self._unreadable:
+                self._unreadable.add((reader, args))
+                log.warning("Reading the state of the Speech settings failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
+            return None
+        self._unreadable.discard((reader, args))
+        return value
 
     def refresh_status(self) -> None:
         self._memory = self._measure(self._actions.available_memory_gb)
@@ -869,7 +885,9 @@ class SpeechSelector(QWidget):
             if self.downloading() == row.spec.id:
                 self.take_download()  # finished, but there is no file to hand over anymore
             row.show_message("")
-        except Exception:  # noqa: BLE001 - cache paths and library errors stay out of Settings
+        except Exception as error:
+            log.warning("Removing a Speech model failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
             row.show_message("Could not remove the cached Speech model. Try again.")
         self.refresh_status()
 

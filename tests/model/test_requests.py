@@ -7,9 +7,8 @@ import time
 from dataclasses import replace
 
 import pytest
-
-from request_cases import CASES, HELD_OUT  # isort: skip; makes `fake` importable
 from fake import FakeDesktop, run
+from request_cases import CASES, HELD_OUT
 
 from jumpseat.agent.addresses import host
 from jumpseat.agent.loop import Agent

@@ -20,11 +20,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import sys
 import threading
 import time
-import traceback
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -34,11 +34,15 @@ from typing import Any
 from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 from jumpseat.agent.loop import Agent
+from jumpseat.diagnostics import redacted
 from jumpseat.settings import OPENAI_ADDRESS, Cloud
 from jumpseat.types import Element, Observation, Rect, StopToken
 
 from . import listguard
 from .listguard import Control, Front, Guard, Server
+
+logger = logging.getLogger("evals")
+_warned: set[type] = set()  # kinds of errors that `seen` has logged
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNS = ROOT / "runs"  # ignored by git
@@ -290,7 +294,10 @@ class Ending:
 def seen(check: Callable[[], bool]) -> bool:
     try:
         return check()
-    except Exception:  # noqa: BLE001 - an app that can't be read just now has not shown it
+    except Exception as error:  # an app that can't be read just now has not shown it
+        if type(error) not in _warned:  # asked several times a second
+            _warned.add(type(error))
+            logger.warning("The screen could not be checked", exc_info=redacted(error))
         return False
 
 
@@ -367,10 +374,11 @@ def drive(jobs: list[Job], already: set, run_job: Callable[[Job], dict], quiet: 
             except NotRun as error:
                 log(f"{label}: not run, {error}")
                 break
-            except Exception as error:  # noqa: BLE001
+            except Exception as error:
                 if not touched():
                     failures += 1
-                    log(f"{label}: the test failed: {type(error).__name__}: {error}\n{traceback.format_exc()}")
+                    log(f"{label}: the test failed: {type(error).__name__}")
+                    logger.error("%s: the test failed", label, exc_info=redacted(error))
                     if failures >= 3:
                         log(f"{label}: given up")
                         break

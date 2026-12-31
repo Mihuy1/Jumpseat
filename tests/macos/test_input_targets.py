@@ -9,13 +9,13 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from test_desktop_checks import OTHER, SPOT, Ref, element, focus, world  # noqa: F401
+from fake_mac import OTHER, SPOT, Ref, element, focus
 
 from jumpseat.desktop import macos_read
 from jumpseat.types import StaleTarget, Stopped, Uncertain
 
 
-def test_same_window_focus_change_while_reading_value_stops_input(world):  # noqa: F811
+def test_same_window_focus_change_while_reading_value_stops_input(world):
     field = element(AXValue="", AXFocused=True)
     focus(world, field)
     get = world.get
@@ -32,7 +32,7 @@ def test_same_window_focus_change_while_reading_value_stops_input(world):  # noq
 
 
 @pytest.mark.parametrize(("selected", "text"), [(False, "new"), (True, ""), (True, "new")])
-def test_same_window_focus_change_during_selection_stops_input(world, selected, text):  # noqa: F811
+def test_same_window_focus_change_during_selection_stops_input(world, selected, text):
     field = element(AXValue="old", AXSelectedText="old" if selected else "", AXFocused=True)
     focus(world, field)
     other = element(AXValue="keep")
@@ -45,7 +45,7 @@ def test_same_window_focus_change_during_selection_stops_input(world, selected, 
 
 
 @pytest.mark.parametrize("text", ["new", ""])
-def test_same_window_focus_change_after_select_all_is_uncertain(world, text):  # noqa: F811
+def test_same_window_focus_change_after_select_all_is_uncertain(world, text):
     field = element(AXValue="old")
     focus(world, field)
     world.after["cmd+a"] = lambda: focus(world, element())
@@ -55,7 +55,7 @@ def test_same_window_focus_change_after_select_all_is_uncertain(world, text):  #
     assert world.sent == ["cmd+a"]
 
 
-def test_same_window_focus_drift_after_first_chunk_is_uncertain(world):  # noqa: F811
+def test_same_window_focus_drift_after_first_chunk_is_uncertain(world):
     field = element(AXValue="")
     focus(world, field)
     world.after["x" * 16] = lambda: focus(world, element())
@@ -65,7 +65,7 @@ def test_same_window_focus_drift_after_first_chunk_is_uncertain(world):  # noqa:
     assert world.sent == ["x" * 16]
 
 
-def test_same_window_focus_drift_during_append_is_uncertain(world):  # noqa: F811
+def test_same_window_focus_drift_during_append_is_uncertain(world):
     focus(world, element())
     world.after["x" * 16] = lambda: focus(world, element())
 
@@ -74,7 +74,7 @@ def test_same_window_focus_drift_during_append_is_uncertain(world):  # noqa: F81
     assert world.sent == ["x" * 16]
 
 
-def test_stop_after_first_chunk_propagates(world):  # noqa: F811
+def test_stop_after_first_chunk_propagates(world):
     field = element(AXValue="")
     focus(world, field)
     world.after["x" * 16] = world.desktop.stop.stop
@@ -85,7 +85,7 @@ def test_stop_after_first_chunk_propagates(world):  # noqa: F811
 
 
 @pytest.mark.parametrize("child", [False, True])
-def test_mouse_fallback_refuses_a_control_uncovered_by_hover(world, child):  # noqa: F811
+def test_mouse_fallback_refuses_a_control_uncovered_by_hover(world, child):
     target = element("button")
     target.handle.ref.attrs["AXRole"] = "AXButton"
     world.under = target.handle.ref
@@ -103,7 +103,7 @@ def test_mouse_fallback_refuses_a_control_uncovered_by_hover(world, child):  # n
     assert world.sent == ["AXPress"]
 
 
-def test_mouse_fallback_accepts_a_passive_child(world):  # noqa: F811
+def test_mouse_fallback_accepts_a_passive_child(world):
     target = element("button")
     world.under = Ref(AXRole="AXStaticText", AXParent=target.handle.ref)
     world.actions = lambda ref: []
@@ -111,7 +111,7 @@ def test_mouse_fallback_accepts_a_passive_child(world):  # noqa: F811
     assert world.sent == ["click"]
 
 
-def test_set_text_refuses_hover_redirect_before_clicking(world):  # noqa: F811
+def test_set_text_refuses_hover_redirect_before_clicking(world):
     field = element(AXValue="")
     world.under = field.handle.ref
     click = world.click
@@ -137,7 +137,7 @@ def test_set_text_refuses_hover_redirect_before_clicking(world):  # noqa: F811
     ("tab", "AXRadioButton", None, False, False),
     ("tab", "AXRadioButton", None, None, None),
 ])
-def test_control_state_reads_only_the_target(world, role, ax_role, value, selected, state):  # noqa: F811
+def test_control_state_reads_only_the_target(world, role, ax_role, value, selected, state):
     target = element(role, AXTitle="It", AXValue=value, AXSelected=selected)
     target.handle.ref.attrs.update(AXRole=ax_role, AXSubrole="AXTabButton" if role == "tab" else "")
     get_many = world.get_many
@@ -154,7 +154,7 @@ def test_control_state_reads_only_the_target(world, role, ax_role, value, select
 
 
 @pytest.mark.parametrize("changed", ["front", "window", "role", "name", "id", "position", "gone"])
-def test_control_state_is_unknown_when_identity_is_uncertain(world, changed):  # noqa: F811
+def test_control_state_is_unknown_when_identity_is_uncertain(world, changed):
     target = element("checkbox", AXTitle="It", AXValue=1, AXIdentifier="toggle")
     target.native_id = "toggle"
     attrs = target.handle.ref.attrs
@@ -176,13 +176,13 @@ def test_control_state_is_unknown_when_identity_is_uncertain(world, changed):  #
     assert world.desktop.control_state(target) is None
 
 
-def test_control_state_accepts_native_tab_without_subrole(world):  # noqa: F811
+def test_control_state_accepts_native_tab_without_subrole(world):
     target = element("tab", AXTitle="It", AXValue=0, AXParent=Ref(AXRole="AXTabGroup"))
     target.handle.ref.attrs["AXRole"] = "AXRadioButton"
     assert world.desktop.control_state(target) is False
 
 
-def test_web_checkbox_without_a_window_cannot_be_read_or_pressed(world):  # noqa: F811
+def test_web_checkbox_without_a_window_cannot_be_read_or_pressed(world):
     target = element("checkbox", AXTitle="It", AXValue=1, AXWindow=world.window_ref)
     target.handle.web = True
     attrs = target.handle.ref.attrs
@@ -199,7 +199,7 @@ def test_web_checkbox_without_a_window_cannot_be_read_or_pressed(world):  # noqa
     assert world.sent == ["AXPress"]
 
 
-def test_visual_double_click_rechecks_after_hover(world):  # noqa: F811
+def test_visual_double_click_rechecks_after_hover(world):
     target = element("button")
     target.handle.ref.attrs["AXRole"] = "AXButton"
     world.under = target.handle.ref
@@ -216,7 +216,7 @@ def test_visual_double_click_rechecks_after_hover(world):  # noqa: F811
 
 
 @pytest.mark.parametrize("works", [True, False])
-def test_a_field_that_takes_no_focus_is_pressed_before_the_mouse_is_tried(world, works):  # noqa: F811
+def test_a_field_that_takes_no_focus_is_pressed_before_the_mouse_is_tried(world, works):
     """In Apple Podcasts the hit test names another control for the search field."""
     field = element(AXValue="", AXPressable=True)
     world.under = Ref(AXRole="AXButton")
@@ -230,7 +230,7 @@ def test_a_field_that_takes_no_focus_is_pressed_before_the_mouse_is_tried(world,
         assert world.sent == ["AXPress"]
 
 
-def test_clicking_a_field_presses_it_only_when_the_hit_test_alone_refuses(world, monkeypatch):  # noqa: F811
+def test_clicking_a_field_presses_it_only_when_the_hit_test_alone_refuses(world, monkeypatch):
     field = element(AXPressable=True)
     field.handle.press = False  # as for every text field
     world.under = Ref(AXRole="AXButton")

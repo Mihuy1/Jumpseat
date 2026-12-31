@@ -1037,7 +1037,10 @@ class CloudModelForm(QWidget):
         def worker() -> None:
             try:
                 result = login_fn(on_url=on_url, cancel_event=cancel_event)
-            except Exception as error:  # noqa: BLE001 - surfaced inline
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Signing in to a cloud service failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 if not self._closed:
                     self._oauth_signals.finished.emit(seq, target, False, _first_line(error))
                 return
@@ -1063,7 +1066,10 @@ class CloudModelForm(QWidget):
                     logout_fn()
                 else:
                     self.actions.delete_key("openrouter.ai")
-            except Exception as error:  # noqa: BLE001 - surfaced inline
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Signing out of OpenRouter failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 self._set_oauth_error(_first_line(error))
             else:
                 self._set_oauth_error("")
@@ -1088,7 +1094,10 @@ class CloudModelForm(QWidget):
             err = ""
             try:
                 logout_fn()
-            except Exception as error:  # noqa: BLE001 - surfaced inline
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Signing out of ChatGPT failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 err = _first_line(error)
             if not self._closed:
                 self._oauth_signals.finished.emit(seq, "logout_chatgpt", not err, err)
@@ -1114,7 +1123,10 @@ class CloudModelForm(QWidget):
         self.add_key_button.setEnabled(True)
         try:
             present = bool(self.actions.has_key(self._key_account()))
-        except Exception as error:  # noqa: BLE001 - Keychain error shown cleanly
+        except Exception as error:
+            if not isinstance(error, ModelError):
+                log.warning("Looking for a key in the Keychain failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
             present = False
             self.key_status.setText(f"Could not check Keychain for {host}: {_first_line(error)}")
         else:
@@ -1139,7 +1151,10 @@ class CloudModelForm(QWidget):
         def worker() -> None:
             try:
                 result = self.actions.test_cloud(cloud)
-            except Exception as error:  # noqa: BLE001 - surfaced inline
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Testing the cloud model failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 result = Check("Model", False, _first_line(error))
             if not self._closed:
                 self._test_signals.finished.emit(seq, (result, on_done))
@@ -1605,7 +1620,10 @@ class CloudModelForm(QWidget):
         def worker() -> None:
             try:
                 models = list_fn(service_id)
-            except Exception:  # noqa: BLE001 - keep existing list and surface hint
+            except Exception as error:
+                if not isinstance(error, ModelError):
+                    log.warning("Loading a service's model list failed: %s", type(error).__name__,
+                                exc_info=redacted(error))
                 if not self._closed:
                     self._oauth_signals.service_models_loaded.emit(seq, service_id, False, None)
                 return
@@ -2000,7 +2018,10 @@ class CloudModelForm(QWidget):
         secret = self.key_input.text().strip()
         try:
             self.actions.save_key(self._key_account(), secret)
-        except Exception as error:  # noqa: BLE001 - shown without echoing secret
+        except Exception as error:
+            if not isinstance(error, ModelError):
+                log.warning("Saving a key failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
             message = _first_line(error)
             if secret and secret in message:
                 message = "The key could not be saved."
@@ -2031,7 +2052,10 @@ class CloudModelForm(QWidget):
             return
         try:
             self.actions.delete_key(self._key_account())
-        except Exception as error:  # noqa: BLE001 - surfaced inline
+        except Exception as error:
+            if not isinstance(error, ModelError):
+                log.warning("Removing a key failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
             self.key_status.setText(_first_line(error))
             return
         self.refresh_key_status()

@@ -10,16 +10,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import statistics
 from datetime import datetime
 from pathlib import Path
 
+from jumpseat.diagnostics import redacted
 from jumpseat.types import StopToken
 
 from . import service
 from .mac import TestMac
 from .tasks import EXTRA, LONG, SEVERAL, SIGHT, SIGHT2, SLIDERS, USER, WHOSE, Task
+
+log = logging.getLogger("evals")
 
 RESULTS = Path(__file__).parent / "results"
 
@@ -111,8 +115,9 @@ def main() -> None:
                     outcome = agent.run(t.request, instant_actions=False)
                     status, message, answer = outcome.status, outcome.message, outcome.answer
                     taken = outcome.steps
-                except Exception as error:  # noqa: BLE001  a crash is a failure of that request only
-                    status, message = "crashed", f"{type(error).__name__}: {error}"
+                except Exception as error:  # a crash is a failure of that request only
+                    log.error("%s crashed", t.id, exc_info=redacted(error))
+                    status, message = "crashed", type(error).__name__
                 seconds = model.clock.monotonic() - begin
                 won += t.check == "S.over" and bool(mac.page.evaluate("S.won"))
                 wrong = judge(t, mac, status, asked, answer)

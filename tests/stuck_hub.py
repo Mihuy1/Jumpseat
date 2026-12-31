@@ -3,12 +3,13 @@
 `download` stands in for `hf_hub_download`. A spawned download process inherits neither that
 nor the network guard of the tests, so `worker` puts it in place there first."""
 
-import contextlib
 import logging
 import os
 import signal
 import time
 from pathlib import Path
+
+from jumpseat.diagnostics import redacted
 
 
 class StuckHub:
@@ -43,8 +44,10 @@ def download(repo, filename, *, local_files_only=False, tqdm_class=None):
     try:
         with tqdm_class(total=200) as progress:
             for _ in range(200):  # bounded, so that a failing test still ends: about 4 s
-                with contextlib.suppress(Exception):
+                try:
                     progress.update(1)
+                except Exception as error:
+                    logging.getLogger(__name__).warning("The transfer goes on", exc_info=redacted(error))
                 if (folder / "finish").exists():
                     break
                 time.sleep(0.02)

@@ -10,7 +10,7 @@ import pytest
 
 try:
     import httpx2
-except ImportError:  # pragma: no cover - optional when huggingface_hub doesn't pull httpx2
+except ImportError:  # huggingface_hub doesn't always pull it in
     httpx2 = None
 
 from jumpseat import settings

@@ -120,7 +120,7 @@ def pointer() -> QImage:
 def main() -> None:
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/images")
     folder.mkdir(parents=True, exist_ok=True)
-    app = QApplication([])  # noqa: F841
+    app = QApplication([])
     for look, name in ((theme.DARK, "dark"), (theme.LIGHT, "light")):
         theme.current = lambda look=look: look
         images = {key: draw(key, value) for key, value in states().items()}
@@ -128,6 +128,7 @@ def main() -> None:
             image.save(str(folder / f"panel-{key}-{name}.png"))
         sheet(list(images.values()), name == "dark").save(str(folder / f"panel-{name}.png"))
     pointer().save(str(folder / "pointer.png"))
+    app.shutdown()
 
 
 if __name__ == "__main__":

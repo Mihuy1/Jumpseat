@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image
-from playwright.sync_api import Page, sync_playwright
+from playwright.sync_api import Error, Page, sync_playwright
 
 from jumpseat.desktop import macos as macos_module
 from jumpseat.desktop import macos_apps, macos_read
@@ -102,9 +102,9 @@ class TestMac(MacDesktop):
         time.sleep(0.3)
 
     def shut(self) -> None:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Error):
             self._browser.new_browser_cdp_session().send("Browser.close")
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Error):
             self._play.stop()
         time.sleep(0.5)
         with contextlib.suppress(OSError):
@@ -195,7 +195,7 @@ class TestMac(MacDesktop):
         self._settle()
 
     def _settle(self) -> None:
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Error):
             self.page.wait_for_timeout(60)
             self.page.wait_for_load_state("load", timeout=2000)
 
@@ -295,7 +295,7 @@ class TestMac(MacDesktop):
 
     def _go(self, url: str) -> None:
         self.log.append(f"address {url}")
-        with contextlib.suppress(Exception):
+        with contextlib.suppress(Error):
             self.page.goto(url, wait_until=self._load)
 
     # apps
@@ -318,7 +318,7 @@ class TestMac(MacDesktop):
             self.front_app = "Safari"
             self.log.append(f"open {url}")
             page = self._ctx.new_page()  # as macOS does: a new tab in the default browser
-            with contextlib.suppress(Exception):
+            with contextlib.suppress(Error):
                 page.goto(url, wait_until=self._load)
         else:
             target = self.resolve_app(target) if isinstance(target, str) else target

@@ -4,6 +4,7 @@ import re
 import time
 
 import pytest
+from fake import run
 from request_cases import (
     CASES,
     CHAT,
@@ -22,8 +23,6 @@ from request_cases import (
     page_of,
 )
 from test_requests import World, essence
-
-from fake import run  # isort: skip
 
 from jumpseat.agent.loop import Agent
 from jumpseat.agent.memory import Last, Memory

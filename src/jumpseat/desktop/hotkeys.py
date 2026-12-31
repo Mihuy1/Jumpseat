@@ -7,7 +7,7 @@ if sys.platform == "darwin":
     from .hotkeys_macos import InputWatcher
 else:
 
-    class InputWatcher:  # type: ignore[no-redef]
+    class InputWatcher:
         def __init__(self, on_ptt, on_takeover, on_return=None) -> None:
             raise NotImplementedError(f"no input watcher for {sys.platform} yet")
 

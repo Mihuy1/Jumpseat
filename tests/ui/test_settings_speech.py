@@ -24,6 +24,7 @@ from jumpseat.ui.cloud_form import semantic_colors
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
+from jumpseat.ui.speech_form import SpeechSelector
 from jumpseat.voice.catalog import DEFAULT_SPEECH_MODEL
 from jumpseat.voice.download import SpeechDownload
 
@@ -552,6 +553,19 @@ def test_failing_mac_services_show_plain_messages(open_speech, until, config):
     until(lambda: window.test_status.text() == "Could not test the Gemini connection.")
     assert window.test_button.isEnabled()
     assert not any("secret-detail" in label for label in labels(window))
+
+
+def test_one_unreadable_model_is_logged_once(app, caplog):
+    def cached(model):
+        if model == DEFAULT_SPEECH_MODEL:
+            raise PermissionError
+        return False
+
+    selector = SpeechSelector(replace(FakeSpeech().actions(), speech_model_cached=cached))
+    for _ in range(3):
+        selector.refresh_status()
+    assert len(caplog.records) == 1
+    assert "PermissionError" in caplog.text
 
 
 @pytest.mark.parametrize("on_disk", [

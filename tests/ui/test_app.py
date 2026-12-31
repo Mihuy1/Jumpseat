@@ -87,8 +87,9 @@ def _run_with_callback(app, callback, *, timeout_ms: int = 5000):
         try:
             callback()
             finished = True
-        except BaseException as exc:  # noqa: BLE001 - captured and re-raised after app.quit()
+        except BaseException as exc:  # Qt only prints it, so the test raises it again
             errors.append(exc)
+            raise
         finally:
             app.quit()
 
