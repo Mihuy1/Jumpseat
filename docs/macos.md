@@ -124,7 +124,13 @@ acting on it raises `StaleTarget`.
   focused (by `AXFocused`; if it doesn't take that, by `AXPress` where it offers it; then by a mouse click), its content
   selected, and the text sent in pieces of up to 16 UTF-16 units, independent of the
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
-  in one-line fields it becomes a space. Afterwards the field is read, and when it holds something else, such as the old text too, that is `Uncertain`.
+  in one-line fields it becomes a space. Afterwards the field is read for up to 0.5 s so delayed updates can
+  land. Readback distinguishes a confirmed match (including formatted numbers, literal punctuation, emoji,
+  autocomplete, and valid clearing), a mismatch (such as old text remaining, a wrong value, or an uncleared
+  field), and an unavailable value (`None` or masking dots such as `•`, `●`, `∙`, `·`, `◦`). Absent values
+  and masking dots never count as confirmed; punctuation and emoji are not treated as masking dots. If the
+  field becomes a password field during readback, Jumpseat stops without reading `AXValue`. Any unconfirmed
+  outcome raises `Uncertain` without including the field value.
 - **Letters without a field** (`type_without_field`; Holo: `type_keys`) are real key presses, one per character, because games look at the key. Every character must
   be on the keyboard layout, or nothing is sent.
 - **Sliders** (`set_slider`), each tried only if the one before didn't get there, with the value read after each:

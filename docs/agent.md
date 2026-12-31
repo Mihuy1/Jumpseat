@@ -381,7 +381,10 @@ The close button of each tab is listed under it ([screen-list.md](screen-list.md
   (`Element.search`), or its name has the word "search".
 - **An address is always replaced:** the check of blocked sites sees only the new text.
 - **Replacing what is written in a larger box asks first**, unless it is a search box or the new text begins with the old. With "nothing" it doesn't ask.
-- **Return only if the field holds what was typed.** The backend compares them. If they differ, as when old text stayed, Return isn't pressed and the model looks again.
+- **Return only if the field holds what was typed.** The backend compares them and distinguishes a confirmed match, a mismatch, and an
+  unavailable reading (absent or masked). When replacement cannot be verified, Return isn't pressed automatically, the Action is reported
+  as tried without false success, later duplicate typing or Return on that field (including retrying Google's search field or falling back
+  to a search URL) is blocked, and the Request ends as `unverified`.
 - **Added text goes to the end**, or to where the caret is if the field has the keyboard already.
 
 ### Letters without a field

@@ -1126,20 +1126,51 @@ class MacDesktop:
             if sent:
                 raise Uncertain(f"stopped halfway: {error}") from error
             raise
-        current = None
+        status = "unavailable"
+        current: Any = None
+        became_secure = False
+        before_text = "" if before is None else str(before)
 
-        def took() -> bool:
-            nonlocal current
+        def check() -> bool:
+            nonlocal current, status, became_secure
+            if ax.get(ref, "AXSubrole") == "AXSecureTextField":
+                became_secure = True
+                current, status = None, "unavailable"
+                return True
             current = ax.get(ref, "AXValue")
             if isinstance(front, Spotlight):
-                return current is not None and str(current) == text
-            # None means the app doesn't reveal the value, which says nothing about the typing.
-            return (not text.strip() or current != "") and _took(current, str(before or ""), text)
+                if (current is None or not isinstance(current, (str, int, float))
+                        or isinstance(current, bool) or _is_masked(str(current))):
+                    status = "unavailable"
+                else:
+                    status = "confirmed" if str(current) == text else "mismatch"
+            else:
+                status = _check_value(current, before_text, text)
+            return status == "confirmed"
 
-        if not self._wait_for(took, 0.5):
+        if not self._wait_for(check, 0.5) or became_secure:
+            if became_secure:
+                raise Uncertain(
+                    f"typed into {element.name!r}, but it became a password field "
+                    "and could not be checked"
+                )
+            if status == "unavailable":
+                if current is None:
+                    raise Uncertain(f"typed into {element.name!r}, but could not read back its value")
+                if isinstance(current, str) and _is_masked(current):
+                    raise Uncertain(
+                        f"typed into {element.name!r}, but its value is masked "
+                        "and could not be checked"
+                    )
+                raise Uncertain(f"typed into {element.name!r}, but could not verify its value")
+            if not text:
+                raise Uncertain(f"tried to clear {element.name!r}, but it still has text")
             if current == "":
                 raise Uncertain(f"typed into {element.name!r} but it still looks empty")
-            raise Uncertain(f"typed into {element.name!r}, but something else is in it now, maybe with the old text")
+            raise Uncertain(
+                f"typed into {element.name!r}, but something else is in it now, "
+                "maybe with the old text"
+            )
 
     def _press_key(self, pressed: Press, window_key: str | None, *, ref: Any = None) -> None:
         if pressed == SHOW_SPOTLIGHT:
@@ -1493,15 +1524,58 @@ def _union(rects: list[Rect]) -> Rect | None:
     )
 
 
-def _took(now: Any, before: str, text: str) -> bool:
-    """Whether a field holds what was typed instead of what was there. It may write it in its own way ("1,000") and complete it."""
-    def plain(s: str) -> str:
+_MASK_DOTS = frozenset("•●∙·◦")
+
+
+def _is_masked(value: str) -> bool:
+    stripped = value.strip()
+    return bool(stripped) and all(c in _MASK_DOTS for c in stripped)
+
+
+def _check_value(now: Any, before: str, text: str) -> str:
+    """Compare a field's AXValue with what was typed: confirmed, mismatch, or unavailable.
+
+    The app may format numbers ("1,000") or autocomplete what was typed. Absent values and
+    masking dots cannot prove the edit succeeded.
+    """
+    if now is None or not isinstance(now, (str, int, float)) or isinstance(now, bool):
+        return "unavailable"
+    actual = str(now)
+    if _is_masked(actual):
+        return "unavailable"
+    if not text:
+        return "confirmed" if actual == "" else "mismatch"
+    if actual == "":
+        return "mismatch"
+    if actual == text:
+        return "confirmed"
+
+    def alnum(s: str) -> str:
         return "".join(c for c in s.casefold() if c.isalnum())
 
-    have, old, new = plain(str(now or "")), plain(before), plain(text)
-    if not have or not new:  # not told, or hidden behind dots
-        return True
-    return new in have and not (old and have.replace(new, "", 1) == old)
+    have, old, new = alnum(actual), alnum(before), alnum(text)
+    if not new:
+        if not text.strip():
+            return "confirmed" if actual == text else "mismatch"
+        target, haystack, old_raw = text.casefold(), actual.casefold(), before.casefold()
+        kept_old = old_raw and haystack.replace(target, "", 1).strip() == old_raw.strip()
+        return "confirmed" if target in haystack and not kept_old else "mismatch"
+    if not have:
+        return "mismatch"
+    if new not in have or (old and have.replace(new, "", 1) == old):
+        return "mismatch"
+    new_symbols = [
+        c for c in text
+        if ord(c) > 0x7F and c != "\ufe0f" and not c.isalnum() and not c.isspace()
+    ]
+    if new_symbols and not all(c in actual for c in new_symbols):
+        return "mismatch"
+    return "confirmed"
+
+
+def _took(now: Any, before: str, text: str) -> bool:
+    """Whether a field's AXValue confirms what was typed instead of what was there."""
+    return _check_value(now, before, text) == "confirmed"
 
 
 def _has_focus(app: Any, ref: Any) -> bool:
