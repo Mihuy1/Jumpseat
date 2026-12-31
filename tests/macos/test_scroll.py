@@ -11,7 +11,7 @@ if sys.platform != "darwin":
 
 from jumpseat.agent import scrolling
 from jumpseat.desktop import macos_scroll
-from jumpseat.types import DesktopError, Position, Rect
+from jumpseat.types import DesktopError, Position, Rect, StopToken
 
 
 def test_overlapping_end_scans_read_each_text_once_per_position(monkeypatch):
@@ -52,9 +52,9 @@ LINE = SimpleNamespace(page=True, name="words")
 
 class Pictures:
     """A page with a title, 7200 points of pictures and one line under them. `stuck`: something in front keeps it where it is."""
-    stop = SimpleNamespace(wait=lambda seconds: None)
 
     def __init__(self, monkeypatch, at, stuck=False):
+        self.stop = StopToken()
         self.at, self.stuck, self.view, tops = at, stuck, Rect(0, 0, 100, 800), [20, 7950]
         monkeypatch.setattr(macos_scroll.ax, "get", lambda ref, attr: "words")
         monkeypatch.setattr(macos_scroll, "bounds", lambda ref, *_: Rect(10, tops[ref] - self.at, 50, 20))

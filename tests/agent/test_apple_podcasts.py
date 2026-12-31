@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import plistlib
+import shutil
 from types import SimpleNamespace
 
 import pytest
@@ -18,20 +19,31 @@ APPLE = ("Podcasts", "com.apple.podcasts")
 INSTANT, PLANNER = "Open Apple Podcasts.", "I want to hear a show"
 
 
+@pytest.fixture(scope="module")
+def bundles(tmp_path_factory):
+    """A folder with pretend apps, one for each set. macOS takes 0.1 s to look at a new app, so tests share them."""
+    made = {}
+
+    def folder(apps):
+        if apps not in made:
+            made[apps] = tmp_path_factory.mktemp("apps")
+            for name, app_id in apps:
+                contents = made[apps] / f"{name}.app/Contents"
+                contents.mkdir(parents=True)
+                (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": app_id}))
+        return made[apps]
+    return folder
+
+
 @pytest.fixture
-def install(monkeypatch, tmp_path):
+def install(monkeypatch, bundles):
     """Installs pretend apps and returns a desktop that finds them the way the real one does."""
     monkeypatch.setattr(macos_apps, "SINGLE_APPS", ())
     monkeypatch.setattr(macos_apps, "running", list)
     monkeypatch.setattr(macos_apps, "default_browser", lambda: None)
 
     def make(*apps, now=None):
-        for name, app_id in apps:
-            contents = tmp_path / "apps" / f"{name}.app/Contents"
-            contents.mkdir(parents=True)
-            (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": app_id}))
-        macos_apps._folder_entries.cache_clear()
-        real = SimpleNamespace(_app_folders=(tmp_path / "apps",))
+        real = SimpleNamespace(_app_folders=(bundles(apps),))
         front = screen(app="Podcasts", app_id=APPLE[1], window="Home")
         desktop = FakeDesktop(now or screen(app="Finder", app_id="com.apple.finder"), {("open", "Podcasts"): front})
         desktop.resolve_app = lambda name: macos.MacDesktop.resolve_app(real, name)
@@ -100,17 +112,19 @@ def test_blocked_under_every_name(install, entry, said):
         assert not r.sent and r.outcome.status != "done"
 
 
-def test_running_app_outside_scanned_folders(install, tmp_path, monkeypatch):
+def test_running_app_outside_scanned_folders(install, bundles, monkeypatch):
     install(APPLE)
-    bundle = tmp_path / "apps/Podcasts.app"
+    bundle = bundles((APPLE,)) / "Podcasts.app"
     monkeypatch.setattr(macos_apps, "running", lambda: [bundle])
     assert macos_apps.installed(())["Apple Podcasts"] == bundle
 
 
-def test_replacing_bundle_removes_cached_alias(install, tmp_path):
+def test_replacing_bundle_removes_cached_alias(install, bundles, tmp_path):
     desktop = install(APPLE)
+    shutil.copytree(bundles((APPLE,)) / "Podcasts.app", tmp_path / "Podcasts.app")
+    desktop.resolve_app = lambda name: macos.MacDesktop.resolve_app(SimpleNamespace(_app_folders=(tmp_path,)), name)
     assert desktop.resolve_app("Apple Podcasts").app_id == APPLE[1]
-    info = tmp_path / "apps/Podcasts.app/Contents/Info.plist"
+    info = tmp_path / "Podcasts.app/Contents/Info.plist"
     info.write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.example.replacement"}))
     macos_apps._folder_entries.cache_clear()
     assert "Apple Podcasts" not in macos_apps.names(info.parent.parent)

@@ -7,6 +7,11 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 
 @pytest.fixture(autouse=True)
+def no_waiting(pretend_time):
+    """See `pretend_time`."""
+
+
+@pytest.fixture(autouse=True)
 def runs(tmp_path, monkeypatch):
     """Traces of tests don't belong among the user's."""
     monkeypatch.setenv("JUMPSEAT_RUNS", str(tmp_path))

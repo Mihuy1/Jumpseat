@@ -278,7 +278,7 @@ an app that ignores `AXPress`, handing the keyboard back from our own panel, and
 ## Tests
 
     uv run pytest tests/macos                  # logic only, a few seconds
-    uv run pytest tests/macos -m live -s       # real input, about a minute
+    uv run pytest tests/macos -m live -s       # real input, about a minute; never with -n
 
 Live tests start their own AppKit app and a separate Chromium with a temporary profile. They refuse to
 run unless the Mac is unlocked and untouched for two minutes, and stop at the first real key press or mouse

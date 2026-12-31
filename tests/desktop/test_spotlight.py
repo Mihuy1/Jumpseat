@@ -10,6 +10,8 @@ from jumpseat import listing
 from jumpseat.desktop import macos, macos_ax, macos_input, macos_read
 from jumpseat.types import DesktopError, Paused, Rect, StaleTarget, Stopped, Uncertain
 
+pytestmark = pytest.mark.usefixtures("pretend_time")
+
 FINDER, SPOTLIGHT = 51, 52
 WINDOW = Rect(120, 80, 650, 400)
 FIELD = Rect(150, 100, 550, 32)

@@ -31,6 +31,11 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.skip(reason="live test, run with -m live"))
 
 
+@pytest.fixture(autouse=True)
+def no_waiting(pretend_time):
+    """See `pretend_time`."""
+
+
 def screen_locked() -> bool:
     import Quartz
 

@@ -3,6 +3,7 @@ Nothing here reads the screen or posts an event."""
 from __future__ import annotations
 
 import plistlib
+import shutil
 import sys
 from types import SimpleNamespace
 
@@ -461,19 +462,26 @@ def test_element_of_a_covering_app_is_not_taken_for_the_front_window(world, monk
         assert world.desktop.element_at(*SPOT.center).handle.window_key == f"{APP}:1"
 
 
-@pytest.fixture
-def apps(world, monkeypatch, tmp_path):
-    """Folders that look like apps; `world.launched` lists which of them would have started."""
+@pytest.fixture(scope="module")
+def bundles(tmp_path_factory):
+    """Folders that look like apps. Made once: macOS takes 0.1 s to look at each new one. Don't change them in a test."""
+    folder = tmp_path_factory.mktemp("bundles")
     for name, app_id in {
         "Terminal": "com.apple.Terminal", "Passwords": "com.apple.Passwords",
         "Big Notes": "x.big", "Small Notes": "x.small", "Web": "x.web",
     }.items():
-        contents = tmp_path / f"{name}.app/Contents"
+        contents = folder / f"{name}.app/Contents"
         contents.mkdir(parents=True)
         info = {"CFBundleIdentifier": app_id}
         if name == "Web":
             info["NSUserActivityTypes"] = ["NSUserActivityTypeBrowsingWeb"]
         (contents / "Info.plist").write_bytes(plistlib.dumps(info))
+    return folder
+
+
+@pytest.fixture
+def apps(world, monkeypatch, bundles):
+    """A desktop with those apps; `world.launched` lists which of them would have started."""
     world.launched = []
     monkeypatch.setattr(macos.macos_apps, "running", list)
     monkeypatch.setattr(macos.macos_apps, "default_browser", lambda: None)
@@ -481,7 +489,7 @@ def apps(world, monkeypatch, tmp_path):
         macos.macos_apps, "launch",
         lambda bundle, url="": world.launched.append(f"{bundle.stem} {url}".strip()) or APP
     )
-    world.desktop._app_folders = (tmp_path,)
+    world.desktop._app_folders = (bundles,)
     return world
 
 
@@ -522,8 +530,10 @@ def test_only_exactly_the_resolved_app_opens(apps, app):
     assert apps.launched == []
 
 
-def test_launch_rechecks_the_cached_bundles_identity(apps, monkeypatch, tmp_path):
+def test_launch_rechecks_the_cached_bundles_identity(apps, monkeypatch, bundles, tmp_path):
     catalog = macos.macos_apps
+    shutil.copytree(bundles / "Terminal.app", tmp_path / "Terminal.app")
+    apps.desktop._app_folders = (tmp_path,)
     monkeypatch.setattr(catalog, "time", SimpleNamespace(monotonic=lambda: 0))
     app = apps.desktop.resolve_app("Terminal")
     info = tmp_path / "Terminal.app/Contents/Info.plist"
@@ -534,16 +544,16 @@ def test_launch_rechecks_the_cached_bundles_identity(apps, monkeypatch, tmp_path
 
 
 def test_folder_catalog_is_reused_while_running_apps_and_default_browser_stay_fresh(
-    apps, monkeypatch, tmp_path,
+    apps, monkeypatch, bundles, tmp_path,
 ):
     catalog = macos.macos_apps
     monkeypatch.setattr(catalog, "time", SimpleNamespace(monotonic=lambda: 0))
     misses = catalog._folder_entries.cache_info().misses
-    assert catalog.installed([tmp_path])["Terminal"] == tmp_path / "Terminal.app"
+    assert catalog.installed([bundles])["Terminal"] == bundles / "Terminal.app"
     elsewhere = tmp_path / "outside" / "Terminal.app"
     monkeypatch.setattr(catalog, "running", lambda: [elsewhere])
     monkeypatch.setattr(catalog, "default_browser", lambda: elsewhere)
-    refreshed = catalog.installed([tmp_path])
+    refreshed = catalog.installed([bundles])
     assert refreshed["Terminal"] == refreshed["default browser"] == elsewhere
     assert catalog._folder_entries.cache_info().misses == misses + 1
 
@@ -553,7 +563,7 @@ def test_an_app_is_found_by_what_it_calls_itself(apps, tmp_path):
     contents = tmp_path / "Brave Browser.app/Contents"
     contents.mkdir(parents=True)
     (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": "com.example.brave", "CFBundleName": "Brave"}))
-    macos.macos_apps._folder_entries.cache_clear()
+    apps.desktop._app_folders = (tmp_path,)
     assert apps.desktop.resolve_app("brave").name == "Brave Browser"
 
 
