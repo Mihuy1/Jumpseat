@@ -130,6 +130,7 @@ class Settings:
     local: Local = field(default_factory=Local)
     approve: str = "some"
     cloud_models: tuple[tuple[str, str], ...] = ()
+    cloud_thinking: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
     remember_seconds: int = 120  # how long "again" and a model on this Mac know the last Request; 0: not at all
     remember_requests: int = 5  # how many earlier Requests a cloud model remembers; 0: off
@@ -302,13 +303,15 @@ def parse(text: str) -> Settings:
             _check_section(text, name, value)
     cloud_raw = data.get("cloud", {})
     cloud_models_raw = cloud_raw.get("models")
-    cloud_data = {k: v for k, v in cloud_raw.items() if k != "models"}
+    cloud_thinking_raw = cloud_raw.get("thinking_levels")
+    cloud_data = {k: v for k, v in cloud_raw.items() if k not in ("models", "thinking_levels")}
     cloud = Cloud(**cloud_data)
     if cloud.auth == "chatgpt" and not _is_openai_address(cloud.address):
         where = "address" if "address" in cloud_data else "auth"
         raise _mistake(_line(text, "cloud", where),
                        f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
     cloud_models = _canonical_cloud_models(cloud_models_raw or {})
+    cloud_thinking = _canonical_cloud_thinking(cloud_thinking_raw or {})
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
     local = Local(**data.get("local", {}))
     speech_raw = data.get("speech", {})
@@ -330,6 +333,7 @@ def parse(text: str) -> Settings:
         local,
         data.get("approve", "some"),
         cloud_models,
+        cloud_thinking,
         Speech(speech_use, speech_model, languages),
         data.get("remember_seconds", 120),
         data.get("remember_requests", 5),
@@ -352,6 +356,9 @@ def _check_section(text: str, section: str, values: dict[str, Any]) -> None:
         if section == "cloud" and name == "models":
             _check_cloud_models(text, value)
             continue
+        if section == "cloud" and name == "thinking_levels":
+            _check_cloud_thinking_levels(text, value)
+            continue
         if name not in checks:
             wrong = f"there is no setting {name!r} in [{section}], only {', '.join(checks)}"
             raise _mistake(_line(text, section, name), wrong)
@@ -371,6 +378,25 @@ def _check_cloud_models(text: str, value: Any) -> None:
             )
         if wrong := _model(model):
             raise _mistake(_line(text, "cloud", "models", key), f"{key} {wrong}")
+
+
+def _check_cloud_thinking_levels(text: str, value: Any) -> None:
+    if not isinstance(value, dict):
+        raise _mistake(
+            _line(text, "cloud", "thinking_levels"),
+            "thinking_levels must be a section: [cloud.thinking_levels]",
+        )
+    for model, thinking in value.items():
+        if wrong := _model(model):
+            raise _mistake(
+                _line(text, "cloud", "thinking_levels", model),
+                f"{model!r} {wrong}",
+            )
+        if wrong := _thinking(thinking):
+            raise _mistake(
+                _line(text, "cloud", "thinking_levels", model),
+                f"{model} {wrong}",
+            )
 
 
 def _line(text: str, *names: str) -> int:
@@ -529,6 +555,22 @@ def with_saved_cloud_model(
     return _canonical_cloud_models(merged)
 
 
+def _canonical_cloud_thinking(thinking: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    return tuple(sorted(thinking.items()))
+
+
+def with_saved_cloud_thinking(
+    saved_thinking: tuple[tuple[str, str], ...],
+    *clouds: Cloud,
+) -> tuple[tuple[str, str], ...]:
+    """Returns saved_thinking updated with each cloud model's thinking level (later clouds win)."""
+    merged = dict(saved_thinking)
+    for cloud in clouds:
+        if cloud.model:
+            merged[cloud.model] = cloud.thinking
+    return _canonical_cloud_thinking(merged)
+
+
 def _norm_address(address: str) -> str:
     scheme, _, rest = address.strip().rstrip("/").partition("://")
     host, sep, tail = rest.partition("/")
@@ -633,6 +675,13 @@ def format_toml(settings: Settings) -> str:
             "# Last applied model per cloud service (remembered when switching services).",
             "[cloud.models]",
             *(f"{key} = {_toml_str(model)}" for key, model in settings.cloud_models),
+        ])
+    if settings.cloud_thinking:
+        lines.extend([
+            "",
+            "# Last applied thinking level per model (remembered when switching models or services).",
+            "[cloud.thinking_levels]",
+            *(f"{_toml_str(model)} = {_toml_str(thinking)}" for model, thinking in settings.cloud_thinking),
         ])
     local = settings.local
     lines.extend([

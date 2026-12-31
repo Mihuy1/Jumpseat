@@ -449,6 +449,73 @@ def test_chatgpt_and_other_services_remember_chosen_model_in_session_and_across_
     assert reopened_form.model_combo.currentData() == "gemini-3.6-flash"
 
 
+def test_thinking_level_remembered_per_model_across_switches_and_restart(
+    config, make_window, until
+):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-6-luna", "GPT-6 Luna"),
+        ("gpt-6.1-terra", "GPT-6.1 Terra"),
+        ("gpt-6.1-sol", "GPT-6.1 Sol"),
+    ]
+    win = make_window(fake.actions)
+    form = win.model_form
+
+    # Gemini: set gemini-3.6-flash to high and apply.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.6-flash"))
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("high"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Switch to OpenAI (ChatGPT): set gpt-6-luna to medium and apply.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-6.1-terra") >= 0)
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("medium"))
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Switch to gpt-6.1-terra (never saved -> OpenAI default "low"), apply default explicitly.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-terra"))
+    assert form.thinking_combo.currentData() == "low"
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # In-session unsaved draft on gpt-6.1-sol is preserved when switching models and back.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    assert form.thinking_combo.currentData() == "low"
+    form.thinking_combo.setCurrentIndex(form.thinking_combo.findData("xhigh"))
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
+    assert form.thinking_combo.currentData() == "medium"
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    assert form.thinking_combo.currentData() == "xhigh"
+
+    # Verify config.toml persisted all applied per-model thinking levels (including default "low").
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert dict(saved.cloud_thinking) == {
+        "gemini-3.6-flash": "high",
+        "gpt-6-luna": "medium",
+        "gpt-6.1-terra": "low",
+    }
+
+    # Simulate app restart with a fresh SettingsWindow loaded from config.toml.
+    reopened = make_window(fake.actions)
+    reopened_form = reopened.model_form
+    assert reopened_form.service_combo.currentData() == "openai"
+    assert reopened_form.model_combo.currentData() == "gpt-6.1-terra"
+    assert reopened_form.thinking_combo.currentData() == "low"
+
+    # Switching back to gpt-6-luna restores medium; gpt-6.1-sol (never applied) uses default low.
+    until(lambda: reopened_form.model_combo.findData("gpt-6.1-sol") >= 0)
+    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6-luna"))
+    assert reopened_form.thinking_combo.currentData() == "medium"
+    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6.1-sol"))
+    assert reopened_form.thinking_combo.currentData() == "low"
+
+    # Switching to Gemini restores gemini-3.6-flash and its saved high thinking level.
+    reopened_form.service_combo.setCurrentIndex(reopened_form.service_combo.findData("gemini"))
+    assert reopened_form.model_combo.currentData() == "gemini-3.6-flash"
+    assert reopened_form.thinking_combo.currentData() == "high"
+
+
 def test_applying_local_does_not_clobber_pending_chatgpt_fallback_or_clear_other_draft(
     make_window, until
 ):

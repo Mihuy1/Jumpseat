@@ -337,6 +337,8 @@ class CloudModelForm(QWidget):
         self._model_is_fallback = False
         self._saved_models: dict[str, str] = {}
         self._draft_models: dict[str, tuple[str, bool]] = {}
+        self._saved_thinking: dict[str, str] = {}
+        self._draft_thinking: dict[str, str] = {}
         self._active_model_key: str | None = None
         self._pending_models_refresh = False
         self._models_seq = 0
@@ -664,7 +666,7 @@ class CloudModelForm(QWidget):
         self.thinking_combo.setMinimumWidth(152)
         for value in THINKING:
             self.thinking_combo.addItem(THINKING_LABELS[value], value)
-        self.thinking_combo.currentIndexChanged.connect(self._on_draft_changed)
+        self.thinking_combo.currentIndexChanged.connect(self._on_thinking_changed)
         think_layout.addLayout(think_meta[0], 1)
         think_layout.addWidget(self.thinking_combo, 0, Qt.AlignmentFlag.AlignVCenter)
         card_layout.addWidget(self.thinking_divider)
@@ -750,6 +752,7 @@ class CloudModelForm(QWidget):
         *,
         refresh: bool = True,
         saved_models: dict[str, str] | None = None,
+        saved_thinking: dict[str, str] | None = None,
     ) -> None:
         self.cancel_oauth(show_message=False)
         self._invalidate_test()
@@ -758,6 +761,8 @@ class CloudModelForm(QWidget):
         self._model_is_fallback = False
         self._saved_models = dict(saved_models or {})
         self._draft_models.clear()
+        self._saved_thinking = dict(saved_thinking or {})
+        self._draft_thinking.clear()
         self._active_model_key = None
         self._pending_models_refresh = False
         self._service_models_failed.clear()
@@ -770,8 +775,13 @@ class CloudModelForm(QWidget):
                 fallback_model = self._saved_models.get(
                     fallback_service.id, fallback_service.default_model
                 )
-                cloud = Cloud(model=fallback_model)
+                fallback_thinking = self._saved_thinking.get(
+                    fallback_model, fallback_service.default_thinking
+                )
+                cloud = Cloud(model=fallback_model, thinking=fallback_thinking)
             self._baseline = cloud
+            if cloud.model and not custom_fallback:
+                self._saved_thinking[cloud.model] = cloud.thinking
             service = service_for_address(cloud.address)
             self._refresh_chatgpt_state()
             self._openai_auth_touched = self._tier_touched = False
@@ -830,17 +840,24 @@ class CloudModelForm(QWidget):
         cloud: Cloud,
         *,
         saved_models: dict[str, str] | None = None,
+        saved_thinking: dict[str, str] | None = None,
     ) -> None:
         matches_draft = self.draft_cloud() == cloud
         self._baseline = cloud
         if saved_models is not None:
             self._saved_models = dict(saved_models)
+        if saved_thinking is not None:
+            self._saved_thinking = dict(saved_thinking)
         service = service_for_address(cloud.address)
         if service is not None and cloud.model:
             key = cloud_model_key(service.id, cloud.auth)
             self._saved_models[key] = cloud.model
             if matches_draft:
                 self._draft_models.pop(key, None)
+        if cloud.model:
+            self._saved_thinking[cloud.model] = cloud.thinking
+            if matches_draft:
+                self._draft_thinking.pop(cloud.model, None)
         if matches_draft:
             self._model_is_fallback = False
             self._openai_auth_touched = self._tier_touched = False
@@ -1409,6 +1426,39 @@ class CloudModelForm(QWidget):
             return self.other_input.text().strip()
         return str(self.model_combo.currentData() or "")
 
+    def _active_thinking_model_id(self) -> str:
+        if self.is_custom():
+            return self.custom_model_input.text().strip()
+        return self._current_model_id()
+
+    def _resolve_thinking_for(
+        self,
+        service: CloudService | None,
+        model_id: str,
+    ) -> str:
+        if model_id and model_id in self._draft_thinking:
+            return self._draft_thinking[model_id]
+        saved = self._baseline
+        if model_id and model_id == saved.model and service_for_address(saved.address) == service:
+            return saved.thinking
+        if model_id and model_id in self._saved_thinking:
+            return self._saved_thinking[model_id]
+        return service.default_thinking if service is not None else ""
+
+    def _apply_thinking_for(
+        self,
+        service: CloudService | None,
+        model_id: str,
+    ) -> None:
+        thinking = self._resolve_thinking_for(service, model_id)
+        prev_loading = self._loading
+        self._loading = True
+        try:
+            think_idx = self.thinking_combo.findData(thinking)
+            self.thinking_combo.setCurrentIndex(max(0, think_idx))
+        finally:
+            self._loading = prev_loading
+
     def _service_model_key(self, service: CloudService | None) -> str | None:
         if service is None:
             return None
@@ -1478,6 +1528,7 @@ class CloudModelForm(QWidget):
                 self._draft_models.pop(self._active_model_key, None)
         self._populate_models(service, selected=target, keep_other_input=keep_other)
         if target != current:
+            self._apply_thinking_for(service, target)
             self._on_draft_changed()
         else:
             self._update_validation()
@@ -1562,6 +1613,7 @@ class CloudModelForm(QWidget):
                 self._model_is_fallback = is_fallback
                 self._active_model_key = self._service_model_key(service)
                 self._populate_models(service, selected=selected)
+                self._apply_thinking_for(service, selected)
         elif service.id == "openrouter":
             self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
         self._sync_service_ui(service)
@@ -1757,8 +1809,7 @@ class CloudModelForm(QWidget):
             self.refresh_key_status()
             self._tier_touched = False
             if service is None:
-                think_idx = self.thinking_combo.findData(saved.thinking if back else "")
-                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                self._apply_thinking_for(None, self.custom_model_input.text().strip())
                 self.standard_tier_button.setChecked(True)
                 self._update_custom_trust_warning()
             else:
@@ -1781,10 +1832,7 @@ class CloudModelForm(QWidget):
                 self._other_user_chosen = is_other
                 self._model_is_fallback = is_fallback
                 self._populate_models(service, selected=selected)
-                think_idx = self.thinking_combo.findData(
-                    saved.thinking if back else service.default_thinking
-                )
-                self.thinking_combo.setCurrentIndex(max(0, think_idx))
+                self._apply_thinking_for(service, selected)
                 priority = back and _tier_is_priority(service, saved.tier)
                 (self.priority_tier_button if priority else self.standard_tier_button).setChecked(True)
             self._active_model_key = self._service_model_key(service)
@@ -1814,6 +1862,17 @@ class CloudModelForm(QWidget):
         self.untested_caution.setVisible(self._is_untested_selected(self.current_service()))
         if is_other and not self.other_input.text().strip():
             self.other_input.setFocus(Qt.FocusReason.OtherFocusReason)
+        model_id = self._active_thinking_model_id()
+        if model_id:
+            self._apply_thinking_for(self.current_service(), model_id)
+        self._on_draft_changed()
+
+    def _on_thinking_changed(self) -> None:
+        if self._loading:
+            return
+        model_id = self._active_thinking_model_id()
+        if model_id:
+            self._draft_thinking[model_id] = str(self.thinking_combo.currentData() or "")
         self._on_draft_changed()
 
     def _on_other_text_edited(self, _text: str) -> None:

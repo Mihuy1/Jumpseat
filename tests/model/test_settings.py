@@ -287,6 +287,52 @@ def test_cloud_models_subtable_parses_validates_and_round_trips(config):
         parse('[cloud.models]\nopenai_chatgpt = "has spaces"\n')
 
 
+def test_cloud_thinking_levels_subtable_parses_validates_and_round_trips(config):
+    target = Settings(
+        cloud=Cloud(
+            address="https://api.openai.com/v1",
+            model="gpt-6-luna",
+            thinking="medium",
+            auth="chatgpt",
+        ),
+        cloud_thinking=(
+            ("google/gemini-3.5-flash-lite", ""),
+            ("gpt-6-luna", "medium"),
+            ("gpt-6.1-terra", "low"),
+        ),
+    )
+    text = format_toml(target)
+    assert "[cloud.thinking_levels]" in text
+    assert '"gpt-6-luna" = "medium"' in text
+    assert '"gpt-6.1-terra" = "low"' in text
+    assert '"google/gemini-3.5-flash-lite" = ""' in text
+    assert parse(text) == target
+    save(target)
+    assert load().cloud_thinking == target.cloud_thinking
+
+    # with_saved_cloud_thinking preserves existing entries, includes custom models, and later clouds win.
+    updated = settings.with_saved_cloud_thinking(
+        (("gpt-6-luna", "low"),),
+        Cloud(address="https://api.openai.com/v1", model="gpt-6.1-terra", thinking="low", auth="chatgpt"),
+        Cloud(address="https://api.openai.com/v1", model="gpt-6-luna", thinking="medium", auth="chatgpt"),
+        Cloud(address="https://custom.example/v1", model="my-custom", thinking="high"),
+    )
+    assert updated == (
+        ("gpt-6-luna", "medium"),
+        ("gpt-6.1-terra", "low"),
+        ("my-custom", "high"),
+    )
+
+    with pytest.raises(
+        SettingsError, match=r"Line 2 .*thinking_levels must be a section: \[cloud\.thinking_levels\]"
+    ):
+        parse('[cloud]\nthinking_levels = "low"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*must be the name of a model"):
+        parse('[cloud.thinking_levels]\n"has spaces" = "low"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*gpt-6-luna must be one of"):
+        parse('[cloud.thinking_levels]\n"gpt-6-luna" = "ultra"\n')
+
+
 def test_how_long_a_request_is_remembered(config):
     assert settings.parse('').remember_seconds == 120
     changed = settings.parse('remember_seconds = 30')

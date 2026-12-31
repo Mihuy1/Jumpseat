@@ -557,9 +557,11 @@ class OnboardingWindow(QMainWindow):
             current = settings.read_existing()
             next_cloud = self.cloud_form.draft_cloud() if use == "cloud" else current.cloud
             cloud_models = current.cloud_models
+            cloud_thinking = current.cloud_thinking
             if use == "cloud":
                 to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
                 cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
+                cloud_thinking = settings.with_saved_cloud_thinking(cloud_thinking, *to_record)
             updated = settings.Settings(
                 use=use,
                 cloud=next_cloud,
@@ -567,6 +569,7 @@ class OnboardingWindow(QMainWindow):
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=current.approve,
                 cloud_models=cloud_models,
+                cloud_thinking=cloud_thinking,
                 speech=self.speech_form.draft_speech(),
                 remember_seconds=current.remember_seconds,
                 remember_requests=current.remember_requests,
@@ -690,6 +693,7 @@ class OnboardingWindow(QMainWindow):
             loaded.cloud,
             refresh=False,
             saved_models=dict(loaded.cloud_models),
+            saved_thinking=dict(loaded.cloud_thinking),
         )  # step 2 does
         self.local_form.load_local(loaded.local, refresh=False)  # step 2 does
         self.speech_form.load_speech(loaded.speech if os.path.lexists(settings.path()) else None)

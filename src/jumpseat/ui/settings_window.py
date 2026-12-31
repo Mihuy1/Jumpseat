@@ -350,6 +350,7 @@ class SettingsWindow(QMainWindow):
             loaded.cloud,
             refresh=loaded.use == "cloud",
             saved_models=dict(loaded.cloud_models),
+            saved_thinking=dict(loaded.cloud_thinking),
         )
         self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
@@ -450,15 +451,18 @@ class SettingsWindow(QMainWindow):
             )
             next_cloud = self.model_form.draft_cloud() if use == "cloud" else current.cloud
             cloud_models = current.cloud_models
+            cloud_thinking = current.cloud_thinking
             if use == "cloud":
                 to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
                 cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
+                cloud_thinking = settings.with_saved_cloud_thinking(cloud_thinking, *to_record)
             updated = replace(
                 current, use=use,
                 cloud=next_cloud,
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=approve_mode,
                 cloud_models=cloud_models,
+                cloud_thinking=cloud_thinking,
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -477,7 +481,11 @@ class SettingsWindow(QMainWindow):
             or (self._current_approve is not None and updated.approve != self._current_approve())
         ):
             self._on_approve_changed(updated.approve)
-        self.model_form.mark_saved(updated.cloud, saved_models=dict(updated.cloud_models))
+        self.model_form.mark_saved(
+            updated.cloud,
+            saved_models=dict(updated.cloud_models),
+            saved_thinking=dict(updated.cloud_thinking),
+        )
         self.local_form.mark_saved(updated.local)
         self.speech_form.mark_saved(updated.speech)
         self.system_tab.set_mode(updated.use, updated.local.model, updated.speech)
