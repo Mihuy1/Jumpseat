@@ -92,7 +92,7 @@ of two words can end the wait early. When the main content still looks unfinishe
 
 A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
 finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Without a count of the texts, only the things in view
-decide. Measured in entries 45 and 46. Each wait leaves a line in the trace ([contracts.md](contracts.md)).
+decide. Why these numbers: [page-loading.md](research/page-loading.md). Each wait leaves a line in the trace ([contracts.md](contracts.md)).
 
 When the address stays the same and loading starts, the agent waits for the old page to give way. At least 15 new
 distinct page entries and 1.5 s of calm are enough to continue even if the browser still reports loading. An unreadable
@@ -136,7 +136,7 @@ left out, and shortens older steps in groups of five.
 
 When a cloud model changes a checkbox, switch, option button, slider or dropdown and code confirms the change, code adds
 the old value read just before it (`from …`) to the tool output, the run log, and the record kept for later Requests
-(decision 75). For an option button it names the option that was selected before in the same group; for `set_checked_many`
+(decision 72). For an option button it names the option that was selected before in the same group; for `set_checked_many`
 only the controls that actually changed are named. It is left out when the old value could not be read or the change could
 not be confirmed, such as when no option button of the group is seen to be deselected, and never recorded for text fields or password
 fields. Nor for `click_all`, which only says what was clicked. Cloud models are told that Jumpseat's recorded
@@ -275,7 +275,7 @@ If the model names one thing exactly but gives the number of something called no
 
 **A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
 scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
-pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
+pointer to where it is now and presses once: a second press could make a slow button act twice. If it can't tell which one it is any more, nothing is pressed. If the control can't be
 scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `set_checked`, `set_checked_many` and `select_option`, but not for web
 pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
@@ -298,7 +298,7 @@ clicks stay as they were.
 Cloud models can set checkboxes and dropdowns when eligible controls have numbers in the Screen list.
 
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
-  control is already in the requested state. Names are checked before a click. After the press the same control must
+  control is already in the requested state. Names are checked before a click, as a reference can stay the same when “Archive” becomes “Delete all”. After the press the same control must
   report the requested state in the same window and page, at the same spot within 12 points, with the same role and
   native ID. If its name changes, a full read must find it by reference. At least one other checkbox must be found
   by reference in both reads, and all such checkboxes must keep their names. If the original reference is gone,
@@ -477,7 +477,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 ### Scrolling to a named place
 
-`scroll_to_text(on, highlight)`, cloud only (decisions 60 and 61). For a Request that names a place by what is there ("scroll
+`scroll_to_text(on, highlight)`, cloud only (decision 60). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
 heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
@@ -554,7 +554,7 @@ without a specific place to mark. For showing one section, heading, result or pa
   them. If the exact place isn't known, nothing is drawn: never a larger box instead.
 - **Code says what was drawn** ("Marked 2 things on the screen."), and how many places it didn't find. The panel leaves out the first, as
   the marks are on the screen. If nothing could be drawn, it says why and the result is "Please check". An answer to a question is still shown.
-- **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then (see decisions.md, 36).
+- **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then.
 
 ### Bringing it into view
 
@@ -628,7 +628,7 @@ says about the thing asked, scroll or open "show more" if it is likely there, el
 doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
 without opening anything, and to use `search_web` for current or live information,
 recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
-couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
+couldn't be tested. The model doesn't always follow this. A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 A closed section may not be in the accessibility tree at all. The control that opens it is listed as `closed`
 ([screen-list.md](screen-list.md#the-screen-list)), and `CLOUD_RULES` says that such a control may hold what neither the list nor `read_page` has:
@@ -742,7 +742,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Letters clicked on an on-screen keyboard don't get the longer wait for tiles.
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
 - Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
-  parts of it embedded in another page. See entry 25 in [decisions.md](decisions.md).
+  parts of it embedded in another page. See entry 23 in [decisions.md](decisions.md).
 - Serious buttons are recognised by English words. "Delete" also asks where it only moves something to the trash.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.

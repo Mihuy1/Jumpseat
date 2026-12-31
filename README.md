@@ -211,7 +211,7 @@ None of this makes it safe to leave alone. The rules can miss a risky button wit
 - Apps that describe themselves poorly to macOS are slower and less reliable to control.
 - Expect short, concrete requests to work better than long tasks with many steps. It is not a good puzzle solver.
 
-Measured results are in [docs/decisions.md](docs/decisions.md).
+Measured results are in [docs/evals.md](docs/evals.md) and [docs/research](docs/research/README.md).
 
 ## Layout
 

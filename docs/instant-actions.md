@@ -35,7 +35,8 @@ original Request and nothing has been sent. Once input has been sent there is no
 unclear result ends as **Please check**.
 
 A long page that wasn't read to its end (`obs.truncated`) doesn't matter to any Instant Action. The browser's own tabs and
-buttons are read before the page, and `obs.tabs` is `None` when not all tabs could be read.
+buttons are read before the page, and `obs.tabs` is `None` when not all tabs could be read. Accepted with that: "open Slack" opens the app also when a link
+called "Slack" is in the part of the page that wasn't read.
 
 Typed Requests work without a Speech model. An Instant Action makes no planning call and uploads no screen. If the planning
 model can't be used (missing key or still loading), Instant Actions still run with valid settings and

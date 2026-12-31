@@ -1,6 +1,29 @@
 # When is a new page finished?
 
-2026-12-24. No model was asked. What was built is in [decisions.md](../decisions.md), entries 45 and 46.
+2026-12-24. No model was asked. How the app waits now: [agent.md](../agent.md).
+
+## The first round: which signs to trust
+
+**What tells the truth.** Test Chromium, made-up pages with the rest 0.3, 1 or 3 s after the header, and 22 real pages:
+
+| Sign | Slow answer | No answer yet | Content by script |
+|---|---|---|---|
+| `AXLoaded`, `AXElementBusy` | Right, to within 0.1 s | Wrong: says the old page is loaded | Wrong: says loaded |
+| `AXLoadingProgress` | Right, but the steps between mean little | Wrong | Wrong |
+| `AXLoadComplete` notification | Right, same moment as `AXLoaded` | Doesn't come, which is right | Comes too early |
+| Reload button, name | Always "Reload" | Always "Reload" | Always "Reload" |
+| Reload button, tooltip | Right | **Right**, after about 0.1 s | Wrong |
+| Number of things | Stands still in between | Stands still | Stands still |
+
+A slow frame or a script fetching data on the same page sets off neither the tooltip nor `AXLoaded`, so clicks there don't wait.
+
+**Used:** `AXLoaded` and the tooltip together. The notification would need a listener and says nothing more.
+
+**Why these numbers.**
+- **5 s at most:** the slowest of the real pages was loaded after 3.3 s.
+- **1.5 s without a change** is enough for a page with content that goes on loading: real ones stood still for up to 1.2 s in between.
+- **1 s more for a loaded page with fewer than 15 things:** the only fixed delay, as no sign knows about scripts. X was empty for 0.9 s
+  after "loaded", Twitch had 12 of 56 things. Google's header in the trace had 10.
 
 ## The questions
 

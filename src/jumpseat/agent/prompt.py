@@ -156,7 +156,7 @@ def text_call(words: str, highlight: bool | None = None, complete: bool = True) 
     return json.dumps({"tool_call": call, "request_complete": complete})
 
 
-# Only for a cloud model. Without these it guesses how far away a named place is, and is told it got there (decision 59).
+# Only for a cloud model. Without these it guesses how far away a named place is, and is told it got there (decision 60).
 TEXT_TOOL = """
 - scroll_to_text brings a text of the page into view and draws nothing. on.words is the text exactly as listed, on.id \
 is its number or 0 if it has none, and on.area is the heading it is under, such as "below, not on screen"."""

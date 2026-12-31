@@ -57,7 +57,7 @@ configured Gemini key and ChatGPT sign-in, with medium reasoning and no priority
     uv run python -m evals.real.landmarks --models flash luna --variants a b c --show --repeat 2 --out runs/show.jsonl
     uv run python -m evals.real.landmarks --summarize runs/named.jsonl
 
-Variant `c` is the app as it is, with instructions and the `scroll_to_text` tool (decision 59). `a` is the planner
+Variant `c` is the app as it is, with instructions and the `scroll_to_text` tool (decision 60). `a` is the planner
 as it was before that and `b` adds instructions only. [The eval](../evals/real/landmark_variants.py) makes `a` and
 `b` by taking the tool out of the app's instructions and schema again, and
 `--print-prompts --variants a b c` shows what each planner is told. `--repeat` counts trials of the three

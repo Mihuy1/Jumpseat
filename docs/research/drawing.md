@@ -1,6 +1,6 @@
 # Drawing on the screen from the grouped list
 2026-12-23. Question: can the model circle, box, underline and connect things on the user's screen from the list alone, without
-a screenshot? Prototype: `evals/real/drawing.py`, of which only the free sketches are left. **Since built into the app** (entry 34 in [decisions.md](../decisions.md)); this is how it got there.
+a screenshot? Prototype: `evals/real/drawing.py`, of which only the free sketches are left. **Since built into the app** ([agent.md](../agent.md#drawing)); this is how it got there.
 
 ## What others do
 - **Skydive** shows drawings, text and annotations in an overlay ([OpenAI](https://openai.com/index/meet-skydive)). They go away when
