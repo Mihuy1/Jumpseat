@@ -1529,7 +1529,10 @@ _MASK_DOTS = frozenset("•●∙·◦")
 
 def _is_masked(value: str) -> bool:
     stripped = value.strip()
-    return bool(stripped) and all(c in _MASK_DOTS for c in stripped)
+    return bool(stripped) and (
+        all(c in _MASK_DOTS for c in stripped)
+        or len(stripped) >= 3 and all(c in _MASK_DOTS for c in stripped[:-1])
+    )
 
 
 def _check_value(now: Any, before: str, text: str) -> str:
@@ -1550,27 +1553,24 @@ def _check_value(now: Any, before: str, text: str) -> str:
     if actual == text:
         return "confirmed"
 
-    def alnum(s: str) -> str:
-        return "".join(c for c in s.casefold() if c.isalnum())
+    if actual == before:
+        return "mismatch"
 
-    have, old, new = alnum(actual), alnum(before), alnum(text)
-    if not new:
-        if not text.strip():
-            return "confirmed" if actual == text else "mismatch"
-        target, haystack, old_raw = text.casefold(), actual.casefold(), before.casefold()
-        kept_old = old_raw and haystack.replace(target, "", 1).strip() == old_raw.strip()
-        return "confirmed" if target in haystack and not kept_old else "mismatch"
-    if not have:
-        return "mismatch"
-    if new not in have or (old and have.replace(new, "", 1) == old):
-        return "mismatch"
-    new_symbols = [
-        c for c in text
-        if ord(c) > 0x7F and c != "\ufe0f" and not c.isalnum() and not c.isspace()
-    ]
-    if new_symbols and not all(c in actual for c in new_symbols):
-        return "mismatch"
-    return "confirmed"
+    def number(value: str) -> str:
+        if re.fullmatch(r"[+-]?\d{1,3}([., ])\d{3}(?:\1\d{3})*", value):
+            return re.sub(r"[., ]", "", value)
+        if re.fullmatch(r"\(\d{3}\) \d{3}-\d{4}", value):
+            return re.sub(r"\D", "", value)
+        return value
+
+    if number(actual) == number(text):
+        return "confirmed"
+    # Allow a completion after the typed phrase, but never a retained suffix or extra digits.
+    if any(c.isalpha() for c in text) and actual.startswith(text):
+        suffix = actual[len(text):]
+        if suffix.startswith(" ") and suffix.strip() and suffix.strip() != before.strip():
+            return "confirmed"
+    return "mismatch"
 
 
 def _took(now: Any, before: str, text: str) -> bool:

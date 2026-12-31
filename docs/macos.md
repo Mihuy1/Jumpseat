@@ -126,9 +126,10 @@ acting on it raises `StaleTarget`.
   keyboard layout. A line break is Shift+Return, because plain Return sends the message in most chat apps;
   in one-line fields it becomes a space. Afterwards the field is read for up to 0.5 s so delayed updates can
   land. Readback distinguishes a confirmed match (including formatted numbers, literal punctuation, emoji,
-  autocomplete, and valid clearing), a mismatch (such as old text remaining, a wrong value, or an uncleared
+  a phrase followed by a space and completion, and valid clearing), a mismatch (such as old text remaining, a wrong value, or an uncleared
   field), and an unavailable value (`None` or masking dots such as `•`, `●`, `∙`, `·`, `◦`). Absent values
-  and masking dots never count as confirmed; punctuation and emoji are not treated as masking dots. If the
+  and masking dots (including a masked prefix with one visible character) never count as confirmed. Numerical
+  formatting can add grouping separators but must preserve signs and digits. Other punctuation and emoji are not treated as masking dots. If the
   field becomes a password field during readback, Jumpseat stops without reading `AXValue`. Any unconfirmed
   outcome raises `Uncertain` without including the field value.
 - **Letters without a field** (`type_without_field`; Holo: `type_keys`) are real key presses, one per character, because games look at the key. Every character must
