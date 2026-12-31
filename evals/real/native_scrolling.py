@@ -171,7 +171,8 @@ CASES = [
 
 
 def number_of(mac: NativeMac, name: str) -> int:
-    return next(e.id for e in mac.observe().elements if e.name == name)
+    """Of what is called that. The words of a row in a list are the value of a field in it."""
+    return next(e.id for e in mac.observe().elements if name in (e.name, e.value))
 
 
 def run(case: Case, runs: Path) -> str:

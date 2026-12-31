@@ -550,7 +550,7 @@ def request_(key):
     ("R2", "https://www.reddit.com/r/woodworking/", "https://www.reddit.com/r/woodworking/search/?q=dovetail+joints"),
     ("B1", "https://www.bleepingcomputer.com/", "https://www.bleepingcomputer.com/tutorials/"),
     ("L2", "https://yle.fi/", "https://yle.fi/saa"),
-    ("G1", "https://www.gigantti.fi/", "https://www.gigantti.fi/search?SearchTerm=headphones"),
+    ("G1", "https://www.gigantti.fi/", "https://www.gigantti.fi/search?q=headphones"),
     ("A1", "https://www.amazon.com/", "https://www.amazon.com/s?k=usb-c+cable"),
     ("X2", "https://x.com/NASA", "https://x.com/NASA/photo"),
 ])

@@ -4,7 +4,8 @@ from fake import FakeDesktop, call, el, finish, last, run, screen
 from test_reveal import Page
 
 from jumpseat.agent import scrolling
-from jumpseat.types import Area
+from jumpseat.agent.words import part_with
+from jumpseat.types import Area, Element, Rect
 
 pytestmark = pytest.mark.usefixtures("clock")  # waits in pretended time
 
@@ -64,3 +65,14 @@ def test_a_browser_popover_does_not_make_the_page_scroll_like_a_web_dialog():
     assert scrolling.is_main(obs, page) and not scrolling.in_dialog(obs)
     button.page = True
     assert not scrolling.is_main(obs, button) and scrolling.in_dialog(obs)
+
+
+def test_the_part_is_called_by_what_can_be_read_in_it():
+    """A row of a native list often has its words only as the value of a field in it."""
+    def told(**fields):
+        return part_with(Element(1, "textfield", rect=Rect(0, 0, 10, 10), **fields))
+
+    assert told(name="Inbox", value="12") == "the part with “Inbox”"
+    assert told(name="", value="Sidebar 3") == "the part with “Sidebar 3”"
+    assert told(name="", value=None) == "that part"
+    assert told(name="", value="hunter2", secure=True) == "that part"

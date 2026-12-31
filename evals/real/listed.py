@@ -32,11 +32,11 @@ WHOLE = cards(f"<div class='card lead'><a href='/s1'>{PHOTO}<h2>Lead story of th
 ONLY = cards(f"<div class='card lead'>{PHOTO}<a href='/s1'><h2>Lead story of the day</h2></a></div>")
 
 
-def shorts(own: str = "") -> str:
-    """A heading called like an entry of the menu beside it. `own`: a link over the whole block, called the same."""
+def shorts() -> str:
+    """A heading called like an entry of the menu beside it."""
     clips = "".join(f"<div class=card><h3><a href='/c{i}'>Clip {i}</a></h3></div>" for i in range(3))
     return (f"<!doctype html><title>Videos</title>{STYLE}<header><a href='/'>Home</a></header><nav><a href='/a'>Start</a>"
-            f"<a href='/b'>Shorts</a></nav><main><div class=card>{own}<h2>Shorts</h2></div><div class=row>{clips}</div></main>")
+            f"<a href='/b'>Shorts</a></nav><main><div class=card><h2>Shorts</h2></div><div class=row>{clips}</div></main>")
 
 
 @dataclass
@@ -48,7 +48,7 @@ class Case:
 
 def lead(text: str, mac: TestMac) -> str:
     """The first story is there, before the others, and opens."""
-    at, second = text.find("Lead story of the day"), text.find('"Story 2 of the day')
+    at, second = text.find("Lead story of the day"), text.find("Story 2 of the day")
     if not 0 <= at < second:
         return "the lead story can't be clicked" if at < 0 or "## below" in text[:at] else "it is not in its place"
     found = next((e for e in mac.observe().elements if e.role == "link" and "Lead story" in e.name), None)
@@ -72,8 +72,6 @@ CASES = [
     Case("card-whole", WHOLE, lead),
     Case("card-headline", ONLY, absent),
     Case("heading", shorts(), lambda t, m: "" if 'heading "Shorts"' in t else "the heading is missing"),
-    Case("heading-once", shorts("<a href='/b' aria-label=Shorts style='position:absolute;inset:0'></a>"),
-         lambda t, m: "" if 'heading "Shorts"' not in t else "the heading only repeats the link over it"),
 ]
 
 

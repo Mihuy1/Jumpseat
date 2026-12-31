@@ -274,6 +274,12 @@ def screens_of(count: float) -> str:
     return f"{number(count)} screen{'' if count == 1 else 's'}"
 
 
+def part_with(element: Element) -> str:
+    """The part of a window that `element` is in. The words of a row in a native list are often only the value of a field."""
+    name = element.name.strip() or ("" if element.secure else (element.value or "").strip())
+    return f"the part with {quote(name, 40)}" if name else "that part"
+
+
 def to_place(percent: float) -> str:
     """Where in the whole length: 0 is the top, 100 the bottom."""
     return "the top" if percent <= 0 else "the bottom" if percent >= 100 else f"{number(percent)}%"
@@ -302,7 +308,7 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             return Phrase(*(f"{verb} {name_of(element, obs)} to {action.text}"
                             for verb in ("Set", "Setting", "Set")))
         case Kind.SCROLL:
-            part = f" the part with {quote(element.name, 40)}" if element is not None else ""
+            part = f" {part_with(element)}" if element is not None else ""
             if action.percent is not None:
                 where = f"to {to_place(action.percent)}"
             else:
