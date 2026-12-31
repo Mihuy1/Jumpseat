@@ -92,6 +92,7 @@ Cloud models and Holo read the Current window as a [Screen list](docs/screen-lis
   - For terminal setup with OpenRouter, set `address = "https://openrouter.ai/api/v1"` and `auth = "key"` under `[cloud]` and run
     `jumpseat login openrouter` (stores a key for `openrouter.ai` in the Keychain).
   - Run `jumpseat logout` to remove tokens or the OpenRouter key from the Keychain.
+  - After an update of Python, macOS no longer lets Jumpseat read its keys. Enter them, or sign in, again.
     ChatGPT logout also requests remote revocation and keeps the registration for the next sign-in.
 - **A model on your Mac:** choose **Local** in Onboarding or Settings, or set `use = "local"` and `[local]` with
   `model = "4b"` (default, ~4 GB download) or `"9b"` (~7 GB download). That needs about 5 GB of disk space (more for

@@ -39,7 +39,7 @@ class ChosenModel:                      # what the controller and `do` start and
 # model/key.py                          # macOS Keychain, one key per host
 def store(host: str, key: str) -> None: ...
 def has(host: str) -> bool: ...
-def read(host: str) -> str: ...         # ModelError when there is none
+def read(host: str) -> str: ...         # ModelError when there is none, Unreadable when another Python made it
 def delete(account: str) -> bool: ...   # False when there was none
 
 # model/server.py
@@ -370,8 +370,10 @@ response with its token counts.
 ## The key of the cloud service
 
 It is in the Keychain under the service `jumpseat`, with the host of the address (and its port, if given) as account.
-A custom path on a named service host uses a separate `custom:<host>` account. ChatGPT uses a chunked
-Keychain record for its session. The API key goes to macOS's `security` on stdin, never as an argument. It is sent to that host only: redirects are not followed and
+A custom path on a named service host uses a separate `custom:<host>` account. The ChatGPT
+session is one JSON item. `model/keychain.py` calls Apple's Security framework, so no key is ever in a list of processes. macOS may
+ask to unlock a locked Keychain, but never for a password to read an item: an item made by another Python counts as unreadable
+(`key.Unreadable`), and saving replaces it. The API key is sent to its host only: redirects are not followed and
 proxies are not used. No message, log or `repr` may contain it. The address must be `https`, except for HTTP on `localhost`, `127.0.0.1` or `[::1]`.
 
 Tests never see the user's settings or Keychain: `tests/conftest.py` puts others in their place.

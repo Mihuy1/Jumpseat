@@ -148,45 +148,11 @@ def test_login_openrouter_cancels_via_cancel_event_and_exposes_url(keychain, fak
     assert not key.has("openrouter.ai")
 
 
-# Chunked Keychain storage for long JWTs
-
-
-def test_keychain_blob_handles_long_jwts_and_cleans_up_on_shrink_and_delete(keychain):
-    long_access = "eyJ" + ("aB1_" * 900)  # 3603 chars > USABLE 2000 limit
-    long_refresh = "rt_" + ("xY9-" * 700)  # 2803 chars
-    payload = {
-        "access_token": long_access,
-        "refresh_token": long_refresh,
-        "client_id": "oaiapp_test123",
-        "ext_agent_host_id": "host-uuid-1",
-        "expires_at": 1234567890.0,
-    }
-    key.store_blob(oauth.CHATGPT_ACCOUNT, payload)
-
-    # Multiple chunks were written, none passed via argv, each chunk <= BLOB_CHUNK.
-    items = keychain.items()
-    manifest = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}"]
-    assert manifest.startswith("v1:")
-    chunk_count = int(manifest.split(":")[1])
-    assert chunk_count >= 5
-    for idx in range(chunk_count):
-        chunk = items[f"jumpseat {oauth.CHATGPT_ACCOUNT}#{idx}"]
-        assert len(chunk) <= key.BLOB_CHUNK
-    argv_words = [w for argv, _ in keychain.calls() for w in argv]
-    assert not any(long_access[:40] in w or long_refresh[:40] in w for w in argv_words)
-    assert key.read_blob(oauth.CHATGPT_ACCOUNT) == payload
-
-    # Overwriting with a shorter payload removes stale trailing chunks.
-    small = {"client_id": "oaiapp_test123", "access_token": "short"}
-    key.store_blob(oauth.CHATGPT_ACCOUNT, small)
-    assert key.read_blob(oauth.CHATGPT_ACCOUNT) == small
-    assert f"jumpseat {oauth.CHATGPT_ACCOUNT}#1" not in keychain.items()
-
-    # Delete removes manifest and chunks.
-    assert key.delete_blob(oauth.CHATGPT_ACCOUNT) is True
-    assert keychain.items() == {}
-    assert key.read_blob(oauth.CHATGPT_ACCOUNT) is None
-    assert key.delete_blob(oauth.CHATGPT_ACCOUNT) is False
+def test_a_long_sign_in_is_one_keychain_item(keychain):
+    session = {"access_token": "eyJ" + "aB1_" * 9000, "client_id": "oaiapp_test123"}
+    key.store_blob(oauth.CHATGPT_ACCOUNT, session)
+    assert list(keychain.items()) == [oauth.CHATGPT_ACCOUNT]
+    assert key.read_blob(oauth.CHATGPT_ACCOUNT) == session
 
 
 # Fake OAuth servers
@@ -563,20 +529,27 @@ def test_wrong_nonce_never_replaces_session(keychain, fake_openai_oauth):
     assert set(key.read_blob(oauth.CHATGPT_ACCOUNT)) == {"ext_agent_host_id"}
 
 
-def test_failed_keychain_overwrite_preserves_previous_session(keychain, monkeypatch):
-    key.store_blob("test", {"old": "a" * 2500})
-    before = keychain.items()
-    store = key._store_raw
+def test_a_sign_in_that_python_can_no_longer_read_can_be_replaced_or_removed(keychain, fake_openai_oauth):
+    class Reached(Exception):
+        pass
 
-    def fail_second(account, secret, error):
-        if account.endswith("#1"):
-            raise ModelError(error)
-        store(account, secret, error)
+    def browser(url):
+        raise Reached
 
-    monkeypatch.setattr(key, "_store_raw", fail_second)
-    with pytest.raises(ModelError):
-        key.store_blob("test", {"new": "b" * 2500})
-    assert keychain.items() == before
+    session = oauth.ChatGPTSession("access", "refresh", "client", "host", 1)
+    key.store_blob(oauth.CHATGPT_ACCOUNT, session.to_record())
+    keychain.python = 2
+    with pytest.raises(key.Unreadable, match="Sign in again"):
+        oauth.read_chatgpt_session()
+    with pytest.raises(Reached):
+        oauth.login_chatgpt(open_browser=browser,
+                            discovery_url=f"{fake_openai_oauth.url}/.well-known/openid-configuration")
+    assert set(key.read_blob(oauth.CHATGPT_ACCOUNT)) == {"ext_agent_host_id"}
+
+    keychain.python = 3
+    with pytest.raises(ModelError, match="could not be revoked"):
+        oauth.logout_chatgpt()
+    assert keychain.items() == {}
 
 
 def test_concurrent_refresh_uses_rotating_token_once(keychain, fake_openai_oauth):

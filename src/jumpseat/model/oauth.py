@@ -342,7 +342,7 @@ def _clear_chatgpt_tokens(session: ChatGPTSession, account: str = CHATGPT_ACCOUN
             "subject": session.subject,
         })
     else:
-        key.delete_blob(account)
+        key.delete(account)
 
 
 def has_chatgpt_session(account: str = CHATGPT_ACCOUNT) -> bool:
@@ -485,7 +485,10 @@ def login_chatgpt(
     token_url = token_url or endpoints["token_endpoint"]
 
     with _session_lock():
-        existing = key.read_blob(account) or {}
+        try:
+            existing = key.read_blob(account) or {}
+        except key.Unreadable:
+            existing = {}
         host_id = _host_id(existing.get("ext_agent_host_id"))
         if existing.get("ext_agent_host_id") != host_id:
             existing["ext_agent_host_id"] = host_id
@@ -762,7 +765,12 @@ def logout_chatgpt(account: str = CHATGPT_ACCOUNT, *,
                    discovery_url: str = OPENAI_DISCOVERY_URL) -> bool:
     """Revoke the renewable session, keeping only registration metadata for reauthorization."""
     with _session_lock():
-        record = key.read_blob(account)
+        try:
+            record = key.read_blob(account)
+        except key.Unreadable:
+            key.delete(account)
+            raise ModelError("The unreadable sign-in was removed from this Mac. It could not be "
+                             "revoked, so disconnect Jumpseat in ChatGPT Settings.") from None
         if not record or not (record.get("access_token") or record.get("refresh_token")):
             return False
         session = _read_session(account)

@@ -156,11 +156,9 @@ def test_the_key_command_stores_a_piped_key_and_replaces_it(keychain, monkeypatc
     for value in ("old-key", KEY):
         pipe(monkeypatch, value.encode() + b"\n")
         assert cli.main(["key"]) == 0
-    assert keychain.items() == {f"jumpseat {GOOGLE}": KEY} and key.read(GOOGLE) == KEY
+    assert keychain.items() == {GOOGLE: KEY} and key.read(GOOGLE) == KEY
     out, err = capfd.readouterr()
     assert GOOGLE in out and KEY not in out + err and "old-key" not in out + err
-    arguments = [word for argv, _ in keychain.calls() for word in argv]
-    assert not any(KEY in word or "old-key" in word for word in arguments)
 
 
 def test_a_terminal_that_would_show_the_key_is_refused(keychain, monkeypatch, capsys):
@@ -197,18 +195,34 @@ def test_a_key_is_only_for_its_own_host(keychain, config):
     assert key.read(GOOGLE) == KEY and key.read("other.example:8443") == "theirs"
 
 
-def test_a_keychain_that_does_not_work_says_so_without_the_key(tmp_path, monkeypatch):
-    program = tmp_path / "security"
-    program.write_text("#!/bin/sh\ncat >&2\ncat\necho stored-secret\nexit 51\n")
-    program.chmod(0o755)
-    monkeypatch.setattr(key, "SECURITY", str(program))
-    for work in (lambda: key.store(GOOGLE, KEY), lambda: key.read(GOOGLE)):
-        with pytest.raises(ModelError, match="code 51") as caught:
+def test_a_keychain_that_does_not_work_says_so_without_the_key(keychain):
+    key.store(GOOGLE, "old-key")
+    for name, work in (("update", lambda: key.store(GOOGLE, KEY)), ("get", lambda: key.read(GOOGLE)),
+                       ("remove", lambda: key.delete(GOOGLE))):
+        keychain.fails = {name: -51}
+        with pytest.raises(ModelError, match="code -51") as caught:
             work()
-        assert KEY not in repr(caught.value) and "stored-secret" not in repr(caught.value)
-    monkeypatch.setattr(key, "SECURITY", str(tmp_path / "gone"))
-    with pytest.raises(ModelError, match="can’t be used"):
+        assert KEY not in repr(caught.value) and "old-key" not in repr(caught.value)
+
+
+def test_after_a_python_update_the_key_can_be_replaced(keychain):
+    key.store(GOOGLE, "old-key")
+    keychain.python = 2
+    for work in (key.has, key.read):
+        with pytest.raises(key.Unreadable, match="Enter it again"):
+            work(GOOGLE)
+    key.store(GOOGLE, KEY)
+    assert key.read(GOOGLE) == KEY
+
+
+def test_a_locked_keychain_keeps_the_key(keychain):
+    key.store(GOOGLE, "old-key")
+    keychain.fails = {"get": keychain.LOCKED}
+    with pytest.raises(ModelError):
+        key.store(GOOGLE, KEY)
+    with pytest.raises(ModelError, match="locked"):
         key.read(GOOGLE)
+    assert keychain.items() == {GOOGLE: "old-key"}
 
 
 # Choosing

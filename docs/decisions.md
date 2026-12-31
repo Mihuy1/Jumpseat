@@ -62,8 +62,10 @@ same day. Our own tests on real sites don't click them.
 
 - **The key is stored per service.** Changing the address can't send Google's key to someone else; the new service asks for its own.
 - **Only `https`**, except to this Mac. Redirects are not followed, as the key would go along.
-- **Known weakness:** macOS lets its own `security` tool read the key without asking, so any program running as the user can get it that way.
-  Only an app of our own with a signature could prevent that.
+- **Known weakness:** macOS ties a key to the Python that runs Jumpseat, not to Jumpseat. Any script run by the same Python can read it without asking.
+  Other programs, `security` among them, need the user's password. Only an app of our own, signed with a paid Apple certificate, would do better.
+- **After Python changes, the keys have to be entered again.** They can't be read any more, and macOS would ask for the user's password for each.
+  Such a key is deleted and saved anew: changing it works without asking, but then neither Python can read it (tried on macOS 27.3).
 - **A mistake in the settings file stops the start** and names the line, because a setting that silently does nothing is worse than none.
 
 ## 23. Blocked apps, sites and tabs

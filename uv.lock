@@ -338,6 +338,7 @@ dependencies = [
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'" },
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin'" },
     { name = "pyobjc-framework-screencapturekit", marker = "sys_platform == 'darwin'" },
+    { name = "pyobjc-framework-security", marker = "sys_platform == 'darwin'" },
     { name = "pyside6-essentials" },
     { name = "sounddevice" },
     { name = "transcribe-cpp" },
@@ -363,6 +364,7 @@ requires-dist = [
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'", specifier = ">=11" },
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin'", specifier = ">=11" },
     { name = "pyobjc-framework-screencapturekit", marker = "sys_platform == 'darwin'", specifier = ">=11" },
+    { name = "pyobjc-framework-security", marker = "sys_platform == 'darwin'", specifier = ">=11" },
     { name = "pyside6-essentials", specifier = ">=6.8" },
     { name = "sounddevice", specifier = ">=0.5" },
     { name = "transcribe-cpp", specifier = "==0.6.0" },
@@ -643,6 +645,21 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/1e/b7/bb6fb248578e1f2e8ba3a1cac7978a7e61b2c4e23d35f0309eda5e40a6b6/pyobjc_framework_screencapturekit-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:f8ac6398261198f793998dfe059740a33d444d4410a2ad1b4734af578f42857e", size = 12737, upload-time = "2026-11-24T20:22:25.711Z" },
     { url = "https://files.pythonhosted.org/packages/7b/61/95e4635fa50ea635dd3e7a509821a2d398cfec1ef951f36727019df76df8/pyobjc_framework_screencapturekit-13.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:99deee0170548ccabde361872569e866ea3e2c80890798c4cc946a274ad7a4a7", size = 12745, upload-time = "2026-11-24T20:22:26.426Z" },
     { url = "https://files.pythonhosted.org/packages/e0/19/0cb3ae83d321b1e27fc466968f260bf377d58104ce914588cdea08c5631c/pyobjc_framework_screencapturekit-13.1-cp313-cp313t-macosx_10_13_universal2.whl", hash = "sha256:c6a511318d1cdacb03dfcd617a4c54e04b3ee6f84c3ef77b983741568cb4ab02", size = 12950, upload-time = "2026-11-24T20:22:27.198Z" },
+]
+
+[[package]]
+name = "pyobjc-framework-security"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/6f/1649b7e0a80badecbe659cdb4bd5dc64716211dd359a296e4e77300a10a6/pyobjc_framework_security-13.1.tar.gz", hash = "sha256:69e1eeadf65888a12e874290a1fc9d856aa61316fb12ac12586ea71e7eaa1137", size = 181961, upload-time = "2026-11-24T20:26:31.057Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/27/23/a54e654f681248a0c9e68486af5bee6189f712d08227f51b16795bc0005c/pyobjc_framework_security-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:9040f43f0ebda725f120b9d9aa435d875a42069e619a831304807530827af1d9", size = 44400, upload-time = "2026-11-24T20:22:45.566Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/d3/6f384002c8965a14c522433d4770898d87c3bc5c252bab37d18925dadebd/pyobjc_framework_security-13.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:81a7c6337d1ba34b016b5fef86ee3677fdef6abcb5b46817e29526d0fde083ca", size = 44441, upload-time = "2026-11-24T20:22:46.34Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/21/90e67b0ab2b77385501a6573a64b1d85651cf566f17dc5fbd3c4e4ce6b3c/pyobjc_framework_security-13.1-cp313-cp313t-macosx_10_13_universal2.whl", hash = "sha256:8da524adbd07881b66e4b6b3de75c8c7051a4c6480081a96cd0e533f9fd1f60d", size = 45356, upload-time = "2026-11-24T20:22:47.159Z" },
 ]
 
 [[package]]
