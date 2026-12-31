@@ -3,7 +3,9 @@
 import errno
 import json
 import logging
+import multiprocessing
 import os
+import signal
 import sys
 import threading
 import time
@@ -385,30 +387,48 @@ def test_download_model_files_reports_progress_and_handles_cached(tmp_path, monk
     assert mmproj_events[-1].index == 2 and mmproj_events[-1].count == 2
 
 
-def test_download_model_files_cancels_cleanly(monkeypatch):
-    import huggingface_hub
-    from huggingface_hub.errors import LocalEntryNotFoundError
+@pytest.mark.parametrize("deaf", [False, True], ids=["interruptible", "ignores-interrupt"])
+def test_cancel_stops_a_transfer_that_ignores_its_progress_callbacks(stuck_hub, deaf):
+    files, cancel = server.PRESETS["9b"], threading.Event()
+    if deaf:
+        (stuck_hub.folder / "deaf").touch()
 
-    files = server.PRESETS["9b"]
-    cancel = threading.Event()
-    calls = []
-
-    def fake_hf_download(repo, filename, *, local_files_only=False, tqdm_class=None):
-        calls.append((filename, local_files_only))
-        if local_files_only:
-            raise LocalEntryNotFoundError("not cached")
-        bar = tqdm_class(total=100, initial=0, desc=filename, unit="B", unit_scale=True)
-        with bar:
-            bar.update(25)
+    def progress(info):
+        if info.done_bytes:
             cancel.set()
-            bar.update(25)
-        raise AssertionError("download did not stop on cancel")
 
-    monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_hf_download)
-    with pytest.raises(server.DownloadCancelled):
-        server.download_model_files(files, cancel=cancel)
-    # Never moved on to the second file after cancellation.
-    assert [f for f, _ in calls] == [files.model, files.model]
+    # As when started in the background with `&`. A download process inherits it.
+    before = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        with pytest.raises(server.DownloadCancelled):
+            server.download_model_files(files, on_progress=progress, cancel=cancel)
+    finally:
+        signal.signal(signal.SIGINT, before)
+    assert not stuck_hub.completed(files.model)
+    assert stuck_hub.started() == [files.model]
+    assert not multiprocessing.active_children()
+    if not deaf and sys.platform != "win32":  # interrupted, so that the Hub could clean up
+        assert (stuck_hub.folder / "left").exists()
+
+    (stuck_hub.folder / "finish").touch()
+    paths = server.download_model_files(files, cancel=threading.Event())
+    assert [Path(path).name for path in paths] == [files.model, files.mmproj]
+    assert all(Path(path).exists() for path in paths)
+
+
+def test_stop_cuts_off_a_stuck_download_and_launches_nothing(own, stuck_hub, monkeypatch):
+    download = ModelServer._download_model
+    s = own()
+    monkeypatch.setattr(ModelServer, "_download_model", download)
+    thread, result = starting(s)
+    wait_for(stuck_hub.started)
+    s.stop()
+    thread.join(10)
+    assert isinstance(result[0], server.DownloadCancelled)
+    assert not stuck_hub.completed(s.files.model)
+    assert stuck_hub.started() == [s.files.model]
+    assert not multiprocessing.active_children()
+    assert not own.seen.exists()
 
 
 def test_xet_download_reports_reconstructed_bytes_only(monkeypatch):
@@ -477,6 +497,15 @@ def test_a_failed_model_download_says_why(monkeypatch, caplog, error, said):
     assert said in str(caught.value)
     assert type(error).__name__ in caplog.text
     assert "sk-secret" not in caplog.text + str(caught.value)
+
+
+def test_a_download_process_reports_a_failure_without_its_signed_address(stuck_hub, capfd):
+    (stuck_hub.folder / "full-disk").touch()
+    with pytest.raises(ModelError, match="not enough disk space") as caught:
+        server.download_model_files(server.PRESETS["4b"], cancel=threading.Event())
+    logged = capfd.readouterr().err  # where the process logs
+    assert "Retrying GET" in logged and "RuntimeError" in logged
+    assert "sk-secret" not in logged + str(caught.value)
 
 
 @pytest.mark.parametrize("failure, said", [

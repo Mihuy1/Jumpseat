@@ -163,14 +163,14 @@ def test_a_cached_file_is_used_without_contacting_the_hub(monkeypatch, tmp_path)
 
     monkeypatch.setattr(native, "cached", lambda _: tmp_path / FILES[1])
     monkeypatch.setattr("huggingface_hub.hf_hub_download", unexpected)
-    monkeypatch.setattr(native.multiprocessing, "get_context", unexpected)
+    monkeypatch.setattr(native.download_process, "run", unexpected)
     assert native.fetch(FILES) == tmp_path / FILES[1]
     native.download(FILES, unexpected, threading.Event())
 
 
 def test_a_download_cancelled_before_it_starts_starts_no_process(miss_cache, monkeypatch):
-    monkeypatch.setattr(native.multiprocessing, "get_context",
-                        lambda _: pytest.fail("A download process was started"))
+    monkeypatch.setattr(native.download_process, "run",
+                        lambda *_, **__: pytest.fail("A download process was started"))
     cancel = threading.Event()
     cancel.set()
     with pytest.raises(VoiceError, match="Download cancelled"):

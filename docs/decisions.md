@@ -143,7 +143,7 @@ So `tier = "fast"` written by hand becomes `"priority"` when saved.
 2026-12-27. The first one, Parakeet Unified 0.6B, only understands English. The list: [cloud-and-local.md](cloud-and-local.md#speech-models).
 
 - **A fixed list, one file per model.** The pinned transcribe-cpp has to be able to run each one. It is the same package on Windows.
-- **A download runs in a process of its own**, because the Hugging Face library can't stop a single transfer.
+- **A Hugging Face download runs in a process of its own**, for a local model too, because the library can't stop a single transfer.
 - **Cloud Speech uses Gemini Transcribe 1 in `VERBATIM` mode, not `SMART`.** `SMART` takes "Delete everything" for spoken editing and returns nothing.
 
 ## 55. Closing no longer asks because of a title

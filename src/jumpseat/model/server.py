@@ -38,6 +38,7 @@ from pathlib import Path
 
 import httpx
 
+from .. import download_process
 from ..diagnostics import disk_full, redact_hub_logs, redacted
 from .client import KEYS, ModelError, local_client
 
@@ -131,11 +132,10 @@ def download_model_files(
     on_progress: Callable[[DownloadProgress], None] | None = None,
     cancel: threading.Event | None = None,
 ) -> tuple[str, str]:
-    """Downloads missing model and vision files with real byte progress and clean cancellation."""
+    """Downloads missing model and vision files, with byte progress. With `cancel`, each transfer
+    runs in a process of its own, which setting it stops."""
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import LocalEntryNotFoundError
-
-    redact_hub_logs()
 
     def check_cancelled() -> None:
         if cancel is not None and cancel.is_set():
@@ -160,64 +160,80 @@ def download_model_files(
             paths.append(cached)
             continue
 
-        class _ProgressBar:
-            _file = name
-            _index = index
+        def report(progress: tuple[int, int], name: str = name, index: int = index) -> None:
+            if on_progress is not None:
+                on_progress(DownloadProgress(name, index, count, *progress))
 
-            def __init__(self, *args, total: int | None = None, initial: int = 0, **kwargs):
-                self.total = int(total) if isinstance(total, int) and total > 0 else 0
-                self._done = max(0, int(initial or 0))
-                check_cancelled()
-                self._emit()
-
-            def _emit(self) -> None:
-                if on_progress is not None:
-                    on_progress(
-                        DownloadProgress(self._file, self._index, count, self._done, self.total)
-                    )
-
-            def update(self, n: int = 1) -> None:
-                check_cancelled()
-                self._done = max(0, self._done + int(n or 0))
-                self._emit()
-
-            # Xet tracks both compressed transfer and reconstructed file bytes.
-            # Only the latter should advance the file progress indicator.
-            def update_transfer(self, n: int) -> None:
-                check_cancelled()
-
-            def set_postfix_str(self, *args, **kwargs) -> None:
-                pass
-
-            set_transfer_postfix_str = set_postfix_str
-
-            def close(self) -> None:
-                pass
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                self.close()
-                return False
-
-        try:
-            paths.append(hf_hub_download(files.repo, name, tqdm_class=_ProgressBar))
-        except DownloadCancelled:
-            raise
-        except Exception as error:
+        if cancel is None:
+            path, problem = _download_worker(report, files.repo, name)
+        else:
+            try:
+                path, problem = download_process.run(
+                    _download_worker, files.repo, name, cancel=cancel, on_progress=report
+                )
+            except download_process.Cancelled:
+                raise DownloadCancelled("Download cancelled.") from None
+            except download_process.Ended:
+                raise ModelError(f"The download of {name} ended unexpectedly. Try again.") from None
+        if problem:
             check_cancelled()
-            status = getattr(getattr(error, "response", None), "status_code", None)
-            reason = f"HTTP {status}" if status is not None else type(error).__name__
-            log.warning("Downloading %s failed: %s", name, reason, exc_info=redacted(error))
-            # Transport errors can contain signed download URLs.
-            if disk_full(error):
-                raise ModelError(_no_space(name)) from None
-            raise ModelError(
-                f"Could not download {name} from huggingface.co ({reason}). Try again."
-            ) from None
+            raise ModelError(problem) from None
+        paths.append(path)
     check_cancelled()
     return paths[0], paths[1]
+
+
+def _download_worker(
+    report: Callable[[tuple[int, int]], None], repo: str, name: str
+) -> tuple[str, str]:
+    """The path of the downloaded file and "", or "" and what went wrong."""
+    from huggingface_hub import hf_hub_download
+
+    redact_hub_logs()
+
+    class _ProgressBar:
+        def __init__(self, *args, total: int | None = None, initial: int = 0, **kwargs):
+            self.total = int(total) if isinstance(total, int) and total > 0 else 0
+            self._done = max(0, int(initial or 0))
+            self._emit()
+
+        def _emit(self) -> None:
+            report((self._done, self.total))
+
+        def update(self, n: int = 1) -> None:
+            self._done = max(0, self._done + int(n or 0))
+            self._emit()
+
+        # Xet tracks both compressed transfer and reconstructed file bytes.
+        # Only the latter should advance the file progress indicator.
+        def update_transfer(self, n: int) -> None:
+            pass
+
+        def set_postfix_str(self, *args, **kwargs) -> None:
+            pass
+
+        set_transfer_postfix_str = set_postfix_str
+
+        def close(self) -> None:
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.close()
+            return False
+
+    try:
+        return hf_hub_download(repo, name, tqdm_class=_ProgressBar), ""
+    except Exception as error:
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        reason = f"HTTP {status}" if status is not None else type(error).__name__
+        log.warning("Downloading %s failed: %s", name, reason, exc_info=redacted(error))
+        # Transport errors can contain signed download URLs.
+        if disk_full(error):
+            return "", _no_space(name)
+        return "", f"Could not download {name} from huggingface.co ({reason}). Try again."
 
 
 def _no_space(what: str) -> str:

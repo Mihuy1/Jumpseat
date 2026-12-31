@@ -252,7 +252,8 @@ System Settings links) go through `ui/setup_actions.py`.
   only (Gemini, OpenAI, OpenRouter, Cerebras — no Custom URL in Onboarding), with API key Keychain controls,
   cancellable browser OAuth (**Sign in with ChatGPT** with live model list and **Sign in with OpenRouter**), tested
   models plus live fetched models for Gemini and Cerebras and **"Other model…"**, and inline **Test connection**; or reuses `ui/local_form.py` for **Holo 3.1 4B** /
-  **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar.
+  **9B** selection, free disk space, memory and cache checks, and cancellable download with progress bar. **Cancel**
+  stops the transfer. Downloading again keeps the files that had finished, and starts the cancelled one over.
   Cloud requires a saved key or sign-in before proceeding. The tray and input watcher start after **Finish setup**.
 - Step 3 (**Speech**) uses the same Speech model picker as **Settings → Speech**. Local is selected on first run.
   Jumpseat uses your macOS preferred languages and enabled keyboards to preselect the top recommendation, which
@@ -319,7 +320,7 @@ System Settings links) go through `ui/setup_actions.py`.
 |---|---|
 | main | Qt, all state |
 | `load` / `reload-model` | starts the input watcher if needed, reads settings and credentials or starts the local model server |
-| setup workers | connection tests, browser sign-in, model listing, downloads and permission checks report to Qt through signals |
+| setup workers | connection tests, browser sign-in, model listing, downloads and permission checks report to Qt through signals; a local model downloads in a process of its own |
 | `voice` | downloads (in a process of its own, so that it can be cancelled), loads and closes the Speech model, opens and closes the microphone, transcribes; one job at a time |
 | `speech-download` | a download started in Onboarding or Settings, or following the app's |
 | `agent` | one per task; blocks in `confirm` until there is an answer |
