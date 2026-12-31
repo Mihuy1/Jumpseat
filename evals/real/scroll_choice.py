@@ -18,7 +18,7 @@ from types import SimpleNamespace
 from jumpseat import listing
 from jumpseat.agent import scrolling
 from jumpseat.agent.prompt import messages, observation, schema
-from jumpseat.desktop.grouping import main_text
+from jumpseat.desktop.areas import main_text
 from jumpseat.types import Observation
 
 from . import service

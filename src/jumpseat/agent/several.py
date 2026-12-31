@@ -108,7 +108,7 @@ def alone_in_front(tab: Element, obs: Observation) -> bool:
 
 def _key(e: Element, obs: Surroundings) -> tuple:
     """What it is. A tab without numbers: unread counts and times change by themselves. Anything else exactly, with
-    the title and details of its item: mails of one sender differ in those only, and lists reuse their rows."""
+    the title and details of what it belongs to: mails of one sender differ in those only, and lists reuse their rows."""
     if is_tab(e):
         return e.role, e.secure, re.sub(r"\d+", "", e.name).strip(), re.sub(r"\d+", "", e.context).strip()
     owner = obs.of(e)

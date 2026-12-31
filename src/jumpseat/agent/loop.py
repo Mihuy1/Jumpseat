@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from .. import listing, spans
+from ..desktop.areas import main_text
 from ..desktop.base import PAGE_PATIENCE, Desktop, observe_page
-from ..desktop.grouping import main_text
 from ..model.client import Garbled, Model, ModelError, encode_png, observe_streams
 from ..never import Never
 from ..types import (
@@ -25,7 +25,6 @@ from ..types import (
     DesktopError,
     Element,
     Event,
-    Item,
     Kind,
     Observation,
     Outcome,
@@ -46,7 +45,7 @@ from .prompt import LONGEST_ANSWER, last_note, messages, not_complete, observati
 from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, Surroundings, item_of, name_of, named_around, phrase, quote, surround_of
+from .words import Phrase, Surroundings, name_of, named_around, phrase, quote, surround_of
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
@@ -110,12 +109,9 @@ class Agent:
                  confirm: Callable[[str], bool], dry_run: bool = False, mode: str = approval.SOME,
                  max_actions: int = 40, max_seconds: float = 300,
                  runs: Path | None = None, never: Never = approval.NO_LIST,
-                 memory: Memory | None = None, draws: bool = False, host: str | None = None,
-                 screen_list: str = "plain") -> None:
+                 memory: Memory | None = None, draws: bool = False, host: str | None = None) -> None:
         """`model`: None when there is no planning model, and then only Instant Actions are done."""
         self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
-        if hasattr(desktop, "include_unnamed"):
-            desktop.include_unnamed = bool(getattr(model, "host", ""))
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
         self.max_actions, self.max_seconds = max_actions, max_seconds
@@ -123,7 +119,6 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the Requests before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
-        self.screen_list = screen_list  # or "grouped"; read when a Request starts
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None
@@ -175,8 +170,6 @@ class Agent:
         self._reset_instant()
         host = getattr(self.model, "host", "") if self.model is not None or self.host is None else self.host
         self._cloud = bool(host)  # also for an Instant Action without the model, which a cloud model is told of later
-        if hasattr(self.desktop, "plain_list"):  # once, so that it can't change during a Request
-            self.desktop.plain_list = self.screen_list == "plain"
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         if host:  # a cloud model is told of several, Holo of the last one
             earlier = self.memory.recall(host, self.never) if self.memory else []
@@ -848,9 +841,8 @@ class Agent:
         main = main_text(obs) if more and not why else None
         if more and not why:
             obs.column = self._column(obs, main, SEARCH if reading else 0.25)
-        limit = listing.LOCAL_PLAIN_LIMIT if obs.outline and not cloud else None  # None: what the list itself takes
+        limit = listing.LIMIT if cloud else listing.LOCAL_LIMIT
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
-        screen_list = "plain" if getattr(self.desktop, "plain_list", False) else "grouped"
         self._shown = shown.ids
         self._unread = shown.unread and not reading
         self._read = (Page(len(self._turns), reading, obs.window, obs.url, listing.page_text(obs)) if reading else None)
@@ -878,7 +870,7 @@ class Agent:
             try:
                 answer = self.model.complete(
                     messages(self._request, self._turns, seen, self._background, self.draws, cloud, image_url=image_url,
-                             plain_list=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages}),
+                             listed=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages}),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
                            targets=targets, reads=self._unread),
                     stop=self.desktop.stop, **how)
@@ -892,7 +884,7 @@ class Agent:
                 bad = answer if isinstance(error, ValueError) else ""
                 self._trace.write("decision", screen=seen, answer=bad, error=str(error),
                                   model_seconds=round(time.monotonic() - began, 2),
-                                  screenshot=bool(image_url), list=screen_list)
+                                  screenshot=bool(image_url))
                 if again:
                     if isinstance(error, Garbled):
                         raise
@@ -908,8 +900,7 @@ class Agent:
         elif action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
-        elif numbered and (meant := means_named(action.text, target, obs, shown.ids)
-                           or means_item(action.text, target, obs, shown.ids)):
+        elif numbered and (meant := means_named(action.text, target, obs, shown.ids)):
             action, target = replace(action, id=meant.id), meant
         chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
         secret = any(e.secure for e in (target, *chosen) if e is not None)
@@ -918,7 +909,7 @@ class Agent:
             self._trace.conceal()
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
-                          screenshot=bool(image_url), list=screen_list, read_page=self._unread)
+                          screenshot=bool(image_url), read_page=self._unread)
         if action.id is not None and action.id not in shown.ids and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -1012,7 +1003,7 @@ class Agent:
         if double:
             if element is None or not _valid_rect(element.rect) or point and not element.rect.contains(*point):
                 raise DesktopError("I couldn’t identify the double-click target. Choose its number or visible label")
-            if not _matches_double_click(action, element, obs):
+            if not _matches_double_click(action, element):
                 raise DesktopError("the double-click target doesn’t match the name. Choose its number or visible label")
             if why := self._blocked_double_click_destination(element, obs):
                 self._trace.write("blocked", action=words.ask, why=why)
@@ -2375,7 +2366,7 @@ class Agent:
             return approval.blocked(Action(Kind.OPEN), obs, target=address, never=self.never)
         if obs.app_id.casefold() not in {"com.apple.finder", "com.apple.spotlight"}:
             return ""
-        label = _double_click_name(element, obs)
+        label = _double_click_name(element)
         if why := approval.blocked_app(AppRef(label, ""), self.never):
             return why
         with suppress(DesktopError):
@@ -2596,8 +2587,7 @@ class Agent:
         memberships = original_places.get(element.id, [])
         if len(memberships) > 1:
             return record("ambiguous_original")
-        original_place = memberships[0] if memberships else None
-        owner = original_place[0] if original_place is not None else None
+        owner = memberships[0] if memberships else None
         fields = _recheck_fields(obs)
         state = _button_state(element)
 
@@ -2616,11 +2606,11 @@ class Agent:
             if len(memberships) > 1:
                 return None, "ambiguous_target"
             place = memberships[0] if memberships else None
-            if _name(same) != name or same.context != element.context or place != original_place:
+            if _name(same) != name or same.context != element.context or place != owner:
                 return None, "context_changed"
             others = (e for e in peers if e is not same and e.context == element.context)
             if (len(original_peers) == 1 and len(peers) != 1
-                    or any(owner in ([p[0] for p in places.get(e.id, [])] or [None]) for e in others)):
+                    or any(owner in (places.get(e.id) or [None]) for e in others)):
                 return None, "ambiguous_target"
             if (same.native_id, same.page, same.closes, same.unshown) != (
                     element.native_id, element.page, element.closes, element.unshown):
@@ -2720,7 +2710,7 @@ class Agent:
         if double:
             fresh, current = found
             assert current is not None  # both double-click routes require an identified target
-            double_target = (_place_of(fresh), _double_click_name(current, fresh).casefold())
+            double_target = (_place_of(fresh), _double_click_name(current).casefold())
             if double_target in self._unverified_doubles:
                 self._note(DOUBLE_CLICKED)
                 return None
@@ -2827,7 +2817,7 @@ class Agent:
                 return (not unclear and now.window_key == obs.window_key and _spotlight_ready(now)
                         and now.focused.value == expected)
             if double:
-                target = replace(element, name=_double_click_name(element, obs))
+                target = replace(element, name=_double_click_name(element))
                 href = special.link_address(element) if element.role == "link" else ""
                 return not unclear and special.link_arrived(self.desktop, target, obs, now, href)
             if isinstance(action, instant.apps.OpenSite):
@@ -3386,33 +3376,22 @@ def _readable_for_recheck(element: Element, obs: Observation) -> bool:
 
 
 def _button_places(obs: Observation, peers: list[Element]) -> dict[int, list[tuple]]:
-    """Describe same-name buttons by area and item or outline group without relying on observation-local IDs."""
+    """Describe same-name buttons by area and what they belong to, without relying on observation-local IDs."""
     ids = {e.id for e in peers}
     places: defaultdict[int, list[tuple]] = defaultdict(list)
-    if obs.outline:
-        areas_by_id: defaultdict[int, list[str]] = defaultdict(list)
-        for area in obs.areas:
-            for entry in area.entries:
-                if not isinstance(entry, Item) and entry in ids:
-                    areas_by_id[entry].append(area.name)
-        owners = Surroundings(obs)
-        for e in peers:
-            owner = owners.of(e)
-            area_names = areas_by_id.get(e.id) or ([""] if owner is not None else [])
-            for area_name in area_names:
-                if owner is not None:
-                    places[e.id].append(((area_name, owner.title, owner.details), False))
-                else:
-                    places[e.id].append(((area_name,), False))
-        return places
+    areas_by_id: defaultdict[int, list[str]] = defaultdict(list)
     for area in obs.areas:
-        for entry in area.entries:
-            if isinstance(entry, Item):
-                for id in (entry.open, *entry.parts):
-                    if id in ids:
-                        places[id].append(((area.name, entry.title, entry.details), id == entry.open))
-            elif entry in ids:
-                places[entry].append(((area.name,), False))
+        for i in ids.intersection(area.entries):
+            areas_by_id[i].append(area.name)
+    owners = Surroundings(obs)
+    for e in peers:
+        owner = owners.of(e)
+        area_names = areas_by_id.get(e.id) or ([""] if owner is not None else [])
+        for area_name in area_names:
+            if owner is not None:
+                places[e.id].append((area_name, owner.title, owner.details))
+            else:
+                places[e.id].append((area_name,))
     return places
 
 
@@ -3439,17 +3418,15 @@ def _target(action: Action, obs: Observation) -> Element | None:
     return obs.by_id(action.id) if action.id is not None else None
 
 
-def _double_click_name(element: Element, obs: Observation) -> str:
-    item = item_of(element, obs)
-    name = item.title if item and item.open == element.id and item.title else element.name
-    return re.sub(r"\.app$", "", name.strip(), flags=re.IGNORECASE)
+def _double_click_name(element: Element) -> str:
+    return re.sub(r"\.app$", "", element.name.strip(), flags=re.IGNORECASE)
 
 
-def _matches_double_click(action: Action, element: Element, obs: Observation) -> bool:
-    """Use its own name or item title, never the name of a nearby control or container."""
+def _matches_double_click(action: Action, element: Element) -> bool:
+    """Use its own name, never the name of a nearby control or container."""
     said = _words(action.text)
     wanted = said - NOT_NAMES - {"app", "application", "file", "folder", "result"} or said
-    return bool(wanted) and any(wanted <= _words(name) for name in (element.name, _double_click_name(element, obs)))
+    return bool(wanted) and any(wanted <= _words(name) for name in (element.name, _double_click_name(element)))
 
 
 def _in_view(found: drawing.Found, column: Column | None) -> bool:
@@ -3646,25 +3623,6 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
     return found[0] if len(found) == 1 else None
 
 
-def means_item(said: str, target: Element | None, obs: Observation,
-               ids: frozenset[int]) -> Element | None:
-    """The model says the title of an item but gives the number of a control in it, such as "More":
-    what opens the item. None when what it says fits the control too. A link there may repeat the title, as an address or
-    after the site's name, and leads somewhere else: the title alone means the item."""
-    if obs.outline:
-        return None
-    item = item_of(target, obs) if target else None
-    if item is None or item.open == target.id or item.open not in ids:
-        return None
-    if (target.role == "link" or target.nameless) and _calls(said, item.title) and not _calls(said, target.name):
-        return obs.by_id(item.open)
-    if target.nameless:  # "upvote" and the title: what it does, and to which item
-        return None
-    wanted = _words(said) - NOT_NAMES
-    own = _words(f"{target.name} {target.value or ''}")
-    return obs.by_id(item.open) if wanted & _words(item.title) - own and not wanted & own else None
-
-
 def means_further(said: str, obs: Observation) -> Passage | None:
     """The text of the page, out of view, that is called just this, such as the title of a post further down. None when it is
     written in view too, or is too short to be sure of."""
@@ -3756,21 +3714,14 @@ def _unfilled(before: Observation, now: Observation) -> bool:
 
 
 def _things_in(obs: Observation, names: tuple[str, ...]) -> list[tuple[str, str]]:
-    """Page controls and texts in these areas, including the text details of grouped items."""
+    """Page controls and texts in these areas."""
     by_id = {e.id: e for e in obs.elements if e.page}
     found: list[tuple[str, str]] = []
     for area in obs.areas:
         if area.name not in names:
             continue
         for entry in area.entries:
-            if isinstance(entry, Item):
-                for i in (entry.open, *entry.parts):
-                    if (e := by_id.get(i)) and e.name.strip():
-                        found.append((e.role, e.name))
-                for text in entry.details:
-                    if text.strip():
-                        found.append(("text", text))
-            elif (e := by_id.get(entry)) and e.name.strip():
+            if (e := by_id.get(entry)) and e.name.strip():
                 found.append((e.role, e.name))
     return found
 
@@ -3945,22 +3896,13 @@ def _radio_peers(element: Element, obs: Observation) -> list[Element]:
     """Other option buttons in the same group as `element`."""
     candidates = [e for e in obs.elements
                   if e.role == "radio" and e.id != element.id and not e.secure and e.page == element.page]
-    if obs.outline:
-        by_id = {e.id: e for e in candidates}
-        path = Surroundings(obs).paths.get(element.id)
-        if path:
-            for ancestor in reversed(path[:-1]):
-                inside = _radios_under(ancestor, by_id)
-                if inside:
-                    candidates = inside
-                    break
-    elif obs.areas:
-        area_ids = {i for area in obs.areas
-                    for ids in [{e if isinstance(e, int) else e.open for e in area.entries}
-                                | {p for e in area.entries if isinstance(e, Item) for p in e.parts}]
-                    if element.id in ids for i in ids}
-        if area_ids:
-            candidates = [e for e in candidates if e.id in area_ids]
+    by_id = {e.id: e for e in candidates}
+    path = Surroundings(obs).paths.get(element.id) or ()
+    for ancestor in reversed(path[:-1]):
+        inside = _radios_under(ancestor, by_id)
+        if inside:
+            candidates = inside
+            break
     return [e for e in candidates if e.context == element.context]
 
 
@@ -3976,7 +3918,7 @@ def _radios_under(line, by_id: dict[int, Element]) -> list[Element]:
 
 
 def _radio_change(element: Element, obs: Observation, prev: Element) -> str:
-    group = element.context.strip() or (named_around(element, obs).strip() if obs.outline else "")
+    group = element.context.strip() or (named_around(element, obs).strip())
     if group:
         return f"Set {quote(group)} to {quote(element.name)} from {quote(prev.name)}"
     return f"Selected {quote(element.name)} from {quote(prev.name)}"

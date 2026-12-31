@@ -9,17 +9,17 @@ import os
 import sys
 import time
 from collections.abc import Iterator
-from dataclasses import asdict, fields, replace
+from dataclasses import asdict, fields
 from pathlib import Path
 
 from jumpseat import listing
 from jumpseat.agent import approval
-from jumpseat.desktop import grouping
-from jumpseat.desktop.macos_tree import Node, read_tree, role_of
+from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import Node, role_of
 from jumpseat.never import Never
-from jumpseat.types import Address, DesktopError, Item, Observation, Rect
+from jumpseat.types import Address, DesktopError, Observation, Rect
 
-VERSION = 1
+VERSION = 2
 
 
 def encode(node: Node, numbers: Iterator[int] | None = None) -> dict:
@@ -45,38 +45,25 @@ def decode(data: dict) -> Node:
     return Node(kids=[decode(k) for k in attrs.pop("kids")], **attrs)
 
 
-def analyze(page: Node, more: int) -> dict:
+def analyze(page: Node, local: bool = False) -> dict:
     nodes = {node: i for i, node in enumerate(page.walk(), 1)}
-    elements, shortened, where = read_tree([page], unnamed=bool(more))
-    flat = Observation("Browser", "", "", elements, shortened=shortened)
-    areas = grouping.group([page], elements, where)
-    grouped = replace(flat, areas=areas)
-    before = listing.describe(flat, more=more)
-    after = listing.describe(grouped, more=more)
-    sources = {i: nodes.get(n) for i, (_, n) in where.items()}
+    read = plain.read([page], browser=False)
+    obs = Observation("Browser", "", "", read.elements, outline=read.outline, areas=read.areas)
+    shown = listing.describe(obs, listing.LOCAL_LIMIT) if local else listing.describe(obs, more=listing.MORE)
+    sources = {i: nodes.get(n) for i, (_, n) in read.where.items()}
     kept = set(sources.values())
-    dropped = [i for n, i in nodes.items() if i not in kept and n.visible
-               and n.enabled and role_of(n) not in (None, "", "text")]
-    by_id = {e.id: e for e in elements}
-    hidden_names = []
-    for area in areas:
-        for item in area.entries:
-            if isinstance(item, Item):
-                parts = [by_id[i] for i in item.parts]
-                for part in parts:
-                    if part.id in after.ids and listing._part_name(part, item.title, parts) in ("", "…"):
-                        hidden_names.append(part.id)
     return {
-        "node_count": len(nodes), "shortened": shortened,
-        "elements": [{"node": sources[e.id], "id": e.id, "role": e.role, "name": e.name, "href": e.href,
-                      "context": e.context, "rect": e.rect} for e in elements],
-        "areas": [asdict(area) for area in areas],
-        "flat": before.text, "grouped": after.text,
+        "node_count": len(nodes),
+        "elements": [{"node": sources.get(e.id), "id": e.id, "role": e.role, "name": e.name, "href": e.href,
+                      "context": e.context, "rect": e.rect} for e in read.elements],
+        "areas": [asdict(area) for area in read.areas],
+        "list": shown.text,
         "review": {
-            "raw_controls_without_direct_element": dropped,
-            "flat_only_ids": sorted(before.ids - after.ids),
-            "grouped_only_ids": sorted(after.ids - before.ids),
-            "part_ids_with_elided_name": hidden_names,
+            "controls_without_element": [
+                {"node": i, "why": read.omitted.get(n, "")} for n, i in nodes.items()
+                if i not in kept and n.visible and n.enabled and role_of(n) not in (None, "", "text")],
+            "ids_left_out": [e.id for e in read.elements
+                             if e.role != "text" and e.enabled and not e.secure and e.id not in shown.ids],
         },
     }
 
@@ -87,7 +74,7 @@ def snapshot(obs: Observation, page: Node, never: Never, page_url: str) -> dict:
         raise ValueError("Need one readable, unblocked web page without secure input.")
     raw = encode(page)
     return {"version": VERSION, "truncated": obs.truncated, "page": raw,
-            "baseline": analyze(decode(raw), listing.MORE)}
+            "baseline": analyze(decode(raw))}
 
 
 class CaptureRead:
@@ -132,8 +119,8 @@ def main() -> int:
     take.add_argument("--delay", type=float, default=5)
     replay = commands.add_parser("replay", help="Run current code on a saved tree, without macOS or network")
     replay.add_argument("path", type=Path)
-    replay.add_argument("--view", choices=["raw", "elements", "areas", "flat", "grouped", "review", "diff",
-                                            "report"], default="diff")
+    replay.add_argument("--view", choices=["raw", "elements", "areas", "list", "review", "report"],
+                        default="list")
     replay.add_argument("--local", action="store_true", help="Use the local model's listing budget")
     replay.add_argument("--check", action="store_true", help="Exit 1 if the cloud report changed since capture")
     args = parser.parse_args()
@@ -152,20 +139,15 @@ def main() -> int:
             return 0
         if args.local and args.check:
             parser.error("--check compares the cloud baseline only")
-        report = analyze(decode(data["page"]), 0 if args.local else listing.MORE)
-        if args.view == "diff":
-            print("\n".join(difflib.unified_diff(report["flat"].splitlines(), report["grouped"].splitlines(),
-                                                 fromfile="flat", tofile="grouped", lineterm="")))
-            print(json.dumps(report["review"], indent=2))
-        else:
-            value = {"report": report, "raw": data["page"], **report}[args.view]
-            print(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2))
+        report = analyze(decode(data["page"]), args.local)
+        value = {"report": report, "raw": data["page"], **report}[args.view]
+        print(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2))
         if not args.check:
             return 0
         current = json.loads(json.dumps(report))
         if current != data["baseline"]:
-            print("\n".join(difflib.unified_diff(data["baseline"]["grouped"].splitlines(),
-                                                 report["grouped"].splitlines(), fromfile="captured",
+            print("\n".join(difflib.unified_diff(data["baseline"]["list"].splitlines(),
+                                                 report["list"].splitlines(), fromfile="captured",
                                                  tofile="current", lineterm="")), file=sys.stderr)
             print("Replay differs from capture. Changed sections: " +
                   ", ".join(k for k, v in current.items() if v != data["baseline"].get(k)),

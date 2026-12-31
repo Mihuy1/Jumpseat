@@ -37,13 +37,13 @@ def test_card_replay_and_baseline_check(tmp_path, monkeypatch, capsys):
     with pytest.raises(FileExistsError):
         ax.save(path, data)
     report = data["baseline"]
-    assert report["review"]["part_ids_with_elided_name"] == [2]
-    assert report["elements"][1]["node"] == data["page"]["kids"][0]["kids"][1]["node"]
+    button = next(e for e in report["elements"] if e["role"] == "button")
+    assert button["node"] == data["page"]["kids"][0]["kids"][1]["node"]
+    assert report["review"] == {"controls_without_element": [], "ids_left_out": []}
     monkeypatch.setattr(sys, "argv", ["ax_snapshot", "replay", str(path), "--check"])
     assert ax.main() == 0
-    diff = capsys.readouterr().out
-    assert f'button "{TITLE}"' in diff and 'button "…"' in diff
-    data["baseline"]["grouped"] = "old listing"
+    assert f'button "{TITLE}"' in capsys.readouterr().out
+    data["baseline"]["list"] = "old listing"
     path.write_text(json.dumps(data))
     assert ax.main() == 1
     assert "-old listing" in capsys.readouterr().err

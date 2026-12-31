@@ -1,4 +1,4 @@
-"""Check Plain list coverage on private saved windows using only roles, reasons and counts."""
+"""Check what the Screen list covers of private saved windows using only roles, reasons and counts."""
 from __future__ import annotations
 
 import argparse

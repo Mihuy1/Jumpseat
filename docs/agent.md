@@ -13,7 +13,6 @@ When the model becomes available, the app and CLI resume that Request with `inst
 goes directly to planning even if the Current window changed while waiting.
 
 1. **Look.** `desktop.observe()` reads the Current window. `listing.describe()` writes the [Screen list](screen-list.md).
-   Cloud models and Holo use the Plain list by default.
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short Note (`note`, at most 400 characters) with a cloud model or a short `thought` (at most 200 characters)
    with Holo, one action, and whether that action completes the request (`request_complete`), as JSON under a
@@ -193,10 +192,7 @@ In a window that was only partly read, the first three go by what is listed. The
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
 words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
-that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
-item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
-an address or the site's name before it, gives way to the title too. For the [Plain list](screen-list.md#the-plain-list),
-there are no Items, so the Item-based correction (`means_item`) does not run; the name checks stay.
+that has no number (searched for by sight), or a thing elsewhere on the list with exactly that name.
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
@@ -342,12 +338,12 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
 - **Nor does a group with a button or link without a name.** Alone, one follows the ordinary questions: it is asked about
   only when what the model says of it is serious, such as "Delete". Just before the click it must be the very same control, with the same address and
   the same text around it. What the model says of it is a guess at what it does, so it is not corrected to another control of
-  that name. In the Grouped list, only the exact Item title redirects the click to the Item.
+  that name.
 - **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
 - **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
   of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,
   context, and title and details of what it belongs to, numbers included, as lists reuse their rows.
-  The Plain list gets these from the [outline](screen-list.md#what-a-control-belongs-to). The Grouped list uses the Item. Only a tab may be renamed a little: unread counts,
+  These come from the [outline](screen-list.md#what-a-control-belongs-to). Only a tab may be renamed a little: unread counts,
   "playing".
 - **It stops** at a dialog or question that wasn't there, another window, another page (for things in a page), a thing it can't find,
   a tab that stays, the stop key or the user's input. After a dialog the request ends as "Please check" and the dialog stays open:
@@ -496,7 +492,7 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 - **Done** only when the start of the place is in view on the same page, with nothing over it: "Scrolled to “Comments”", or
   "“Comments” was in view already". The Request goes on when the model says more is to be done.
 - **A highlight is drawn when the Request ends** (`Agent._highlighted`), on the very thing that was scrolled to, so that a later
-  Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same Item for
+  Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same control for
   different words. After a Pause during this check it reads the Current window again without repeating the Action.
   Nothing is scrolled back for it. The marks of a final answer go in the same drawing,
   and one place gets one mark. If the place is out of view or another page is in front by then: "I could not mark “Comments”,
@@ -544,8 +540,8 @@ without a specific place to mark. For showing one section, heading, result or pa
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
   may be named loosely ("main" for "main content") if just one area fits. Words that aren't on the screen are a mark without a place,
-  also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
-- **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
+  also with an id, unless they are what the list says of that thing.
+- **Marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
   inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
   kinds or narrow a text search. Words near a number are looked for in the same card or section first. Without another mark to guide it,
   Jumpseat prefers an exact name over a longer caption. Equally good matches are left unmarked. Text out of view is brought into view as below.
@@ -715,8 +711,8 @@ and clicks chosen by sight use their existing checks.
 - The original, fresh, and extra views must be complete and free of secure input or secure focus. Page buttons require
   a known address, and an unreadable address prevents recovery.
 - The button must have a unique `desktop.same` match in each view and be distinguishable from same-name buttons by
-  context, area, and item. Matching native IDs are an additional check. Distinct IDs alone cannot disambiguate controls.
-- Both new views must preserve button state, item membership and opener status, app, window and title, page addresses,
+  context, area, and card. Matching native IDs are an additional check. Distinct IDs alone cannot disambiguate controls.
+- Both new views must preserve button state, what the button belongs to, app, window and title, page addresses,
   dialog, and editable-field context, focus, and non-secure values. Each view is checked against the safety rules and
   must produce the exact same approval question.
 - The button needs valid geometry. Its center may move up to 36 points per axis (`RECHECK_DRIFT`) from the original and

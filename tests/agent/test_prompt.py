@@ -27,7 +27,7 @@ def test_inline_schema_is_local_only(draws):
         draws=draws, local_drawing_prompt=draws
     )
     assert rules == (prompt.RULES + prompt.SCROLLING + prompt.IN_VIEW + prompt.DRAWING if draws else prompt.RULES)
-    assert cloud.startswith(prompt.CLOUD_RULES)
+    assert cloud.replace(prompt.IMAGES, "").startswith(prompt.CLOUD_RULES)
     assert (prompt.SCREENSHOT_MARKS in cloud) is draws
     assert "output_format" not in cloud
 
@@ -233,13 +233,10 @@ def test_what_code_tells_the_model_names_the_tools_it_has(cloud):
     assert ("Use type_in_field on the numbered" in prompt.observation(spotlight, "", cloud=cloud)) is cloud
 
 
-def test_plain_list_cloud_prompt_explains_image_lines_and_never_changes_holo():
+def test_only_the_cloud_prompt_with_a_list_explains_image_lines():
     for draws in (False, True):
-        cloud_plain = prompt.messages("hi", [], "list", draws=draws, cloud=True, plain_list=True)[0]["content"]
-        cloud_grouped = prompt.messages("hi", [], "list", draws=draws, cloud=True, plain_list=False)[0]["content"]
-        holo_plain = prompt.messages("hi", [], "list", draws=draws, cloud=False, plain_list=True)[0]["content"]
-        holo_grouped = prompt.messages("hi", [], "list", draws=draws, cloud=False, plain_list=False)[0]["content"]
-        assert prompt.PLAIN_IMAGES in cloud_plain
-        assert prompt.PLAIN_IMAGES not in cloud_grouped
-        assert holo_plain == holo_grouped
-        assert prompt.PLAIN_IMAGES not in holo_plain
+        def system(cloud, listed, draws=draws):
+            return prompt.messages("hi", [], "list", draws=draws, cloud=cloud, listed=listed)[0]["content"]
+
+        assert prompt.IMAGES in system(True, True) and prompt.IMAGES not in system(True, False)
+        assert system(False, True) == system(False, False) and prompt.IMAGES not in system(False, True)

@@ -1,8 +1,7 @@
 # Evals
 
-The pretend desktops in the general agent tests use the [Plain list](screen-list.md#the-plain-list) by default.
-Use `screen(..., grouped=True)` for Grouped list behavior. Use `changed_screen` when replacing controls or
-areas on a screen made by the helper so its outline follows the new numbers.
+The pretend desktops in the general agent tests write the same [Screen list](screen-list.md) as the app. Use `changed_screen`
+when replacing controls or areas on a screen made by the helper so its outline follows the new numbers.
 
 ## Instant Actions
 
@@ -105,7 +104,7 @@ Actions for the run. It exits if the app's instructions that B is made from have
 
 ## Replay a page through the accessibility pipeline
 
-Use this when an item opens the wrong thing or a useful label disappears. Start capture on macOS with
+Use this when a click opens the wrong thing or a useful label disappears. Start capture on macOS with
 Accessibility permission and switch to the browser within five seconds. Choose a fresh file for each case.
 
     uv run python -m evals.real.ax_snapshot capture runs/ax/post.json --delay 5
@@ -120,20 +119,20 @@ Keep captures in the ignored `runs/` directory. They can contain private text an
 rejects blocked pages, secure input and secure fields and omits editable field values. It cannot recognize
 all sensitive content. Review and sanitize a snapshot before sharing it or making a test fixture.
 
-The default diff compares the same extracted elements with and without grouping. Use `--view` to follow
-an individual control through the pipeline.
+By default it prints the Screen list that today's code makes of the page. Use `--view` to follow an individual control through
+the pipeline.
 
 | View | What to check |
 |---|---|
 | `raw` | AX roles, names, bounds, children and pressability. Each node has a snapshot number. |
-| `elements` | Map a listing ID back to its source node. Synthesized text may have no direct source. |
-| `areas` | Which control opens an item and which controls became its parts. |
-| `flat`, `grouped` | The two listings at the cloud budget. Add `--local` for the smaller budget. |
-| `review` | Visible controls without a direct element, IDs unique to either listing and parts reduced to empty names or ellipses. |
+| `elements` | Map a listing ID back to its source node. Joined text and made-up close buttons may have no direct source. |
+| `areas` | Which elements are in the main content, the sidebar and so on. |
+| `list` | The Screen list with the cloud model's limit. Add `--local` for Holo's. |
+| `review` | Visible controls without an element of their own, with the reason if it is known, and the IDs left out of the list. |
 | `report` | All processed stages as JSON. |
 
-Review flags are leads. Deduplication or different space budgets can explain a missing ID.
-After changing extraction or grouping, run the following command against the original file.
+Review flags are leads. Deduplication or the limit can explain a missing ID. Snapshots from before 2026-12-31 can't be replayed.
+After changing how the page is read or written, run the following command against the original file.
 
     uv run python -m evals.real.ax_snapshot replay runs/ax/post.json --check --view review
 
@@ -141,72 +140,16 @@ It exits 1 if the processed cloud report changed and shows the listing diff agai
 A change can be intentional. Check that the post and photo remain distinguishable before accepting it.
 The eval measures representation only. It cannot establish where an actual click navigates.
 
-## Check Plain list coverage on saved windows
+## Check what the Screen list covers on saved windows
 
 Run the check on a private folder of Current window captures from `evals.real.parsing capture`.
 
     uv run python -m evals.real.plain_coverage runs/parsing
 
-The check compares source controls with the numbered Plain list and totals them by role and reason. It also counts incomplete
+The check compares source controls with the numbered Screen list and totals them by role and reason. It also counts incomplete
 captures and exits unsuccessfully if a read fails, there are no saved windows, or a control is missing without a reason. A
 control that was left out because the list was too long counts as `over-limit`. The
 check runs offline and prints only counts, roles and reasons. Keep the saved windows in ignored `runs/` and out of CI.
-
-## Compare Grouped and Plain lists on saved windows
-
-`evals.real.parsing_compare` runs single-decision Requests on saved Current windows with both the Grouped list and the Plain
-list, without real clicks. Both Screen lists, the cloud prompt and the Actions come from the app's own code (`MacDesktop.observe`'s
-Grouped path, `desktop/plain.py`, `listing.describe` with `listing.MORE`, `special.offered`, `special.targets`, and
-`agent/prompt.py`).
-
-First replace personal details with a private JSON file stored under ignored `runs/`:
-
-    uv run python -m evals.real.parsing_compare redact --src runs/parsing --out runs/parsing-redacted --private runs/private.json
-
-The private file maps words to invented stand-ins and whole texts to made-up replacements by tree number:
-
-```json
-{
-  "replace": {
-    "Real Name": "Alex Rivera",
-    "real@example.com": "alex@example.test"
-  },
-  "texts": {
-    "window_stem": {
-      "42": "Invented replacement text for node 42"
-    }
-  }
-}
-```
-
-`replace` runs once across all text fields including URLs, window titles and `current`, ignoring case, with the same stand-in
-each time. It refuses stand-ins that still contain a private word. `texts` swaps whole texts by tree number (a string, or an
-object of node text fields such as `{"value": "..."}`) before `replace` runs, including blanked editable fields whose `value`
-is `null`. Replacing a whole field value clears descendant text as well, unless explicitly replaced. Redact old
-windows again before running the comparison, and repeat redaction whenever the private rules change. The runner checks
-the redaction version and the rules digest. Redaction checks that tree numbers and shape stay identical so right answers still hold.
-
-Inspect either list for a redacted window, run Gemini 3.8 Flash (`flash38`) and GPT-6 Luna (`luna`) concurrently, and print the
-summary table with Plain list misses:
-
-    uv run python -m evals.real.parsing_compare show runs/parsing-redacted/sample.json --list plain
-    uv run python -m evals.real.parsing_compare run --windows runs/parsing-redacted --tasks runs/tasks1.json runs/tasks2.json \
-        --private runs/private.json --out runs/parsing-results.jsonl --models flash38,luna --concurrency 4
-    uv run python -m evals.real.parsing_compare summary runs/parsing-results.jsonl
-
-Task files are JSON arrays. Each entry has `screen`, `request`, an optional `luna` boolean (for `--luna`), and either `right`
-(a list of tree numbers for Action Requests) or `answer` (a list of required words/phrases for question Requests, judged in code
-from the model's final answer text, ignoring case and extra whitespace).
-
-`run` refuses windows without a redaction marker, windows or Requests/answers that still contain a word from `replace`, and any
-output path outside `runs/`. It alternates which Screen list goes first per Request, saves finished rows as they arrive so
-rerunning the same command resumes, and coordinates per-model cooldowns on rate limits. Exhausted rate limits and service
-errors go to `<out>.lost.jsonl` with `counts: false` so they never count as wrong and retry on resume. `summary` prints right
-answers, `app_ok` (after the app's own corrections), input tokens and seconds per model and list, followed by every Plain list
-miss with expected and chosen tree numbers and lines for manual explanation. A listed link picked with a tool that was not
-offered is right but not `app_ok`, as the app would ask for a click first. The drawing instructions are left out, so the
-instructions are shorter than in the app and the same for both lists. The results are in
-[decision 64](decisions.md#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list).
 
 ## The user's own requests
 
@@ -214,7 +157,7 @@ instructions are shorter than in the app and the same for both lists. The result
     uv run python -m evals.real.live --part 1/2         # real websites; also --fresh, --wide, --reddit (lists of posts), --only "word,word"
     uv run python -m evals.real.apps                    # real apps with real input: only when asked for
     uv run python -m evals.real.appbench --out DIR      # two planning models in eleven Mac apps, real input: only when asked for
-    uv run python -m evals.real.listbench --dry-run      # the Screen list comparison's blocks; without --dry-run real input, only when asked for
+    uv run python -m evals.real.listbench --dry-run      # 24 Requests on 12 sites and apps: what is blocked; without --dry-run real input, only when asked for
     uv run python -m evals.real.reading runs/reading/tasks.json --out runs/reading/first   # `read_page` on long pages, with and without; real input in Chrome, only when asked for
     uv run python -m evals.real.versus                  # against Skyfall on the same screens, real input: only when asked for
     uv run python -m evals.real.sight_only sites apps gmail   # list against screenshots alone, real input: only when asked for
@@ -224,7 +167,7 @@ instructions are shorter than in the app and the same for both lists. The result
     uv run python -m evals.real.loading waits           # slow pages, without and with the wait for them, no model; also signals, --real, --only
     uv run python -m evals.real.loading texts           # the same, without and with the look at how much text a small page has
     uv run python -m evals.real.listed                  # cards cut off by the edge and headings called like a tab, no model
-    uv run python -m evals.real.drawing read            # prototype: marks on the screen; then ask or sketch, see research/drawing.md
+    uv run python -m evals.real.drawing sketch            # prototype: pictures drawn freely, see research/drawing.md
 
 `evals/real` replays the 24 requests recorded in the first real try, plus 12 others (`extra`) and two painted pages that only a
 screenshot can read (`sight` was used for fixing, `sight2` was not). The pages are made up and served without a network. They
@@ -245,12 +188,12 @@ request: the app wasn't found in the results. Its check first accepted another a
 both models. "What's the weather?" is not judged: Luna asked for the place, Gemini chose the web. Requests whose start state
 or guard was wrong were run again in full. The folder request in Finder and the Discord channel request were not run.
 
-### The Screen list comparison
+### Requests with real clicks
 
-`listbench` runs each Request with the Grouped list and with the Plain list, one right after the other from the same start
-state, taking turns at going first. There are two Requests in each of 12 places: YouTube, X, Reddit, Bleeping Computer, Yle,
-Gigantti, Amazon, System Settings, Discord, Obsidian, Podcasts and Maps. Gemini 3.8 Flash does all 24 (48 runs) and GPT-6 Luna
-the first of each place (24 runs). The agent is made as the app makes it, with drawing on for the cloud models. `--models holo` runs the local model instead,
+`listbench` was made for comparing two kinds of Screen list ([decision 68](decisions.md#68-the-plain-list-is-the-default)) and now runs
+each Request once. There are two Requests in each of 12 places: YouTube, X, Reddit, Bleeping Computer, Yle,
+Gigantti, Amazon, System Settings, Discord, Obsidian, Podcasts and Maps. Gemini 3.8 Flash does all 24 and GPT-6 Luna
+the first of each place, 36 runs in all. The agent is made as the app makes it, with drawing on for the cloud models. `--models holo` runs the local model instead,
 on the first Request of each place. It is started and stopped by the runner, and only while the Mac is plugged in.
 
 A run ends as soon as the right result is on screen, looked at several times a second, and fails after 45 seconds (not counting

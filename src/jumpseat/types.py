@@ -178,22 +178,11 @@ class ListInfo:
 
 
 @dataclass(frozen=True, slots=True)
-class Item:
-    """What a person sees as one thing: a video with its channel and views, a post, an email."""
-
-    title: str
-    details: tuple[str, ...]  # its other texts, such as channel, views, age
-    open: int  # id of the element whose click opens it
-    parts: tuple[int, ...] = ()  # ids of the other controls in it, such as "More actions"
-    rect: Rect | None = field(default=None, compare=False)  # of all of it
-
-
-@dataclass(frozen=True, slots=True)
 class Area:
     """A part of the window, such as "toolbar", "sidebar", "main content" or "dialog"."""
 
     name: str
-    entries: tuple[int | Item, ...]  # in reading order; an int is the id of a single element
+    entries: tuple[int, ...]  # ids of elements, in reading order
 
 
 PICTURE = "image"  # `Line.kind` of a picture's description: there is nothing to act on and nothing under it
@@ -201,7 +190,7 @@ PICTURE = "image"  # `Line.kind` of a picture's description: there is nothing to
 
 @dataclass(frozen=True, slots=True)
 class Line:
-    """A line of the Plain list, with what is indented under it. It writes an element, names a container or describes a
+    """A line of the Screen list, with what is indented under it. It writes an element, names a container or describes a
     picture."""
 
     element: int | None = None  # id of the element; None: a container or a picture
@@ -315,8 +304,8 @@ class Observation:
     texts: int | None = None  # pieces of text in the browser's page, as far as it was read, also out of view. None: not known
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
-    areas: tuple[Area, ...] = ()  # the elements as a person groups them; () when a backend can't
-    outline: tuple[Line, ...] = ()  # read for the Plain list, then there are no Items; () for the Grouped list
+    areas: tuple[Area, ...] = ()  # which part of the window each element is in; () when a backend can't tell
+    outline: tuple[Line, ...] = ()  # what the Screen list is written from; () when nothing could be read
 
     column: Column | None = None  # the one with the main text, with what is out of view; read only for a cloud model
     position: Position | None = None  # of the main part, filled in by the agent for a cloud model; None: not known

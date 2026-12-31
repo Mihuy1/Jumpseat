@@ -39,7 +39,6 @@ from ..types import (
     Written,
 )
 from . import (
-    grouping,
     macos_apps,
     macos_input,
     macos_page,
@@ -63,14 +62,12 @@ from .macos_read import EDITABLE_ROLES, MENU_LAYER, Front, Spotlight
 from .macos_tree import (
     Handle,
     Node,
-    build,
+    by_itself,
     clean,
-    close_buttons,
     dialog_text,
     intersect,
     list_infos,
     name_of,
-    read_tree,
     role_of,
     row_text,
     tab_places,
@@ -138,9 +135,6 @@ class _Slider:
 class MacDesktop:
     """Create it on the main thread: only there does macOS reveal the keyboard layout."""
 
-    include_unnamed = True
-    plain_list = False  # read for the Plain list, not the Grouped list
-
     def __init__(
         self, stop: StopToken | None = None,
         app_folders: Iterable[Path] = macos_apps.APP_FOLDERS,
@@ -190,28 +184,20 @@ class MacDesktop:
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
-        if self.plain_list:
-            read = plain.read(roots, usable, browser=address is not Address.NONE)
-            elements, shortened, outline, areas = read.elements, read.shortened, read.outline, read.areas
-        else:
-            elements, shortened, where = read_tree(roots, usable, unnamed=self.include_unnamed)
-            outline, areas = (), grouping.group(roots, elements, where)
-            # Areas are made without them: the list writes each under its tab.
-            elements = [*elements, *close_buttons(elements, where, browser=address is not Address.NONE)]
-        for element in elements:
+        read = plain.read(roots, usable, browser=address is not Address.NONE)
+        for element in read.elements:
             element.handle.window_key = front.key
         self._seen_window = front.key
         return Observation(
             app=str(running.localizedName() or "") if running else "",
             app_id=str(running.bundleIdentifier() or "") if running else "",
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
-            elements=elements,
+            elements=read.elements,
             window_key=front.key,
             window_rect=window,
             dialog=next((d for r in roots if (d := dialog_text(r))), ""),
             secure_input=ax.secure_input(),
             truncated=cut,
-            shortened=shortened,
             lists=list_infos(roots),
             url=url,
             address=address,
@@ -219,8 +205,8 @@ class MacDesktop:
             loading=macos_read.loading(roots) if browser else None,
             texts=macos_read.texts(roots) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
-            areas=areas,
-            outline=outline,
+            areas=read.areas,
+            outline=read.outline,
             tabs=() if not cut and front.window is None and not front.window_id and not roots else _tabs(front, roots),
             menu_items=_menu_items(roots),
         )
@@ -232,7 +218,7 @@ class MacDesktop:
             node.focused = True
             node.title = "Spotlight Search"
             node.editable |= node.subrole == "AXSearchField"
-            elements, _, _ = read_tree([node], front.rect, unnamed=self.include_unnamed)
+            elements = plain.read([node], front.rect, browser=False).elements
             for element in elements:
                 element.search = True
                 element.handle.window_key = front.key
@@ -240,7 +226,7 @@ class MacDesktop:
         return Observation(
             app="Spotlight", app_id=macos_read.SPOTLIGHT_ID, window="Spotlight",
             elements=elements, window_key=front.key, window_rect=front.rect,
-            outline=tuple(Line(e.id) for e in elements) if self.plain_list else (),
+            outline=tuple(Line(e.id) for e in elements),
             secure_input=ax.secure_input(), truncated=front.focus is None,
         )
 
@@ -446,18 +432,16 @@ class MacDesktop:
                 break
             parent_role = ax.get(chain[i + 1], "AXRole") if i + 1 < len(chain) else ""
             role = role_of(node, Node(role=parent_role or ""))
-            found = [e for e in build([node])[0] if e.handle.ref == candidate]
-            if role and not found:  # an unnamed control: better to report it than to hide it
-                found = [Element(0, role, "", node.rect or Rect(x, y, 0, 0), secure=node.secure,
-                                 page=node.web)]
-                found[0].handle = Handle(candidate, found[0].rect, (x, y), "")
-            if found:
-                found[0].id = 0
-                found[0].context = found[0].context or self._context(chain[i + 1:12])
-                found[0].handle.window_key = front.key
-                if found[0].role != "text":
-                    return found[0]
-                fallback = fallback or found[0]
+            found = by_itself(node)
+            if role and found is None:  # an unnamed control: better to report it than to hide it
+                found = Element(0, role, "", node.rect or Rect(x, y, 0, 0), secure=node.secure, page=node.web)
+                found.handle = Handle(candidate, found.rect, (x, y), "")
+            if found is not None:
+                found.context = found.context or self._context(chain[i + 1:12])
+                found.handle.window_key = front.key
+                if found.role != "text":
+                    return found
+                fallback = fallback or found
         return fallback
 
     def _context(self, ancestors: list[Any]) -> str:
@@ -1269,7 +1253,8 @@ class MacDesktop:
         return app is not None and self._terminate(app)
 
     def _terminate(self, app: Any) -> bool:
-        """Asks a running app to quit, never by force. False when it wasn't asked."""
+        """Asks a running app to quit, never by force. False when it wasn't asked. Not with cmd+q: Chrome may only answer
+        that with "Hold ⌘Q to Quit" and stay open."""
         if app.bundleIdentifier() == "com.apple.finder":
             return False
         self._sending()
@@ -1458,7 +1443,7 @@ def _texts_in(ref: Any, web: bool) -> Iterator[tuple[Any, dict[str, Any]]]:
 
 
 def _text_fragments(refs: tuple[Any, ...]) -> list[tuple[Any, str, Rect]]:
-    """Look up only the fragments that contributed to a joined Plain list text."""
+    """Look up only the fragments that contributed to a joined text."""
     pieces = []
     for ref in refs:
         error, got = ax.get_many(ref, ["AXPosition", "AXSize", "AXValue", "AXTitle", "AXDescription"])

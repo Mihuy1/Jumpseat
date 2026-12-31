@@ -7,6 +7,17 @@ navigation and tabs, opening and switching apps, and doing something once more. 
 closing the tab in front and closing an app came after it. The code is in `src/jumpseat/agent/instant/`.
 Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was added.
 
+| Instant Action | Example | Details |
+|---|---|---|
+| Scroll | "scroll down a little" | [Scrolling](#scrolling) |
+| Do it again, or a little more | "again" | [Again and a little more](#again-and-a-little-more) |
+| Go back or forward, refresh | "go back" | [Browser navigation and tabs](#browser-navigation-and-tabs) |
+| Next or previous tab | "next tab" | [Browser navigation and tabs](#browser-navigation-and-tabs) |
+| Open a new tab, close the tab in front | "close this tab" | [New tab and close tab](#new-tab-and-close-tab) |
+| Open a website | "open YouTube" | [Opening websites](#opening-websites) |
+| Open or switch to an app | "switch to Slack" | [Opening and switching apps](#opening-and-switching-apps) |
+| Close an app | "close Slack" | [Closing an app](#closing-an-app) |
+
 ## How a Request is handled
 
 1. `Agent.run` observes the Current window, without the tabs of Blocked sites, and asks `instant.find`.
@@ -22,6 +33,9 @@ Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was
 When nothing is found, the window changed before input, or the Action can't be done that way, the planning model gets the
 original Request and nothing has been sent. Once input has been sent there is no second try by the planning model: an
 unclear result ends as **Please check**.
+
+A long page that wasn't read to its end (`obs.truncated`) doesn't matter to any Instant Action. The browser's own tabs and
+buttons are read before the page, and `obs.tabs` is `None` when not all tabs could be read.
 
 Typed Requests work without a Speech model. An Instant Action makes no planning call and uploads no screen. If the planning
 model can't be used (missing key or still loading), Instant Actions still run with valid settings and
@@ -86,8 +100,6 @@ Handled by `src/jumpseat/agent/instant/navigation.py` with vocabulary and contro
 
 - A web page button labelled “Back” (`page=True`) is never treated as browser navigation, and never overrides a disabled browser toolbar button.
 - Navigation defers whenever a modal dialog is open, a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
-- A long page that wasn't read to its end (`obs.truncated`) doesn't matter to any Instant Action. The browser's own tabs and buttons are
-  read before the page, and `obs.tabs` is `None` when not all tabs could be read.
 - When `tabs.hide` removes a Blocked-site tab (`obs.hidden` is non-empty or `None`), next/previous tab defers instead of skipping over the hidden tab. When no tab was hidden (`obs.hidden == ()`), switching still works.
 - An extra tab or group in the tab list without a corresponding control causes deferral. Next/previous tab wraps around at the ends of the tab strip and orders tabs left-to-right (or top-to-bottom for vertical tab strips).
 - Ambiguous wording such as “last tab” is deferred. “Back to top” and “back to comments” are not treated as browser Back.
@@ -154,8 +166,8 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 ### `Open` precedence
 
 1. **Current window.** For “open”, “avaa”, “öppna” or “go to”, an enabled control with that name defers to the planning model.
-   The Plain list also checks the title of its nearest row, article or group with at most 16 elements inside.
-   A page title, a section around several cards or text on its own does not count. The Grouped list checks Item titles.
+   The title of its nearest row, article or group with at most 16 elements inside counts too.
+   A page title, a section around several cards or text on its own does not count.
 2. **Open window tab:** An unambiguous enabled window tab (exact title first, then title segment) wins over an installed app of the same name. Ambiguous tab matches defer even when an app is installed.
 3. **Running or installed app:** Resolved through the injected `desktop.resolve_app` adapter (running apps first, then installed folders, plus `"default browser"`). Ambiguous app names defer.
 4. **Website:** a name from `sites.json` or a said domain. It is looked for under all the names the site goes by in steps 1 to 3 first. Unknown names defer.
@@ -196,7 +208,7 @@ ending only when the name as said is no app's and the shorter one is a running a
 **Left to the planning model:**
 
 - An open window tab of that name, or of another name of the same website, as the tab may be meant: "close Reddit" with a
-  Reddit tab. This counts also behind a dialog. A matching control or Item in the Current window (unless that is the app itself), an incomplete tab
+  Reddit tab. This counts also behind a dialog. A matching control or title in the Current window (unless that is the app itself), an incomplete tab
   list or hidden tabs also leave the named Request to the planning model.
 - An app that isn't running, isn't found, fits several, runs more than once, or is Finder.
 - "Quit", "close" and "close this" alone; windows, several apps, "all apps", "everything except", negations, compound

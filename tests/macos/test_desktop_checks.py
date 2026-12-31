@@ -11,7 +11,7 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from jumpseat.desktop import macos, macos_ax, macos_read
+from jumpseat.desktop import macos, macos_ax, macos_read, plain
 from jumpseat.desktop.macos_tree import Handle, Node
 from jumpseat.types import AppRef, DesktopError, Element, Line, Rect, StaleTarget, Uncertain
 
@@ -404,7 +404,7 @@ def test_a_view_the_app_drew_is_a_button_when_it_takes_a_press_and_text_when_not
                 node("AXGroup", 200, node("AXGenericElement", 200, desc="3 left", ref=["AXShowMenu"])))
     monkeypatch.setattr(macos_read, "ax", SimpleNamespace(actions=lambda ref: ref))
     macos_read._find_pressable(root, float("inf"))
-    assert [(e.role, e.name) for e in macos.build([root])[0]] == [
+    assert [(e.role, e.name) for e in plain.read([root], browser=False).elements] == [
         ("text", "New Episodes"), ("button", "Biggest Stories"), ("text", "3 left")]
 
 
@@ -418,7 +418,7 @@ def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkey
         return Node("AXRow", SPOT, SPOT, ref=ref, kids=[
             Node("AXGroup", SPOT, SPOT, desc=f"~/{name}", pressable=pressable, kids=[text])])
 
-    [seen] = [e for e in macos.build([row("Jumpseat", False)])[0] if e.role == "row"]
+    [seen] = [e for e in plain.read([row("Jumpseat", False)], browser=False).elements if e.role == "row"]
     assert seen.name == "Jumpseat"
     seen.handle.window_key = f"{APP}:1"
     world.under = Ref(AXRole="AXStaticText", AXParent=Ref(AXRole="AXGroup", AXParent=ref))
@@ -431,8 +431,7 @@ def test_a_row_is_known_again_when_its_text_counts_as_a_button_now(world, monkey
     assert bool(world.sent) is clicked
 
 
-@pytest.mark.parametrize("plain_list", [False, True])
-def test_the_window_is_read_for_the_list_that_was_asked_for(world, monkeypatch, plain_list):
+def test_the_window_is_read_with_its_outline_and_areas(world, monkeypatch):
     link = Node("AXLink", Rect(20, 20, 100, 20), Rect(20, 20, 100, 20), title="Home")
     root = Node("AXWindow", Rect(0, 0, 800, 600), Rect(0, 0, 800, 600), title="Notes", kids=[link])
     monkeypatch.setattr(macos.MacDesktop, "_read", lambda self, front, deadline: ([root], False))
@@ -440,12 +439,11 @@ def test_the_window_is_read_for_the_list_that_was_asked_for(world, monkeypatch, 
         runningApplicationWithProcessIdentifier_=lambda pid: None))
     monkeypatch.setattr(world.desktop._web, "enable", lambda pid, app: False)
     monkeypatch.setattr(world, "text", lambda value: str(value or ""), raising=False)
-    world.desktop.plain_list = plain_list
 
     seen = world.desktop.observe()
 
     assert [(e.id, e.name, e.handle.window_key) for e in seen.elements] == [(1, "Home", f"{APP}:1")]
-    assert seen.outline == ((Line(1),) if plain_list else ())
+    assert seen.outline == (Line(1),)
     assert [a.name for a in seen.areas] == ["main content"]
 
 

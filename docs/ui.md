@@ -76,11 +76,12 @@ real voice too, but accuracy with one hasn't been measured. All with Parakeet Un
 
 ## Panel
 
-It is hidden, and appears top centre under the menu bar of the display with the mouse. `PanelState.hidden`, `small` and `lingers` decide:
+It is always on the screen, top centre under the menu bar of the display with the mouse unless it was dragged elsewhere. `PanelState.small`
+and `lingers` decide what it shows and for how long. After that it shows “Ready” again:
 
 | When | Shows | Goes away |
 |---|---|---|
-| Nothing to do | nothing: the window is off the screen, so it catches no clicks | |
+| Nothing to do | one line: “Ready” and “Hold right Option”, or that voice is loading or off | stays |
 | Right Option is held | a small sound wave | when the key is let go |
 | Working, or getting ready again | a small turning circle; two bars while paused | when it is done |
 | Looking at a new Request | a still ring, “One moment” | at once, when it turns out what to do |
@@ -90,7 +91,7 @@ It is hidden, and appears top centre under the menu bar of the display with the 
 | Failed, or please check | why, or what to check, and the answer if there is one | after twice that, at least 10 s |
 | Approval | the question | when answered, or after its time, which means no |
 | A question of the model, a missing permission, a failed start | the text | with its x, Esc or a new request |
-| The app was started | “Getting ready”, then “Ready” | “Ready” after 6 s, or once speech is loaded; not again until the next start |
+| The app was started | “Getting ready”, then “Ready” | when it is ready; “Ready” stays |
 
 A text stays while the mouse is over it, and up to 1 s longer. It doesn't wait for the drawing it came with.
 
@@ -226,9 +227,6 @@ its text, so colour carries nothing alone. The panel changes size in 170 ms, or 
 is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; look at them after a change.
 
 ## Onboarding and Settings
-
-The Screen list defaults to the [Plain list](screen-list.md#the-plain-list). Only `config.toml` offers the Grouped list.
-The menu and Settings have no switch for it.
 
 Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
 interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a

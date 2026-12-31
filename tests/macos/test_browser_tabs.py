@@ -59,7 +59,7 @@ def observe(window):
     read = plain.read([window], browser=True)
     return Observation(
         "Chrome", "com.google.Chrome", window.title, read.elements, dialog=dialog_text(window),
-        shortened=read.shortened, url="https://news.example/", address=Address.WEBSITE,
+        url="https://news.example/", address=Address.WEBSITE,
         areas=read.areas, outline=read.outline, tabs=tab_places([window]))
 
 

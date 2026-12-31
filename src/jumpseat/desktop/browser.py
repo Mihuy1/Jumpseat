@@ -23,6 +23,7 @@ from ..types import (
     Capture,
     DesktopError,
     Element,
+    Line,
     ListInfo,
     Observation,
     Position,
@@ -60,6 +61,15 @@ _KEYS = {
     "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight",
     "home": "Home", "end": "End", "pageup": "PageUp", "pagedown": "PageDown",
 }
+
+
+def _outline(elements: list[Element]) -> tuple[Line, ...]:
+    """A line for each element, those next to each other in the same named container under its name."""
+    lines: list[Line] = []
+    for name, inside in itertools.groupby(elements, key=lambda e: e.context):
+        written = tuple(Line(e.id, page=True) for e in inside)
+        lines += [Line(kind="group", name=name, page=True, lines=written)] if name else written
+    return tuple(lines)
 
 
 class BrowserDesktop:
@@ -420,7 +430,7 @@ class BrowserDesktop:
             app=self._front, app_id=_app_id(self._front), window=seen["title"],
             elements=elements, window_key=self.window_key(), window_rect=self._window_rect(),
             dialog=seen["dialog"], secure_input=any(e.secure and e.focused for e in elements),
-            shortened=seen["shortened"],
+            shortened=seen["shortened"], outline=_outline(elements),
             lists={k: ListInfo(**v) for k, v in seen["lists"].items()})
         # Lets a fixture change between observe and act, deterministically.
         page.evaluate("() => window.onObserved && window.onObserved()")

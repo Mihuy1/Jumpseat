@@ -1,4 +1,4 @@
-"""What the Screen list comparison lets through, in code and below the model. Nothing here reads the Mac: it is told what is in
+"""What `listbench` lets through, in code and below the model. Nothing here reads the Mac: it is told what is in
 front and what a control is, so the dry run and the tests go through the same checks as a real run.
 
 Clicks are allowed by default unless they look harmful. Discord allows only approved servers and their text channels.

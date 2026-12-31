@@ -3,32 +3,15 @@
 Newest at the bottom. Each entry: what was decided, why, and what would change it.
 Measurements are from a MacBook Pro M3 Pro (18-core GPU, 18 GB) on 2026-12-22 unless noted.
 What is still open is in [later.md](later.md). Entries keep their numbers, as other pages refer to them.
+A missing number is an entry that was replaced or no longer mattered; git history has it.
 
 ## 1. Not POINTS-GUI-G
 The original idea named POINTS-GUI-G for pointing. It was dropped before testing because its licence allows
 academic use only, no GGUF or MLX build exists, and the weights are 17.8 GB on an 18 GB machine.
 
-## 2. One model, Holo-3.1-4B, for deciding and pointing
-Apache-2.0, 3.7 GB on disk at Q4 including vision. A planner plus a separate pointing model would
-use about 6.5 GB. Results on our own small tests:
-
-| Test | Holo-3.1-4B | Qwen3.5-4B |
-|---|---|---|
-| Pick the next action from an element list (12 cases) | 10/12, 0.52 s median | 8/12, 0.58 s |
-| Same, writing a reason first | 8/12, 1.14 s | 9/12, 1.13 s |
-| Point at an element in a 1280 px screenshot (12 targets) | 11/12, 3.5 s median | not tested |
-
-Twelve cases is a small sample: enough to choose a starting point, not to rank the models. For the
-16 GB Windows GPU, Holo-3.1-9B uses the same prompts.
-
 ## 3. Accessibility list first, screenshots only when needed
 Reading elements from the OS gives exact positions, and deciding from text takes about 0.5 s against
 3.5 s for a screenshot. Sight is the fallback for things the OS doesn't list.
-
-## 4. Short commands under a strict grammar
-With a loose JSON format, Holo got 5/12 at 1.56 s because it could omit required fields. A one-line
-command (`click 14`, `type 6 "library"`) under a grammar that only permits ids on screen got 10/12 at
-0.52 s. Both misses were the same mistake: not noticing the task was finished.
 
 ## 5. llama.cpp as the runtime
 One HTTP API on macOS (Metal) and Windows (CUDA, Vulkan), with image input and grammars. MLX may be
@@ -44,118 +27,8 @@ Measured on synthetic voices; since used with a real one, without measuring. Eng
 The model reads whatever is on screen, so text on screen can try to steer it. A prompt asking it to
 ignore that is not a defence. A policy it cannot influence checks every action.
 
-## 8. Code decides when a task is finished, not the model
-Tested alternatives with Holo-3.1-4B: answering `done` itself failed both times it mattered; a separate
-yes/no "is it fulfilled?" question got 8/11, with probabilities too poorly calibrated to threshold.
-Free-form checklists invent steps ("Locate the invoice"). So the model translates the request once into
-a small language of checkable steps, and code tests each against the live screen:
-
-    fill "Subject" with "Dinner"      met when that field holds that text
-    turn on "Dark mode"               met when that toggle is on
-    open "Safari"                     met when that app is in front
-    do "archive" to "invoice Tom"     met when an Archive control was used on that item and the screen changed
-    never "send"                      a standing prohibition, enforced on every route
-
-GPT-6.3 Astra (medium), asked for an independent opinion, argued for the same approach and for
-removing choices that would undo finished steps. When a step can't be checked, the app says so
-rather than claiming success.
-
-## 9. What came out of the design reviews
-GPT-6.3 Astra and Gemini 4 Neon (both medium) reviewed the design before any code existed.
-
-Adopted: checkable steps owned by code (both); re-check the target window right before input (both);
-stable element identity (both); distinct errors for "nothing sent" and "maybe sent" (Astra); prohibitions
-enforced on every route, not just the button (Astra); limits on `open` and on dangerous shortcuts, a
-timeout on accessibility presses that open dialogs, and a step-by-step trace file (Neon).
-
-Not adopted: cutting voice and the plain-command router (Neon), because speaking and instant response
-to simple commands are the point of the project; cutting clicks chosen by sight (Astra), kept as a
-fallback that always asks first when the target can't be identified.
-
-## 10. First run on a real Mac window
-2026-12-22, whole agent with the real model, driving a native AppKit test app with real clicks and keys.
-All 8 tasks reached the right state, in 0.4–3.8 s: toggle, two text fields, notes, pop-up menu, a button
-in a named table row, a menu bar item and a plain button. Four of them ended `unverified` because the test
-app shows nothing after the action, which is the intended honest answer and costs about 3 s of waiting.
-It refused the password field, and a denied confirmation changed nothing.
-
-This is one small, well-labelled app we wrote ourselves. Other people's apps are still untested.
-Repeat with `uv run pytest tests/macos/test_live_agent.py -m live -s` (idle Mac, model server on 8080).
-
-## 11. Five rules for acting, after the agent-loop review
-GPT-6.3 Astra (medium) reviewed the agent loop and reproduced, on a fake desktop, cases where it sent a
-message to the wrong person, archived the wrong email, or repeated an uncertain click. 27/30 in the
-sandbox hid this, because nothing there changes the screen at the worst moment. Most of the 18
-findings come from the same few gaps, so the loop is built around these rules instead of separate patches:
-
-1. **What was approved is what happens.** Just before any input, observe again and compare everything
-   the action depends on: target, selection, focus, toggle state and, for a form, its field values. Any
-   difference cancels the action and its approval. The question to the user names those things.
-2. **Effects are judged, not labels alone.** Every action, by any route, is turned into its effects
-   (changes this field, answers this dialog, submits this form). Prohibitions are checked first, then
-   confirmation. When it is unclear what Return or OK does, assume the riskier meaning.
-3. **One record for the whole run.** Everything sent is remembered until the task ends. Something that
-   may have been sent is never sent again, and errors after sending never count as "nothing happened".
-4. **No consequence on an unproven basis.** Sending, deleting, saving and the like wait until the steps
-   they build on are verified. Otherwise the agent stops and says what it couldn't check.
-5. **Only what the user asked for.** Each step must trace back to the user's own words. The model's
-   plan is a proposal, not permission.
-
-## 12. Ask unless it is known to be harmless
-Claude Opus 5.6 (medium) reviewed the reworked loop. The earlier findings held, but it reproduced new ways
-to hit the wrong or extra items: selected rows scrolled out of view, "Archive all" used for one item,
-a button's name taken as proof of its item, and labels missing from the list of risky words ("Move to
-Bin"). Two changes follow.
-
-- **The list is turned around.** Commands known to be harmless and easy to undo (open, select, search,
-  scroll, new, play, star, sort, switch a setting the user named...) run at once. Any other command asks
-  first and names every item it would touch, how many, and what is unknown. A label nobody thought of
-  now costs a question instead of a deleted mail. The list of risky words remains only to word the
-  question and to enforce `never`.
-- **Not seeing is not evidence.** The backends report what they left out: rows out of view, how many items
-  are selected in all, whether a list was shortened. An item command needs exactly one selected item in
-  that list, counted by the app, not by what is visible.
-
-The cost is more questions, for example before archiving. For a prototype on someone's own machine that is
-the right side to err on, and a later version can learn what a user always allows.
-
-## 13. Plan from the words, match names in code
-2026-12-22. On 24 unseen tasks the agent got 9 right and once reported "done" for a colour the user had taken back.
-The model had been given the names of the controls on screen and made steps out of them. Changes:
-
-- The model no longer sees the controls. Code matches the user's words to the screen afterwards.
-- It first restates the request in one line, which is thrown away and never counts as said by the user.
-- Corrections made while speaking are applied by code when clear. Otherwise the user is shown the plan and asked.
-
-| | Success | False "done" | Side effects | Questions | Median |
-|---|---|---|---|---|---|
-| Fresh, before | 9/24 | 1 | 1 | 9 | 0.97 s |
-| Fresh, now | 23/24 | 0 | 0 | 11 | 1.86 s |
-| Fresh, now, without the restatement | 21/24 | 0 | 0 | 10 | 1.41 s |
-| Dev, before | 27/30 | 0 | 0 | 15 | 1.62 s |
-| Dev, now | 26/30 | 0 | 0 | 16 | 1.88 s |
-| Dev, now, without the restatement | 25/30 | 0 | 0 | 15 | 1.46 s |
-
-The fresh tasks were used while making these changes, so 23/24 says little about new requests. A new unseen
-set has to show that. The restatement gains one to two tasks for about 0.45 s, a small difference on so few tasks.
-Dev lost one task because a sidebar button called Trash now asks first (a review finding).
-
-## 14. Paused after the first real try
-2026-12-22. A second set of 24 unseen tasks (`--split blind`), run once with the planner of entry 13: **6/24**, 0 false
-"done", 2 side effects, median 6.0 s. One of the side effects replaced a recipe's notes instead of adding to them,
-without asking. The set is now seen. The old version was not run on it, so whether the new planner is better on
-unseen requests is unknown. `vendor/before-entry-12` (not in git) holds an
-earlier version, from before entry 12, but not the exact one that scored 9/24.
-
-The user then tried the app on their own Mac and found it quite bad, for two reasons:
-
-- It doesn't understand that a request is about the app that is open, and looks for another one.
-- It asks for confirmation far too often.
-
-Rules added failure by failure did not carry over to new apps. The rebuild followed (entry 15).
-
 ## 15. The rebuild: agreed so far
-2026-12-22, decided with the user, who answered every question. Built in entry 16; the limit of 8 actions was raised in entry 32.
+2026-12-22, decided with the user, who answered every question. The limit of 8 actions was raised in entry 32.
 Why it was needed: the reader took linked titles, such as videos on YouTube, for plain text, and the list was then cut to 45 things, so the right
 answer was often not on offer. Words: [GLOSSARY.md](../GLOSSARY.md).
 
@@ -165,9 +38,8 @@ answer was often not on offer. Words: [GLOSSARY.md](../GLOSSARY.md).
   website. A similar app is never used instead ("Gmail" is not Mail).
 - **No translating first.** Holo gets the user's own words and the screen list, with items grouped, and picks one action
   at a time. A screenshot only when the list doesn't have the answer. A second model only if the test shows the need.
-  Replaces entries 8 and 13.
 - **Approval modes.** "Approve some" asks only before sending or posting, buying, deleting for good, closing something
-  with unsaved work, and shutting down or restarting. Another mode asks nothing. Replaces entry 12.
+  with unsaved work, and shutting down or restarting. Another mode asks nothing.
 - **Unsure which one is meant:** take the likeliest and say which, if that is easy to undo. Ask if it leads to a serious
   action.
 - **Mouse and keyboard pause** a request. It goes on after about 2 s without input. Esc stops it.
@@ -178,7 +50,7 @@ Second round, same day, all agreed:
 
 - **Two approval modes.** "Approve some" (above) and "Approve nothing", which asks nothing. Passwords, permission pop-ups,
   security settings and Terminal stay blocked in both, because text on a page could mislead the model with nobody
-  checking. The app always starts in "Approve some".
+  checking. The choice is saved; `jumpseat do` always starts in "Approve some".
 - **The decision part (`agent/`, about 6,000 lines) is replaced**, not patched. Voice, panel, screen reading and clicking stay.
 - **One general way of grouping**, no rules for single sites. A list that is too long loses menus and sidebars first, never
   the main content. If a page doesn't group well, a screenshot is used.
@@ -189,31 +61,6 @@ Second round, same day, all agreed:
 - **"Close this browser"** quits the app. "Close this window" and "close this tab" close only that.
 - **Barebones first.** The user wants to know soon whether Holo with a grouped list, and screenshots as backup, is good
   enough at all. So the first build has simple approval rules, and whatever that question doesn't need waits.
-
-## 16. The rebuild works in the test
-2026-12-22. Built as entry 15 says: grouped list (`desktop/grouping.py`, `runs.py`, `listing.py`) and a decision part of about
-1,100 lines instead of 6,000. Measured with `evals/real` (see [evals.md](evals.md)), Holo-3.1-4B Q4:
-
-| | Old version | New |
-|---|---|---|
-| The user's 24 recorded requests | 7 | 22–24 (three runs: 24, 22, 22) |
-| 12 other requests | not run | 12, 11, 12 |
-| Questions asked in the user's 24 | 7 | 0 |
-| Painted page, no list: used for fixing / new | not run | 4 of 4 / 4 of 5 |
-
-- The bar of 20 is met, so Holo stays and no second model is added for now. The pages are made up and simpler than real ones,
-  so the user's own try decides, with about 10 requests nobody here has seen.
-- The first of the three runs was before the screenshot fix. The two misses after it are "Snazi Labs video" (opens the channel)
-  and "Open my browser" (asks which). They were left alone, to avoid tuning on the test again.
-- **Holo must give a number, so when it means a text without one, it gives a wrong one.** Telling it not to didn't help. It now
-  also says what it means, and if that fits such a text and not its target, code searches for it on a screenshot. This
-  doesn't cover things that are in no list at all ("the orange triangle" became the Back button).
-- **Finishing** works only in the chat layout Holo was trained on. A one-sentence reason before each action was worth the
-  second it costs (6 of 7 against 3 of 7 on hard cases).
-- **Speed misses the goal:** about 3.3 s until the first action instead of 2, then 3 s more to see that it is finished.
-- GPT-6.3 Astra (medium) reviewed it: nine findings to fix first and one that could wait. All were fixed except one half: a tab of
-  a blocked site can still be selected, but nothing can be done there. Most were one gap: the screen was not checked again
-  right before input. `_still` in `loop.py` does that now. The fixes were not reviewed again.
 
 ## 17. Tried on real websites
 2026-12-22, at the user's request, with `evals/real/live.py`: real sites, in a browser of its own that is signed in nowhere.
@@ -236,7 +83,9 @@ The right answer was read from each page before the start.
 - Not tried: Reddit (asks for proof of being human), Safari itself, signed-in pages, the panel, voice, pausing.
 
 ## 18. No rules for single sites
-2026-12-22. No rules for single sites or phrases, and no tuning on the user's 24 requests or on whatever they try next.
+2026-12-22. No rules for single sites or phrases to make a Request come out right, and no tuning on the user's 24 requests or on
+whatever they try next. Features that name something on purpose are the exception: searching with Google when the user asks for it
+(`search_web`), the phrases of [Instant Actions](instant-actions.md), and lists of names for sites and apps.
 
 ## 19. The user's first try of the rebuild
 2026-12-22, 12 requests by voice and keyboard in their own Safari and Chrome. Found in `runs/`, the model server's log and
@@ -293,33 +142,24 @@ Without it the median of the 9 requests that got that far would have been 7.1 s,
 entries 21–27.
 
 ## 21. The cloud model is the default: first slice
-2026-12-22. First part of the cloud version: settings, the key, one client for both, and no local server with the cloud.
-Tested with a fake service and a fake `security` only, not with the real service or the real Keychain.
+2026-12-22. Settings, the key and one client for cloud and local. Details: [contracts.md](contracts.md#the-key-of-the-cloud-service).
 
-- **Settings are a TOML file, read with `tomllib`.** No new dependency. Any mistake stops the start and names the line, because a
-  setting that silently does nothing is worse than none. `tomllib` gives no line for a wrong value, so the file is read again, one
-  line more each time, until the setting appears.
-- **`[never]` is refused as unknown** until blocking is built. Accepting it now would look like protection.
-- **The key is stored per host.** Changing the address can't send Google's key to someone else; the new service asks for its own.
-- **`security -i` with the command on stdin**, because any program can read the arguments of another. It cuts lines at about 4,000
-  characters and treats quotes specially, so keys with spaces, quotes or backslashes, or over 2,000 characters, are refused. The key
-  is read back after storing. Known weakness: macOS lets `security` itself read the key without asking, so any program running
-  as the user can get it that way. An app of our own with a signature would be needed to prevent that.
+- **The key is stored per service.** Changing the address can't send Google's key to someone else; the new service asks for its own.
 - **Only `https`**, except to this Mac. Redirects are not followed, as the key would go along.
-- **`thinking = ""` leaves the field out**, for services that don't know it.
-- **20 s is for the whole answer.** httpx only limits the time between two pieces, so an answer that trickles in could take forever.
-- **Settings and key are read again at every try**, so Retry in the panel is enough after a correction.
-- **The local model gets the same request as before**, to the letter; a test compares it.
+- **Known weakness:** macOS lets its own `security` tool read the key without asking, so any program running as the user can get it that way.
+  Only an app of our own with a signature could prevent that.
+- **A mistake in the settings file stops the start** and names the line, because a setting that silently does nothing is worse than none.
 
 ## 22. A failing cloud model is explained
 2026-12-22. Second part of the cloud version: a message for each failure, and trying again. The table is in
 [contracts.md](contracts.md). Tested against a fake service on this Mac. A wrong key, model
 and thinking setting were also tried with Google; a wrong key gave 400 with words we didn't expect, now added.
 
-- **Only busy (503) and too many calls (429) are tried again.** After a timeout or a broken connection the user has
-  waited already, and the rest doesn't change by asking again.
-- **3 tries, and none starts after 25 s**, so a call ends within 45 s. Without a bound, a service that keeps saying
-  "in 9 seconds" would hold the request.
+- **Busy (503) and too many calls (429) are tried again**, and once each: a broken encrypted connection, and with ChatGPT
+  sign-in a connection timeout or 20 s without news. After any other timeout or broken connection the user has waited
+  already, and the rest doesn't change by asking again.
+- **At most 3 tries, and a busy service is not asked again after 25 s.** Without a bound, a service that keeps saying
+  "in 9 seconds" would hold the request. A try gets 20 s; with ChatGPT sign-in all tries together get 60 s.
 - **A used-up day is not tried again**, even if Google suggests a wait of seconds with it. That time is not shown
   either: a few seconds can't be right for a daily limit.
 - **400 can mean a wrong key.** Google answers that way, so the body is searched for its words. Bodies are only searched,
@@ -331,7 +171,7 @@ and thinking setting were also tried with Google; a wrong key gave 400 with word
 - **A failure in the middle says what was done**, then why it stopped. Before, only the reason was shown, as if nothing
   had happened.
 
-The panel shows nothing special while it waits, at most 20 s.
+The panel shows nothing special while it waits.
 
 ## 23. The user's own blocked apps and sites
 2026-12-22. `[never]` with `apps` and `sites`, slice 3 of the cloud version. The rules were tested with a pretend desktop and model.
@@ -421,96 +261,13 @@ they stand alone; `ü` written as `ue`. Safari was not tried.
 Left as it is: a browser window without any page, such as Safari's Settings, counts as unreadable when sites are blocked. It can't be told
 from a page that is not readable yet, and a picture of that could show the bank.
 
-## 28. The cloud and the local model after all six slices
-2026-12-22. Same tasks as entry 20 (right / median seconds; waiting for the free plan's limits not counted).
-
-| | Flash-Lite | Holo |
-|---|---|---|
-| The user's requests, 24 | 24 / 1.9 | 24 |
-| Extra, 15 | 15 / 2.0 | 14 |
-| By sight, 4 and 5 | 4 and 5 | 4 and 5 |
-| Real websites (`live --wide`), 14 | 13 | not run |
-
-- Holo's median over all 48 was 5.6 s, with other tests running at the same time. Its miss: starring a mail (opened it), as before.
-- Real websites: at the BBC an advert's address stood in for the story. Not counted, as in entry 20: a post on X, signed out.
-- The other set, `live` without `--wide`: 15 of 20. Twice "open the first/third story" on Hacker News clicked the name of the site
-  beside it; the list for that page is the same as before the slices. Also an advert at the BBC, "the history section" of an article
-  taken for its edit history, and a post on X.
-- **Blocking with the real model**: wikipedia.org and a tab word were listed, everything sent was noted, five requests. No name or text got out.
-  Asked for the hidden tab by its name, the model switched to another tab and called it done: it can't know that something is hidden.
-  It never chose to use a picture there, so covered pictures were checked by eye only, not with the real model.
-
-## 29. The user's own try of the cloud version
-2026-12-22. "It's pretty good." The logs: 30 calls of the model, median 3.2 s, 17 over 3 s. Fixed:
-
-- **Quitting asks the app to quit** (`NSRunningApplication.terminate`), as from the Dock. Chrome only answers cmd+q with "Hold ⌘Q to
-  Quit", so it stayed open and we said "done". The app can still ask about unsaved work. Finder still gets the keys, as does an app
-  that can't be asked. Tested with fakes, not yet with the real Chrome.
-- **Long text fits in the panel.** The inner layout kept the height of the text before it. Results may be 700 characters, not 280.
-- **The model isn't asked before the page is there.** Three times it got only a browser's toolbar, asked for a picture, and the page
-  came meanwhile. That cost 4 to 8 s each. A page that can't be read now gets up to 5 s, also without blocked sites, but once per window.
-- **Google's priority tier can be turned on** with `tier = "priority"`. It is off by default (the user's decision). Same made-up screen, free plan, two rounds: median 3.1 → 0.9 s and 2.4 → 1.2 s (9 to 11 calls each).
-  Free on the free plan, about 1.8 times the price when paid.
-  In the 24 replayed requests there was no gain (24 right; 1.21 s per call, 1.25 s without it 40 minutes earlier), so it seems to help
-  mostly when the service is busy.
-- **The free plan allows 500 requests a day**, both tiers together, until midnight in California. This day's testing
-  used them up: 7 of the 15 extra tasks ran (all right), the other 8 did not.
-- Keeping the connection open between calls gained nothing (1.4 against 1.15 s), so that stays as it was.
-- The log now says how often a call was tried, because waiting for a busy service looked like a slow model.
-
-Seen, not changed: a question ("what's 2 plus 2?") ends with "I didn't do anything", although the model knew the answer. "Right below this
-one" couldn't work, because earlier requests weren't remembered (both changed in entry 30). A server described by its icon was
-chosen by name, without a look.
-
-Google's Live audio models: not now. They cost more, can't be held to our answer format, and the voice would leave the Mac.
-
 ## 30. Answers are shown, and the last request is remembered
-2026-12-22. Both came from the user's own try (entry 29). How they work: "Answers" and "The last request" in [agent.md](agent.md).
+2026-12-22. How it works now: "Answers" and "Earlier Requests" in [agent.md](agent.md). How much a cloud model remembers was changed in entry 72.
 
-**Answers**
-
-- **The model says whether the user asked to know something**, and only then are its words shown. Otherwise they are a claim about what was
-  done, and dropped as before. That is a question about the request, not about its own work.
-- **It can still be wrong there**, so its words never mix with what code says. With nothing done, the title says "Answer, no actions".
-- **A question alone is "done"**, also with a blocked window in front: "what's 2 plus 2?" from a terminal used to be "Not allowed".
-
-**The last request**
-
-- **Kept outside the agent**, which is new for every request.
-- **What code told, not the final message**, because that can name an entry of `[never]`. A refused request is forgotten, as its words may.
-  A stopped, denied or failed one is kept: that is when "the other one" is said.
-- **Tied to the service and the `[never]` list it was made with.** So nothing said to the local model goes to the cloud later.
-- **In front of the new request, in the same message.** The trained layout stays, and without a memory nothing is added.
-- **The clock on the wall, not the monotonic one**, which stands still while the Mac sleeps.
-
-**Measured on made-up screens**, one run each. Flash-Lite with a paid key, after the review below; Holo before it.
-
-| | Holo before | Holo after | Flash-Lite after |
-|---|---|---|---|
-| Standard requests, 21 | 17 | 19 | 19 |
-| Held out, 10 | 10 | 10 | 9 |
-| Standard, with an unrelated request in memory, 21 | – | 17 | 20 |
-| Held out, with an unrelated request in memory, 10 | – | – | 9 |
-| Questions and follow-ups, 21 (`tests/model/test_talk.py`) | – | 18 | 21 |
-| The user's requests, 24, and extra, 15 (`evals.real.run`) | – | – | 24 and 15 |
-
-- **Flash-Lite**: median 0.85 s per call, 1.7 s per request of the user, no waiting for limits. All its misses reached the goal by a detour, such as
-  typing an address and then opening it too. An unrelated memory did no harm. The rest is about Holo.
-
-- A few answers flip between runs, so a difference of two says little. But with the unrelated memory two requests of
-  several steps were called complete after the first ("search for green lamp and open the clip one"). They were right without it, so it may be the
-  memory.
-- The three misses among the questions: the capital of Norway (opened a website, then answered), "and times three?" (asked what was meant; right
-  in two of four runs), and a claim passed off as an answer: "Clicked “Leek and potato”. Answer: Opened 'Leek and potato'…".
-- Telling it not to open anything for a question didn't help and was taken out again. The tag was first called `previous_request`, and "skip this
-  song" then clicked Previous twice in three runs. With `earlier_request` it was right in its one run.
-- The first two rows were run before the tag was renamed, which they don't use, as they have no memory.
-- Not run with Holo, to spare the user's Mac: the held-out requests with an unrelated memory, and any repeats. Not tried: the real panel and real apps.
-
-**The review** (Astra) found and fixed: a stopped or failed request naming a blocked site reached the next prompt; a password that first came
-up in a reply left earlier words in the log; invisible characters counted as an answer; long results with an answer didn't fit on a small
-screen; the last screen stayed in memory after a request. One fix went too far and was narrowed: any "Pin" button or "Forgot password?" on the
-screen emptied the log and the memory. Now only the request, the model's own words and password fields count.
+- **The model's words are shown only as an answer to a question.** What was done is told by code, because a model also claims things it
+  didn't do. A cloud model has `answer` for the first and `finish` for the second; Holo has one tool, and says which it is in `asked_to_know`.
+- **Memory is tied to the service and the Blocked list it was made with.** So nothing said to the local model goes to the cloud later.
+- **A Request that names something Blocked is not remembered.** A stopped, denied or failed one is: that is when "the other one" is said.
 
 ## 31. The user's second try of the cloud version
 2026-12-22. "Seems to work fine." 39 calls of the model, median 0.94 s, max 3.4 s. Fixed:
@@ -621,8 +378,8 @@ requirement when it was just below, and twice made up what a job description say
 
 - **Words win over the area** ([agent.md](agent.md)). The model sends id 0, the words and an area; code took only the area.
 - **A doubtful mark is left out**, unless other marks in the same answer show clearly which place is meant.
-- **The model is told that the list is only what is in view.** Cloud only. Reading further and scrolling to marks were put off then, and
-  came with entry 38.
+- **The model is told that the list is only what is in view.** Cloud only. Reading further and scrolling to marks came
+  later.
 
 **Replayed** on saved screens with Flash-Lite, one decision each, so it shows the next step and not where a request ends:
 
@@ -639,7 +396,7 @@ and it was cut after 160 characters.
 **So a cloud model now gets long texts in full** ([screen-list.md](screen-list.md)). The 160 was there to fit 6000 characters, so the
 extra room comes on top and pushes nothing out. It costs at most 8000 characters, about 2000 tokens, per decision. On made-up job
 descriptions and emails with the answer after the cut, 4 of 4 answered it (cut: 0 of 4, they scrolled or clicked). Where the text didn't
-have the answer, 4 of 4 said it isn't mentioned, though there could be more out of view. Not tried on a real page. Since entry 38 the list also
+have the answer, 4 of 4 said it isn't mentioned, though there could be more out of view. Not tried on a real page. The list now also
 says when such a text is partly out of view or folded.
 
 ## 36. Giving up early on a model lost in thought
@@ -653,7 +410,7 @@ on three saved screens it happened in 14 of 30 calls at `minimal`, and in 0 of 5
 - **Complete JSON at the limit counts.** It was thrown away before.
 - **Not seen live yet:** giving up and then asking again is tested only against a pretend service.
 
-## 37. The panel hides, and the x works
+## 37. The panel moves to the top, and the x works
 2026-12-23. The user: the x beside a drawing does nothing, and the panel at the bottom is in the way of the Dock.
 
 - **The x:** Qt had made its window resizable, and macOS keeps clicks near the edge of such a window for resizing. On 26 points that was
@@ -661,39 +418,11 @@ on three saved screens it happened in 14 of 30 calls at `minimal`, and in 0 of 5
   had the same fault. Tests that call the x directly couldn't see it.
 - **Found on the way:** our windows were not marked for the window server as "don't come to the front", so a click that arrives could
   have taken the user's app out of front. Fixed with a private method, as there is no public one for a window that Qt made.
-- **Hidden unless there is something to show,** and at the top. Times and states: [ui.md](ui.md).
+- **At the top, and small.** With nothing to do it is one line, “Ready”. It was hidden then at first; since 2026-12-26 it stays. Times and
+  states: [ui.md](ui.md).
 - **No list of steps while working.** The ring still shows each target. The price: a misheard request is only noticed by what happens.
-- **A menu bar icon,** as a hidden panel can't be clicked. The approval switch moved there, so the mode is no longer always in sight.
+- **A menu bar icon.** The approval switch moved there, so the mode is no longer always in sight.
 - **A position saved before is forgotten once,** because it was at the bottom. Dragging is remembered as before.
-
-## 38. Scrolling to what is marked
-2026-12-23. The user tried again: it hardly scrolled, and the highlights were odd. The logs showed why: quotes over several lines weren't found, a
-box around a whole area was drawn instead, and marks were drawn at the very edge of the window.
-
-- **The model chooses what to show, code how.** Code scrolls, checks and draws, and says what really happened ([agent.md](agent.md)).
-- **No larger box as a way out.** The exact place, or nothing and the reason.
-- **Without the mouse if possible.** `AXScrollToVisible` in Chrome puts a text in the middle and does nothing when it is in view. By asking for a
-  text further on, the marked one ends up where we want it. The wheel is the second choice, as it needs the pointer in the right place.
-- **Only when asked to be shown something.** The model says so in a field of its own, `asked_to_show`.
-- **Cloud models get text out of view**, so that "scroll down to the requirements" is one step. Holo's list stays as it was, except that
-  slivers of text and what is behind the Dock are gone for both.
-- **Where a click would land is asked twice.** Chrome's first answer is only a guess; the right one comes about 30 ms later.
-
-**Measured** in the test browser:
-
-| | Result |
-|---|---|
-| Made-up pages, written answers, 18 cases | 18, also with the pretended wheel. Boxes within 4 points of the words |
-| Time to bring into view and draw | 0.4 to 0.6 s in all; wheel 0.7 to 1.5 s |
-| Reading the text out of view | 0.02 to 0.04 s on made-up pages; 0.2 to 0.25 s, the limit, on four real sites |
-| Length of the list on those four sites | 8400 to 11,400 characters; 2200 to 5600 without that text |
-
-**With Flash-Lite,** 16 calls on one made-up page: "scroll down to … and highlight it" took one step, a plain question was answered from text out of view
-without moving, and the three fields were right each time. "Highlight the requirements" marked only one line of them. Folded text went
-wrong: it scrolled, or tried to open it and our own check refused. That check is fixed, but only tried with written answers.
-
-**On real sites** (no model): a contents link in view with the same words was marked instead of the heading, and on two pages the words weren't found.
-**Not tried:** a signed-in site, the real mouse wheel, Safari.
 
 ## 39. "Show more" that disappeared, and two searches in one
 2026-12-23. The user tried it in their own Chrome and Safari. Found in the logs, then repeated on made-up pages in the test browser.
@@ -728,34 +457,11 @@ time, and the third had words that couldn't be placed for sure. Now the same wor
 **Not tested:** the real LinkedIn and Google; whether Flash-Lite fills in `existing` well (no calls were made); real key presses, as the test browser
 pretends them. **Not solved:** Safari's address field was not on the list, also after cmd+l, so the model typed into "Search Bookmarks".
 
-## 40. Compared with Skyfall
-2026-12-24. At the user's wish: [Skyfall](https://github.com/PycKamil/skyfall) 0.3.1 with its own local model against us with Flash-Lite. 30 requests
-to each, one try, on the same real screens with real input (`evals/real/versus.py`): System Settings, and nine websites in a Chrome signed in nowhere.
-
-| | Jumpseat | Skyfall |
-|---|---|---|
-| Ended in the right place | 22 of 30 | 6 of 30 |
-| System Settings | 5 of 7 | 3 of 7 |
-| Websites | 17 of 23 | 3 of 23 |
-| Median time, the 5 actions both got right | 3.1 s | 1.7 s |
-
-- **Skyfall is faster, but rarely knows what "the first story" is.** Of its 24 misses most ended with a question or "nothing matches".
-- **All 8 of our misses were reported as done.** That is worse than saying no.
-- **"Dark mode" with YouTube in front** changed YouTube's theme, also after "open settings and ...". Skyfall set the icon style to dark in Settings.
-- **Reddit 0 of 3:** the link in a post instead of the post, the first instead of the third, a click by sight that did nothing.
-- **Corrected afterwards:** "What articles are on this page?" was first counted as a miss (21 of 30, 9 falsely done), because the test saved only
-  what code told, the click on "I agree" to cookies. The trace shows an answer naming headlines too. The answer was not checked against the page.
-- One miss was an advert that came between, after the right click.
-
-Limits: one try each, so single results may change; "dark mode" on YouTube worked once in a try before. Skyfall's questions were not answered; with a
-yes it would have got at least one more. Its field was filled by the test, and it used the terminal's permissions.
-
 ## 41. Opening the post that is meant
 2026-12-24. On Reddit, signed out, "open the first post" opened an outside article, "open the third post" the first one, and a post further
 down by its title ended in the search box.
 
 - **The model often names a click `text`, not `element`,** so the name was not checked against the number. Both count now.
-- **An outside address spells out the title.** A link that only repeats the title gives way to the post, and an address is listed as its site.
 - **Sight shows only what is in view.** A title that is only further down is scrolled to, and then picked by its number.
 - **Two prompt lines on posts and counting were tried and left out:** with and without them showed no clear difference.
 
@@ -780,7 +486,7 @@ Misses are still reported as done. Once "open the post" was taken as "show me", 
 - The requests stay as the `whose` set ([evals.md](evals.md)).
 
 ## 43. Doubting a click by sight
-2026-12-24. Of the 8 false "done" in entry 40, 5 ended with the action and 3 with an answer after another look. A separate call to check the
+2026-12-24. Of the 8 false "done" in a comparison with Skyfall (30 requests, `evals/real/versus.py`), 5 ended with the action and 3 with an answer after another look. A separate call to check the
 work would have caught only 2 of them, and dropping the shortcut saves few, so neither was built.
 
 **Built: sight that clicked something else than the text it looked for is "Please check"** (`missed_words` in `loop.py`). All of these hold:
@@ -796,7 +502,7 @@ Later steps don't take the doubt back, also not ones that may have put it right:
 - Of the 8, it catches "Open the third video". Today's code would probably first scroll to that title (entry 41).
 
 **Tried and left out: the model says whether it is done** (`done_as_asked` in `answer`, false only lowering "done"). The last step of the 16
-requests of entry 40 that ended with an answer was replayed 3 times with and 3 times without it, on Flash-Lite:
+requests of that comparison that ended with an answer was replayed 3 times with and 3 times without it, on Flash-Lite:
 
 | | With the field | Without |
 |---|---|---|
@@ -999,26 +705,6 @@ shells that a script fills. No formula beat the fixed 1 s.
 **Open:** a loaded page with a long footer whose content comes by script more than about 0.5 s later is now read too early. Made up, 0.8 s later: 3 of 3
 before, 0 of 3 after. No real page did this.
 
-## 47. Half the unit tests are gone
-2026-12-25. The user asked for it: the tests had piled up, and many couldn't fail or repeated each other.
-
-**How:**
-- 87 test functions stayed untouched, because old sessions show that they failed on a real mistake, or reproduced one before it was fixed.
-- 14 Haiku agents marked the other 665 as keep, trim or delete. They kept 412, so a second, stricter pass moved 140 more to delete.
-- The live and model tests, skipped in a normal run, were left out.
-
-**Checked with planted bugs:** 160 random ones in a copy of `src`. The old tests caught 114, the new ones 105. Of the 9 missed, 5 mattered (tabs of
-blocked sites, long speech, the highlight, marks left out). Four deleted tests and one case came back for them.
-
-| | Before | After |
-|---|---|---|
-| Tests that run | 1569 | 837 |
-| Time | 4 min 13 s | 1 min 29 s |
-
-Some of the time was only waiting: pretend servers took 0.5 s to close, and blocked pages were waited for longer than needed.
-
-**Before adding a test:** which mistake would it catch that no other test does? One case per path through the code, not per wording.
-
 ## 48. Scrolling to a place, and saying where it is
 2026-12-25. The user asked for scrolling that understands "all the way down", "half way", "a bit", and which part to scroll. Today the model
 could only say up or down, each scroll was 70% of the view, and "Scrolled down" counted as done wherever it ended. The research and the
@@ -1200,15 +886,6 @@ things: `~/.config/jumpseat`, `~/Library/Application Support/Jumpseat`, `~/Libra
 **No code moves data from the old places**, as the only user's data was copied by hand. The old name stays only in links to other projects
 and in the paths of research files outside the repo. Older entries here use the new name too.
 
-## 50. Persisted approval mode and four Settings tabs
-2026-12-26. Splitting **Permissions & System** into **Permissions** and **System** balances the top toolbar (four equal-width
-centered tabs: **Model**, **Blocked**, **Permissions**, **System**) and gives **Approval mode** a home above macOS permissions.
-
-- **Approval mode is now saved in `config.toml`** (`approve = "some"` or `"nothing"`), superseding the earlier "always starts
-  in Approve some" rule. Changing it in either **Settings → Permissions** or the menu bar updates the other live, applies to
-  any running task, and persists across restarts. Always-blocked protections stay enforced in both modes.
-- **Terminal CLI unchanged:** `jumpseat do` ignores the saved mode and continues to default to `--approve some`.
-
 ## 51. Where a page is, and whether it is there yet
 2026-12-26. Four general mistakes seen on a news page and on video search. No rule for a site, and the prompt is unchanged.
 
@@ -1308,7 +985,7 @@ On the three requests that failed, repeated: the list 3 of 16, with addresses 16
 - **Addresses were added to the list,** for cloud models only. The smallest change that helps, and no rule for one site.
 - **Not a full fix.** The finished code, on saved screens: those three requests 10 of 10, but "open the post about lawmakers and Cuba" 5 of 7, the
   same as without addresses. Both misses were the photo. Minimal had 7 of 7.
-- **Open:** `open_link` skips the correction by title that `click` gets (`means_item`). One of the two misses gave the post's exact title with
+- **Open:** `open_link` skips the correction by title that `click` gets. One of the two misses gave the post's exact title with
   the photo's number.
 - **Open:** whether the minimal tree is better over whole Requests. Two requests more on single decisions don't show that.
 
@@ -1323,7 +1000,8 @@ addresses against minimal, right first pick:
 - **One clear difference: the list leaves out links and buttons without a name.** The upvote arrow of Hacker News is one: 0 of 10 with the list, 10 of 10
   with minimal. Both models asked for `look` instead, which was not tried.
 - **Otherwise mixed.** Repeated five times each with Luna, two requests went better with minimal (5 against 3, 3 against 1) and one with the list (5 against 3).
-- **The grouping stays for now.** Minimal is slightly ahead, but not tried with the app's real tools, text out of view and close buttons.
+- **The grouping stayed for now.** Minimal was slightly ahead, but not tried with the app's real tools, text out of view and close buttons.
+  It was replaced later, see [entry 68](#68-the-plain-list-is-the-default).
 - Gemini's ticking of a box on IMDb says nothing about the lists: the test describes `set_checked` without offering it, and the answers were mostly
   unusable (the list 1 of 5, minimal 0 of 5). Without that request Gemini has 36 of 37 with the list and 37 of 37 with minimal.
 
@@ -1333,10 +1011,8 @@ addresses against minimal, right first pick:
 
 - **Safer addresses.** Quoted, without login, query and fragment, at most 3000 characters together. They come after fitting, so they
   change nothing about what is listed. The full address stays on the Mac for opening and checking.
-- **A link with the title of its item is kept** when its address differs from the item's.
-- **Links and buttons without a name are listed**, up to 32. On the ten screens looked at that adds the arrows of Hacker News and two buttons on
-  Steam, and no named control is lost. The first try let them push out the browser's buttons and links of lower stories, so the
-  limit now grows by what they take. The arrow is known by its story, as `how=up` is in the query.
+- **Links and buttons without a name are listed**, at first up to 32, all of them since [entry 68](#68-the-plain-list-is-the-default). On the ten screens looked at that adds the arrows of Hacker News and two buttons on
+  Steam, and no named control is lost. The arrow is known by its story, as `how=up` is in the query.
 - **They are not asked about for having no name.** At first they always were, in the mode that asks. Removed on 2026-12-27, the user's
   choice: they saw no point in it. The ordinary questions still apply, by what the model says the control does, such as "delete",
   and so do the blocked sites. Only the model's guess says what it does, so a wrong guess can now click without a question.
@@ -1362,21 +1038,6 @@ speech. Replaces the Cloud choices in entry 54. Issue #41.
   form, the user's choice; the README still says it.
 
 **Not tried:** real voices and several languages mixed in one clip.
-
-## 58. Instant Actions run without the planning model
-
-Built on 2026-12-27 for [issue #40](https://github.com/Mihuy1/Jumpseat/issues/40). See [instant-actions.md](instant-actions.md)
-and [ADR 0001](adr/0001-instant-actions.md).
-
-- **The whole Request or nothing.** Word lists and small patterns in JSON, per language. Anything else goes to the planning
-  model unchanged. A wrong Action is worse than a slower one.
-- **The same path as a planned Action**, so Approval mode, Blocked, Pause, Stop and verification need no second version.
-- **No second try after input.** The planning model could otherwise do the same thing twice.
-- **One memory, one window of time**, for the planning model's context and for “again”. The words of an Instant Action are
-  not passed on: what it did is enough.
-- **Without a planning model** the same `Agent` is made with no model, and the app keeps working for these Requests.
-
-**Not measured:** how often real typed or spoken Requests are recognized, and the time it takes in real apps.
 
 ## 59. Websites, new tab and close tab without the planning model
 
@@ -1492,98 +1153,9 @@ cases on the new paths, `-11.7%` prompt tokens and `-72.5%` reasoning tokens vs 
 **Not tried:** repeated attempts for variance, `search_web` with `engine: "default"` in a live benchmark case, real
 apps and sites.
 
-## 64. A second Screen list, the Plain list, to compare with the Grouped list
-
-Started on 2026-12-29. See [screen-list.md](screen-list.md#the-plain-list).
-
-- **Why:** joining controls into Items has caused many bugs: a control disappears, gets another name or can't be picked
-  separately. The Plain list keeps every control by itself and shows by indentation what it is inside.
-- **A reader of its own** (`desktop/plain.py`) makes the same elements as the Grouped list's, so clicking, typing and checking a
-  control again are unchanged. The observation also carries an outline and has no Items.
-- **A switch in the menu,** off by default, saved, read once when a Request starts. For cloud models and Holo.
-- **Both lists and the switch stay** after the comparison, until the user decides.
-- **Picture descriptions** that add something are written as lines without a number, as they were missing from the list.
-- **At most 30,000 characters,** plain text and picture descriptions left out first, then controls, from the end. Addresses,
-  long texts and text out of view come on top, as with the Grouped list, so that they never push a control out.
-- **At most 12,000 characters for Holo,** whose context is smaller, and no addresses or text out of view. The same prompt.
-- **What is in an open menu or dialog is shortened last,** as with the Grouped list: a dialog at the end of a long page would
-  otherwise be the first to lose its buttons.
-- **Holo sees the close buttons of tabs** in the Plain list, though not in the Grouped list. The list is meant to keep every
-  control, and code already handles a click on one: it checks a tab's name that the model says, and selects a tab first when
-  its button is hidden. A click that only says "Close" goes to the number given, as with any other control.
-
-**Trade-offs.** Two readers have to be kept up. A list over the limit loses what is at its end, also a box over the page
-that the page doesn't call a dialog. The saved-window coverage check counts exclusions by role and reason.
-
-**Holo, tried once on 2026-12-29** on made-up windows with a fake desktop, plugged in, one decision each. All six picked the
-right thing:
-
-| Request | Grouped list | Plain list |
-|---|---|---|
-| Open a video (first question after the server started for Grouped) | 5.8 s, 1,627 tokens | 3.3 s, 1,742 tokens |
-| Close a background tab | 2.6 s, 1,622 tokens: clicked the tab | 2.7 s, 1,737 tokens: clicked its close button |
-| Press a button in a dialog at the end of a long page | 5.3 s, 3,161 tokens, 5,874 characters | 9.3 s, 5,395 tokens, 11,999 characters |
-
-A full Plain list is about twice as long as a full Grouped list, so on long pages Holo is slower.
-
-**Both cloud models on saved windows, 2026-12-29,** with personal details replaced: one decision per Request, no clicks,
-without the instructions for drawing (`evals/real/parsing_compare.py`). "Picks" are Requests to use something, "questions"
-ask what the window says:
-
-| Model | List | Right | Picks | Questions | Mean input tokens | Mean / median seconds |
-|---|---|---|---|---|---|---|
-| Gemini 3.8 Flash | Grouped | 85/96 | 78/84 | 7/12 | 4,823 | 4.86 / 4.01 |
-| Gemini 3.8 Flash | Plain | 93/96 | 81/84 | 12/12 | 5,318 | 4.65 / 4.02 |
-| GPT-6 Luna | Grouped | 40/46 | 33/34 | 7/12 | 4,878 | 2.19 / 1.94 |
-| GPT-6 Luna | Plain | 43/46 | 31/34 | 12/12 | 5,310 | 2.11 / 1.98 |
-
-With the Grouped list, most missed questions ended in asking for a screenshot, scrolling or a click: an extra step, not a
-wrong answer.
-
-The misses with the Plain list:
-
-- **Gemini, three times:** it said the right thing and gave the number of something else. It did so with the Grouped list
-  too, so the list is not the cause. The [cause](#66-tool-names-that-google-holds-an-answer-to) was found later the same day.
-- **Luna, a folder in a notes app:** the arrows of folders have no name, and each comes just before its folder's name. Luna took
-  the arrow after the name, which is the next folder's. Fixed since: such a button now says which text it is
-  [beside](screen-list.md#the-plain-list).
-- **Luna, an episode to continue:** it picked the episode's picture, not its Play button. Nothing in the list ties the two
-  together.
-- **Luna, the newest episode of a show:** it opened the show first, although the episode was listed. A detour.
-
-One more answer from Gemini was first counted as wrong (92/96, 80/84). It gave the right link, but used `open_link`, which is
-not offered in a window that was only partly read. The app would have asked it to click instead, which takes one more
-decision. The lists were not compared again after the fixes.
-
-**Fixed after a review the same day,** only for the Plain list: a confirmation could name the first thing in a group,
-or the post above a comment, instead of what the button belongs to; and "OK" was not asked about when only the text of its own
-block said "delete", which the Grouped list did notice.
-
-**After all fixes, 2026-12-29,** the same Requests and windows, with two more reviews' fixes, headings on one line, `→ same`
-for a repeated address, two alike cards as `group` lines, and the tool names of decision 66:
-
-| Model | List | Right | Picks | Questions | Mean input tokens |
-|---|---|---|---|---|---|
-| Gemini 3.8 Flash | Grouped | 91/96 | 84/84 | 7/12 | 4,823 |
-| Gemini 3.8 Flash | Plain | 95/96 | 84/84 | 11/12 | 5,266 |
-
-GPT-6 Luna, asked more of them than before (87) and only with the Plain list: 85 right. Its schema already had the names.
-
-**With real clicks, 2026-12-29,** before those last changes, with the [runner](evals.md#the-screen-list-comparison) in 12 apps
-and sites. Runs stopped by something else, and their partners, are left out:
-
-| Model | Grouped list | Plain list |
-|---|---|---|
-| Gemini 3.8 Flash, two rounds | 44 of 46, 11.8 s | 45 of 46, 12.4 s |
-| GPT-6 Luna | 12 of 12, 5.4 s | 12 of 12, 5.2 s |
-| Holo, five Requests | 5 of 5, 7.3 s | 5 of 5, 6.7 s |
-
-On four more sites the Plain list got 10 of 10 and the Grouped list 8 of 10. On one of them the search field is inside a
-combobox without a name. The Grouped list leaves it out, so neither cloud model could search there.
-
 ## 65. A runner for the list comparison that refuses what it doesn't know
 
-Built on 2026-12-29. See [evals.md](evals.md#the-screen-list-comparison).
+Built on 2026-12-29. See [evals.md](evals.md#requests-with-real-clicks).
 
 - **Blocks in code, below the model:** each place lists what may be clicked and which keys may be pressed. The older
   benchmark partly listed what may not be clicked; here anything unknown is refused.
@@ -1596,7 +1168,7 @@ sites: the start states, the names the guard expects in each app and the address
 
 **Amendment, 2026-12-29.** The owner chose to allow clicks by default and refuse those that look harmful, so ordinary
 headlines and navigation can be tried without listing every harmless control in advance. Discord still allows only
-approved servers and their text channels. Keys and typing remain restricted. The [current rules](evals.md#the-screen-list-comparison)
+approved servers and their text channels. Keys and typing remain restricted. The [current rules](evals.md#requests-with-real-clicks)
 also cover destination checks, cookie banners and signed-in sites. A harmful control with an unfamiliar label can still
 get through.
 
@@ -1654,16 +1226,15 @@ passage, two of them only the start of the comment. On CNN with the tool, Flash 
 
 ## 68. The Plain list is the default
 
-Decided by the user on 2026-12-29, after the comparisons in [entry 64](#64-a-second-screen-list-the-plain-list-to-compare-with-the-grouped-list)
-and trying it by hand.
+Decided by the user on 2026-12-29, after comparing it with the Grouped list and trying it by hand. Since 2026-12-31 it is the only
+[Screen list](screen-list.md) and has no name of its own: the Grouped list, which joined what belongs together into items, was removed.
 
 - **For every planning model,** cloud and Holo.
-- **No switch in the menu.** It was only there for comparing the two.
-- **The Grouped list's code stays for now.** `screen_list = "grouped"` in `config.toml` still chooses it, and the benchmarks use it.
+- **No switch.** `screen_list` in an old `config.toml` is ignored.
 
-**Trade-offs.** On long pages the Plain list is about twice as long, so Holo is slower there.
+**Trade-offs.** On long pages it is about twice as long as the Grouped list was, so Holo is slower there.
 
-## 69. Use nearby controls and marks to resolve Plain list names
+## 69. Use nearby controls and marks to resolve names in the Screen list
 
 - **Open.** An enabled control can stand for its row, article or group. An exact match for that title
   gives the Current window priority over an app. Skip containers with several cards or more than 16
@@ -1805,26 +1376,6 @@ Built on 2026-12-30, for [issue #64](https://github.com/Mihuy1/Jumpseat/issues/6
 **Tried** on two real models with everything built, see [request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
 Not compared with the same app without Notes.
 
-## 78. A Summary at the end of a Request, or the last Note
-
-**Replaced the same day by [entry 81](#81-the-last-note-instead-of-a-summary):** the Summary is gone.
-
-Built on 2026-12-30, for [issue #68](https://github.com/Mihuy1/Jumpseat/issues/68), part of the
-[memory plan](https://github.com/Mihuy1/Jumpseat/issues/61). See [agent.md](agent.md#earlier-requests-memorypy).
-
-- **`finish` and `answer` have a `summary`** of at most 400 characters in the cloud schema. The rule is one sentence, without examples. It
-  comes with the last answer, so it costs no extra call.
-- **Without one, the last Note is kept,** marked as being from before the last Action. More than half of finished Requests end with their last
-  Action, and stopped or failed ones have no Summary either.
-- **Nothing is kept when either could give something away.** A Blocked name in the Summary or Note drops that one Request, and so does a word such as
-  "password" or "PIN". In a Summary that word also empties the run log, as in an answer. In a Note it doesn't: Notes say what is on screen,
-  where "Forgot password?" is common.
-- **In the run log, not in the panel.** What the user is told still comes from code.
-- **Not for Holo.** Its messages and schema are the same as before.
-
-**Not shown to help.** Nothing in the prototype's test depended on the Summary, nor in the comparison of the finished app, see
-[request-notes.md](research/request-notes.md#the-app-before-and-after-with-everything-built).
-
 ## 79. Each thing in a table is read once
 
 Built on 2026-12-30, after a try on a price comparison site. The model chose the right link in a table again and again, and was told each time that
@@ -1845,8 +1396,7 @@ the screen had changed. See [screen-list.md](screen-list.md#tables-in-web-pages)
 - **For Holo too.** Its prompt and schema are the same, only the copies are gone from its Screen list.
 
 **Measured** on a product page with a small price table, read in a hidden Chromium and replayed through the old and the new reader: the table takes
-565 instead of 1,498 characters of the Plain list and the whole list 27% less, with no word lost. The Grouped list was the same there, as it
-already skipped columns.
+565 instead of 1,498 characters of the Screen list and the whole list 27% less, with no word lost.
 
 **Tried on 2026-12-30 with Luna in real Chrome,** on a price comparison page, asking for one shop's offer: the shop opened in 4 of 4 Requests, 3 of
 them with `click` and 1 with `open_link`, in 7 to 14 seconds. In the one with `open_link` the shop opened, but was reported as not verified.
@@ -1959,8 +1509,7 @@ Decided by the user on 2026-12-30. See [ui.md](ui.md#answers).
 
 - **The panel no longer lists the Actions** after "Please check", "Couldn’t do it" or "Not allowed", only why the Request ended or what to check.
   The list was often a long block of text and the user didn't need it. **Recent requests**, the run log and `jumpseat do` keep it.
-- **Answers are shown as they are,** without "Answer:", and the title "Answer, no actions" is gone: it is "Done". This replaces the marking of
-  answers from [entry 30](#30-answers-are-shown-and-the-last-request-is-remembered). The reason and the answer are still separate texts, and the
+- **Answers are shown as they are,** without "Answer:", and the title "Answer, no actions" is gone: it is "Done". The reason and the answer are still separate texts, and the
   reason is still told by code.
 - **`Outcome.reason`** is the message without the Actions. The message is unchanged, and so is what Memory keeps.
 - **Some problems are only told by an Action itself,** such as "Set “Volume” to 75%, but it is at 80". Then that one Action is the reason.

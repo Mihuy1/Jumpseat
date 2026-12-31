@@ -11,7 +11,7 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, plain
-from jumpseat.desktop.macos_tree import read_tree, row_text
+from jumpseat.desktop.macos_tree import row_text
 from jumpseat.types import Rect
 
 PAGE = Rect(0, 0, 1000, 800)
@@ -84,10 +84,8 @@ def listed(root, read):
     return [(e.role, e.name) for e in read(tree)]
 
 
-@pytest.mark.parametrize("read", [
-    lambda tree: plain.read([tree], browser=True).elements, lambda tree: read_tree([tree])[0]], ids=["plain", "grouped"])
-def test_each_thing_in_a_table_is_listed_once(read):
-    names = [name for _, name in listed(page(shops()), read)]
+def test_each_thing_in_a_table_is_listed_once():
+    names = [name for _, name in listed(page(shops()), lambda tree: plain.read([tree], browser=True).elements)]
     assert [names.count(n) for n in ("Sort by price", "Visit")] == [1, 2]
     assert sum("Seller" in n for n in names) == 1 and sum("Birch" in n for n in names) == 1
 

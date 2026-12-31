@@ -4,8 +4,8 @@
     uv run python -m evals.real.parsing show NAME --format minimal
     uv run python -m evals.real.parsing run --model gemini-3.6-flash
 
-`current` is the app's own list when the window was saved, `addresses` the same with where links lead, `now` the list
-today's code makes of it (without text out of view), `raw` all that was read from macOS and is in view, `minimal` the raw
+`current` is the app's own list when the window was saved, `now` the list today's code makes of it (without text out of
+view), `raw` all that was read from macOS and is in view, `minimal` the raw
 tree without what is clearly noise. The requests and what is right are in runs/parsing/tasks.json, written before
 any model saw them. All formats get the same rules and the same tools.
 
@@ -28,15 +28,14 @@ from urllib.parse import urlsplit
 from jumpseat import listing
 from jumpseat.agent import approval, loop, scrolling, special
 from jumpseat.agent.prompt import messages, observation, parse, schema
-from jumpseat.desktop import grouping
+from jumpseat.desktop import plain
+from jumpseat.desktop.areas import main_text
 from jumpseat.desktop.macos_tree import (
     IGNORED_ROLES,
     TEXT_ROLES,
     Node,
     checked_of,
     clean,
-    close_buttons,
-    read_tree,
     role_of,
 )
 from jumpseat.model.client import Garbled, ModelError
@@ -84,7 +83,7 @@ def capture(name: str, host: str, app: str, delay: float) -> None:
         if obs.secure_input or approval.blocked_place(obs, never):
             raise SystemExit("This window may not be read. Nothing saved.")
         roots = reader.roots
-        first = grouping.main_text(obs)
+        first = main_text(obs)
         obs.column = reader.column(first) if first and first.page else None
         obs.position = scrolling.where(reader, obs)
         usable = macos_screen.usable(obs.window_rect)
@@ -105,7 +104,7 @@ def capture(name: str, host: str, app: str, delay: float) -> None:
     screen = Screen(name)
     same = shown.text.startswith(screen.shown.text)
     print(f"{name}: {len(screen.nodes)} nodes, truncated {obs.truncated}, replay same {same}, "
-          + ", ".join(f"{f} {len(screen.text(f))}" for f in (*FORMATS, "addresses")))
+          + ", ".join(f"{f} {len(screen.text(f))}" for f in FORMATS))
 
 
 def _rect(r: Rect | None) -> list[float] | None:
@@ -123,14 +122,13 @@ class Screen:
         self.number = {id(n): i for i, n in enumerate(self.nodes, 1)}
         self.above: dict[int, Node] = {id(k): n for n in self.nodes for k in n.kids}
         usable = Rect(*data["usable"]) if data["usable"] else None
-        elements, shortened, where = read_tree(self.roots, usable)
         address = Address[data["address"]]
-        closers = close_buttons(elements, where, browser=address is not Address.NONE)
-        self.obs = Observation(data["app"], data["app_id"], data["window"], [*elements, *closers], url=data["url"],
-                               address=address, dialog=data["dialog"], shortened=shortened,
-                               areas=grouping.group(self.roots, elements, where))
+        read = plain.read(self.roots, usable, browser=address is not Address.NONE)
+        self.obs = Observation(data["app"], data["app_id"], data["window"], read.elements, url=data["url"],
+                               address=address, dialog=data["dialog"], outline=read.outline, areas=read.areas)
         self.shown = listing.describe(self.obs, more=listing.MORE)
-        self.source = {i: n for i, (_, n) in where.items()}
+        # Joined texts are not in the tree.
+        self.source = {i: n for i, (_, n) in read.where.items() if id(n) in self.number}
         beyond = re.search(r"\n## (?:above|below|folded), not on screen\n", data["current"])
         self.beyond = data["current"][beyond.start():] if beyond else ""
         # The number in the tree of what each element of the app would click.
@@ -145,13 +143,7 @@ class Screen:
             return TREE + "\n".join(line for r in self.roots for line in self._minimal(r, 0, ()))
         if form == "now":
             return self.shown.text
-        text = self.data["current"]
-        if form == "addresses":
-            for e in self.obs.elements:
-                if e.id in self.shown.ids and e.href:
-                    text = re.sub(rf'(?m)(^\s*|: |; ){e.id} (\w+)( "[^"]*")?',
-                                  lambda m, e=e: f"{m[0]} → {short(e.href)}", text, count=1)
-        return text
+        return self.data["current"]
 
     def offered(self, form: str) -> tuple[frozenset[int], frozenset[int], dict[Kind, frozenset[int]]]:
         """What may be answered, which of it are sliders, and the special tools, all in the numbers of this format."""
@@ -179,8 +171,7 @@ class Screen:
         if action.kind == Kind.CLICK and loop.means_other(action.text, target, self.obs):
             return 0
         if action.kind == Kind.CLICK:
-            meant = loop.means_named(action.text, target, self.obs, known) or loop.means_item(
-                action.text, target, self.obs, known)
+            meant = loop.means_named(action.text, target, self.obs, known)
         if meant:
             return self.controls.get(meant.id, 0)
         return action.id if tree else self.controls.get(action.id, 0)
@@ -253,8 +244,7 @@ class Screen:
             pass  # the app takes these by their number
         elif loop.means_other(action.text, target, self.obs):
             fixed = None  # the app would go looking on a screenshot
-        elif found := loop.means_named(action.text, target, self.obs, self.shown.ids) or loop.means_item(
-                action.text, target, self.obs, self.shown.ids):
+        elif found := loop.means_named(action.text, target, self.obs, self.shown.ids):
             fixed = found
         return tuple(self.source.get(t.id) if t else None for t in (target, fixed))
 
@@ -265,10 +255,6 @@ class Screen:
                 return self.number[id(node)]
             node = self.above.get(id(node))
         return 0
-
-
-def short(url: str) -> str:
-    return clean(re.sub(r"^https?://(www\.)?", "", url), 80)
 
 
 # --- asking ----------------------------------------------------------------------------------------
@@ -336,7 +322,7 @@ def main() -> None:
     take.add_argument("--delay", type=float, default=5)
     show = commands.add_parser("show")
     show.add_argument("name")
-    show.add_argument("--format", default="minimal", choices=[*FORMATS, "addresses", "now"])
+    show.add_argument("--format", default="minimal", choices=[*FORMATS, "now"])
     ask = commands.add_parser("run")
     ask.add_argument("--model", required=True)
     ask.add_argument("--formats", default=",".join(FORMATS))

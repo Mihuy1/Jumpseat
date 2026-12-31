@@ -1,4 +1,4 @@
-"""Confirmations, Serious actions, name checks and revalidation for the Plain list."""
+"""Confirmations, Serious actions, name checks and revalidation that depend on what a control is inside."""
 from __future__ import annotations
 
 from collections import Counter
@@ -7,17 +7,16 @@ from unittest.mock import Mock
 
 import pytest
 from fake import FakeDesktop, el, screen
-from test_approval import asks
 
 from jumpseat.agent import approval, drawing, loop, several, words
 from jumpseat.agent.loop import Agent
 from jumpseat.agent.tabs import hide
 from jumpseat.agent.trace import Trace
-from jumpseat.desktop import grouping, plain
-from jumpseat.desktop.macos_tree import Node, read_tree, tab_places
+from jumpseat.desktop import plain
+from jumpseat.desktop.macos_tree import Node, tab_places
 from jumpseat.listing import describe
 from jumpseat.never import Never
-from jumpseat.types import Action, Address, Area, Element, Item, Kind, Line, Observation, Rect
+from jumpseat.types import Action, Address, Area, Element, Kind, Line, Observation, Rect
 
 
 def node(role, x, y, *kids, w=120, h=24, **attrs):
@@ -248,15 +247,12 @@ def test_the_controls_own_name_is_not_what_it_belongs_to():
     assert words.name_of(link, obs) == "“Delete” in “Invoice from Anna”"
 
 
-def test_agreeing_is_serious_by_the_text_of_its_own_block_as_in_the_grouped_list():
+def test_agreeing_is_serious_by_the_text_of_its_own_block():
     roots = [card_page([block(80 * i, said(80 * i, text), press(80 * i, "Cancel"), press(80 * i, "OK", 400))
                         for i, text in enumerate(("Delete the draft?", "Keep a copy?"))])]
     obs = plain_obs(*roots, address=Address.WEBSITE, url="https://mail.example/")
-    elements, _, where = read_tree(roots)
-    grouped = replace(obs, elements=elements, areas=grouping.group(roots, elements, where), outline=())
-    for seen in (grouped, obs):
-        assert [bool(approval.question(Action(Kind.CLICK, id=e.id), seen, e)) for e in find_els(seen, "button", "OK")] == [
-            True, False]
+    assert [bool(approval.question(Action(Kind.CLICK, id=e.id), obs, e)) for e in find_els(obs, "button", "OK")] == [
+        True, False]
 
 
 def test_a_nameless_control_is_told_by_the_text_it_shares_a_container_with():
@@ -280,7 +276,7 @@ def test_a_blocked_tabs_name_beside_a_nameless_control_is_hidden():
 # --- Serious action check uses the same surrounding text -----------------------------------------
 
 
-def test_agree_button_uses_card_heading_and_text_in_plain_list():
+def test_agree_button_uses_card_heading_and_text():
     cards = [
         invoice_card(0, "Invoice from Anna", button="OK", note="Delete this invoice permanently?"),
         invoice_card(80, "Invoice from Tom", button="OK", note="Saved to archive"),
@@ -318,11 +314,11 @@ def test_agree_button_in_section_still_catches_serious_context():
     assert "delete something" in q
 
 
-# --- Parity with existing Serious action cases ---------------------------------------------------
+# --- Serious action cases on a minimal outline ---------------------------------------------------
 
 
 def _plain_for_element(element, **more):
-    """Wrap a single control in a minimal Plain list outline matching its window/dialog."""
+    """Wrap a single control in a minimal outline matching its window/dialog."""
     lines = (Line(element.id),) if element else ()
     if element and more.get("dialog"):
         lines = (Line(None, "dialog", more["dialog"], False, lines),)
@@ -331,41 +327,33 @@ def _plain_for_element(element, **more):
 
 @pytest.mark.parametrize("name", [
     "Send", "Buy now", "Place your order", "Empty Trash", "Send message to Anna and Tom", "Delete permanently"])
-def test_serious_buttons_same_or_stricter(name):
+def test_serious_buttons_ask_with_a_minimal_outline(name):
     e = el(1, "button", name)
-    g = asks(e, grouped=True)
     p = approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e)
-    assert name in g and name in p
+    assert name in p
 
 
 @pytest.mark.parametrize("role, name", [
     ("button", "Save"), ("tab", "Post"), ("row", "Send invoice"),
     ("link", "How to buy a house without losing your mind"), ("button", "Play video: how to delete files")])
-def test_ordinary_clicks_same_verdict(role, name):
+def test_ordinary_clicks_do_not_ask_with_a_minimal_outline(role, name):
     e = el(1, role, name)
-    assert approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e) == asks(e, grouped=True) == ""
+    assert approval.question(Action(Kind.CLICK, id=1), _plain_for_element(e), e) == ""
 
 
-def test_opening_item_is_same_or_stricter_and_part_asks_with_owner():
+def test_a_serious_button_that_names_its_card_asks_and_so_does_another_with_the_owner():
     title, delete = el(1, "button", "Buy milk"), el(2, "button", "Delete")
-    grouped = screen(title, delete, areas=(Area("main", (Item("Buy milk", (), 1, (2,)),)),), grouped=True)
-    plain_item = screen(
+    card = screen(
         title, delete,
         outline=(Line(None, "group", "", True, (Line(None, "heading", "", True, (Line(1),)), Line(2))),),
         areas=(Area("main", (1, 2)),),
     )
 
-    g_open = approval.question(Action(Kind.CLICK, id=1), grouped, title)
-    p_open = approval.question(Action(Kind.CLICK, id=1), plain_item, title)
-    assert g_open == ""
-    assert p_open != ""  # stricter without Item opener
-
-    g_part = approval.question(Action(Kind.CLICK, id=2), grouped, delete)
-    p_part = approval.question(Action(Kind.CLICK, id=2), plain_item, delete)
-    assert p_part == g_part and "Click “Delete” in “Buy milk”" in p_part
+    assert approval.question(Action(Kind.CLICK, id=1), card, title) != ""
+    assert "Click “Delete” in “Buy milk”" in approval.question(Action(Kind.CLICK, id=2), card, delete)
 
 
-def test_dialog_and_reply_and_return_and_shortcuts_match_grouped():
+def test_dialog_and_reply_and_return():
     ok = el(1, "button", "OK")
     cancel = el(1, "button", "Cancel")
     assert bool(approval.question(Action(Kind.CLICK, id=1), _plain_for_element(ok, dialog="Delete this photo?"), ok))
@@ -390,20 +378,10 @@ def test_dialog_and_reply_and_return_and_shortcuts_match_grouped():
             assert not approval.question(Action(Kind.TYPE, id=1, text="x"), obs, field)
 
 
-# --- Name checks stay, Item correction does not run ----------------------------------------------
+# --- Name checks ---------------------------------------------------------------------------------
 
 
-def test_item_correction_does_not_run_for_plain_list():
-    title, inner = el(1, "link", "Every Other Laptop is WEAK"), el(2, "button", "More")
-    obs = screen(
-        title, inner,
-        outline=(Line(None, "group", "", True, (Line(1), Line(2))),),
-        areas=(Area("main content", (Item(title.name, (), 1, (2,)),)),),  # even if an Item existed
-    )
-    assert loop.means_item(title.name, inner, obs, frozenset({1, 2})) is None
-
-
-def test_name_checks_refuse_or_correct_mismatched_clicks_in_plain_list():
+def test_name_checks_refuse_or_correct_mismatched_clicks():
     cards = [
         invoice_card(0, "Invoice from Anna"),
         invoice_card(80, "Maya Report"),
@@ -539,14 +517,14 @@ def test_password_contents_never_appear_in_confirmation():
     assert "SECRET-NAME" not in q2 and "SECRET-VALUE" not in q2
 
 
-@pytest.mark.parametrize("grouped", [True, False])
-def test_nearby_links_keep_the_chosen_handle_or_unique_address(grouped):
+@pytest.mark.parametrize("nested", [False, True])
+def test_nearby_links_keep_the_chosen_handle_or_unique_address(nested):
     first = el(1, "link", "Read", handle="a", href="https://example.test/a")
     target = replace(first, id=2, handle="b", href="https://example.test/b")
 
     def links_screen(*links):
-        if grouped or len(links) == 1:
-            return screen(*links, grouped=grouped)
+        if not nested or len(links) == 1:
+            return screen(*links)
         return screen(*links, outline=(Line(1, lines=(Line(2),)),))
 
     before = links_screen(first, target)
@@ -590,7 +568,7 @@ def test_repeated_delete_uses_the_preceding_heading_once():
         "“Delete” in “First”", "“Delete” in “Second”", "“Delete”"]
 
 
-def test_means_named_respects_plain_list_card_owner():
+def test_means_named_respects_card_owner():
     nav = node("AXGroup", 0, 0, node("AXLink", 0, 0, title="Pricing", web=True), subrole="AXLandmarkNavigation", web=True)
     card = block(80, node("AXHeading", 0, 80, said(80, "Pricing"), web=True), press(110, "Select"),
                  subrole="AXDocumentArticle")

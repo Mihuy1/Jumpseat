@@ -12,7 +12,7 @@ from jumpseat.desktop import plain
 from jumpseat.desktop.macos_tree import Node, tab_places
 from jumpseat.listing import NESTING
 from jumpseat.never import Never
-from jumpseat.types import Address, Area, Capture, Element, Image, Item, Observation, Rect
+from jumpseat.types import Address, Area, Capture, Element, Image, Line, Observation, Rect
 
 NEVER = Never(sites=("login.mybank.example",), file="~/config.toml", tab_words=("Netbank", "OP"))
 SECRET = ("mybank", "my bank", "netbank")
@@ -24,7 +24,7 @@ def tab(id, name, x, w=100, **more):
     return Element(id, "tab", name, Rect(x, 10, w, 30), **more)
 
 
-def window(*tabs, page=(), grouped=False, **more):
+def window(*tabs, page=(), **more):
     """A browser with some tabs, the first in front, and a page under them."""
     first = replace(tabs[0], selected=True)
     elements = [first, *tabs[1:], Element(90, "link", "Read more", Rect(20, 200, 80, 20), page=True), *page]
@@ -34,7 +34,7 @@ def window(*tabs, page=(), grouped=False, **more):
         "address": Address.WEBSITE, "areas": (
             Area("main content", tuple(e.id for e in elements if e.page)),
             Area("tabs", tuple(t.id for t in tabs))), **more})
-    return obs if grouped else as_plain(obs)
+    return as_plain(obs)
 
 
 NEWS, PHOTOS = tab(1, "News", 100), tab(4, "Photoshop tips", 400)
@@ -125,13 +125,12 @@ def test_a_harmless_page_whose_name_matches_goes_on_working(ask):
     assert r.sent == [("click", "Read more")] and "Address: https://news.example/" in r.model.prompts[0]
 
 
-def test_items_areas_and_contexts_agree():
+def test_the_list_areas_and_contexts_agree():
     """A list of tabs in the browser, bookmarks, and a page that says the same words."""
-    # Grouped list: tests tabs.hide pruning Grouped Items in areas.
     def e(id, role, name, y=300, **more):
         return Element(id, role, name, Rect(10, y, 100, 20), **more)
 
-    obs = window(NEWS, BANK, grouped=True, page=[
+    obs = window(NEWS, BANK, page=[
         e(10, "button", "Close", 12, context="MyBank – Log in"),
         e(20, "row", "Welcome", 300), e(21, "button", "Close", 330, context="Welcome"),
         e(30, "row", "Weather", 360), e(31, "button", "Close MyBank", 400), e(32, "button", "Pin", 430),
@@ -139,16 +138,17 @@ def test_items_areas_and_contexts_agree():
         e(50, "button", "MyBank", 60), e(51, "tab", "MyBank", 600, page=True),
         e(52, "link", "MyBank opens", 630, page=True, context="MyBank"),
     ], areas=(
-        Area("dialog", (Item("Welcome", ("login.mybank.example",), 20, (21,)),
-                        Item("Weather", ("now",), 30, (31, 32)))),
-        Area("main content", (90, 51, Item("MyBank opens", (), 52))), Area("tabs", (1, 2)),
-        Area("toolbar", (50, 41, 10))))
+        Area("dialog", (20, 21, 40, 30, 31, 32)), Area("main content", (90, 51, 52)), Area("tabs", (1, 2)),
+        Area("toolbar", (50, 41, 10))),
+        outline=(
+            Line(1), Line(2), Line(kind="toolbar", lines=(Line(50), Line(41), Line(10))),
+            Line(kind="dialog", lines=(Line(20, lines=(Line(21), Line(40))), Line(31), Line(30, lines=(Line(32),)))),
+            Line(kind="page", lines=(Line(90, page=True), Line(51, page=True), Line(52, page=True)))))
     seen = hide(obs, NEVER)
     left = {x.id: x for x in seen.elements}
     assert set(left) == {1, 90, 10, 30, 32, 41, 50, 51, 52} and left[41].context == left[10].context == ""
     assert seen.areas == (
-        Area("dialog", (Item("Weather", ("now",), 30, (32,)),)),
-        Area("main content", (90, 51, Item("MyBank opens", (), 52))), Area("tabs", (1,)),
+        Area("dialog", (30, 32)), Area("main content", (90, 51, 52)), Area("tabs", (1,)),
         Area("toolbar", (50, 41, 10)))
     assert left[52].context == "MyBank" and obs.by_id(41).context == "MyBank"  # the original is as it was
 
@@ -254,7 +254,7 @@ def test_words_match_whole(word, name, hidden):
     assert never and never.tab(name) == hidden and not never.site("https://netbank.example")
 
 
-def test_the_plain_list_hides_them_also_in_container_lines(ask):
+def test_the_list_hides_them_also_in_container_lines(ask):
     def node(role, x, y, *kids, w=100, h=20, **attrs):
         rect = Rect(x, y, w, h)
         return Node(role, rect, rect, kids=list(kids), **attrs)
@@ -276,7 +276,7 @@ def test_the_plain_list_hides_them_also_in_container_lines(ask):
         'page\n  4 link "Read more"' in r.model.prompts[0]
 
 
-def test_the_plain_list_hides_an_entry_that_only_its_own_text_tells_apart():
+def test_the_list_hides_an_entry_that_only_its_own_text_tells_apart():
     """A browser's tab search writes the title on the button and the address in it."""
     def node(role, y, *kids, **attrs):
         rect = Rect(0, y, 300, 20)
@@ -292,7 +292,7 @@ def test_the_plain_list_hides_an_entry_that_only_its_own_text_tells_apart():
     assert [e.name for e in left.elements] == ["Today", "news.example", "Reload"]
 
 
-def test_the_plain_list_keeps_pictures_but_not_one_outside_the_page_that_names_a_blocked_tab():
+def test_the_list_keeps_pictures_but_not_one_outside_the_page_that_names_a_blocked_tab():
     def node(role, y, *kids, **attrs):
         rect = Rect(0, y, 300, 20)
         return Node(role, rect, rect, kids=list(kids), **attrs)
@@ -306,7 +306,7 @@ def test_the_plain_list_keeps_pictures_but_not_one_outside_the_page_that_names_a
     assert left.splitlines()[1:] == ['image "A kettle"', "page", '  image "Chart of mybank.example"']
 
 
-def test_plain_list_tab_search_joined_text_and_heading_stay_hidden():
+def test_tab_search_joined_text_and_heading_stay_hidden():
     def node(role, y, *kids, **attrs):
         rect = Rect(0, y, 300, 20)
         return Node(role, rect, rect, kids=list(kids), **attrs)

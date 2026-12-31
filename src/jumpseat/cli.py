@@ -87,8 +87,7 @@ def do_command(args: argparse.Namespace) -> int:
 
     def make_agent(desktop, model, on_event, confirm):
         never = chosen.reload_never() if model is None else chosen.never
-        return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run, never=never,
-                              screen_list=chosen.screen_list)
+        return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run, never=never)
 
     try:
         outcome = terminal.run(request, desktop=app.make_desktop(), server=chosen,

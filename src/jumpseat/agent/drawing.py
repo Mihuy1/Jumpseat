@@ -19,7 +19,6 @@ from ..types import (
     DesktopError,
     Drawing,
     Element,
-    Item,
     Line,
     Look,
     Mark,
@@ -277,7 +276,6 @@ def _held(things: list[Element], desktop: Desktop) -> list[tuple[Element, Look]]
 class _Places:
     def __init__(self, seen: Observation, now: Observation, ids: frozenset[int], desktop: Desktop) -> None:
         self.seen, self.now, self.ids, self.desktop = seen, now, ids, desktop
-        self.items = {i.open: i for a in now.areas for i in a.entries if isinstance(i, Item)}
         self.sure: list[Rect] | None = None  # None while finding unambiguous anchors
         # Marks that have their place, as shape, words and thing. The same again means another place that says so.
         self.taken: list[tuple[str, str, Element]] = []
@@ -312,18 +310,12 @@ class _Places:
                 return None  # never something else than what the words say
         elif area and id not in self.ids:  # with both, the thing is meant and the area is only where it is
             return self._area(area)
-        if thing is None:
-            return None
-        if item := self.items.get(thing.id):
-            return [Part(e) for e in self._inside(item)]
-        return [Part(thing)]
+        return [Part(thing)] if thing is not None else None
 
     def _says(self, thing: Element, words: str) -> bool:
-        """Whether these are the words the list has for it, such as an item's title and details in one. Punctuation and
-        spaces don't count, and "…" stands for what was left out."""
-        item = self.items.get(thing.id)
-        listed = (item.title, *item.details) if item else ()
-        for text in (" ".join(listed), thing.full or thing.name, thing.value or ""):
+        """Whether these are the words the list has for it. Punctuation and spaces don't count, and "…" stands for what
+        was left out."""
+        for text in (thing.full or thing.name, thing.value or ""):
             have, at = _letters(text), 0
             pieces = [p for p in map(_letters, re.split(r"…|\.\.\.", words)) if p]
             for piece in pieces:
@@ -347,18 +339,12 @@ class _Places:
             return same[next(i for i, e in enumerate(before) if e is old)]
         return same[0] if len(same) == 1 else None
 
-    def _inside(self, item: Item) -> list[Element]:
-        """What is in it, without the empty rest of its column."""
-        opener = self.now.by_id(item.open)
-        return [e for e in self.now.elements if item.rect and item.rect.contains(*e.rect.center)
-                and e.rect.w * e.rect.h < item.rect.w * item.rect.h] or [opener] * (opener is not None)
-
     def _named(self, name: str) -> Area | None:
         """The area called that, or else the only one whose name has these words or is among them."""
         said = set(name.split())
         if not said:
             return None
-        if self.now.outline and (wanted := _letters(name)):
+        if wanted := _letters(name):
             sections = [line for line in _lines(self.now.outline) if line.element is None
                         and line.kind != PICTURE and wanted in (
                 _letters(line.kind), _letters(line.name), _letters(f"{line.kind} {line.name}"))]
@@ -373,19 +359,14 @@ class _Places:
 
     def _area(self, name: str) -> list[Part] | None:
         if area := self._named(name):
-            return [Part(e) for i in area.entries
-                    for e in (self._inside(i) if isinstance(i, Item) else [self.now.by_id(i)])
-                    if e and (not self.now.outline or not (e.secure or e.unshown))]
+            return [Part(e) for i in area.entries if (e := self.now.by_id(i)) and not (e.secure or e.unshown)]
         return None
 
     def _in_area(self, found: list[Element], name: str) -> list[Element]:
         """Those in the area of that name. All of them if there is none such or none is in it."""
         if not (area := self._named(name)):
             return found
-        ids = {i for entry in area.entries for i in
-               ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
-        rects = [i.rect for i in area.entries if isinstance(i, Item) and i.rect]  # the texts in items
-        return [e for e in found if e.id in ids or any(r.contains(*e.rect.center) for r in rects)] or found
+        return [e for e in found if e.id in area.entries] or found
 
     def _words(self, near: Element | None, words: str, area: str) -> list[Part] | None:
         """What says these words. First in one thing in view, then over several, then in the text out of view, or there at
@@ -393,16 +374,12 @@ class _Places:
         where = next((w for w, title in BEYOND.items() if area in (w, title.casefold())), "")
         if where:
             return self._read(words, where) or self._read(words, "")
-        plain = bool(self.now.outline)
         hits = {id(e): spans.find([e.full or e.name], words) for e in self.now.elements
-                if not e.secure and (not plain or not e.unshown)}
+                if not e.secure and not e.unshown}
         whole = any(h.whole for found in hits.values() for h in found)
         found = [e for e in self.now.elements if any(h.whole or not whole for h in hits.get(id(e), ()))]
         if not any(_letters(e.full or e.name) == _letters(words) for e in found) and (heading := self._heading(words)):
             return heading  # called just this, while what is in view only mentions it
-        if not plain:
-            # A Grouped list row says what the link in it says: the innermost one counts.
-            found = [e for e in found if not any(_holds(e.rect, o.rect) for o in found)]
         if not found:
             return self._over_several(words) or self._read(words, "")
         free = [e for e in found if e is near or not any((self.shape, _letters(words)) == (shape, said) and e is thing
@@ -414,12 +391,6 @@ class _Places:
 
     def _chosen(self, found: list[Element], near: Element | None, area: str, words: str) -> Element | None:
         """A numbered thing or its nearest match. Without a number, a unique match in the area or near another mark."""
-        plain = bool(self.now.outline)
-        if near and not plain:
-            if (item := self.items.get(near.id)) and (
-                    inside := [e for e in found if any(e is o for o in self._inside(item))]):
-                return min(inside, key=lambda e: (len(e.full or e.name), e.role != "text"))
-            return min(found, key=lambda e: math.dist(e.rect.center, near.rect.center))
         if near is not None and any(e is near for e in found):
             return near
         found = self._in_area(found, area)
@@ -428,7 +399,7 @@ class _Places:
             shared = {e.id: _shared(self.now.outline, near.id, e.id) for e in found}
             closest = max(shared.values())
             found = [e for e in found if shared[e.id] == closest]
-        if plain and (near or self.sure == []):
+        if near or self.sure == []:
             # A nearby mark can identify a longer caption. Only use exact names as a fallback without one.
             said = _letters(words)
             found = [e for e in found if _letters(e.full or e.name) == said] or found
@@ -448,19 +419,16 @@ class _Places:
         return found[0]
 
     def _over_several(self, words: str) -> list[Part] | None:
-        """A quote that goes on from one text to the next, such as a heading and the lines under it. Never from one item or
-        column into another."""
-        owner = {i: n for n, area in enumerate(self.now.areas) for entry in area.entries for i in
-                 ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
-        boxes = [i.rect for i in self.items.values() if i.rect]
+        """A quote that goes on from one text to the next, such as a heading and the lines under it. Never from one
+        area or column into another."""
+        owner = {i: n for n, area in enumerate(self.now.areas) for i in area.entries}
         runs: list[list[Element]] = []
-        last: tuple | None = None
+        last: tuple[int | None] | None = None
         for e in self.now.elements:
             if e.secure or e.role not in ("text", "link"):
                 last = None if e.editable else last
                 continue
-            card = next((n for n, r in enumerate(boxes) if r.contains(*e.rect.center)), None)
-            group = card, owner.get(e.id) if card is None else None
+            group = (owner.get(e.id),)  # None in it: in no area
             if runs and last == group and _follows(runs[-1][-1].rect, e.rect):
                 runs[-1].append(e)
             else:
@@ -533,12 +501,6 @@ def _follows(a: Rect, b: Rect) -> bool:
 
 def _letters(text: str) -> str:
     return "".join(c for c in text.casefold() if c.isalnum())
-
-
-def _holds(outer: Rect, inner: Rect) -> bool:
-    """Whether `inner` lies in `outer` and is smaller."""
-    return (outer.x <= inner.x and outer.y <= inner.y and inner.x + inner.w <= outer.x + outer.w
-            and inner.y + inner.h <= outer.y + outer.h and inner.w * inner.h < outer.w * outer.h)
 
 
 def around(rects: list[Rect]) -> Rect:

@@ -4,11 +4,11 @@ from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
-from fake import FakeDesktop, changed_screen, click, el, finish, run, screen
+from fake import Card, FakeDesktop, changed_screen, click, el, finish, run, screen
 
 from jumpseat.agent.loop import CHANGED, RECHECK_DRIFT, SEVERAL_FIT, Agent
 from jumpseat.agent.trace import Trace
-from jumpseat.types import Action, Address, Area, DesktopError, Element, Item, Kind, Rect, Stopped
+from jumpseat.types import Action, Address, Area, DesktopError, Element, Kind, Rect, Stopped
 
 FIELD = el(1, "textarea", "original-placeholder", value="private-draft", focused=True)
 SEND = Element(2, "button", "Send private-recipient", Rect(800, 900, 100, 25), handle="send-ref")
@@ -343,7 +343,7 @@ def test_moved_button_recovers_for_unapproved_contextual_and_item_button(ready):
                      handle="reply-target")
 
     def chat(button):
-        item = Item("Target post", ("Team",), open=button.id)
+        item = Card("Target post", ("Team",), open=button.id)
         return screen(other, button, window="Chat", url="https://private.example/chat",
                       address=Address.WEBSITE, areas=(Area("main content", (other.id, item)),))
 
@@ -436,20 +436,17 @@ def test_repeated_buttons_with_the_same_context_are_ambiguous_even_with_distinct
     assert diagnostics(records(agent))[0]["details"]["reason"] == reason
 
 
-@pytest.mark.parametrize(("area", "opens"), [("sidebar", True), ("main content", False)])
-def test_moved_button_cannot_change_area_or_its_role_in_the_item_on_the_extra_read(ready, area, opens):
+def test_moved_button_cannot_change_area_on_the_extra_read(ready):
     moved = replace(SEND, id=9, name="View details", rect=Rect(817.5, 900, 100, 25))
     button = replace(moved, id=SEND.id, rect=SEND.rect)
     link = el(8, "link", "Target message")
-    item = Item(link.name, ("Team",), open=button.id)
-    # Only the Grouped list distinguishes an Item opener from its parts.
-    before = changed_screen(BEFORE, elements=[FIELD, button, link], grouped=not opens,
+    item = Card(link.name, ("Team",), open=button.id)
+    before = changed_screen(BEFORE, elements=[FIELD, button, link],
                             areas=(Area("main content", (item, link.id)),))
-    fresh_item = replace(item, open=moved.id)
-    fresh = changed_screen(before, elements=[FIELD, moved, link], grouped=not opens,
+    fresh_item = item._replace(open=moved.id)
+    fresh = changed_screen(before, elements=[FIELD, moved, link],
                            areas=(Area("main content", (fresh_item, link.id)),))
-    entry = (fresh_item, link.id) if opens else (replace(fresh_item, open=link.id, parts=(moved.id,)),)
-    recheck = changed_screen(fresh, areas=(Area(area, entry),), grouped=not opens)
+    recheck = changed_screen(fresh, areas=(Area("sidebar", (fresh_item, link.id)),))
     agent, desktop = ready(fresh)
     desktop.observe = Mock(side_effect=[fresh, recheck])
     action = Action(Kind.CLICK, id=button.id)

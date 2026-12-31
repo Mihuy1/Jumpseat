@@ -1,7 +1,7 @@
 # Notes the model writes itself, as memory
 
 2026-12-30. From the prototype with screenshots alone ([entry 70](../decisions.md)), which is removed. The memory in it is not tied to
-screenshots. This was the input for the Memory plan, built later the same day: [entries 72 to 78](../decisions.md#72-cloud-models-know-the-last-5-requests-for-10-minutes-each).
+screenshots. This was the input for the Memory plan, built later the same day: [entries 72 to 77](../decisions.md#72-cloud-models-know-the-last-5-requests-for-10-minutes-each).
 
 **Agreed with the user, 2026-12-30:**
 

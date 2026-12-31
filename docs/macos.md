@@ -6,9 +6,9 @@
 |---|---|
 | `macos.py` | `MacDesktop`: checks, clicking, typing, menus, opening |
 | `macos_read.py` | Walks the accessibility tree within a time budget |
-| `macos_tree.py` | Turns that tree into the element list. Pure code, testable anywhere |
-| `grouping.py` | Groups those elements into areas and items. Pure code, see [screen-list.md](screen-list.md) |
-| `plain.py` | Reads the same tree for the Plain list instead: every control by itself, and what it is inside. Pure code, see [screen-list.md](screen-list.md#the-plain-list) |
+| `macos_tree.py` | The tree, and what its nodes are: roles, names, states, tables. Pure code, testable anywhere |
+| `plain.py` | Reads that tree for the [Screen list](screen-list.md): every control by itself, and what it is inside. Pure code |
+| `areas.py` | Finds the [areas](screen-list.md#areas) of the window, such as its sidebar, and its main text. Pure code |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
 | `macos_scroll.py` | How far a part is scrolled and moving it: a page by its texts, a native window by its scroll bar (decision 48) |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
@@ -226,7 +226,7 @@ an app that ignores `AXPress`, handing the keyboard back from our own panel, and
 
 - An element hidden under another one in the same window is still listed.
 - Apps that draw their own interface (games, some cross-platform toolkits) list nothing; use `click_by_sight` (Holo: `look`).
-- Unnamed icon buttons are left out of the list. `element_at` still reports them, with an empty name.
+- `element_at` also reports a button without a name, with an empty name.
 - A window spanning two displays is captured only on the display showing most of it.
 - Terminal's "Secure Keyboard Entry", and some password managers, keep secure input on; typing is then refused.
 - Push-to-talk ends after at most 0.2 s while any app has secure input on.

@@ -29,14 +29,14 @@ model uses `remember_requests` (0 to 10, default 5) as a separate limit for Requ
 Cloud is chosen. Setting **Requests to remember** to 0 turns Memory between Requests off. Cloud Speech still
 receives audio when selected. Typed Requests need no Speech model.
 
-Both models use the [Plain list](screen-list.md#the-plain-list) by default. Both see tab close buttons and
+Both models get the same kind of [Screen list](screen-list.md). Both see tab close buttons and
 unnamed links and buttons. The base limit is 30,000 characters for cloud models and 12,000 for Holo.
 
 ## Only with a cloud model
 
 | Feature | What the local model does instead | Where | Why not local yet |
 |---|---|---|---|
-| **Double-clicking a named Item** in the Screen list or by sight | Can send a single click | `double_click` in `prompt.py` and `loop.py` | Local tool choice untested |
+| **Double-clicking a named item** in the Screen list or by sight | Can send a single click | `double_click` in `prompt.py` and `loop.py` | Local tool choice untested |
 | **Drawing on the screen**: circle, box, underline, arrow | Can't. It can only answer in words | `draws` in `app.py`, `DRAWING` in `prompt.py` | Not tried |
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |
@@ -45,7 +45,6 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | **Writing a Note with every Decision** (`note`, at most 400 characters, decision 77) | Keeps `thought` (at most 200 characters) and the third-step reminder | `NOTE`, `CLOUD_RULES`, `schema` and `messages` in `prompt.py` | Holo was measured with `thought` |
 | **Passing on the last Note to later Requests** (decision 81) | Gets only what code tells | `last_note` in `prompt.py`, `_remember` in `loop.py`, `memory.py` | Holo's messages stay as they were measured |
 | **Seeing the host and path of web links** (decision 56), up to 3000 extra characters | Knows only the name | `destination` in `listing.py` | Longer prompt, untested locally |
-| **Grouped list only** — up to 32 unnamed links and buttons with their Item or nearby text | Isn't told of them | `_icons` in `macos_tree.py`, set by `include_unnamed` | Longer prompt, untested locally |
 | **Checking where a link leads before a click, and taking another address as evidence after it** (decision 80) | Checks this only for links without a name, and judges by what changed on screen | `_blocked`, `_on_link` and `navigated` in `loop.py` | Its clicks stay as they were measured |
 | **Scrolling to a named place** such as “the comments”, and marking it when asked (`scroll_to_text`, decisions 59 and 60) | Scrolls up or down and looks again | `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `schema` in `prompt.py`, `_scroll_to_text` and `_highlighted` in `loop.py` | Needs the text out of view. Instructions of this kind made the local model worse before (decision 48) |
 | **Scrolling to a post or title that is only further down** | May pick something else that is in view | `means_further`, `_out_of_view` in `loop.py` | Needs the text out of view |
@@ -56,7 +55,6 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | **Searching the web directly** (`search_web`) via the browser address bar or Google | Uses `open` or types into a search field | `search_web` in `search.py`, `approval.py`, `prompt.py`, `loop.py` | Local tool choice untested |
 | **Clearer tool names** (`click_by_sight`, `inspect_screen`, `type_in_field`, `type_without_field`, `scroll_to_percent`), and tools left out when the Screen list has nothing for them | Keeps `look`, `type`, `type_keys` and `scroll_to` | `schema` and `CLOUD_NAMES` in `prompt.py`, `targets` in `special.py` | Holo was measured with its own names |
 | **Separate completion (`finish`) and facts/marks (`answer`)** | Uses `answer` with `asked_to_know` / `asked_to_show` for both | `finish` and `answer` in `prompt.py` and `loop.py` | Holo was trained on `answer` alone |
-| **Grouped list only** — seeing the close button of each tab | Closes a tab with cmd+w | `describe` in `listing.py`, `_decide` in `loop.py` | Not tried |
 | **Scrolling by an amount, to a place or in a chosen part**, and seeing how far down the main part is (decision 48) | Only `scroll(direction)`, up or down by 0.7 screens in the main part. The check of how far it went is the same | `CLOUD_RULES` and `schema` in `prompt.py`, `_decide` in `loop.py` | Tried 2026-12-25: "open the latest mail" went from 7 of 7 to 0 of 4, with the user's requests still 48 of 48. It chose the right scroll in 18 of 32: half way, top, bottom and three screens yes; a chosen part no, and it went on after a feed said that it has no end. To try again: a shorter wording |
 | **Being told not to guess** about what it can't see, and to look further | Isn't told | `CLOUD_RULES` in `prompt.py` | Couldn't be tested |
 | **Requesting a screenshot of the Current window** (`inspect_screen`) to inspect images, charts, diagrams, colors or layout | Sees only the Screen list when deciding; `look` only finds a target to click | `schema`, `CLOUD_RULES` and `SCREENSHOT_MARKS` in `prompt.py`, `_decide` and `_perform` in `loop.py` | Not tried |
@@ -133,8 +131,7 @@ connection without sending a recording. `jumpseat listen <file.wav>` uses the sa
 - Questions before sending, deleting or buying, and the apps and websites it must stay out of
 - Opening the post instead of a link inside it, when both are in view
 
-The same feature doesn't mean the same quality: the latest changes were only measured with Flash-Lite. The last comparison of both is
-[decision 28](decisions.md).
+The same feature doesn't mean the same quality: the latest changes were only measured with Flash-Lite.
 
 ## Making them equal later
 

@@ -10,8 +10,7 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 from jumpseat import listing
-from jumpseat.desktop import macos_read
-from jumpseat.desktop.macos_tree import build
+from jumpseat.desktop import macos_read, plain
 from jumpseat.types import Observation, Rect
 
 SPOT, SIZE = SimpleNamespace(x=0, y=0), SimpleNamespace(width=200, height=20)
@@ -37,5 +36,6 @@ def test_a_state_is_written_only_when_it_is_certain(monkeypatch, role, value, na
     now = iter([0.0] * 2)  # the page and the control are read in time, then it is over
     monkeypatch.setattr(macos_read, "time", SimpleNamespace(monotonic=lambda: next(now, 1.0)))
     root, _ = macos_read.walk(ref("AXWebArea", control), PAGE, deadline=0.6)
-    elements = build([root])[0]
-    assert f"1 {shown}" in listing.describe(Observation("Chrome", "", "", elements)).text.splitlines()
+    read = plain.read([root], browser=True)
+    seen = Observation("Chrome", "", "", read.elements, outline=read.outline)
+    assert f"  1 {shown}" in listing.describe(seen).text.splitlines()

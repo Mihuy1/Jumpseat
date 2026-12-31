@@ -572,7 +572,6 @@ class OnboardingWindow(QMainWindow):
                 cloud_models=cloud_models,
                 speech=self.speech_form.draft_speech(),
                 remember_seconds=current.remember_seconds,
-                screen_list=current.screen_list,
                 remember_requests=current.remember_requests,
                 remember_minutes=current.remember_minutes,
             )

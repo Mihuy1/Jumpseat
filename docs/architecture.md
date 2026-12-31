@@ -36,7 +36,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
 | `settings.py` | Validates settings, defines cloud services and atomically saves commented TOML | `never.py` |
 | `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
-| `listing.py` | Writes the Screen list from `desktop/plain.py` by default or from `desktop/grouping.py` for the Grouped list | `types.py` |
+| `listing.py` | Writes the Screen list from the outline that `desktop/plain.py` reads | `types.py` |
 | `agent/instant/` | Recognizes a whole Request as one Action from JSON word lists and patterns; nothing is sent from here | `types.py`, `desktop.resolve_app` |
 | `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
 | `voice/` | Microphone to text: trims silence, then runs the chosen local Speech model or asks Gemini; the catalog, languages and downloads. The microphone itself is in a helper process | audio, the `[speech]` settings |
