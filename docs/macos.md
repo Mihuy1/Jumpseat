@@ -19,7 +19,7 @@
 
 ## Permissions
 
-macOS grants these to the app that starts Python (Terminal, for example), not to Python itself.
+macOS can attribute these permissions to the app that starts Jumpseat, such as Terminal.
 
 - **Accessibility**: reading windows, posting input, and watching for Esc, the mouse and push-to-talk.
 - **Screen Recording**: only for `click_by_sight` (Holo: `look`) and `inspect_screen`. macOS may also ask from time to time whether the app may bypass
@@ -27,7 +27,7 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 - **Microphone**: voice.
 - **Automation**, for each browser: only to ask Chrome and its relatives whether a page is loading (see [Loading](#reading-a-window)).
 
-`MacDesktop.permissions()` reports them without asking for any.
+`MacDesktop.permissions()` reports Accessibility, Screen Recording and Microphone without asking for any of them.
 
 ## Reading a window
 
@@ -93,14 +93,16 @@ Inside web content, only the web area's `AXLoaded` is read.
 - `AXLoaded` works in every language and describes the old page until the new page starts to arrive. Older English toolbars may
   also expose a tooltip that starts with "Stop loading".
 
-- Chrome 159 and Brave 159.1 used the classic toolbar in new profiles, where accessibility says nothing until the server answers, in any
-  language. So when nothing above says that a page is loading, `macos_browser.py` asks the browser itself: AppleScript's `loading of active
-  tab of window 1`, sent as an Apple event. It was right within about `0.1 s` of opening a page or clicking a link, and an answer
-  takes about `30 ms`. Only browsers whose scripting dictionary offers it are asked; Safari's doesn't.
+- Chrome 159 and Brave 159.1 used the classic toolbar in new profiles. Accessibility still described the old page while the
+  server was preparing a response. If Accessibility reports the page as loaded, Jumpseat can ask the browser for the loading
+  state of its front tab. It uses this reply only when the Current window is the browser's top window with a selected tab and
+  a single visible page. Chromium can report the tab as busy while a subframe loads, so this reply can extend the wait for
+  navigation while the old page is still visible. Accessibility still supplies the loading state used to confirm arrival.
 
-**That needs the Automation permission,** once for each browser. During a Request the event is sent so that macOS shows no pop-up, as it would
-cover the window. Jumpseat asks when the Request has ended, at most once for each browser until it is started again. Without the
-permission, after a click on a slow link Jumpseat may read the old page before the server answers.
+The browser check needs **Automation** permission for each browser. Jumpseat can ask after showing the result of a Request, when
+no other Request is waiting, at most once per browser per run. A Request submitted during the macOS pop-up waits for it to
+finish. `jumpseat do` prints its result before waiting for the pop-up. If the check is unavailable or times out, Jumpseat uses
+Accessibility and may read the old page before the server answers.
 
 The Screen list can be up to `0.1 s` behind a finished load. A script can add content after the browser reports completion.
 See [page-loading.md](research/page-loading.md) for the measurements.

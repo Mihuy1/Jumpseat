@@ -135,18 +135,18 @@ Google Gemini after silence is trimmed on your Mac, also when the model that pla
 
 ## Permissions
 
-macOS gives these to the app you start Jumpseat from, such as Terminal. They are in System Settings >
-Privacy & Security.
+When you start Jumpseat from a terminal app, macOS can list its permissions under that app in
+System Settings > Privacy & Security. Automation is listed for each browser macOS has asked about.
 
 | Permission | Why | Needed |
 |---|---|---|
 | Accessibility | Read what is on screen, click and type, notice the talk key and Esc | yes |
 | Screen & System Audio Recording | Find things that apps don't describe, look at pictures and charts | for some apps |
 | Microphone | Hear you; macOS asks the first time you talk | only for voice |
-| Automation | Ask Chrome and similar browsers whether a page is still loading; macOS asks once for each browser, after your first Request there | no, but slow websites work better with it |
+| Automation | Tell when Chrome and similar browsers are waiting for a website to answer. macOS may ask after a Request finishes. | no |
 
-An app with these permissions passes them on to everything started from it. Consider a separate terminal app
-for Jumpseat.
+Other programs started from the same terminal app may share its permissions. Consider a separate terminal
+app for Jumpseat.
 
 ## Use it
 
