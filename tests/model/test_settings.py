@@ -333,6 +333,52 @@ def test_cloud_thinking_levels_subtable_parses_validates_and_round_trips(config)
         parse('[cloud.thinking_levels]\n"gpt-6-luna" = "ultra"\n')
 
 
+def test_cloud_tiers_subtable_parses_validates_and_round_trips(config):
+    target = Settings(
+        cloud=Cloud(
+            address="https://api.openai.com/v1",
+            model="gpt-6-luna",
+            thinking="medium",
+            tier="priority",
+            auth="chatgpt",
+        ),
+        cloud_tiers=(
+            ("gemini-3.6-flash", "priority"),
+            ("gpt-6-luna", "priority"),
+            ("gpt-6.1-terra", ""),
+        ),
+    )
+    text = format_toml(target)
+    assert "[cloud.tiers]" in text
+    assert '"gpt-6-luna" = "priority"' in text
+    assert '"gpt-6.1-terra" = ""' in text
+    assert parse(text) == target
+    save(target)
+    assert load().cloud_tiers == target.cloud_tiers
+
+    # with_saved_cloud_tier records tier-capable services only, in canonical order (later clouds win).
+    updated = settings.with_saved_cloud_tier(
+        (("gpt-6-luna", ""),),
+        Cloud(address="https://api.openai.com/v1", model="gpt-6.1-terra", tier="", auth="chatgpt"),
+        Cloud(address="https://api.openai.com/v1", model="gpt-6-luna", tier="priority", auth="chatgpt"),
+        Cloud(address="https://api.cerebras.ai/v1", model="qwen-3.8-27b", tier=""),
+        Cloud(address="https://custom.example/v1", model="my-custom", tier="priority"),
+    )
+    assert updated == (
+        ("gpt-6-luna", "priority"),
+        ("gpt-6.1-terra", ""),
+    )
+
+    with pytest.raises(
+        SettingsError, match=r"Line 2 .*tiers must be a section: \[cloud\.tiers\]"
+    ):
+        parse('[cloud]\ntiers = "priority"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*must be the name of a model"):
+        parse('[cloud.tiers]\n"has spaces" = "priority"\n')
+    with pytest.raises(SettingsError, match=r"Line 2 .*gpt-6-luna must be a word"):
+        parse('[cloud.tiers]\n"gpt-6-luna" = "BAD TIER"\n')
+
+
 def test_how_long_a_request_is_remembered(config):
     assert settings.parse('').remember_seconds == 120
     changed = settings.parse('remember_seconds = 30')

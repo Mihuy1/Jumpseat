@@ -351,6 +351,7 @@ class SettingsWindow(QMainWindow):
             refresh=loaded.use == "cloud",
             saved_models=dict(loaded.cloud_models),
             saved_thinking=dict(loaded.cloud_thinking),
+            saved_tiers=dict(loaded.cloud_tiers),
         )
         self.local_form.load_local(loaded.local, refresh=loaded.use == "local")
         if loaded.use == "local":
@@ -452,10 +453,12 @@ class SettingsWindow(QMainWindow):
             next_cloud = self.model_form.draft_cloud() if use == "cloud" else current.cloud
             cloud_models = current.cloud_models
             cloud_thinking = current.cloud_thinking
+            cloud_tiers = current.cloud_tiers
             if use == "cloud":
                 to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
                 cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
                 cloud_thinking = settings.with_saved_cloud_thinking(cloud_thinking, *to_record)
+                cloud_tiers = settings.with_saved_cloud_tier(cloud_tiers, *to_record)
             updated = replace(
                 current, use=use,
                 cloud=next_cloud,
@@ -463,6 +466,7 @@ class SettingsWindow(QMainWindow):
                 approve=approve_mode,
                 cloud_models=cloud_models,
                 cloud_thinking=cloud_thinking,
+                cloud_tiers=cloud_tiers,
             )
             settings.save(updated)
         except settings.SettingsError as error:
@@ -485,6 +489,7 @@ class SettingsWindow(QMainWindow):
             updated.cloud,
             saved_models=dict(updated.cloud_models),
             saved_thinking=dict(updated.cloud_thinking),
+            saved_tiers=dict(updated.cloud_tiers),
         )
         self.local_form.mark_saved(updated.local)
         self.speech_form.mark_saved(updated.speech)

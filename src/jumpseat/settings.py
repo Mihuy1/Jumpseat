@@ -131,6 +131,7 @@ class Settings:
     approve: str = "some"
     cloud_models: tuple[tuple[str, str], ...] = ()
     cloud_thinking: tuple[tuple[str, str], ...] = ()
+    cloud_tiers: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
     remember_seconds: int = 120  # how long "again" and a model on this Mac know the last Request; 0: not at all
     remember_requests: int = 5  # how many earlier Requests a cloud model remembers; 0: off
@@ -304,7 +305,10 @@ def parse(text: str) -> Settings:
     cloud_raw = data.get("cloud", {})
     cloud_models_raw = cloud_raw.get("models")
     cloud_thinking_raw = cloud_raw.get("thinking_levels")
-    cloud_data = {k: v for k, v in cloud_raw.items() if k not in ("models", "thinking_levels")}
+    cloud_tiers_raw = cloud_raw.get("tiers")
+    cloud_data = {
+        k: v for k, v in cloud_raw.items() if k not in ("models", "thinking_levels", "tiers")
+    }
     cloud = Cloud(**cloud_data)
     if cloud.auth == "chatgpt" and not _is_openai_address(cloud.address):
         where = "address" if "address" in cloud_data else "auth"
@@ -312,6 +316,7 @@ def parse(text: str) -> Settings:
                        f'auth = "chatgpt" only works with address = "{OPENAI_ADDRESS}"')
     cloud_models = _canonical_cloud_models(cloud_models_raw or {})
     cloud_thinking = _canonical_cloud_thinking(cloud_thinking_raw or {})
+    cloud_tiers = _canonical_cloud_tiers(cloud_tiers_raw or {})
     never = {name: tuple(v.strip() for v in values) for name, values in data.get("never", {}).items()}
     local = Local(**data.get("local", {}))
     speech_raw = data.get("speech", {})
@@ -334,6 +339,7 @@ def parse(text: str) -> Settings:
         data.get("approve", "some"),
         cloud_models,
         cloud_thinking,
+        cloud_tiers,
         Speech(speech_use, speech_model, languages),
         data.get("remember_seconds", 120),
         data.get("remember_requests", 5),
@@ -358,6 +364,9 @@ def _check_section(text: str, section: str, values: dict[str, Any]) -> None:
             continue
         if section == "cloud" and name == "thinking_levels":
             _check_cloud_thinking_levels(text, value)
+            continue
+        if section == "cloud" and name == "tiers":
+            _check_cloud_tiers(text, value)
             continue
         if name not in checks:
             wrong = f"there is no setting {name!r} in [{section}], only {', '.join(checks)}"
@@ -395,6 +404,25 @@ def _check_cloud_thinking_levels(text: str, value: Any) -> None:
         if wrong := _thinking(thinking):
             raise _mistake(
                 _line(text, "cloud", "thinking_levels", model),
+                f"{model} {wrong}",
+            )
+
+
+def _check_cloud_tiers(text: str, value: Any) -> None:
+    if not isinstance(value, dict):
+        raise _mistake(
+            _line(text, "cloud", "tiers"),
+            "tiers must be a section: [cloud.tiers]",
+        )
+    for model, tier in value.items():
+        if wrong := _model(model):
+            raise _mistake(
+                _line(text, "cloud", "tiers", model),
+                f"{model!r} {wrong}",
+            )
+        if wrong := _tier(tier):
+            raise _mistake(
+                _line(text, "cloud", "tiers", model),
                 f"{model} {wrong}",
             )
 
@@ -571,6 +599,23 @@ def with_saved_cloud_thinking(
     return _canonical_cloud_thinking(merged)
 
 
+def _canonical_cloud_tiers(tiers: dict[str, str]) -> tuple[tuple[str, str], ...]:
+    return tuple(sorted(tiers.items()))
+
+
+def with_saved_cloud_tier(
+    saved_tiers: tuple[tuple[str, str], ...],
+    *clouds: Cloud,
+) -> tuple[tuple[str, str], ...]:
+    """Returns saved_tiers updated with each tier-capable cloud model's tier (later clouds win)."""
+    merged = dict(saved_tiers)
+    for cloud in clouds:
+        service = service_for_address(cloud.address)
+        if service is not None and service.has_tier and cloud.model:
+            merged[cloud.model] = cloud.tier
+    return _canonical_cloud_tiers(merged)
+
+
 def _norm_address(address: str) -> str:
     scheme, _, rest = address.strip().rstrip("/").partition("://")
     host, sep, tail = rest.partition("/")
@@ -682,6 +727,13 @@ def format_toml(settings: Settings) -> str:
             "# Last applied thinking level per model (remembered when switching models or services).",
             "[cloud.thinking_levels]",
             *(f"{_toml_str(model)} = {_toml_str(thinking)}" for model, thinking in settings.cloud_thinking),
+        ])
+    if settings.cloud_tiers:
+        lines.extend([
+            "",
+            "# Last applied speed tier / Fast mode per model (remembered when switching models or services).",
+            "[cloud.tiers]",
+            *(f"{_toml_str(model)} = {_toml_str(tier)}" for model, tier in settings.cloud_tiers),
         ])
     local = settings.local
     lines.extend([

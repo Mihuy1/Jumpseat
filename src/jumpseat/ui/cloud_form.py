@@ -339,6 +339,8 @@ class CloudModelForm(QWidget):
         self._draft_models: dict[str, tuple[str, bool]] = {}
         self._saved_thinking: dict[str, str] = {}
         self._draft_thinking: dict[str, str] = {}
+        self._saved_tiers: dict[str, str] = {}
+        self._draft_tiers: dict[str, str] = {}
         self._active_model_key: str | None = None
         self._pending_models_refresh = False
         self._models_seq = 0
@@ -753,6 +755,7 @@ class CloudModelForm(QWidget):
         refresh: bool = True,
         saved_models: dict[str, str] | None = None,
         saved_thinking: dict[str, str] | None = None,
+        saved_tiers: dict[str, str] | None = None,
     ) -> None:
         self.cancel_oauth(show_message=False)
         self._invalidate_test()
@@ -763,6 +766,8 @@ class CloudModelForm(QWidget):
         self._draft_models.clear()
         self._saved_thinking = dict(saved_thinking or {})
         self._draft_thinking.clear()
+        self._saved_tiers = dict(saved_tiers or {})
+        self._draft_tiers.clear()
         self._active_model_key = None
         self._pending_models_refresh = False
         self._service_models_failed.clear()
@@ -778,11 +783,14 @@ class CloudModelForm(QWidget):
                 fallback_thinking = self._saved_thinking.get(
                     fallback_model, fallback_service.default_thinking
                 )
-                cloud = Cloud(model=fallback_model, thinking=fallback_thinking)
+                fallback_tier = self._saved_tiers.get(fallback_model, "")
+                cloud = Cloud(model=fallback_model, thinking=fallback_thinking, tier=fallback_tier)
             self._baseline = cloud
+            service = service_for_address(cloud.address)
             if cloud.model and not custom_fallback:
                 self._saved_thinking[cloud.model] = cloud.thinking
-            service = service_for_address(cloud.address)
+                if service is not None and service.has_tier:
+                    self._saved_tiers[cloud.model] = cloud.tier
             self._refresh_chatgpt_state()
             self._openai_auth_touched = self._tier_touched = False
             if service is None and self.allow_custom:
@@ -841,6 +849,7 @@ class CloudModelForm(QWidget):
         *,
         saved_models: dict[str, str] | None = None,
         saved_thinking: dict[str, str] | None = None,
+        saved_tiers: dict[str, str] | None = None,
     ) -> None:
         matches_draft = self.draft_cloud() == cloud
         self._baseline = cloud
@@ -848,6 +857,8 @@ class CloudModelForm(QWidget):
             self._saved_models = dict(saved_models)
         if saved_thinking is not None:
             self._saved_thinking = dict(saved_thinking)
+        if saved_tiers is not None:
+            self._saved_tiers = dict(saved_tiers)
         service = service_for_address(cloud.address)
         if service is not None and cloud.model:
             key = cloud_model_key(service.id, cloud.auth)
@@ -858,6 +869,10 @@ class CloudModelForm(QWidget):
             self._saved_thinking[cloud.model] = cloud.thinking
             if matches_draft:
                 self._draft_thinking.pop(cloud.model, None)
+            if service is not None and service.has_tier:
+                self._saved_tiers[cloud.model] = cloud.tier
+                if matches_draft:
+                    self._draft_tiers.pop(cloud.model, None)
         if matches_draft:
             self._model_is_fallback = False
             self._openai_auth_touched = self._tier_touched = False
@@ -1459,6 +1474,43 @@ class CloudModelForm(QWidget):
         finally:
             self._loading = prev_loading
 
+    def _resolve_tier_for(
+        self,
+        service: CloudService | None,
+        model_id: str,
+    ) -> str:
+        if service is None or not service.has_tier:
+            return ""
+        if model_id and model_id in self._draft_tiers:
+            return self._draft_tiers[model_id]
+        saved = self._baseline
+        if model_id and model_id == saved.model and service_for_address(saved.address) == service:
+            return saved.tier
+        if model_id and model_id in self._saved_tiers:
+            return self._saved_tiers[model_id]
+        return ""
+
+    def _apply_tier_for(
+        self,
+        service: CloudService | None,
+        model_id: str,
+    ) -> None:
+        tier = self._resolve_tier_for(service, model_id)
+        priority = _tier_is_priority(service, tier)
+        (self.priority_tier_button if priority else self.standard_tier_button).setChecked(True)
+        saved = self._baseline
+        same_saved = (
+            service is not None
+            and service.has_tier
+            and service_for_address(saved.address) == service
+            and model_id == saved.model
+            and (
+                service.id != "openai"
+                or (self._auth_modes["openai"] == "chatgpt") == (saved.auth == "chatgpt")
+            )
+        )
+        self._tier_touched = not (same_saved and model_id not in self._draft_tiers)
+
     def _service_model_key(self, service: CloudService | None) -> str | None:
         if service is None:
             return None
@@ -1529,6 +1581,7 @@ class CloudModelForm(QWidget):
         self._populate_models(service, selected=target, keep_other_input=keep_other)
         if target != current:
             self._apply_thinking_for(service, target)
+            self._apply_tier_for(service, target)
             self._on_draft_changed()
         else:
             self._update_validation()
@@ -1599,21 +1652,17 @@ class CloudModelForm(QWidget):
                 self._openai_auth_touched = True
                 back = service_for_address(self._baseline.address) == service
                 same_auth = back and (new_mode == "chatgpt") == (self._baseline.auth == "chatgpt")
-                if same_auth:
-                    priority = _tier_is_priority(service, self._baseline.tier)
-                    (
-                        self.priority_tier_button if priority else self.standard_tier_button
-                    ).setChecked(True)
-                    self._tier_touched = False
-                else:
-                    self.standard_tier_button.setChecked(True)
-                    self._tier_touched = True
                 selected, is_other, is_fallback = self._resolve_model_for(service, back=back)
                 self._other_user_chosen = is_other
                 self._model_is_fallback = is_fallback
                 self._active_model_key = self._service_model_key(service)
                 self._populate_models(service, selected=selected)
                 self._apply_thinking_for(service, selected)
+                if same_auth:
+                    self._apply_tier_for(service, selected)
+                else:
+                    self.standard_tier_button.setChecked(True)
+                    self._tier_touched = True
         elif service.id == "openrouter":
             self._auth_modes["openrouter"] = "oauth" if button_id == 1 else "key"
         self._sync_service_ui(service)
@@ -1833,8 +1882,7 @@ class CloudModelForm(QWidget):
                 self._model_is_fallback = is_fallback
                 self._populate_models(service, selected=selected)
                 self._apply_thinking_for(service, selected)
-                priority = back and _tier_is_priority(service, saved.tier)
-                (self.priority_tier_button if priority else self.standard_tier_button).setChecked(True)
+                self._apply_tier_for(service, selected)
             self._active_model_key = self._service_model_key(service)
             self.cancel_inline_edit()
             self._sync_service_ui(service)
@@ -1864,7 +1912,9 @@ class CloudModelForm(QWidget):
             self.other_input.setFocus(Qt.FocusReason.OtherFocusReason)
         model_id = self._active_thinking_model_id()
         if model_id:
-            self._apply_thinking_for(self.current_service(), model_id)
+            service = self.current_service()
+            self._apply_thinking_for(service, model_id)
+            self._apply_tier_for(service, model_id)
         self._on_draft_changed()
 
     def _on_thinking_changed(self) -> None:
@@ -1882,6 +1932,12 @@ class CloudModelForm(QWidget):
 
     def _on_tier_clicked(self, _button_id: int) -> None:
         self._tier_touched = True
+        service = self.current_service()
+        model_id = self._active_thinking_model_id()
+        if service is not None and service.has_tier and model_id:
+            self._draft_tiers[model_id] = (
+                "priority" if self.priority_tier_button.isChecked() else ""
+            )
         self._on_draft_changed()
 
     def _on_draft_changed(self) -> None:

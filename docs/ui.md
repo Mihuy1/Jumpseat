@@ -281,7 +281,7 @@ System Settings links) go through `ui/setup_actions.py`.
   and a trust warning. **Apply** saves the selected model and reloads credentials. Keychain edits are immediate,
   even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
   Going to another service and back shows the saved model again, and each applied model remembers its thinking level
-  (`[cloud.thinking_levels]`) when switching models, services, or restarting the app. Gemini shows a **Speed tier** toggle (**Standard** /
+  (`[cloud.thinking_levels]`) and Fast mode / Speed tier (`[cloud.tiers]`) when switching models, services, or restarting the app. Gemini shows a **Speed tier** toggle (**Standard** /
   **Priority**) and OpenAI shows a **Fast mode** toggle (**Off** / **On**, saved as `tier = "priority"` for both Sign
   in with ChatGPT and API key; switching OpenAI auth mode resets Fast mode to **Off** unless returning to the saved auth
   mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a

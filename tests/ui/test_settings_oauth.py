@@ -516,6 +516,75 @@ def test_thinking_level_remembered_per_model_across_switches_and_restart(
     assert reopened_form.thinking_combo.currentData() == "high"
 
 
+def test_fast_mode_tier_remembered_per_model_across_switches_and_restart(
+    config, make_window, until
+):
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.chatgpt_models = [
+        ("gpt-6-luna", "GPT-6 Luna"),
+        ("gpt-6.1-terra", "GPT-6.1 Terra"),
+        ("gpt-6.1-sol", "GPT-6.1 Sol"),
+    ]
+    win = make_window(fake.actions)
+    form = win.model_form
+
+    # Gemini: set gemini-3.6-flash to Priority and apply.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gemini-3.6-flash"))
+    QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Switch to OpenAI (ChatGPT): set gpt-6-luna to Fast mode On and apply.
+    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
+    until(lambda: form.model_combo.findData("gpt-6.1-terra") >= 0)
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
+    QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # Switch to gpt-6.1-terra (never saved -> Fast mode Off) and apply.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-terra"))
+    assert form.standard_tier_button.isChecked()
+    QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
+
+    # In-session unsaved draft on gpt-6.1-sol is preserved when switching models and back.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    assert form.standard_tier_button.isChecked()
+    QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-terra"))
+    assert form.standard_tier_button.isChecked()
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
+    assert form.priority_tier_button.isChecked()
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    assert form.priority_tier_button.isChecked()
+
+    # Verify config.toml persisted all applied per-model tiers.
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert dict(saved.cloud_tiers) == {
+        "gemini-3.6-flash": "priority",
+        "gpt-6-luna": "priority",
+        "gpt-6.1-terra": "",
+    }
+
+    # Simulate app restart with a fresh SettingsWindow loaded from config.toml.
+    reopened = make_window(fake.actions)
+    reopened_form = reopened.model_form
+    assert reopened_form.service_combo.currentData() == "openai"
+    assert reopened_form.model_combo.currentData() == "gpt-6.1-terra"
+    assert reopened_form.standard_tier_button.isChecked()
+
+    # Switching to gpt-6-luna restores Fast mode On; gpt-6.1-sol (never applied) stays Off.
+    until(lambda: reopened_form.model_combo.findData("gpt-6.1-sol") >= 0)
+    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6-luna"))
+    assert reopened_form.priority_tier_button.isChecked()
+    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6.1-sol"))
+    assert reopened_form.standard_tier_button.isChecked()
+
+    # Switching to Gemini restores gemini-3.6-flash with Priority.
+    reopened_form.service_combo.setCurrentIndex(reopened_form.service_combo.findData("gemini"))
+    assert reopened_form.model_combo.currentData() == "gemini-3.6-flash"
+    assert reopened_form.priority_tier_button.isChecked()
+
+
 def test_applying_local_does_not_clobber_pending_chatgpt_fallback_or_clear_other_draft(
     make_window, until
 ):
