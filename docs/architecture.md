@@ -36,6 +36,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
 | `settings.py` | Validates settings, defines cloud services and atomically saves commented TOML | `never.py` |
 | `never.py` | The user's blocked apps and sites, and what matches them | `types.py` |
 | `diagnostics.py` | What may be logged about an unexpected error, and telling a full disk from other failures | nothing |
+| `download_process.py` | Runs a Hugging Face download in a process of its own, so that it can be cancelled | nothing |
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the Screen list from the outline that `desktop/plain.py` reads | `types.py` |
 | `agent/instant/` | Recognizes a whole Request as one Action from JSON word lists and patterns; nothing is sent from here | `types.py`, `desktop.resolve_app` |
@@ -66,7 +67,8 @@ Onboarding share the forms and the `SetupActions` boundary described in [ui.md](
 - `use = "cloud"`: the API key or ChatGPT session is read from Keychain. No `ModelServer` is made, and nothing is
   downloaded for it or started. A key or setting that is missing or wrong is said at once, and trying again reads both anew.
 - `use = "local"`: `ModelServer` downloads and starts `llama-server` using `[local].model` (`"4b"` or `"9b"`, unless
-  overridden by `JUMPSEAT_MODEL` / `JUMPSEAT_MODEL_REPO`), or uses `JUMPSEAT_SERVER_URL`.
+  overridden by `JUMPSEAT_MODEL` / `JUMPSEAT_MODEL_REPO`), or uses `JUMPSEAT_SERVER_URL`. Each missing model file
+  downloads in a process of its own, as a Speech model does, so that cancelling or quitting stops that transfer.
 
 There is no switch from one to the other by itself.
 

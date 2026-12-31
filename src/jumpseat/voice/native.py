@@ -4,17 +4,15 @@ from __future__ import annotations
 import atexit
 import contextlib
 import logging
-import multiprocessing
 import os
-import signal
 import sys
 import threading
 import time
 from collections.abc import Callable
-from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
 
+from .. import download_process
 from ..diagnostics import disk_full, redact_hub_logs, redacted
 from .audio import VoiceError
 from .download import NO_SPACE
@@ -158,65 +156,40 @@ def download(
         raise VoiceError("Download cancelled.")
     if cached(model):
         return
-    # Xet ignores exceptions from progress callbacks and can only interrupt its process-wide
-    # session. Isolate each cancellable transfer so the Hub can clean up on SIGINT.
-    context = multiprocessing.get_context("spawn")
-    receive, send = context.Pipe(duplex=False)
-    process = context.Process(target=_download_worker, args=(model, send), daemon=True)
-    with receive, send:
-        process.start()
-        send.close()
-        try:
-            while not cancel.is_set():
-                if not receive.poll(0.05):
-                    continue
-                result = receive.recv()
-                if isinstance(result, tuple):
-                    on_progress(*result)
-                elif result is None:
-                    return
-                else:
-                    raise VoiceError(result)
-            if sys.platform != "win32":
-                with contextlib.suppress(ProcessLookupError):
-                    os.kill(process.pid, signal.SIGINT)
-            raise VoiceError("Download cancelled.")
-        except EOFError:
-            raise VoiceError("The Speech model download ended unexpectedly. Try again.") from None
-        finally:
-            process.join(1)
-            if process.is_alive():
-                process.kill()
-                process.join()
-            process.close()
+    try:
+        problem = download_process.run(_download_worker, model, cancel=cancel,
+                                       on_progress=lambda progress: on_progress(*progress))
+    except download_process.Cancelled:
+        raise VoiceError("Download cancelled.") from None
+    except download_process.Ended:
+        raise VoiceError("The Speech model download ended unexpectedly. Try again.") from None
+    if problem:
+        raise VoiceError(problem)
 
 
-def _download_worker(model: tuple[str, str], send: Connection) -> None:
-    def report(done: int, total: int) -> None:
+def _download_worker(
+    report: Callable[[tuple[int, int]], None], model: tuple[str, str],
+) -> str:
+    """What went wrong, or an empty string."""
+    def progress(done: int, total: int) -> None:
         if done or total:  # Settings says "Preparing download…" until there is something to show
-            send.send((done, total))
+            report((done, total))
 
-    # A parent started in the background can pass on an ignored SIGINT, which is how `download` cancels.
-    signal.signal(signal.SIGINT, signal.default_int_handler)
-    with send:
-        try:
-            from huggingface_hub import constants
+    try:
+        from huggingface_hub import constants
 
-            # HTTP emits one update per chunk (10 MiB by default). This setting
-            # is local to the spawned worker and leaves Xet parallelism intact.
-            constants.DOWNLOAD_CHUNK_SIZE = min(constants.DOWNLOAD_CHUNK_SIZE, 1024 * 1024)
-            fetch(model, on_progress=report)
-        except KeyboardInterrupt:
-            return
-        except VoiceError as error:
-            send.send(str(error))
-        except Exception as error:  # its traceback on stderr could show a signed address
-            log.warning("Downloading the Speech model failed: %s", type(error).__name__,
-                        exc_info=redacted(error))
-            send.send(NO_SPACE if disk_full(error) else
-                      f"Could not download the Speech model ({type(error).__name__}). Try again.")
-        else:
-            send.send(None)
+        # HTTP emits one update per chunk (10 MiB by default). This setting
+        # is local to the spawned worker and leaves Xet parallelism intact.
+        constants.DOWNLOAD_CHUNK_SIZE = min(constants.DOWNLOAD_CHUNK_SIZE, 1024 * 1024)
+        fetch(model, on_progress=progress)
+    except VoiceError as error:
+        return str(error)
+    except Exception as error:  # its traceback on stderr could show a signed address
+        log.warning("Downloading the Speech model failed: %s", type(error).__name__,
+                    exc_info=redacted(error))
+        return NO_SPACE if disk_full(error) else (
+            f"Could not download the Speech model ({type(error).__name__}). Try again.")
+    return ""
 
 
 def remove_cached(model: tuple[str, str]) -> None:

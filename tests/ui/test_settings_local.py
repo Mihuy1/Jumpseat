@@ -10,6 +10,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 
 from jumpseat import settings
+from jumpseat.model import server
 from jumpseat.model.server import DownloadCancelled, DownloadProgress
 from jumpseat.types import Outcome
 from jumpseat.ui.doctor import Check
@@ -166,6 +167,37 @@ def test_local_download_cancel_and_escape_abort_cleanly(config, until, make_wind
     QTest.keyClick(win, Qt.Key.Key_Escape)
     until(lambda: not lf.is_downloading() and lf.progress_box.isHidden())
     assert win.isVisible()
+
+
+def test_cancel_releases_the_controls_from_a_stuck_download_and_it_can_be_retried(
+    config, until, make_window, stuck_hub
+):
+    def download(size, on_progress, cancel):
+        return server.download_model_files(
+            server.model_files(size), on_progress=on_progress, cancel=cancel
+        )
+
+    fake = FakeLocalActions()
+    win = make_window(replace(fake.actions, download_local_model=download))
+    lf = win.local_form
+    files = server.PRESETS["9b"]
+    QTest.mouseClick(win.use_local_button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(lf.card_9b, Qt.MouseButton.LeftButton)
+
+    QTest.mouseClick(lf.download_button, Qt.MouseButton.LeftButton)
+    until(lambda: lf.progress_bar.value() > 0, seconds=20)
+    QTest.mouseClick(lf.cancel_download_button, Qt.MouseButton.LeftButton)
+    until(lambda: not lf.is_downloading())
+    assert not stuck_hub.completed(files.model)
+    assert lf.progress_box.isHidden() and not lf.download_button.isHidden()
+    assert lf.card_4b.isEnabled() and lf.card_9b.isEnabled()
+    assert lf.download_message.text() == "Download cancelled."
+
+    (stuck_hub.folder / "finish").touch()
+    QTest.mouseClick(lf.download_button, Qt.MouseButton.LeftButton)
+    until(lambda: not lf.is_downloading(), seconds=20)
+    assert stuck_hub.completed(files.model) and stuck_hub.completed(files.mmproj)
+    assert lf.download_message.isHidden()
 
 
 def test_local_apply_writes_toml_and_reloads_live_deferring_during_request(

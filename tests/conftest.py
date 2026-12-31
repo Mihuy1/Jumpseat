@@ -125,6 +125,23 @@ def config(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def stuck_hub(tmp_path, monkeypatch):
+    """Local model downloads use a transfer that ignores what its progress callbacks raise."""
+    import huggingface_hub
+
+    from jumpseat.model import server
+    from tests import stuck_hub
+
+    folder = tmp_path / "stuck-hub"
+    folder.mkdir()
+    monkeypatch.setenv("STUCK_HUB", str(folder))
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", stuck_hub.download)
+    monkeypatch.setattr(server, "_download_worker", stuck_hub.worker, raising=False)
+    return stuck_hub.StuckHub(folder)
+
+
+@pytest.fixture
 def keychain(tmp_path, monkeypatch):
     calls, items = tmp_path / "security-calls", tmp_path / "security-items"
     calls.write_text("")
