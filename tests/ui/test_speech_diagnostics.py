@@ -36,11 +36,12 @@ def test_configured_local_model_drives_speech_and_memory_checks(check, offline_c
     assert speech.name == "Speech model"
     assert not speech.ok and not speech.required
     assert "Cohere Transcribe 2.0" in speech.detail and "not downloaded" in speech.detail
+    assert speech.state is doctor.CheckState.NOT_DOWNLOADED and memory.free_gb == 2.0
     assert not memory.ok and "about 2.5 GB needed" in memory.detail
 
     monkeypatch.setattr(native, "cached", lambda _: Path("cached.gguf"))
     speech = check()[-2]
-    assert speech.ok and "downloaded" in speech.detail
+    assert speech.ok and speech.state is doctor.CheckState.DOWNLOADED
 
 
 def test_cloud_speech_does_not_check_local_speech_model_weights(offline_checks, monkeypatch):

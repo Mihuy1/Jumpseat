@@ -23,9 +23,9 @@ from .. import settings
 from ..voice.download import SpeechDownload
 from . import native, theme
 from .cloud_form import CloudModelForm, semantic_colors
-from .doctor import Check
+from .doctor import CheckFailure, run_checks
 from .local_form import LocalModelForm
-from .permissions_tab import PermissionsList
+from .permissions_tab import PermissionsList, failure_text
 from .setup_actions import SetupActions
 from .speech_form import SpeechSelector
 
@@ -422,6 +422,7 @@ class OnboardingWindow(QMainWindow):
         self.permissions_status = QLabel("")
         self.permissions_status.setTextFormat(Qt.TextFormat.PlainText)
         self.permissions_status.setFont(theme.font(11.5))
+        self.permissions_status.setWordWrap(True)
         recheck_row.addWidget(self.recheck_button)
         recheck_row.addWidget(self.permissions_status, 1)
         layout.addLayout(recheck_row)
@@ -506,11 +507,7 @@ class OnboardingWindow(QMainWindow):
             return
 
         def worker() -> None:
-            try:
-                results = list(checker())
-            except Exception as error:  # noqa: BLE001 - shown cleanly inline
-                results = [Check("System", False, str(error).strip().split("\n")[0])]
-            self._check_signals.finished.emit(seq, results)
+            self._check_signals.finished.emit(seq, run_checks(checker))
 
         threading.Thread(target=worker, name="onboarding-check", daemon=True).start()
 
@@ -797,6 +794,10 @@ class OnboardingWindow(QMainWindow):
         self._has_checked_permissions = True
         self.recheck_button.setEnabled(True)
         self.recheck_button.setText("Re-check")
+        if isinstance(results, CheckFailure):
+            self.permissions_list.show_unknown()
+            self.permissions_status.setText(failure_text(results))
+            return
         checks = list(results)
         self.permissions_list.update_from_checks(checks)
         if not checks:

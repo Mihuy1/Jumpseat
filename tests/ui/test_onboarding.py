@@ -16,7 +16,7 @@ from jumpseat.model.server import DownloadCancelled, DownloadProgress
 from jumpseat.never import Never
 from jumpseat.ui import theme
 from jumpseat.ui.cloud_form import CUSTOM_SERVICE, OTHER_MODEL, semantic_colors
-from jumpseat.ui.doctor import Check
+from jumpseat.ui.doctor import Check, CheckState
 from jumpseat.ui.onboarding import OnboardingWindow
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
@@ -48,9 +48,11 @@ class FakeOnboardingActions:
         self.checks = [
             Check("Accessibility", False, "not allowed", "Turn on Terminal in Accessibility."),
             Check("Screen recording", True, "allowed", required=False),
-            Check("Microphone", True, "macOS will ask the first time you talk"),
+            Check("Microphone", True, "macOS will ask the first time you talk",
+                  state=CheckState.WILL_ASK),
         ]
         self.check_calls = 0
+        self.check_error: Exception | None = None
         self.opened_panes: list[str] = []
         self.actions = SetupActions(
             has_key=lambda host: host in self.keys,
@@ -135,6 +137,8 @@ class FakeOnboardingActions:
 
     def _check_system(self) -> list[Check]:
         self.check_calls += 1
+        if self.check_error is not None:
+            raise self.check_error
         return list(self.checks)
 
 
@@ -678,6 +682,28 @@ def test_permissions_screen_live_status_and_recheck(app, config, make_onboarding
     QTest.mouseClick(rows["screen"].open_button, Qt.MouseButton.LeftButton)
     QTest.mouseClick(rows["microphone"].open_button, Qt.MouseButton.LeftButton)
     assert fake.opened_panes == ["screen", "microphone"]
+
+
+def test_permissions_screen_shows_a_failed_check_logs_it_and_checks_again(
+    app, config, make_onboarding, until, caplog
+):
+    fake = FakeOnboardingActions()
+
+    fake.check_error = OSError("vm_stat is missing\nsecond line")
+    win = make_onboarding(fake.actions, first_run=True)
+    win.go_to_step(4)
+    until(lambda: fake.check_calls == 1 and win.recheck_button.isEnabled())
+    assert win.permissions_status.text() == "Couldn’t check: vm_stat is missing"
+    rows = win.permissions_list.rows
+    assert {row.status_badge.text() for row in rows.values()} == {"Unknown"}
+    [record] = [r for r in caplog.records if r.name.startswith("jumpseat.")]
+    assert record.levelname == "ERROR" and record.exc_info[0] is OSError
+
+    fake.check_error = None
+    win.recheck_button.click()
+    until(lambda: fake.check_calls == 2 and win.recheck_button.isEnabled())
+    assert rows["accessibility"].status_badge.text() == "Not allowed"
+    assert win.permissions_status.text() == "Allow the required item, then click Re-check."
 
 
 def test_closing_unfinished_first_run_emits_cancelled_without_creating_config(

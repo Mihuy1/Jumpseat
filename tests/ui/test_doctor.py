@@ -1,5 +1,6 @@
 """`jumpseat doctor` against a fake service on this machine and a fake Keychain."""
 import json
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
@@ -12,6 +13,7 @@ from jumpseat.settings import Cloud
 from jumpseat.ui import doctor
 
 KEY = "AIza-secret_123"
+real_check_permissions = doctor.check_permissions  # `this_mac` replaces it
 
 
 @pytest.fixture(autouse=True)
@@ -210,3 +212,20 @@ def test_system_memory_uses_environment_override(config, monkeypatch):
     monkeypatch.delenv("JUMPSEAT_MODEL_REPO", raising=False)
     monkeypatch.setenv("JUMPSEAT_MODEL", "9B")
     assert "8 GB needed" in doctor.check_system()[-1].detail
+
+
+def test_memory_that_cannot_be_measured_says_so_in_its_state(monkeypatch):
+    monkeypatch.setattr(doctor, "available_gb", lambda: None)
+    memory = doctor.check_memory(5.0)
+    assert (memory.state, memory.free_gb) == (doctor.CheckState.UNKNOWN, None)
+
+
+def test_a_microphone_not_asked_about_yet_says_so_in_its_state(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setitem(sys.modules, "ApplicationServices",
+                        SimpleNamespace(AXIsProcessTrusted=lambda: True))
+    monkeypatch.setitem(sys.modules, "Quartz",
+                        SimpleNamespace(CGPreflightScreenCaptureAccess=lambda: True))
+    monkeypatch.setattr("jumpseat.voice.mic.permission", lambda: "unknown")
+    microphone = real_check_permissions()[-1]
+    assert (microphone.name, microphone.state) == ("Microphone", doctor.CheckState.WILL_ASK)

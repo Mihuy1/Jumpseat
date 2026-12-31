@@ -13,8 +13,8 @@ from jumpseat import settings
 from jumpseat.never import Never
 from jumpseat.types import Outcome
 from jumpseat.ui.blocked_tab import BlockedTab
-from jumpseat.ui.doctor import Check
-from jumpseat.ui.permissions_tab import PermissionsList, PermissionsTab
+from jumpseat.ui.doctor import Check, CheckState
+from jumpseat.ui.permissions_tab import PermissionRow, PermissionsList, PermissionsTab
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
 from jumpseat.ui.system_tab import SystemTab
@@ -27,11 +27,14 @@ class FakeSystemActions:
         self.checks: list[Check] = checks if checks is not None else [
             Check("Accessibility", True, "allowed"),
             Check("Screen recording", True, "allowed", required=False),
-            Check("Microphone", True, "macOS will ask the first time you talk"),
-            Check("Speech", True, "downloaded", required=False),
-            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False),
+            Check("Microphone", True, "macOS will ask the first time you talk",
+                  state=CheckState.WILL_ASK),
+            Check("Speech", True, "downloaded", required=False, state=CheckState.DOWNLOADED),
+            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False,
+                  free_gb=18.4),
         ]
         self.check_calls = 0
+        self.check_error: Exception | None = None
         self.check_gate: threading.Event | None = None
         self.opened_panes: list[str] = []
         self.opened_configs: list[str] = []
@@ -49,6 +52,8 @@ class FakeSystemActions:
         self.check_calls += 1
         if self.check_gate is not None:
             self.check_gate.wait(3.0)
+        if self.check_error is not None:
+            raise self.check_error
         return list(self.checks)
 
     def _open_pane(self, pane: str) -> None:
@@ -348,9 +353,12 @@ def test_permissions_tab_renders_live_doctor_statuses_rechecks_and_launches_pane
                   "Turn on Terminal in System Settings > Privacy & Security > Accessibility."),
             Check("Screen recording", False, "not allowed",
                   "Needed to find things apps don’t describe.", required=False),
-            Check("Microphone", True, "macOS will ask the first time you talk"),
-            Check("Speech", False, "model not downloaded yet", required=False),
-            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False),
+            Check("Microphone", True, "macOS will ask the first time you talk",
+                  state=CheckState.WILL_ASK),
+            Check("Speech", False, "model not downloaded yet", required=False,
+                  state=CheckState.NOT_DOWNLOADED),
+            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False,
+                  free_gb=18.4),
         ]
     )
     fake.check_gate = threading.Event()
@@ -381,8 +389,9 @@ def test_permissions_tab_renders_live_doctor_statuses_rechecks_and_launches_pane
         Check("Accessibility", True, "allowed"),
         Check("Screen recording", True, "allowed", required=False),
         Check("Microphone", True, "allowed", required=False),
-        Check("Speech", True, "downloaded", required=False),
-        Check("Memory", True, "16.2 GB can be used now, about 1 GB needed", required=False),
+        Check("Speech", True, "downloaded", required=False, state=CheckState.DOWNLOADED),
+        Check("Memory", True, "16.2 GB can be used now, about 1 GB needed", required=False,
+                  free_gb=16.2),
     ]
     QTest.mouseClick(tab.recheck_button, Qt.MouseButton.LeftButton)
     until(lambda: tab.recheck_button.isEnabled() and fake.check_calls == 2)
@@ -399,9 +408,12 @@ def test_system_tab_renders_live_doctor_statuses_rechecks_and_opens_config(
         checks=[
             Check("Accessibility", True, "allowed"),
             Check("Screen recording", True, "allowed", required=False),
-            Check("Microphone", True, "macOS will ask the first time you talk"),
-            Check("Speech", False, "model not downloaded yet", required=False),
-            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False),
+            Check("Microphone", True, "macOS will ask the first time you talk",
+                  state=CheckState.WILL_ASK),
+            Check("Speech", False, "model not downloaded yet", required=False,
+                  state=CheckState.NOT_DOWNLOADED),
+            Check("Memory", True, "18.4 GB can be used now, about 1 GB needed", required=False,
+                  free_gb=18.4),
         ]
     )
     fake.check_gate = threading.Event()
@@ -430,8 +442,9 @@ def test_system_tab_renders_live_doctor_statuses_rechecks_and_opens_config(
         Check("Accessibility", True, "allowed"),
         Check("Screen recording", True, "allowed", required=False),
         Check("Microphone", True, "allowed", required=False),
-        Check("Speech", True, "downloaded", required=False),
-        Check("Memory", True, "16.2 GB can be used now, about 1 GB needed", required=False),
+        Check("Speech", True, "downloaded", required=False, state=CheckState.DOWNLOADED),
+        Check("Memory", True, "16.2 GB can be used now, about 1 GB needed", required=False,
+                  free_gb=16.2),
     ]
     QTest.mouseClick(tab.recheck_button, Qt.MouseButton.LeftButton)
     until(lambda: tab.recheck_button.isEnabled() and fake.check_calls == 2)
@@ -474,7 +487,8 @@ def test_reusable_permissions_list_for_onboarding(app):
     widget.update_from_checks([
         Check("Accessibility", True, "allowed"),
         Check("Screen recording", False, "not allowed", required=False),
-        Check("Microphone", True, "macOS will ask the first time you talk"),
+        Check("Microphone", True, "macOS will ask the first time you talk",
+                  state=CheckState.WILL_ASK),
     ])
     assert widget.rows["accessibility"].status_badge.text() == "Allowed"
     assert widget.rows["screen"].status_badge.text() == "Not allowed"
@@ -752,3 +766,48 @@ def test_menu_save_error_does_not_clobber_loading_or_listening_states(world, unt
     until(lambda: world.controller.state.title == "Approval mode not saved")
     assert "Read-only config" in world.controller.state.detail
     assert world.controller._pending_approve_error == ""
+
+
+def test_permissions_tab_shows_a_failed_check_logs_it_and_checks_again(
+    app, until, make_window, caplog
+):
+    fake = FakeSystemActions()
+    win = make_window(fake.actions)
+    tab: PermissionsTab = win.permissions_tab
+    QTest.mouseClick(win.tabs["permissions"], Qt.MouseButton.LeftButton)
+    until(lambda: fake.check_calls == 1 and tab.recheck_button.isEnabled())
+
+    fake.check_error = RuntimeError("Accessibility is not answering\nsecond line")
+    tab.recheck_button.click()
+    until(lambda: fake.check_calls == 2 and tab.recheck_button.isEnabled())
+    assert tab.status_label.text() == "Couldn’t check: Accessibility is not answering"
+    assert tab.overall_badge.text() == "Check failed"
+    # What the check before this one found is not left standing.
+    assert {row.status_badge.text() for row in tab.rows.values()} == {"Unknown"}
+    [record] = [r for r in caplog.records if r.name.startswith("jumpseat.")]
+    assert record.levelname == "ERROR" and "second line" in str(record.exc_info[1])
+
+    fake.check_error = None
+    tab.recheck_button.click()
+    until(lambda: fake.check_calls == 3 and tab.recheck_button.isEnabled())
+    assert tab.overall_badge.text() == "Ready"
+    assert tab.status_label.text() == "Everything needed is in place."
+    assert tab.rows["accessibility"].status_badge.text() == "Allowed"
+
+
+@pytest.mark.parametrize(("name", "check", "badge"), [
+    ("microphone", Check("Microphone", True, "reworded", state=CheckState.WILL_ASK),
+     "Will ask on first use"),
+    ("microphone", Check("Microphone", True, "it will ask"), "Allowed"),
+    ("speech", Check("Speech model", True, "reworded", state=CheckState.DOWNLOADED), "Downloaded"),
+    ("speech", Check("Speech model", True, "never downloaded"), "Configured"),
+    ("speech", Check("Speech model", False, "reworded", state=CheckState.NOT_DOWNLOADED),
+     "Not downloaded"),
+    ("speech", Check("Speech model", False, "not downloaded"), "Unavailable"),
+    ("memory", Check("Memory", True, "about 5 GB needed", free_gb=12.34), "12.3 GB free"),
+    ("memory", Check("Memory", True, "reworded", state=CheckState.UNKNOWN), "Unknown"),
+])
+def test_a_badge_goes_by_the_state_of_a_check_not_its_words(app, name, check, badge):
+    row = PermissionRow(name, "Title", "Hint")
+    row.apply_check(check)
+    assert row.status_badge.text() == badge
