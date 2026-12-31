@@ -5,12 +5,15 @@ Cloud checks read the keys, for which macOS may ask to unlock the Keychain, and 
 per configured cloud model. The calls carry no screen content or recordings."""
 from __future__ import annotations
 
+import logging
 import os
 import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
+from enum import Enum, auto
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -21,10 +24,21 @@ from ..voice.catalog import local_speech_model
 if TYPE_CHECKING:
     import httpx
 
+log = logging.getLogger(__name__)
+
 SETTINGS = "System Settings > Privacy & Security > "
 SILERO_GB = 0.1  # estimated budget for local silence trimming with Cloud Speech models
 TRY_MESSAGES = [{"role": "user", "content": "Set ok to true."}]
 TRY_SCHEMA = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+
+
+class CheckState(Enum):
+    """What `ok` alone doesn't say. Screens go by this, never by the words of a Check."""
+
+    WILL_ASK = auto()  # macOS has not asked the user yet
+    DOWNLOADED = auto()
+    NOT_DOWNLOADED = auto()
+    UNKNOWN = auto()  # could not be measured
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,6 +48,24 @@ class Check:
     detail: str
     fix: str = ""
     required: bool = True
+    state: CheckState | None = None
+    free_gb: float | None = None  # measured memory
+
+
+@dataclass(frozen=True, slots=True)
+class CheckFailure:
+    """The checks could not be run, so there is no Check to show."""
+
+    message: str  # the first line of the error
+
+
+def run_checks(checker: Callable[[], list[Check]]) -> list[Check] | CheckFailure:
+    """What `checker` found, or why it could not look. For a worker thread of a screen."""
+    try:
+        return list(checker())
+    except Exception as error:
+        log.exception("Checking permissions and system failed")
+        return CheckFailure(str(error).strip().partition("\n")[0] or type(error).__name__)
 
 
 def host_app() -> str:
@@ -67,7 +99,8 @@ def check_permissions() -> list[Check]:
               "It is needed to find things apps don’t describe.", required=False),
     ]
     if microphone == "unknown":
-        checks.append(Check("Microphone", True, "macOS will ask the first time you talk"))
+        checks.append(Check("Microphone", True, "macOS will ask the first time you talk",
+                            state=CheckState.WILL_ASK))
     else:
         checks.append(check("Microphone", microphone == "granted", "Microphone",
                             "Without it you can still type requests.", required=False))
@@ -196,8 +229,9 @@ def check_speech(speech: Speech) -> Check:
     if not vad or (local and not weights):
         return Check("Speech model", False, f"{title} · {detail}",
                      "Start Jumpseat with an internet connection to download the missing files.",
-                     required=False)
-    return Check("Speech model", True, f"{title} · {detail}", required=False)
+                     required=False, state=CheckState.NOT_DOWNLOADED)
+    return Check("Speech model", True, f"{title} · {detail}", required=False,
+                 state=CheckState.DOWNLOADED if local else None)
 
 
 def check_cloud_speech(speech: Speech, *, transport: httpx.BaseTransport | None = None) -> Check:
@@ -222,11 +256,11 @@ def check_memory(needed: float, *, local_agent: bool = False) -> Check:
     free = available_gb()
     if free is None:
         return Check("Memory", True, f"could not be measured, about {needed:g} GB needed",
-                     required=False)
+                     required=False, state=CheckState.UNKNOWN)
     ok = free >= needed
     otherwise = "everything will be slow" if local_agent else "the Speech model may not load"
     return Check("Memory", ok, f"{free:.1f} GB can be used now, about {needed:g} GB needed",
-                 f"Close some apps before starting, or {otherwise}.", required=False)
+                 f"Close some apps before starting, or {otherwise}.", required=False, free_gb=free)
 
 
 def available_gb() -> float | None:

@@ -305,6 +305,10 @@ System Settings links) go through `ui/setup_actions.py`.
   editor**, and **Run setup again…**. Re-entering Onboarding from Settings preserves
   existing settings if closed early and keeps the app running; finishing writes the updated file (preserving `[never]`),
   reloads live, and refreshes Settings.
+- `ui/doctor.py` gives each `Check` its state in fields of its own (`ok`, `state`, `free_gb`), and the status badges
+  go by those, never by the words of `detail`. If the check itself raises, `doctor.run_checks` logs the error and
+  returns a `CheckFailure` in place of the list. **Permissions**, **System**, and step 4 of Onboarding then show
+  **Couldn’t check:** with the first line of the error, mark every row **Unknown**, and leave **Re-check** enabled.
 - `Controller.reload_model()` reloads settings and swaps or stops the local `ModelServer` without restarting. If a
   Request is running, the reload waits until it finishes. A completed answer stays visible during the swap.
 

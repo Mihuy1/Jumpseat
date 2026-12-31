@@ -1,7 +1,6 @@
 """Reusable permission rows and the Settings Permissions tab."""
 from __future__ import annotations
 
-import re
 import threading
 from collections.abc import Callable
 
@@ -23,7 +22,7 @@ from PySide6.QtWidgets import (
 from .. import settings
 from . import theme
 from .cloud_form import semantic_colors
-from .doctor import Check
+from .doctor import Check, CheckFailure, CheckState, run_checks
 from .setup_actions import SetupActions
 
 _APPROVAL_SPECS: tuple[tuple[str, str, str, str], ...] = (
@@ -103,25 +102,26 @@ class _RecheckSignals(QObject):
 
 def _format_check(key: str, check: Check) -> tuple[str, str]:
     """Returns `(badge_text, tone)` where tone is 'ok', 'warn', or 'neutral'."""
-    detail = check.detail.strip()
-    lower = detail.casefold()
     if key in {"accessibility", "screen", "microphone"}:
-        if "will ask" in lower:
+        if check.state is CheckState.WILL_ASK:
             return "Will ask on first use", "neutral"
         return ("Allowed", "ok") if check.ok else ("Not allowed", "warn")
     if key == "speech":
-        if check.ok:
-            return ("Downloaded", "ok") if "downloaded" in lower else ("Configured", "neutral")
-        if "not downloaded" in lower:
+        if check.state is CheckState.DOWNLOADED:
+            return "Downloaded", "ok"
+        if check.state is CheckState.NOT_DOWNLOADED:
             return "Not downloaded", "warn"
-        return "Unavailable", "warn"
-    if key == "memory":
-        if "could not be measured" in lower:
-            return "Unknown", "neutral"
-        if match := re.search(r"(\d+(?:\.\d+)?)\s*GB", detail, re.IGNORECASE):
-            return f"{match.group(1)} GB free", "ok" if check.ok else "warn"
-        return (detail or "Unknown"), "ok" if check.ok else "warn"
-    return (detail or ("OK" if check.ok else "Check")), "ok" if check.ok else "warn"
+        return ("Configured", "neutral") if check.ok else ("Unavailable", "warn")
+    if key == "memory" and check.state is CheckState.UNKNOWN:
+        return "Unknown", "neutral"
+    tone = "ok" if check.ok else "warn"
+    if key == "memory" and check.free_gb is not None:
+        return f"{check.free_gb:.1f} GB free", tone
+    return ("OK" if check.ok else "Check"), tone
+
+
+def failure_text(failure: CheckFailure) -> str:
+    return f"Couldn’t check: {failure.message}"
 
 
 def _badge_style(tone: str, t: theme.Theme, *, compact: bool = False) -> str:
@@ -224,6 +224,10 @@ class PermissionRow(QWidget):
         self._default_hint = hint
         self.hint_label.setText(hint)
 
+    def set_unknown(self) -> None:
+        """Nothing is known, also not what an earlier check found."""
+        self.set_status("Unknown", hint=self._default_hint)
+
     def apply_check(self, check: Check) -> None:
         text, tone = _format_check(self.key, check)
         hint = self._default_hint
@@ -279,6 +283,10 @@ class PermissionsList(QFrame):
             key = _CHECK_KEY_MAP.get(check.name.casefold())
             if key and key in self.rows:
                 self.rows[key].apply_check(check)
+
+    def show_unknown(self) -> None:
+        for row in self.rows.values():
+            row.set_unknown()
 
     def restyle(self, t: theme.Theme | None = None) -> None:
         t = self._theme = t or theme.current()
@@ -402,6 +410,7 @@ class _DiagnosticsTab(QWidget):
         self.status_label = QLabel("")
         self.status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.status_label.setFont(theme.font(11.5))
+        self.status_label.setWordWrap(True)
 
         self._actions_row.addWidget(self.recheck_button)
         self._add_extra_actions(self._actions_row)
@@ -457,10 +466,7 @@ class _DiagnosticsTab(QWidget):
             return
 
         def worker() -> None:
-            try:
-                results = list(checker())
-            except Exception as error:  # noqa: BLE001 - shown cleanly
-                results = [Check("System", False, str(error).strip().split("\n")[0])]
+            results = run_checks(checker)
             if not self._closed:
                 self._signals.finished.emit(seq, results)
 
@@ -504,6 +510,13 @@ class _DiagnosticsTab(QWidget):
         self.has_checked = True
         self.recheck_button.setEnabled(True)
         self.recheck_button.setText("Re-check")
+
+        if isinstance(results, CheckFailure):
+            for row in self.rows.values():
+                row.set_unknown()
+            self._set_overall("Check failed", "warn")
+            self.status_label.setText(failure_text(results))
+            return
 
         matched_checks: list[Check] = []
         for check in list(results):
