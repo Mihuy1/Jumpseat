@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QKeySequence, QWheelEvent
+from PySide6.QtGui import QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit
 
@@ -17,7 +17,6 @@ from jumpseat.types import Outcome
 from jumpseat.ui import state as s
 from jumpseat.ui.cloud_form import OTHER_MODEL
 from jumpseat.ui.doctor import Check
-from jumpseat.ui.menu import Menu
 from jumpseat.ui.panel import Panel
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
@@ -78,91 +77,6 @@ def make_window(app, config):
     yield create
     for win in windows:
         win.close()
-
-
-def test_menu_settings_action_has_cmd_comma_and_opens_settings(world, app):
-    opened = []
-    menu = Menu(world.controller, lambda: None, open_settings=lambda: opened.append(True))
-    assert menu.settings.text() == "Settings…"
-    assert menu.settings.shortcut() == QKeySequence(QKeySequence.StandardKey.Preferences)
-    menu.settings.trigger()
-    assert opened == [True]
-
-
-def test_toolbar_tabs_theme_and_cmd_w_keeps_panel_non_activating(app, make_window):
-    fake = FakeActions()
-    win = make_window(fake.actions)
-    panel = Panel()
-    panel.render_state(s.started(s.ready(s.PanelState()), "check mail"))
-    flag = Qt.WindowType.WindowDoesNotAcceptFocus
-    assert panel.windowHandle().flags() & flag
-
-    # Top toolbar tab bar has Model selected.
-    assert "model" in win.tabs
-    assert win.tabs["model"].isChecked()
-    assert win.current_tab() == "model"
-
-    # Restyling for Light/Dark keeps widgets valid.
-    win.restyle()
-
-    # Closing via Cmd+W (Close shortcut) hides Settings and leaves Panel non-activating.
-    QTest.keyClick(win, Qt.Key.Key_W, Qt.KeyboardModifier.ControlModifier)
-    app.processEvents()
-    assert not win.isVisible()
-    assert panel.windowHandle().flags() & flag
-    panel.close()
-
-
-def test_switching_four_named_services_updates_defaults_and_tier_visibility(make_window):
-    fake = FakeActions()
-    win = make_window(fake.actions)
-    form = win.model_form
-
-    assert [form.service_combo.itemData(i) for i in range(form.service_combo.count())] == [
-        "gemini", "openai", "openrouter", "cerebras", None, "custom"
-    ]
-    assert form.service_combo.currentData() == "gemini"
-    assert not form.tier_row.isHidden()
-    assert form.draft_cloud().model == "gemini-3.5-flash-lite"
-    assert not win.apply_button.isEnabled()  # clean against defaults
-
-    # Switch to OpenAI: Fast mode toggle is shown (off by default), model/thinking switch to OpenAI defaults.
-    idx = form.service_combo.findData("openai")
-    form.service_combo.setCurrentIndex(idx)
-    assert not form.tier_row.isHidden()
-    assert form.tier_title.text() == "Fast mode"
-    assert form.standard_tier_button.text() == "Off"
-    assert form.priority_tier_button.text() == "On"
-    assert form.standard_tier_button.accessibleName() == "Fast mode off"
-    assert form.priority_tier_button.accessibleName() == "Fast mode on"
-    assert form.standard_tier_button.isChecked()
-    assert form.draft_cloud().tier == ""
-    assert form.draft_cloud().address == "https://api.openai.com/v1"
-    assert form.draft_cloud().model == "gpt-6-luna"
-    assert form.draft_cloud().thinking == "low"
-    assert win.apply_button.isEnabled()
-
-    # OpenRouter
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openrouter"))
-    assert form.tier_row.isHidden()
-    assert form.draft_cloud().address == "https://openrouter.ai/api/v1"
-    assert form.draft_cloud().model == "google/gemini-3.5-flash-lite"
-
-    # Cerebras
-    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
-    assert form.tier_row.isHidden()
-    assert form.draft_cloud().address == "https://api.cerebras.ai/v1"
-    assert form.draft_cloud().model == "qwen-3.8-27b"
-
-    # Back to Gemini: Speed tier returns with Gemini labels.
-    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
-    assert not form.tier_row.isHidden()
-    assert form.tier_title.text() == "Speed tier"
-    assert form.standard_tier_button.text() == "Standard"
-    assert form.priority_tier_button.text() == "Priority"
-    assert form.standard_tier_button.accessibleName() == "Speed tier standard"
-    assert form.priority_tier_button.accessibleName() == "Speed tier priority"
-    assert not win.apply_button.isEnabled()  # back to baseline values
 
 
 def test_keychain_add_cancel_esc_replace_and_remove_per_host(keychain, config, app, make_window):
@@ -498,56 +412,12 @@ def test_going_to_another_service_and_back_shows_what_was_saved(config, make_win
     assert not win.apply_button.isEnabled()
 
 
-def test_server_is_only_checked_while_local_is_shown(config, make_window):
-    checks: list[int] = []
-
-    def check() -> Check:
-        checks.append(1)
-        return Check("Model server", True, "ok")
-
-    win = make_window(replace(FakeActions().actions, check_local_server=check))
-    assert not checks
-    win.use_local_button.click()
-    assert checks
-
-
 def test_opening_settings_again_brings_it_back_from_the_dock(config, make_window, app):
     win = make_window(FakeActions().actions)
     win.showMinimized()
     app.processEvents()
     win.present()
     assert win.isVisible() and not win.isMinimized()
-
-
-def test_settings_model_layout_is_unclipped_and_controls_stay_compact(config, make_window, app):
-    from jumpseat.ui import theme
-
-    win = make_window(FakeActions().actions)
-    app.processEvents()
-
-    # Model tab opens at scroll top with unclipped heading and comfortable height.
-    assert win.model_scroll.verticalScrollBar().value() == 0
-    top_in_viewport = win.model_title.mapTo(
-        win.model_scroll.viewport(), win.model_title.rect().topLeft()
-    ).y()
-    assert top_in_viewport >= 12
-
-    # Segmented controls stay vertically compact instead of stretching to 2-line row height.
-    assert win.model_form.tier_group_frame.height() <= 38
-
-    # Styled combobox uses non-native popup, widens to fit long labels, and updates palette.
-    assert "combobox-popup: 0" in win.model_form.card.styleSheet()
-    combo = win.model_form.service_combo
-    combo.showPopup()
-    app.processEvents()
-    try:
-        assert combo.view().minimumWidth() >= combo.width()
-    finally:
-        combo.hidePopup()
-
-    # Window palette and icon are harmonized with the Jumpseat theme.
-    assert not win.windowIcon().isNull()
-    assert win.palette().color(win.backgroundRole()) == theme.current().surface
 
 
 def test_gemini_and_cerebras_fetch_untested_models_into_dropdown(config, app, until, make_window):

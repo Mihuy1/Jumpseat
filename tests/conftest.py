@@ -1,8 +1,6 @@
 """No test sees the user's own settings, Keychain, Hugging Face cache, or outbound network."""
-import json
 import os
 import sys
-from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -14,6 +12,7 @@ except ImportError:  # pragma: no cover - optional when huggingface_hub doesn't 
 
 from jumpseat import settings
 from jumpseat.model import key
+from jumpseat.model import keychain as keychain_module
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
@@ -39,32 +38,60 @@ def _guard_httpx_library(monkeypatch, lib) -> None:
     monkeypatch.setattr(lib.HTTPTransport, "handle_request", _guard_sync)
     monkeypatch.setattr(lib.AsyncHTTPTransport, "handle_async_request", _guard_async)
 
-# Stands in for macOS's `security`. Notes how it was called, and keeps the keys in a file.
-SECURITY = """#!{python}
-import json, pathlib, shlex, sys
+class FakeKeychain:
+    """Stands in for `model/keychain.py`. Notes what was called, and which Python made each item."""
 
-calls, items = pathlib.Path({calls!r}), pathlib.Path({items!r})
-text = sys.stdin.read()
-with calls.open("a") as f:
-    f.write(json.dumps([sys.argv[1:], text]) + "\\n")
-stored = json.loads(items.read_text())
-words = shlex.split(text) if sys.argv[1:] == ["-i"] else sys.argv[1:]
-option = dict(zip(words, words[1:]))
-place = option["-s"] + " " + option["-a"]
-if words[0] == "add-generic-password":
-    if place in stored and "-U" not in words:
-        sys.exit(45)
-    items.write_text(json.dumps({{**stored, place: option["-w"]}}))
-elif words[0] == "delete-generic-password":
-    if place not in stored:
-        sys.exit(44)
-    stored.pop(place)
-    items.write_text(json.dumps(stored))
-elif place in stored:
-    print(stored[place])
-else:
-    sys.exit(44)
-"""
+    OK, NOT_FOUND, REFUSED, LOCKED = (
+        keychain_module.OK, keychain_module.NOT_FOUND, keychain_module.REFUSED, keychain_module.LOCKED)
+
+    def __init__(self):
+        self._calls, self._items, self.python = [], {}, 1
+        self.fails = {}  # function name -> status
+
+    def calls(self):
+        return self._calls
+
+    def items(self):
+        return {account: data.decode() for account, (_, data) in self._items.items()}
+
+    def _status(self, name, account, *, there):
+        self._calls.append((name, account))
+        if name in self.fails:
+            return self.fails[name]
+        if there != (account in self._items):
+            return self.NOT_FOUND if there else -25299
+        return self.OK
+
+    def get(self, account):
+        status = self._status("get", account, there=True)
+        if status == self.OK and self._items[account][0] != self.python:
+            status = self.REFUSED
+        return status, self._items[account][1] if status == self.OK else b""
+
+    def add(self, account, secret):
+        status = self._status("add", account, there=False)
+        if status == self.OK:
+            self._items[account] = (self.python, secret)
+        return status
+
+    def update(self, account, secret):
+        status = self._status("update", account, there=True)
+        if status == self.OK:
+            # As on macOS: changing the item of another Python makes it unreadable for both.
+            maker = self._items[account][0]
+            self._items[account] = (maker if maker == self.python else None, secret)
+        return status
+
+    def remove(self, account):
+        status = self._status("remove", account, there=True)
+        if status == self.OK:
+            del self._items[account]
+        return status
+
+
+class NoKeychain:
+    def __getattr__(self, name):
+        raise AssertionError("A test without the `keychain` fixture used the Keychain")
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -73,7 +100,7 @@ def not_the_users_own(tmp_path_factory):
     folder = tmp_path_factory.mktemp("home")
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(settings, "DEFAULT", folder / "config.toml")
-        patch.setattr(key, "SECURITY", str(folder / "no-security-in-tests"))
+        patch.setattr(key, "keychain", NoKeychain())
         patch.setenv("JUMPSEAT_CONFIG", str(folder / "config.toml"))
         patch.setenv("JUMPSEAT_RUNS", str(folder / "runs"))
         if not os.environ.get("JUMPSEAT_REAL_SPEECH"):
@@ -142,15 +169,7 @@ def stuck_hub(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def keychain(tmp_path, monkeypatch):
-    calls, items = tmp_path / "security-calls", tmp_path / "security-items"
-    calls.write_text("")
-    items.write_text("{}")
-    program = tmp_path / "security"
-    program.write_text(SECURITY.format(python=sys.executable, calls=str(calls), items=str(items)))
-    program.chmod(0o755)
-    monkeypatch.setattr(key, "SECURITY", str(program))
-    return SimpleNamespace(
-        calls=lambda: [json.loads(line) for line in calls.read_text().splitlines()],
-        items=lambda: json.loads(items.read_text()),
-    )
+def keychain(monkeypatch):
+    fake = FakeKeychain()
+    monkeypatch.setattr(key, "keychain", fake)
+    return fake
