@@ -76,6 +76,25 @@ def same_control(desktop: Desktop, target: Element, before: Observation, now: Ob
     return found
 
 
+def stable_checkbox_peers(desktop: Desktop, target: Element, before: Observation, now: Observation) -> bool:
+    """A renamed checkbox can be the first visible sign that a list reused its controls."""
+    peers = [e for e in before.elements if e.role == "checkbox" and not desktop.same(target, e)]
+    compared = False
+    for current in now.elements:
+        if current.role != "checkbox" or desktop.same(target, current):
+            continue
+        # A visible checkbox now showing the original name could be the actual item we wanted.
+        if current.key == target.key and all(e.key != target.key for e in peers):
+            return False
+        for old in peers:
+            if desktop.same(old, current):
+                if old.name != current.name:
+                    return False
+                compared = True
+                break
+    return compared
+
+
 def link_arrived(desktop: Desktop, link: Element, before: Observation, now: Observation, href: str) -> bool:
     if now.loading or now.address is Address.UNREADABLE:
         return False

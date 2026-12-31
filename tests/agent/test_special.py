@@ -216,6 +216,57 @@ def test_set_checked_does_not_infer_success_from_another_checkbox():
     assert len(r.model.prompts) == 1
 
 
+@pytest.mark.parametrize("tool", ["set_checked", "set_checked_many", "click"])
+def test_renamed_checkbox_is_confirmed_by_reference(tool, clock):
+    first = replace(BOX, handle="first", page=True)
+    second = el(2, "checkbox", "Send alerts", handle="second", checked=False, page=True)
+    renamed = replace(first, name="Selected, Start at login", checked=True)
+    later = replace(second, name="Selected, Send alerts", checked=True)
+    desktop = FakeDesktop(web(first, second), {
+        ("click", first.name): web(renamed, second),
+        ("click", second.name): web(renamed, later),
+    })
+    reads = []
+
+    def control_state(element):
+        reads.append((clock.now, element.name))
+        return next((e.checked for e in desktop.now.elements
+                     if desktop.same(e, element) and e.name == element.name), None)
+
+    desktop.control_state = control_state
+    decision = action(tool, True) if tool != "set_checked_many" else last(call(
+        tool, targets=[{"id": e.id, "title": e.name} for e in (first, second)], checked=True,
+    ))
+    r = run(desktop, decision, host=HOST)
+    expected = [first, second] if tool == "set_checked_many" else [first]
+    assert r.outcome.status == "done"
+    assert r.sent == [("click", e.name) for e in expected]
+    assert [name for _, name in reads[:2]] == [first.name, renamed.name]
+    assert 0.06 <= reads[0][0] < 0.08
+
+
+@pytest.mark.parametrize("has_peer", [True, False])
+def test_renamed_checkbox_needs_a_stable_peer(has_peer, clock):
+    box = replace(BOX, name="Task three", handle="reused", page=True)
+    peer = el(2, "checkbox", "Task four", handle="neighbor", checked=True, page=True)
+    before = web(box, peer) if has_peer else web(box)
+    reused = replace(box, name="Task four", checked=True)
+    after = web(reused, replace(peer, name="Task five")) if has_peer else web(reused)
+    desktop = FakeDesktop(before, {("click", box.name): after})
+    desktop.control_state = lambda element: True if element.name == reused.name else None
+    r = run(desktop, action("set_checked", True), host=HOST)
+    assert r.outcome.status == "unverified" and r.sent == [("click", box.name)]
+    assert 1.2 <= clock.now < 1.3
+
+
+def test_checkbox_replaced_by_a_new_reference_is_found_by_name():
+    box = replace(BOX, handle="old", page=True, native_id="start")
+    replacement = replace(box, handle="new", checked=True)
+    desktop = FakeDesktop(web(box), {("click", box.name): web(replacement)})
+    r = run(desktop, action("set_checked", True), host=HOST)
+    assert r.outcome.status == "done" and r.sent == [("click", box.name)]
+
+
 def dropdown(*options, count=None):
     rows = [el(i, "menuitem", option) for i, option in enumerate(options, 2)]
     return screen(*rows, menu_items=len(rows) if count is None else count)

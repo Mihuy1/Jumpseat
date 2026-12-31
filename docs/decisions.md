@@ -2008,3 +2008,20 @@ See [instant-actions.md](instant-actions.md#closing-an-app).
   closed, not the window in front.
 - **The planning model is unchanged:** no new tool, prompt or schema.
 - **Not tried on real apps yet,** only with a pretend desktop.
+
+## 88. Checkboxes that change their name after a press
+
+2026-12-30. Gmail, AG Grid and an Ant Design demo kept the same accessibility reference after a checkbox was
+ticked and changed its name. Jumpseat could wait about 1.2 s and say it could not verify the change. A group of
+checkboxes could stop after the first press.
+
+- After input, ask the held reference first, starting at about 60 ms. Some controls briefly report the requested
+  state before refusing it. The reference read and fallback by name share about 1.2 s. Each checkbox gets one press.
+- The role, native ID, window, page address and spot within 12 points must still agree. A web control must also
+  report the Current window because a background tab can still answer reads. Native controls can omit that attribute.
+- For a changed name, take a full read and find the checkbox by reference. Its state must agree and every other
+  checkbox found by reference in both reads must have kept its name. At least one such checkbox is required. This
+  caught a reused reference that went from “Task three” to the already ticked “Task four”. If the original name was
+  unique, seeing it on another checkbox is also reason to leave the result unverified.
+- Names still decide before a click. A reference can stay the same when “Archive” becomes “Delete all”.
+- A checkbox that turns itself back off after verification can still go unnoticed.

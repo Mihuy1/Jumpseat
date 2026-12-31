@@ -182,6 +182,23 @@ def test_control_state_accepts_native_tab_without_subrole(world):  # noqa: F811
     assert world.desktop.control_state(target) is False
 
 
+def test_web_checkbox_without_a_window_cannot_be_read_or_pressed(world):  # noqa: F811
+    target = element("checkbox", AXTitle="It", AXValue=1, AXWindow=world.window_ref)
+    target.handle.web = True
+    attrs = target.handle.ref.attrs
+    attrs["AXRole"] = "AXCheckBox"
+    assert world.desktop.control_state(target) is True
+    del attrs["AXWindow"]  # Chrome keeps the other attributes available in a background tab.
+    assert world.desktop.control_state(target) is None
+    with pytest.raises(StaleTarget, match="not in a window"):
+        world.desktop.click(target)
+    assert world.sent == []
+    target.handle.web = False
+    assert world.desktop.control_state(target) is True
+    world.desktop.click(target)
+    assert world.sent == ["AXPress"]
+
+
 def test_visual_double_click_rechecks_after_hover(world):  # noqa: F811
     target = element("button")
     target.handle.ref.attrs["AXRole"] = "AXButton"

@@ -490,10 +490,16 @@ class MacDesktop:
         if not isinstance(handle, Handle):
             raise DesktopError("this element cannot be acted on")
         self._expect_window(handle.window_key, spotlight=spotlight)
-        _, attrs = ax.get_many(handle.ref, ["AXRole", "AXPosition", "AXSize", "AXEnabled"])
+        names = ["AXRole", "AXPosition", "AXSize", "AXEnabled"]
+        if handle.web:
+            names.append("AXWindow")
+        _, attrs = ax.get_many(handle.ref, names)
         rect = ax.rect_from(attrs)
         if rect is None or "AXRole" not in attrs:
             raise StaleTarget(f"{element.name or element.role!r} is gone")
+        # In a background tab it still answers, but belongs to no window. A menu or popup may name one of its own.
+        if handle.web and attrs.get("AXWindow") is None:
+            raise StaleTarget(f"{element.name or element.role!r} is not in a window any more")
         if not attrs.get("AXEnabled", True):
             raise StaleTarget(f"{element.name or element.role!r} is disabled")
         (x, y), (old_x, old_y) = rect.center, handle.rect.center
@@ -545,7 +551,7 @@ class MacDesktop:
 
     @_pooled
     def control_state(self, element: Element) -> bool | None:
-        """Read the state of a checkbox, radio button or tab at its observed location."""
+        """Read a toggle or tab at its observed location if it still has the same name."""
         handle = element.handle
         if (element.role not in ("checkbox", "radio", "tab") or not isinstance(handle, Handle)
                 or handle.ref is None or not handle.window_key):
@@ -562,7 +568,8 @@ class MacDesktop:
         rect = ax.rect_from(attrs)
         if err or rect is None or "AXRole" not in attrs:
             return None
-        if attrs.get("AXWindow", front.window) != front.window:
+        window = attrs.get("AXWindow")
+        if (handle.web and window is None) or (window is not None and window != front.window):
             return None
         if any(abs(now - old) > MOVED for now, old in zip(rect.center, handle.rect.center)):
             return None
@@ -574,7 +581,8 @@ class MacDesktop:
         role = role_of(node)
         if role == "radio" and (parent := ax.get(handle.ref, "AXParent")) is not None:
             role = role_of(node, Node(ax.get(parent, "AXRole") or ""))
-        if role != element.role or (element.native_id and node.identifier != element.native_id):
+        if role != element.role or ((role == "checkbox" or element.native_id)
+                                    and node.identifier != element.native_id):
             return None
         if name_of(node, role) != handle.name:
             return None
