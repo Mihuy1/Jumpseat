@@ -422,16 +422,19 @@ def list_chatgpt_models(access_token: str, *, models_url: str = OPENAI_MODELS_UR
                         ) -> list[tuple[str, str]]:
     """Returns [(slug, display_name)] in server order: of `models` those with visibility == 'list', of a plain
     `data` list all."""
+    unreadable = "OpenAI sent an unreadable model list."
     try:
         with local_client(access_token, timeout=10.0) as http:
             response = http.get(models_url)
         if response.status_code != 200:
-            return []
+            raise ModelError(f"Could not load ChatGPT models ({response.status_code}).")
         data = response.json()
-    except (httpx.HTTPError, ValueError):
-        return []
+    except httpx.HTTPError:
+        raise ModelError("Could not reach OpenAI to load models.") from None
+    except ValueError:
+        raise ModelError(unreadable) from None
     if not isinstance(data, dict):
-        return []
+        raise ModelError(unreadable)
     if isinstance(data.get("models"), list):
         found: list[tuple[str, str]] = []
         for item in data["models"]:
@@ -447,7 +450,7 @@ def list_chatgpt_models(access_token: str, *, models_url: str = OPENAI_MODELS_UR
             for item in data["data"]
             if isinstance(item, dict) and isinstance(item.get("id"), str) and item["id"]
         ]
-    return []
+    raise ModelError(unreadable)
 
 
 def _host_id(saved: Any) -> str:
@@ -594,7 +597,10 @@ def login_chatgpt(
         scope=granted_scope,
         subject=subject,
     )
-    models = list_chatgpt_models(session.access_token, models_url=models_url)
+    try:
+        models = list_chatgpt_models(session.access_token, models_url=models_url)
+    except ModelError:
+        models = []  # not needed to sign in; Settings asks again and says why
     with _session_lock():
         _check_cancelled(cancel_event)
         if key.read_blob(account) != existing:

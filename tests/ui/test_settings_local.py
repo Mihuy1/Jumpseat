@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import Qt
@@ -248,3 +249,18 @@ def test_external_server_changes_local_label(make_window, monkeypatch):
     win = make_window(FakeLocalActions().actions)
     assert "External server" in win.use_local_button.text()
     assert "On this Mac" not in win.use_local_button.text()
+
+
+def test_a_failed_status_check_is_shown_and_logged(config, make_window, caplog):
+    private = "/private/sk-secret"
+
+    def broken(*_):
+        raise PermissionError(private)
+
+    fake = FakeLocalActions()
+    form = make_window(replace(fake.actions, local_model_missing=broken, available_memory_gb=broken)).local_form
+    form.refresh_status()
+    assert "Download status unavailable (PermissionError)" in form.status_detail.text()
+    assert "Memory status unavailable (PermissionError)" in form.status_detail.text()
+    assert "PermissionError" in caplog.text
+    assert "sk-secret" not in caplog.text + form.status_detail.text()

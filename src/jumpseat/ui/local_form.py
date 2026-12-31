@@ -1,6 +1,7 @@
 """Reusable Local model selector and cancellable downloader for Settings (#6) and Onboarding (#8)."""
 from __future__ import annotations
 
+import logging
 import os
 import threading
 from collections.abc import Callable
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..diagnostics import redacted
 from ..model.server import DownloadCancelled, DownloadProgress
 from ..settings import Local
 from . import theme
@@ -25,6 +27,8 @@ from .cloud_form import semantic_colors
 from .doctor import Check, local_needed_gb
 from .setup_actions import SetupActions
 from .widgets import format_bytes
+
+log = logging.getLogger(__name__)
 
 MODEL_SPECS = {
     "4b": ("Holo 3.1 4B", "Recommended · ~4 GB download"),
@@ -110,6 +114,8 @@ class LocalModelForm(QWidget):
         self._dl_cancel: threading.Event | None = None
         self._downloading = False
         self._missing_by_size: dict[str, list[str] | None] = {"4b": None, "9b": None}
+        self._missing_problem: dict[str, str] = {}  # size -> type of the error
+        self._memory_problem = ""
         self._server_check: Check | None = None
         self._free_gb: float | None = None
         self._badge_kind = "neutral"
@@ -273,14 +279,18 @@ class LocalModelForm(QWidget):
     def refresh_status(self) -> None:
         if self.actions.available_disk_gb is not None:
             self._disk_gb = self.actions.available_disk_gb()
+        self._missing_problem.clear()
         for size in ("4b", "9b"):
             if self.actions.local_model_missing is None:
                 self._missing_by_size[size] = None
             else:
                 try:
                     self._missing_by_size[size] = list(self.actions.local_model_missing(size))
-                except Exception:  # noqa: BLE001 - shown cleanly in UI
+                except Exception as error:
+                    log.warning("Checking the files of the %s model failed: %s", size,
+                                type(error).__name__, exc_info=redacted(error))
                     self._missing_by_size[size] = None
+                    self._missing_problem[size] = type(error).__name__
         if self.actions.check_local_server is None:
             self._server_check = None
         else:
@@ -288,13 +298,14 @@ class LocalModelForm(QWidget):
                 self._server_check = self.actions.check_local_server()
             except Exception as error:  # noqa: BLE001
                 self._server_check = Check("Model server", False, _first_line(error))
-        if self.actions.available_memory_gb is None:
-            self._free_gb = None
-        else:
+        self._free_gb, self._memory_problem = None, ""
+        if self.actions.available_memory_gb is not None:
             try:
                 self._free_gb = self.actions.available_memory_gb()
-            except Exception:  # noqa: BLE001
-                self._free_gb = None
+            except Exception as error:
+                log.warning("Checking the available memory failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
+                self._memory_problem = type(error).__name__
         self._render_status()
 
     def start_download(self, on_done: Callable[[bool, str], None] | None = None) -> None:
@@ -414,7 +425,8 @@ class LocalModelForm(QWidget):
         needed = local_needed_gb(size)
         parts: list[str] = []
         if missing is None:
-            parts.append("Download status unavailable")
+            problem = self._missing_problem.get(size)
+            parts.append("Download status unavailable" + (f" ({problem})" if problem else ""))
         elif not missing:
             parts.append("Downloaded")
         else:
@@ -427,6 +439,8 @@ class LocalModelForm(QWidget):
             parts.append("llama-server ready" if server_ok else self._server_check.detail)
 
         low_mem = False
+        if self._memory_problem:
+            parts.append(f"Memory status unavailable ({self._memory_problem})")
         if self._free_gb is not None:
             if self._free_gb < needed:
                 low_mem = True

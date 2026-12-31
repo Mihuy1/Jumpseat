@@ -6,7 +6,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 
-from jumpseat.types import Drawing, Element, Event, Mark, Outcome, Rect, StaleTarget
+from jumpseat.types import DesktopError, Drawing, Element, Event, Mark, Outcome, Rect, StaleTarget
 from jumpseat.ui import drawing as module
 from jumpseat.ui.drawing import Drawings, Watch, WatchUpdate
 
@@ -24,7 +24,7 @@ class Screen:
 
     def look_at_window(self):
         if self.failing:
-            raise RuntimeError("no answer")
+            raise DesktopError("no answer")
         return self.window
 
     def look_at(self, element):
@@ -88,6 +88,20 @@ def test_a_failed_or_single_odd_look_changes_nothing(shown):
     assert not watch.check()
     screen.now[1] = None  # it didn't answer
     assert not watch.check() and not watch.check()
+
+
+def test_an_unexpected_error_takes_it_away_with_a_warning(shown, until, caplog):
+    private = "sk-secret"
+
+    def broken():
+        raise TypeError(private)
+
+    shown.screen.look_at_window = broken
+    until(lambda: shown.whys)
+    settled(shown, until)
+    assert shown.whys == ["could not look at it"]
+    assert [r.levelname for r in caplog.records if "TypeError" in r.getMessage()] == ["WARNING"]
+    assert "sk-secret" not in caplog.text
 
 
 def test_a_new_drawing_is_not_taken_away_by_the_old_one(shown, until):

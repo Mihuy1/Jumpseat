@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import logging
 import multiprocessing
 import os
 import signal
@@ -14,7 +15,11 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 from typing import Any
 
+from ..diagnostics import disk_full, redact_hub_logs, redacted
 from .audio import VoiceError
+from .download import NO_SPACE
+
+log = logging.getLogger(__name__)
 
 VAD = ("handy-computer/silero-vad-v6.2-gguf", "silero-vad-v6.2-F32.gguf")
 
@@ -66,6 +71,7 @@ def fetch(
         return path
     from huggingface_hub import hf_hub_download
 
+    redact_hub_logs()
     token = os.environ.get("HF_TOKEN", "").strip() or False
     options: dict[str, Any] = {"token": token}
     if on_progress is not None:
@@ -75,20 +81,26 @@ def fetch(
         try:
             return Path(hf_hub_download(*model, **options))
         except Exception as error:
+            full = disk_full(error)
             status, transient = _download_failure(error)
-            if transient and attempt < 2:
+            if transient and not full and attempt < 2:
                 time.sleep(0.5 * 2**attempt)
                 continue
+            reason = f"HTTP {status}" if status is not None else type(error).__name__
+            log.warning("Downloading the Speech model failed: %s", reason,
+                        exc_info=redacted(error))
+            # The error can name a signed download address, so it goes no further.
+            if full:
+                raise VoiceError(NO_SPACE) from None
             if status == 429:
                 raise VoiceError(
                     "Hugging Face rate-limited the Speech model download (429). "
                     "Try again later or set HF_TOKEN and restart Jumpseat."
-                ) from error
-            reason = f"HTTP {status}" if status is not None else type(error).__name__
+                ) from None
             raise VoiceError(
                 f"The Speech model could not be downloaded ({reason}). "
                 "Check the internet connection and try again."
-            ) from error
+            ) from None
 
 
 def _progress_bar(report: Callable[[int, int], None]) -> type:
@@ -198,6 +210,11 @@ def _download_worker(model: tuple[str, str], send: Connection) -> None:
             return
         except VoiceError as error:
             send.send(str(error))
+        except Exception as error:  # its traceback on stderr could show a signed address
+            log.warning("Downloading the Speech model failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
+            send.send(NO_SPACE if disk_full(error) else
+                      f"Could not download the Speech model ({type(error).__name__}). Try again.")
         else:
             send.send(None)
 

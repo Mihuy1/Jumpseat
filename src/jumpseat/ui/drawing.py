@@ -18,6 +18,7 @@ from PySide6.QtCore import QObject, QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QCursor, QGuiApplication, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QWidget
 
+from ..diagnostics import redacted
 from ..types import DesktopError, Drawing, Element, Look, Mark, Rect, StaleTarget
 from . import native, pen, theme
 
@@ -65,9 +66,13 @@ class Watch:
         """One look: why it has to go, or any mark shifts / dropped unstable marks."""
         try:
             result = self._look()
-        except Exception:  # a failed reading says nothing
+        except DesktopError:  # a failed reading says nothing
             log.debug("Could not look at the drawing's window", exc_info=True)
             return WatchUpdate()
+        except Exception as error:  # a fault of our own: better no drawing than an outdated one
+            log.warning("Looking at the drawing's window failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
+            return WatchUpdate(why="could not look at it")
         if isinstance(result, str):
             confirmed, self._last = result if result == self._last else "", result
             return WatchUpdate(why=confirmed)

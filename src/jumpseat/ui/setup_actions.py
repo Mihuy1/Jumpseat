@@ -54,13 +54,9 @@ class SetupActions:
 
 def _list_saved_chatgpt_models() -> list[tuple[str, str]]:
     from ..model import oauth
-    from ..model.client import ModelError
 
-    try:
-        session = oauth.read_chatgpt_session()
-        token = oauth.ChatGPTAuth(session).access_token()
-    except ModelError:
-        return []
+    session = oauth.read_chatgpt_session()
+    token = oauth.ChatGPTAuth(session).access_token()
     models = oauth.list_chatgpt_models(token)
     oauth.cache_chatgpt_models(session, models)
     return models

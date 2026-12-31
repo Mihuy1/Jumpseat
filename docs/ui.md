@@ -151,8 +151,10 @@ where it covers the least of the marks, their labels and the x.
 | a marked thing moves, disappears or says something else | the same look, at those things only |
 | the user scrolls in the window (our own scrolling doesn't count) | macOS tells |
 | Esc, the x, a new request, or 5 minutes | |
+| a look fails in a way nobody expected | the same look, at once; logged as a warning |
 
-A look takes 1 to 3 ms (measured in a test browser) and has to say the same twice in a row. Without a drawing nothing is looked at. Not
+A look takes 1 to 3 ms (measured in a test browser) and has to say the same twice in a row. A single failed reading of the screen
+changes nothing. Without a drawing nothing is looked at. Not
 noticed: something that appears over the marks without moving them, and a changed picture.
 
 ### Questions
@@ -289,8 +291,11 @@ System Settings links) go through `ui/setup_actions.py`.
   while checking for changes in the background. The picker updates only when IDs, names, or order change.
   GPT-6 Luna (default), GPT-6.1 Terra, and GPT-6.1 Sol appear first when available. As with Gemini, selecting a model
   under **Untested models** shows a caution about vision and structured output.
-  If the check fails, the saved list stays available. Before the first successful check, Jumpseat shows
-  its tested models. The cache next to `config.toml` contains only model IDs and names. Credentials stay in Keychain.
+  If the check fails, the saved list stays available, and the line under **Model** says why. Before the first successful check,
+  Jumpseat shows its tested models. If the sign-in can’t be read from Keychain, the sign-in line says so and why,
+  instead of showing you as signed out. The cache next to `config.toml` contains only model IDs and names. Credentials stay in Keychain.
+- A **Local model** status that can’t be checked (files or memory) says so, with the type of the error. A download that
+  fails for lack of disk space says that, for the local model, its `llama-server` and the Speech model alike.
 - **Speech** (`ui/speech_form.py`) lets you choose a Speech model independently of the model that handles Requests.
   **Local** and **Cloud** share one layout: spoken languages, then models as cards. **Local** keeps the current
   model first, followed by **Recommended** and **Other Speech models**.
