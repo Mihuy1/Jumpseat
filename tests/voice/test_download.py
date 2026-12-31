@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import itertools
 import multiprocessing
 import signal
@@ -181,6 +182,7 @@ def test_a_download_cancelled_before_it_starts_starts_no_process(miss_cache, mon
     (None, True, None),
     (VoiceError("No space left."), False, "No space left."),
     (OSError("/private/cache/path"), False, "Could not download the Speech model"),
+    (OSError(errno.ENOSPC, "No space left on device", "/private/cache"), False, "not enough disk space"),
 ])
 def test_following_a_download_tells_success_cancel_and_failure_apart(outcome, cancelled, message):
     def transfer(model, report, cancel):
@@ -201,6 +203,21 @@ def test_following_a_download_tells_success_cancel_and_failure_apart(outcome, ca
         assert message in result and "/private" not in result
         with pytest.raises(VoiceError, match=message):
             job.wait(lambda *_: None)
+
+
+def test_a_full_disk_in_the_hub_has_its_own_message_and_is_not_retried(miss_cache, monkeypatch, caplog):
+    tries = []
+    message = "https://cdn.example/?sig=sk-secret: No space left on device (os error 28)"
+
+    def download(repo, filename, **_):
+        tries.append(filename)
+        raise RuntimeError(message)
+
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    with pytest.raises(VoiceError, match="not enough disk space") as caught:
+        native.fetch(FILES)
+    assert len(tries) == 1 and caught.value.__suppress_context__
+    assert "RuntimeError" in caplog.text and "sk-secret" not in caplog.text
 
 
 def test_removing_cached_speech_model_preserves_other_files_and_shared_blobs(tmp_path, monkeypatch):

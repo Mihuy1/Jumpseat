@@ -1,10 +1,15 @@
 """A cancellable Speech model download that Settings, Onboarding and the controller can share."""
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from threading import Condition, Event
 
+from ..diagnostics import disk_full, redacted
 from .audio import VoiceError
+
+log = logging.getLogger(__name__)
+NO_SPACE = "There is not enough disk space for the Speech model. Free some space and try again."
 
 
 class SpeechDownload:
@@ -38,8 +43,11 @@ class SpeechDownload:
             download(self.model, report, self.cancel)
         except VoiceError as error:
             message = str(error)
-        except Exception:  # noqa: BLE001 - unexpected failures still release the controls
-            message = "Could not download the Speech model. Try again."
+        except Exception as error:  # unexpected failures still release the controls
+            log.warning("Downloading the Speech model failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
+            message = NO_SPACE if disk_full(error) else (
+                f"Could not download the Speech model ({type(error).__name__}). Try again.")
 
         with self._changed:
             self._result = message

@@ -1,13 +1,17 @@
 """Server and client behaviour against a tiny local HTTP server. No model needed."""
 
+import errno
 import json
+import logging
 import os
 import sys
 import threading
 import time
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+import httpx
 import pytest
 from PIL import Image
 
@@ -446,3 +450,49 @@ def test_download_never_exposes_signed_urls(monkeypatch):
         server.download_model_files(server.PRESETS["4b"])
     assert "secret" not in str(err.value)
     assert err.value.__suppress_context__
+
+
+SIGNED = "https://cdn.example/file?X-Amz-Signature=sk-secret"
+
+
+@pytest.mark.parametrize("error, said", [
+    (OSError(errno.ENOSPC, "No space left on device"), "not enough disk space"),
+    (RuntimeError(f"{SIGNED}: I/O error: No space left on device (os error 28)"), "not enough disk space"),
+    (RuntimeError(SIGNED), "(RuntimeError)"),
+])
+def test_a_failed_model_download_says_why(monkeypatch, caplog, error, said):
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    def download(repo, filename, *, local_files_only=False, **kwargs):
+        if local_files_only:
+            raise LocalEntryNotFoundError("missing")
+        # The Hub itself logs the address it is retrying, signature and all.
+        logging.getLogger("huggingface_hub.utils._http").warning("HTTP Error 503 thrown while requesting GET %s", SIGNED)
+        raise error
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    with pytest.raises(ModelError) as caught:
+        server.download_model_files(server.PRESETS["4b"])
+    assert said in str(caught.value)
+    assert type(error).__name__ in caplog.text
+    assert "sk-secret" not in caplog.text + str(caught.value)
+
+
+@pytest.mark.parametrize("failure, said", [
+    (httpx.Response(403), "HTTP 403"),
+    (OSError(errno.ENOSPC, "No space left on device"), "not enough disk space"),
+])
+def test_a_failed_llama_server_download_says_why(monkeypatch, tmp_path, failure, said):
+    @contextmanager
+    def stream(*_, **__):
+        if isinstance(failure, OSError):
+            raise failure
+        failure.request = httpx.Request("GET", SIGNED)  # where the release redirected to
+        yield failure
+
+    monkeypatch.setattr(httpx, "stream", stream)
+    with pytest.raises(ModelError) as caught:
+        server._download("https://example.com/llama.tar.gz", tmp_path / "llama.tar.gz", "0" * 64)
+    assert said in str(caught.value) and "sk-secret" not in str(caught.value)
+    assert caught.value.__suppress_context__

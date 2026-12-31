@@ -1,6 +1,7 @@
 """Reusable cloud model picker form shared by Settings (#3/#4/#5) and Onboarding (#8)."""
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Callable
 
@@ -21,7 +22,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..model.client import MODEL_LIST_SERVICES
+from ..diagnostics import redacted
+from ..model.client import MODEL_LIST_SERVICES, ModelError
 from ..settings import (
     CHATGPT_TESTED_MODELS,
     CLOUD_SERVICES,
@@ -36,6 +38,8 @@ from ..settings import (
 from . import theme
 from .doctor import Check
 from .setup_actions import SetupActions
+
+log = logging.getLogger(__name__)
 
 OTHER_MODEL = "__other__"
 CUSTOM_SERVICE = "custom"
@@ -325,6 +329,8 @@ class CloudModelForm(QWidget):
         self._oauth_signing_out = False
         self._chatgpt_signed_in = False
         self._chatgpt_models: list[tuple[str, str]] = []
+        self._chatgpt_problem = ""  # why the sign-in could not be read
+        self._chatgpt_models_problem = ""  # why the model list could not be loaded
         self._service_models: dict[str, list[tuple[str, str]]] = {}
         self._service_models_failed: set[str] = set()
         self._other_user_chosen = False
@@ -755,6 +761,7 @@ class CloudModelForm(QWidget):
         self._active_model_key = None
         self._pending_models_refresh = False
         self._service_models_failed.clear()
+        self._chatgpt_models_problem = ""
         self._loading = True
         try:
             custom_fallback = not self.allow_custom and service_for_address(cloud.address) is None
@@ -1169,12 +1176,11 @@ class CloudModelForm(QWidget):
     def _apply_oauth_status_style(self) -> None:
         c = semantic_colors(self._theme)
         service = self.current_service()
-        signed_in = (
-            self._chatgpt_signed_in
-            if (service is not None and service.id == "openai")
-            else self._key_present
-        )
+        openai = service is not None and service.id == "openai"
+        signed_in = self._chatgpt_signed_in if openai else self._key_present
         color = c["ok"] if signed_in else theme.css(self._theme.muted)
+        if openai and self._chatgpt_problem:
+            color = c["warn"]
         self.oauth_status.setStyleSheet(f"color: {color}")
 
     # Internal slots
@@ -1249,7 +1255,16 @@ class CloudModelForm(QWidget):
             self._loading = was_loading
 
     def _update_model_hint(self, service: CloudService, *, has_extra: bool) -> None:
-        if service.id in self._service_models_failed:
+        if self._uses_chatgpt(service) and self._chatgpt_models_problem:
+            fallback = (
+                "Showing the last loaded list."
+                if self._chatgpt_models
+                else "You can still use a tested model or Other model…."
+            )
+            self.model_hint.setText(
+                f"Couldn’t load the model list: {self._chatgpt_models_problem} {fallback}"
+            )
+        elif service.id in self._service_models_failed:
             if has_extra:
                 self.model_hint.setText(
                     "Couldn’t refresh the model list — showing the last loaded list."
@@ -1344,9 +1359,11 @@ class CloudModelForm(QWidget):
         service = self.current_service()
         if service is not None and service.id == "openai":
             signed_in = self._chatgpt_signed_in
-            self.oauth_status.setText(
-                "Signed in with ChatGPT" if signed_in else "Not signed in with ChatGPT"
-            )
+            if self._chatgpt_problem:
+                status = f"Couldn’t check your ChatGPT sign-in. {self._chatgpt_problem}"
+            else:
+                status = "Signed in with ChatGPT" if signed_in else "Not signed in with ChatGPT"
+            self.oauth_status.setText(status)
             action_text = "Sign out" if signed_in else "Sign in with ChatGPT"
         elif service is not None and service.id == "openrouter":
             signed_in = self._key_present
@@ -1370,10 +1387,16 @@ class CloudModelForm(QWidget):
         self._apply_oauth_status_style()
 
     def _refresh_chatgpt_state(self) -> None:
+        cached, problem = None, ""
         try:
             cached = self.actions.cached_chatgpt_models()
-        except Exception:  # noqa: BLE001 - treat unreadable Keychain as signed out
-            cached = None
+        except ModelError as error:
+            problem = _first_line(error)
+        except Exception as error:
+            log.warning("Reading the ChatGPT sign-in failed: %s", type(error).__name__,
+                        exc_info=redacted(error))
+            problem = f"Something went wrong ({type(error).__name__})."
+        self._chatgpt_problem = problem
         self._chatgpt_signed_in = cached is not None
         self._chatgpt_models = cached or []
 
@@ -1495,12 +1518,17 @@ class CloudModelForm(QWidget):
         seq = self._models_seq
 
         def worker() -> None:
+            result: object  # the list, or why there is none
             try:
-                models = list_fn()
-            except Exception:  # noqa: BLE001 - fall back to tested models
-                models = []
+                result = list_fn()
+            except ModelError as error:
+                result = _first_line(error)
+            except Exception as error:
+                log.warning("Loading the ChatGPT model list failed: %s", type(error).__name__,
+                            exc_info=redacted(error))
+                result = f"Something went wrong ({type(error).__name__})."
             if not self._closed:
-                self._oauth_signals.models_loaded.emit(seq, models)
+                self._oauth_signals.models_loaded.emit(seq, result)
 
         threading.Thread(target=worker, name="chatgpt-models", daemon=True).start()
 
@@ -1563,6 +1591,7 @@ class CloudModelForm(QWidget):
             return
         if provider == "logout_chatgpt":
             self._oauth_signing_out = False
+            self._chatgpt_models_problem = ""
             self._refresh_chatgpt_state()
             service = self.current_service()
             if (
@@ -1606,6 +1635,7 @@ class CloudModelForm(QWidget):
         self._set_oauth_error("")
         if provider == "openai":
             self._chatgpt_signed_in = True
+            self._chatgpt_problem = self._chatgpt_models_problem = ""
             models: list[tuple[str, str]] = []
             if isinstance(payload, list):
                 models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
@@ -1614,6 +1644,7 @@ class CloudModelForm(QWidget):
                 self._apply_live_chatgpt_models(preserve_custom=False)
             else:
                 self.changed.emit()
+                self._fetch_chatgpt_models()  # sign-in works without a list; this says why
             self._sync_oauth_controls()
             self.key_changed.emit("api.openai.com")
         else:
@@ -1624,7 +1655,25 @@ class CloudModelForm(QWidget):
 
     @Slot(int, object)
     def _on_chatgpt_models_loaded(self, seq: int, payload: object) -> None:
-        if seq != self._models_seq or self._closed or not isinstance(payload, list):
+        if seq != self._models_seq or self._closed:
+            return
+        service = self.current_service()
+        had_problem = bool(self._chatgpt_models_problem)
+        self._chatgpt_models_problem = payload if isinstance(payload, str) else ""
+        if isinstance(payload, str):
+            loaded = self._chatgpt_models
+            self._refresh_chatgpt_state()  # a refused refresh signs out
+            if self._chatgpt_signed_in and loaded:
+                self._chatgpt_models = loaded  # newer than the cache, if that could not be written
+            self._sync_oauth_controls()
+        if (
+            service is not None
+            and self._uses_chatgpt(service)
+            and (had_problem or isinstance(payload, str))
+        ):
+            self._update_model_hint(service, has_extra=False)
+        if not isinstance(payload, list):
+            self.changed.emit()
             return
         models = [(str(slug), str(label or slug)) for slug, label in payload if slug]
         if models and models != self._chatgpt_models:

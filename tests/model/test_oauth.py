@@ -16,6 +16,12 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jumpseat.model import key, oauth
 from jumpseat.model.client import ModelError
 
+
+def test_a_model_list_that_cannot_be_loaded_is_an_error():
+    with pytest.raises(ModelError, match="Could not reach OpenAI"):
+        oauth.list_chatgpt_models("sk-secret", models_url="http://127.0.0.1:9/v1/models")
+
+
 # PKCE & LoopbackCallback
 
 

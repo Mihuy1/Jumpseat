@@ -8,7 +8,9 @@ prompts and the messages all repeat it.
 
 from __future__ import annotations
 
+import contextlib
 import json
+import logging
 import os
 import re
 import sys
@@ -18,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 from ..types import Element, Observation
+
+log = logging.getLogger(__name__)
 
 SECRET = re.compile(r"\bpass(word|code|phrase)|\bpin( code)?\b", re.IGNORECASE)
 HIDDEN = "<hidden>"
@@ -49,8 +53,9 @@ class Trace:
                 encoding="utf-8",
                 opener=lambda p, flags: os.open(p, flags, 0o600),
             )
-        except OSError:  # a read-only folder must not keep the assistant from working
+        except OSError as error:  # a read-only folder must not keep the assistant from working
             self.path = None
+            self._give_up(error)
 
     def check_legacy_summary(self, answer: str) -> None:
         """A service may ignore the schema. Check before logging even a rejected Decision."""
@@ -69,9 +74,20 @@ class Trace:
             return
         self.concealed = True
         if self._file is not None:
-            self._file.seek(0)
-            self._file.truncate()
-            self.write("concealed")
+            try:
+                self._file.seek(0)
+                self._file.truncate()
+            except OSError as error:
+                self._give_up(error)
+            else:
+                self.write("concealed")
+                return
+        if self.path is not None:  # no longer written to, but what is there must still go
+            try:
+                os.truncate(self.path, 0)
+            except OSError as error:
+                log.warning("A trace that had to be concealed could not be emptied: %s",
+                            type(error).__name__)
 
     def write(self, kind: str, **data: Any) -> None:
         if self._file is None:
@@ -79,14 +95,27 @@ class Trace:
         record = {"t": round(time.monotonic() - self._start, 3), "kind": kind, **data}
         if self.concealed:
             record = {k: v for k, v in record.items() if k in FACTS or isinstance(v, (int, float))}
-        json.dump(record, self._file, ensure_ascii=False, default=str)
-        self._file.write("\n")
-        self._file.flush()
+        try:
+            self._file.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
+            self._file.flush()
+        except (OSError, TypeError, ValueError) as error:
+            self._give_up(error)
 
     def close(self) -> None:
         if self._file is not None:
-            self._file.close()
+            try:
+                self._file.close()
+            except OSError as error:
+                self._give_up(error)
             self._file = None
+
+    def _give_up(self, error: Exception) -> None:
+        """Says once that the trace can't be written. Nothing more is written to it."""
+        log.warning("The trace can’t be written: %s", type(error).__name__)
+        file, self._file = self._file, None
+        if file is not None:
+            with contextlib.suppress(OSError):
+                file.close()
 
 
 def screen(obs: Observation) -> dict[str, Any]:

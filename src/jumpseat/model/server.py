@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import atexit
 import hashlib
+import logging
 import os
 import platform
 import secrets
@@ -37,7 +38,10 @@ from pathlib import Path
 
 import httpx
 
+from ..diagnostics import disk_full, redact_hub_logs, redacted
 from .client import KEYS, ModelError, local_client
+
+log = logging.getLogger(__name__)
 
 BUILD = "b13584"
 RELEASES = f"https://github.com/ggml-org/llama.cpp/releases/download/{BUILD}/"
@@ -131,6 +135,8 @@ def download_model_files(
     from huggingface_hub import hf_hub_download
     from huggingface_hub.errors import LocalEntryNotFoundError
 
+    redact_hub_logs()
+
     def check_cancelled() -> None:
         if cancel is not None and cancel.is_set():
             raise DownloadCancelled("Download cancelled.")
@@ -199,12 +205,23 @@ def download_model_files(
             paths.append(hf_hub_download(files.repo, name, tqdm_class=_ProgressBar))
         except DownloadCancelled:
             raise
-        except Exception:  # noqa: BLE001 - Hub transports can include signed URLs
+        except Exception as error:
             check_cancelled()
+            status = getattr(getattr(error, "response", None), "status_code", None)
+            reason = f"HTTP {status}" if status is not None else type(error).__name__
+            log.warning("Downloading %s failed: %s", name, reason, exc_info=redacted(error))
             # Transport errors can contain signed download URLs.
-            raise ModelError(f"Could not download {name} from huggingface.co. Try again.") from None
+            if disk_full(error):
+                raise ModelError(_no_space(name)) from None
+            raise ModelError(
+                f"Could not download {name} from huggingface.co ({reason}). Try again."
+            ) from None
     check_cancelled()
     return paths[0], paths[1]
+
+
+def _no_space(what: str) -> str:
+    return f"There is not enough disk space to download {what}. Free some space and try again."
 
 
 def cache_dir() -> Path:
@@ -436,6 +453,16 @@ def download_binary(name: str) -> Path:
             f"There is no pinned llama.cpp build for {system[0]} {system[1]}. "
             f"Install llama.cpp {BUILD} and put llama-server on PATH."
         )
+    try:
+        _unpack(name, system, target)
+    except OSError as error:
+        if not disk_full(error):
+            raise
+        raise ModelError(_no_space("llama.cpp")) from None
+    return next(target.rglob(name))
+
+
+def _unpack(name: str, system: tuple[str, str], target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     # Unpacked next to its final place and renamed, so a half-finished download is never used.
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
@@ -458,7 +485,6 @@ def download_binary(name: str) -> Path:
                     shutil.move(dll, binary.parent / dll.name)
         shutil.rmtree(target, ignore_errors=True)
         shutil.move(unpacked, target)
-    return next(target.rglob(name))
 
 
 def _download(url: str, path: Path, sha256: str) -> None:
@@ -472,7 +498,13 @@ def _download(url: str, path: Path, sha256: str) -> None:
             for chunk in r.iter_bytes(1 << 20):
                 digest.update(chunk)
                 f.write(chunk)
-    except httpx.HTTPError as e:
-        raise ModelError(f"Could not download {url}: {e}") from e
+    except (httpx.HTTPError, OSError) as error:
+        # The message of an HTTP error names where the release redirected to, signature and all.
+        status = getattr(getattr(error, "response", None), "status_code", None)
+        reason = f"HTTP {status}" if status is not None else type(error).__name__
+        log.warning("Downloading %s failed: %s", path.name, reason, exc_info=redacted(error))
+        if disk_full(error):
+            raise ModelError(_no_space(path.name)) from None
+        raise ModelError(f"Could not download {url} ({reason}).") from None
     if digest.hexdigest() != sha256:
         raise ModelError(f"{url} does not match its pinned checksum, so it was not used.")

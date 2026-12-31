@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import Qt
@@ -360,7 +361,6 @@ def test_openrouter_oauth_sign_in_cancel_manual_key_and_sign_out(
 def test_chatgpt_cached_choices_precede_network_and_only_changes_rebuild(
     make_window, until, monkeypatch
 ):
-    from dataclasses import replace
 
     cloud = settings.Cloud(settings.OPENAI_ADDRESS, "saved-model", "low", "", "chatgpt")
     settings.save(settings.Settings(cloud=cloud))
@@ -882,3 +882,49 @@ def test_unknown_browser_error_does_not_echo_url_or_token(make_window, until):
     form.oauth_action_button.click()
     until(lambda: bool(form.oauth_error.text()))
     assert "secret" not in form.oauth_error.text()
+
+
+OPENAI = settings.Cloud(address="https://api.openai.com/v1", model="gpt-6-luna", auth="chatgpt")
+
+
+@pytest.mark.parametrize("error, said, logged", [
+    (ModelError("The Keychain did not give the key (code 51)."), "(code 51)", ""),
+    (KeyError("sk-secret"), "KeyError", "KeyError"),
+])
+def test_an_unreadable_keychain_does_not_look_signed_out(config, make_window, caplog, error, said, logged):
+    def unreadable():
+        raise error
+
+    fake = FakeOAuthActions()
+    form = make_window(replace(fake.actions, cached_chatgpt_models=unreadable)).model_form
+    form.load_cloud(OPENAI)
+    assert "Couldn’t check your ChatGPT sign-in" in form.oauth_status.text()
+    assert said in form.oauth_status.text()
+    assert "Not signed in" not in form.oauth_status.text()
+    assert logged in caplog.text and "sk-secret" not in caplog.text + form.oauth_status.text()
+
+
+@pytest.mark.parametrize("error, said", [
+    (ModelError("Could not load ChatGPT models (503)."), "(503)"),
+    (RuntimeError("token sk-secret"), "RuntimeError"),
+])
+def test_a_failed_chatgpt_model_list_says_why(config, make_window, until, caplog, error, said):
+    failing = [True]
+
+    def listed():
+        if failing[0]:
+            raise error
+        return [("gpt-6-luna", "GPT-6 Luna")]
+
+    fake = FakeOAuthActions()
+    fake.chatgpt_signed_in = True
+    fake.cached_models = [("gpt-6-luna", "GPT-6 Luna")]
+    form = make_window(replace(fake.actions, list_chatgpt_models=listed)).model_form
+    form.load_cloud(OPENAI)
+    until(lambda: said in form.model_hint.text())
+    assert "last loaded list" in form.model_hint.text()
+    assert "sk-secret" not in caplog.text + form.model_hint.text()
+
+    failing[0] = False  # the same list as before still takes the message away
+    form.refresh_models()
+    until(lambda: said not in form.model_hint.text())
