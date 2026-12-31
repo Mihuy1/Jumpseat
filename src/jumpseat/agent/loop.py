@@ -1003,6 +1003,7 @@ class Agent:
             self._note(ATTACHED)
             return None
         element, point, goal = _target(action, obs), None, ""
+        chosen = action
         words = phrase(action, obs, element)
         double = action.kind == Kind.DOUBLE_CLICK
         if double and not getattr(self.model, "host", ""):
@@ -1079,7 +1080,7 @@ class Agent:
                 self._note(CHANGED)
                 return None
             obs, element = found
-            action = replace(action, id=element.id)
+            chosen = action = replace(action, id=element.id)
             words = phrase(action, obs, element)
             if why := self._blocked(action, obs, element, goal):
                 self._trace.write("blocked", action=words.ask, why=why)
@@ -1087,7 +1088,7 @@ class Agent:
         if (question := self._question(action, obs, element)) and not self._allowed(question):
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
-        return self._act(action, obs, element, point, goal, browser, words, question)
+        return self._act(action, chosen, obs, element, point, goal, browser, words, question)
 
     def _written(self, action: Action, obs: Observation) -> tuple[float, float] | None:
         """Where the words of a text with a number are now. None when that can't be told, or it has no number."""
@@ -2783,9 +2784,10 @@ class Agent:
         with suppress(OSError):
             self._trace.write("revalidation", rule=rule, details={**reads, **details})
 
-    def _act(self, action: Action, obs: Observation, element: Element | None,
+    def _act(self, action: Action, chosen: Action, obs: Observation, element: Element | None,
              point: tuple[float, float] | None, goal: AppRef | str,
              browser: AppRef | None, words: Phrase, question: str) -> Outcome | None:
+        """`chosen`: the Action as the model gave it, to notice when it gives the same again."""
         self._event("action", words.doing)
         meta = _highlight_meta(action, obs)
         if point:
@@ -2815,6 +2817,9 @@ class Agent:
                 return self._ended("unverified", UNVERIFIED_EDIT)
             self._note(UNVERIFIED_EDIT)
             return None
+        sent = action
+        if action.kind == Kind.LOOK and action.id is not None:  # from here on like a click on what is there
+            action = replace(action, kind=Kind.CLICK)
         link = action.kind == Kind.CLICK and self._on_link(action, found[1])
         if self._instant or link:
             self.desktop.stop.check()
@@ -2822,13 +2827,12 @@ class Agent:
                 return self._ended("unverified", "I stopped here because it took too long.")
             if self._instant and len(self._did) >= self.max_actions:
                 return self._ended("unverified", f"I stopped after {self.max_actions} actions.")
-        self._tried.append((_step(action, _target(action, obs)), _things(obs)))
+        self._tried.append((_step(chosen, _target(chosen, obs)), _things(obs)))
         # Judged by what was found by sight, before the screen is read again.
-        missed = action.kind == Kind.LOOK and missed_words(action.text, element, obs, point)
+        missed = sent.kind == Kind.LOOK and missed_words(action.text, element, obs, point)
         obs, element = found
         if approval.LETTERS in question:  # only when that is what the user was asked
             self._letters.add(_place_of(obs))
-        sent = action
         if self._by_shortcut(action, obs, element):
             sent = Action(Kind.KEY, text="cmd+w")
             words = phrase(sent, obs)
@@ -2982,8 +2986,7 @@ class Agent:
                 after = self._observe()  # scrolling already waited for the part to stand still
             elif not checkbox:
                 quick = final and not (self._instant or loose or action.submit or closes and closer is None
-                                       or action.kind == Kind.LOOK and action.id is None
-                                       or element is not None and element.editable)
+                                       or action.kind == Kind.LOOK or element is not None and element.editable)
                 after = self._settle(obs, opening or double, CALM if loose else 0,
                                      enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking,
@@ -3015,13 +3018,13 @@ class Agent:
                 reason = "the search text" if searching else "the search field"
                 self._did[-1] = Did(sent.kind, f"Could not verify {reason} in Spotlight", False)
                 return self._ended("unverified")
-        self._last = (action, _signature(after)) if same or double and not finished else None
+        self._last = (chosen, _signature(after)) if same or double and not finished else None
         if double_target is not None and finished:
             self._unverified_doubles.discard(double_target)
         if action.kind == Kind.SLIDE:
             self._sure = not unclear  # the slider reported its own value
         elif (went is not None or opening or double or spotlight or searching or closer is not None or isinstance(action, instant.tab_actions.NewTab)
-              or action.kind == Kind.CLICK and element is not None and not element.editable):
+              or action.kind == Kind.CLICK and not (element and element.editable)):
             self._sure = finished
         else:
             self._sure = not same and not stays and not unclear
@@ -3746,13 +3749,13 @@ def _spotlight_ready(obs: Observation) -> bool:
 def _finished(action: Action, element: Element | None, before: Observation, after: Observation) -> bool:
     """Whether the model's word that this was the last action holds without another look. False when in
     doubt: that only costs time."""
-    if action.kind == Kind.LOOK and action.id is None:
+    if action.kind == Kind.LOOK:
         return False
     if action.kind == Kind.TYPE and element is None:
         return False  # what the letters did has to be seen
     if element is not None and element.editable and not action.submit:
         return False  # what is in a field usually still has to be sent
-    if action.kind in (Kind.CLICK, Kind.LOOK) and _place_of(before) == _place_of(after) and before.window == after.window:
+    if action.kind == Kind.CLICK and _place_of(before) == _place_of(after) and before.window == after.window:
         # A clock or counter elsewhere on the page isn't evidence that a click worked.
         # An unrelated control changing enabled state isn't either; the clicked control disabling itself
         # is checked by identity in `Agent._disabled`.

@@ -155,8 +155,9 @@ class InputWatcher:
 - `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control or, for cloud models, text. A link uses
   the ordinary click target checks, plus the check for a Blocked destination. `prompt.parse` reads an old cloud
   Decision using `open_link` as `Kind.CLICK`.
-- A `click` on a text's number becomes `Kind.LOOK` that keeps its `id`. In `_act` a `LOOK` with an `id` was clicked where the text is
-  written; one without was found by sight, so the screen is looked at once more before the Request ends as done.
+- A `click` on a text's number becomes `Kind.LOOK` that keeps its `id`. When the text's place is known, `_act` clicks there and checks the
+  result as for a click on the control at that point. Otherwise the `id` is dropped and the text is found by sight, so the screen is
+  looked at once more before the Request ends as done.
 - `Listing.ids` are the numbered controls and `Listing.texts` the numbered texts. `schema(ids, texts=…)` allows texts only for
   `click`, `double_click` and `click_all`. A place to mark can name either.
 - `Element.nameless` marks a button or link without a name. The Screen list includes them for both models.

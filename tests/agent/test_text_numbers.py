@@ -25,11 +25,17 @@ def test_the_text_with_that_number_is_clicked_without_a_picture_or_another_look(
     assert (r.outcome.status, r.outcome.message) == ("done", "Clicked “Travel”.")
 
 
-def test_words_that_the_text_does_not_have_are_looked_for_on_a_picture():
+def test_words_that_the_text_does_not_have_are_looked_for_on_a_picture_and_not_again_when_nothing_changed():
     desktop = FakeDesktop(screen(*FOLDERS))
     desktop.under = FOLDERS[2]
-    r = run(desktop, click(3, "Matkat"), finish(), host=CLOUD)
+    r = run(desktop, *[click(3, "Matkat")] * 2, finish(), host=CLOUD)
     assert r.sent == [("click_at", 50, 60)] and desktop.captures == 1
+
+
+def test_a_clock_that_ticks_does_not_confirm_a_click_on_a_text():
+    desktop = FakeDesktop(screen(*FOLDERS, el(4, "text", "10:00")), {("click_at", 60, 100): screen(*FOLDERS, el(4, "text", "10:01"))})
+    desktop.under = FOLDERS[2]
+    assert run(desktop, click(3, "Travel"), finish(), host=CLOUD).outcome.status == "unverified"
 
 
 @pytest.mark.parametrize("tool", ["click", "double_click", "click_all"])
