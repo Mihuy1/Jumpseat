@@ -467,6 +467,9 @@ class Gated:
         self.may_look()
         return super().capture(alone=True)
 
+    def request_ended(self) -> None:
+        """A guarded run cannot ask for macOS Automation permission."""
+
     def _ask(self, why: str, said: str) -> None:
         if why:
             self.guard.refused.append(f"{said}: {why}")

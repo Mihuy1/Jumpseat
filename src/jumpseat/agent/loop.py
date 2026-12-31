@@ -3225,7 +3225,7 @@ class Agent:
             began = time.monotonic()
             now = self._observe(patient=False)
             took = time.monotonic() - start
-            looks, looking, said = looks + 1, looking + time.monotonic() - began, said + bool(now.loading)
+            looks, looking, said = looks + 1, looking + time.monotonic() - began, said + bool(now.loading or now.browser_loading)
             calm = last is not None and _nearly(last, now)
             if not calm:
                 calm_since = time.monotonic()
@@ -3730,7 +3730,12 @@ def _coming(before: Observation, last: Observation, now: Observation, calm: floa
         return ""
     new = _new_address(before, now)
     small = _on_page(now) < THIN
-    if now.loading or last.loading:  # what is on the list can be a moment behind "loaded"
+    # Chromium's tab can stay busy with subframes after the main page has arrived.
+    # Use this sign only for an apparent navigation that is still showing the old page.
+    waiting_for_answer = ((now.browser_loading or last.browser_loading and last.window_key == now.window_key)
+                          and not before.browser_loading and not now.dialog and before.url == now.url
+                          and before.window_key == now.window_key and not _was_open(before, now))
+    if now.loading or last.loading or waiting_for_answer:  # the list can be a moment behind "loaded"
         if not new:
             if before.loading:
                 return ""

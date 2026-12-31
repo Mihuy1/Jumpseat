@@ -1,18 +1,31 @@
-"""Asks Chrome and its relatives whether the tab in front is loading. Their older toolbar doesn't tell accessibility
-that a page was asked for until the server answers. This is AppleScript's `loading of active tab of window 1`, sent as a
-plain Apple event: unlike a script it may be sent from any thread.
-
-macOS lets the user allow this once for each browser. Without that, `loading` is None and nothing else changes."""
+"""Asks Chrome and its relatives whether the tab in front is loading, including before the server answers."""
 from __future__ import annotations
 
 import functools
+import logging
 import threading
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
+import objc
+from AppKit import NSRunningApplication
+
+log = logging.getLogger(__name__)
+
 TIMEOUT = 0.3  # seconds; an answer takes about 0.03, up to 0.1
-ANSWER = 60.0  # seconds for the user to answer the permission pop-up
+ANSWER = 60.0  # reply timeout when asking for permission
 NEVER_INTERACT, WAIT, DO_NOT_ASK = 0x10, 0x3, 0x20000  # kAENeverInteract, kAEWaitReply, kAEDoNotPromptForUserConsent
 WOULD_ASK = -1744  # errAEEventWouldRequireUserConsent
+NO_PROCESS = -600  # procNotFound
+
+
+@dataclass(frozen=True, slots=True)
+class Browser:
+    pid: int
+    bundle: Path
+    launched: float
 
 
 @functools.lru_cache(maxsize=64)
@@ -64,27 +77,86 @@ def _read(reply) -> tuple[bool | None, int]:
     if (error := reply.paramDescriptorForKeyword_(_code("errn"))) is not None and error.int32Value():
         return None, error.int32Value()
     answer = reply.paramDescriptorForKeyword_(_code("----"))
-    return (bool(answer.booleanValue()) if answer is not None else None), 0
+    if answer is not None and answer.descriptorType() in (_code("bool"), _code("true"), _code("fals")):
+        return bool(answer.booleanValue()), 0
+    return None, 0
+
+
+def _query(target: Browser, options: int, timeout: float) -> tuple[bool | None, int] | None:
+    try:
+        with objc.autorelease_pool():
+            live = NSRunningApplication.runningApplicationWithProcessIdentifier_(target.pid)
+            if not live or live.isTerminated():
+                return None
+            url, launched = live.bundleURL(), live.launchDate()
+            # The browser can quit before the worker runs, especially when asking for permission.
+            if (url and launched and Path(str(url.path())) == target.bundle
+                    and launched.timeIntervalSinceReferenceDate() == target.launched):
+                return _ask(target.pid, options, timeout)
+    except Exception:
+        log.exception("Could not ask %s about page loading", target.bundle.name)
+    return None
 
 
 class Browsers:
     def __init__(self) -> None:
-        self._waiting: dict[Path, int] = {}  # browsers to ask the user about, and their pid
+        self._lock = threading.Lock()
+        self._worker: threading.Thread | None = None
+        self._waiting: Browser | None = None
         self._asked: set[Path] = set()
 
-    def loading(self, pid: int, bundle: Path) -> bool | None:
-        """None when the browser doesn't tell. Never brings up the permission pop-up: it would be in the way."""
-        if not _tells(bundle):
-            return None
-        answer, error = _ask(pid, DO_NOT_ASK, TIMEOUT)
-        if error == WOULD_ASK and bundle not in self._asked:
-            self._waiting[bundle] = pid
-        return answer
+    def loading(self, target: Browser, deadline: float) -> bool:
+        """Only wait within the observation's budget, even if the Apple event call gets stuck."""
+        end = min(deadline, time.monotonic() + TIMEOUT)
+        if time.monotonic() >= end or not _tells(target.bundle):
+            return False
+        answer, error = None, 0
 
-    def ask_permission(self) -> None:
-        """Between Requests: macOS asks the user about the browsers that were used, once each. Returns at once."""
-        waiting, self._waiting = self._waiting, {}
-        self._asked.update(waiting)
-        if waiting:
-            threading.Thread(target=lambda: [_ask(pid, 0, ANSWER) for pid in waiting.values()],
-                             name="browser-permission", daemon=True).start()
+        def read() -> None:
+            nonlocal answer, error
+            answer, error = _query(target, DO_NOT_ASK, TIMEOUT) or (None, 0)
+
+        with self._lock:
+            worker = self._start(read) if time.monotonic() < end else None
+        if worker is None:
+            return False
+        worker.join(max(0.0, end - time.monotonic()))
+        if worker.is_alive() or time.monotonic() >= end:
+            return False
+        with self._lock:
+            if self._worker is worker:
+                if error == WOULD_ASK and target.bundle not in self._asked:
+                    self._waiting = target
+                elif self._waiting and self._waiting.bundle == target.bundle:
+                    self._waiting = None
+        return answer is True
+
+    def ask_permission(self) -> threading.Thread | None:
+        """Between Requests, ask about the last browser that needed permission."""
+        with self._lock:
+            if (target := self._waiting) is None:
+                return None
+
+            def prompt() -> None:
+                reply = _query(target, 0, ANSWER)
+                if reply is not None and reply[1] != NO_PROCESS:
+                    with self._lock:
+                        self._asked.add(target.bundle)
+
+            worker = self._start(prompt)
+            if worker is not None:
+                self._waiting = None
+            return worker
+
+    def _start(self, job: Callable[[], None]) -> threading.Thread | None:
+        """Called with the lock held. One send at a time, even when a caller has stopped waiting."""
+        if self._worker is not None and self._worker.is_alive():
+            return None
+        worker = threading.Thread(target=job, name="browser-event", daemon=True)
+        try:
+            worker.start()
+        except RuntimeError:
+            log.exception("Could not start the browser's Apple event worker")
+            return None
+        self._worker = worker
+        return worker

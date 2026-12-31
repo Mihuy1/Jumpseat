@@ -73,9 +73,10 @@ def test_the_header_first_then_the_results():
     assert len(after.elements) == 30 and took < 2
 
 
-def test_the_old_page_shows_until_the_new_one_answers():
-    waiting = page(20, OLD.url, loading=True, window="Start", first="Old")
-    after, took = settled((0, waiting), (2.5, page(30)))
+@pytest.mark.parametrize("accessibility", [True, False])
+def test_the_old_page_shows_until_the_new_one_answers(accessibility):
+    waiting = page(20, OLD.url, loading=accessibility, browser_loading=not accessibility, window="Start", first="Old")
+    after, took = settled((0, waiting), (2.5, page(30, browser_loading=not accessibility)))
     assert after.url == NEW and took < 3.5
 
 
@@ -84,9 +85,10 @@ def test_a_page_that_never_finishes_but_has_a_lot():
     assert PART <= took < PART + 0.8
 
 
-def test_a_page_that_never_finishes_costs_nothing_afterwards():
-    first = page(30, loading=True)
-    changed = page(31, loading=True)
+@pytest.mark.parametrize("accessibility", [True, False])
+def test_a_page_that_never_finishes_costs_nothing_afterwards(accessibility):
+    first = page(30, loading=accessibility, browser_loading=not accessibility)
+    changed = page(31, loading=accessibility, browser_loading=not accessibility)
     after, took = settled((0, changed), first=first)
     assert len(after.elements) == 31 and took < 0.8
 
