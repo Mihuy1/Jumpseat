@@ -17,6 +17,8 @@ from jumpseat.agent import prompt
 from jumpseat.agent.loop import Agent
 from jumpseat.types import Outcome
 
+pytestmark = pytest.mark.usefixtures("pretend_time")
+
 SERVERS = (Server("Example Club", "general"), Server("Second Club"))
 
 

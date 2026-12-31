@@ -25,7 +25,7 @@ dependencies = [
 jumpseat = "jumpseat.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "playwright>=1.50"]
+dev = ["pytest>=8", "pytest-xdist>=3.6", "ruff>=0.8", "playwright>=1.50"]
 
 [build-system]
 requires = ["hatchling"]
@@ -53,9 +53,11 @@ extend-select = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--dist worksteal"  # with -n: a free process takes over tests of a busy one
 pythonpath = ["."]  # for `evals`, also when only some tests are run
 markers = [
     "live: posts real input into a test app (macOS, opt in)",
     "model: needs a running model server",
-    "real_wait: don't skip waiting for the pretend screen to settle",
+    "real_wait: run the agent's own code that waits for the pretend screen to settle",
+    "real_time: really wait, where a test would otherwise pretend to",
 ]

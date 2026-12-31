@@ -229,4 +229,4 @@ Measured results are in [docs/evals.md](docs/evals.md) and [docs/research](docs/
 [Architecture](docs/architecture.md) · [How a request becomes actions](docs/agent.md) · [Decisions](docs/decisions.md) · [Contracts](docs/contracts.md) ·
 [Voice and UI](docs/ui.md) · [Cloud and local compared](docs/cloud-and-local.md) · [Later](docs/later.md)
 
-Tests: `uv run pytest tests/ui tests/voice` needs no microphone, model or screen.
+Tests: `uv run pytest -n 6` runs all of them in six processes, in about 20 seconds, and needs no microphone, model or screen, only `uv run playwright install chromium` once. For one file, leave out `-n 6`.

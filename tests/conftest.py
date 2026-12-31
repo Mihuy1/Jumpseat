@@ -1,6 +1,9 @@
 """No test sees the user's own settings, Keychain, Hugging Face cache, or outbound network."""
 import os
 import sys
+import threading
+import time
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -37,6 +40,12 @@ def _guard_httpx_library(monkeypatch, lib) -> None:
 
     monkeypatch.setattr(lib.HTTPTransport, "handle_request", _guard_sync)
     monkeypatch.setattr(lib.AsyncHTTPTransport, "handle_async_request", _guard_async)
+
+
+def pytest_configure(config):
+    if "live" in (config.option.markexpr or "") and config.getoption("numprocesses", None):
+        raise pytest.UsageError("live tests share one screen, run them without -n")
+
 
 class FakeKeychain:
     """Stands in for `model/keychain.py`. Notes what was called, and which Python made each item."""
@@ -149,6 +158,36 @@ def config(tmp_path, monkeypatch):
     file = tmp_path / "settings" / "config.toml"
     monkeypatch.setenv("JUMPSEAT_CONFIG", str(file))
     return file
+
+
+@pytest.fixture
+def pretend_time(request, monkeypatch):
+    """Waiting takes no time: the clock jumps ahead instead. Between waits it runs as usual, and the code that waits is
+    the real one. Only for the thread of the test; `real_time` and `live` tests really wait."""
+    if request.node.get_closest_marker("live") or request.node.get_closest_marker("real_time"):
+        return
+    from jumpseat import types
+
+    monotonic, sleep, ours, skipped = time.monotonic, time.sleep, threading.current_thread(), 0.0
+
+    def skip(seconds):
+        nonlocal skipped
+        if threading.current_thread() is ours:
+            skipped += seconds
+        else:
+            sleep(seconds)
+
+    class Event(threading.Event):
+        def wait(self, timeout=None):
+            if timeout is None or threading.current_thread() is not ours:
+                return super().wait(timeout)
+            if not self.is_set():
+                skip(timeout)
+            return self.is_set()
+
+    monkeypatch.setattr(time, "monotonic", lambda: monotonic() + skipped)
+    monkeypatch.setattr(time, "sleep", skip)
+    monkeypatch.setattr(types, "threading", SimpleNamespace(Event=Event, Lock=threading.Lock))
 
 
 @pytest.fixture

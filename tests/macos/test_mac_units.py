@@ -24,6 +24,8 @@ from jumpseat.desktop.macos_input import TAG, _source, is_ours
 from jumpseat.desktop.macos_screen import _wait, pick_region
 from jumpseat.types import Capture, DesktopError, Rect
 
+pytestmark = pytest.mark.real_time  # its run loops and threads are real
+
 
 def test_region_on_a_display_left_of_the_main_one():
     screens = {1: Rect(0, 0, 1728, 1117), 2: Rect(-1920, -200, 1920, 1080)}

@@ -748,7 +748,8 @@ that failed meanwhile isn't asked for again.
 
 ## Tests
 
-`tests/agent` uses a pretend desktop and model; the scrolling tests wait in pretended time (the `clock` fixture). `uv run pytest tests/model -m model -s` runs the real model on made-up
+`tests/agent` uses a pretend desktop and model. Waiting takes no time there or in `tests/macos`: the code that waits is the real one, but its clock jumps ahead
+(`pretend_time` in `tests/conftest.py`). A test marked `real_time` really waits, for one with threads of its own. The scrolling tests set the clock themselves (`clock`). `uv run pytest tests/model -m model -s` runs the real model on made-up
 screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for half of them. `test_talk.py` there has questions and follow-ups.
 
 ## Known limits

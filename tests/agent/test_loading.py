@@ -128,15 +128,16 @@ def test_a_tab_that_was_open_already():
     assert settled((0, then), first=first)[1] < 0.8
 
 
+@pytest.mark.real_time  # another thread interrupts a wait that is under way
 @pytest.mark.parametrize("how, error", [("stop", Stopped), ("pause", Paused)])
 def test_the_user_can_end_the_wait(how, error):
     desktop = Timed((0, page(5, loading=True)))
     agent = Agent(desktop, None, on_event=lambda e: None, confirm=lambda q: False)
     desktop.click(OLD.elements[0])
-    threading.Timer(1, getattr(desktop.stop, how)).start()
+    threading.Timer(0.2, getattr(desktop.stop, how)).start()
     with pytest.raises(error):
         agent._settle(OLD, False)
-    assert 0.9 < time.monotonic() - desktop.began < 1.3
+    assert 0.15 < time.monotonic() - desktop.began < 0.8
 
 
 def waited(tmp_path, *shows, url=NEW, acting=True, conceal=False, never=None):
