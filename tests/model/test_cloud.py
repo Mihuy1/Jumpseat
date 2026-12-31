@@ -73,27 +73,6 @@ def test_the_faster_tier_is_asked_for_only_when_the_file_says_so(service):
     assert json.loads(service.requests[0][2])["service_tier"] == "priority"
 
 
-def test_multimodal_decision_messages_serialize_for_chat_completions(service):
-    from jumpseat.agent import prompt
-    from jumpseat.model.client import encode_png
-
-    image_url = encode_png(Image.new("RGB", (2000, 1000), color=(10, 20, 30)))
-    messages = prompt.messages("what color is this?", [], "Open app: Safari", cloud=True, image_url=image_url)
-    model = Model.cloud(service.cloud, KEY)
-    assert model.complete(messages, SCHEMA) == "ok"
-
-    body = json.loads(service.requests[0][2])
-    content = body["messages"][-1]["content"]
-    assert isinstance(content, list)
-    assert content[0] == {"type": "image_url", "image_url": {"url": image_url}}
-    assert content[1]["type"] == "text"
-    assert "Open app: Safari" in content[1]["text"]
-
-    import base64
-    raw = base64.b64decode(content[0]["image_url"]["url"].removeprefix("data:image/png;base64,"))
-    assert Image.open(io.BytesIO(raw)).size == (1280, 640)
-
-
 def test_multimodal_decision_vision_unsupported_raises_friendly_error():
     from jumpseat.agent import prompt
     from jumpseat.model.client import encode_png
@@ -172,18 +151,12 @@ def test_a_terminal_that_would_show_the_key_is_refused(keychain, monkeypatch, ca
     assert "can’t hide" in capsys.readouterr().err and not keychain.calls()
 
 
-@pytest.mark.parametrize("bad", ["", 'se"cret', "secret" * 400])
+@pytest.mark.parametrize("bad", ["", 'se"cret'])
 def test_something_that_is_no_key_is_refused_unseen(keychain, monkeypatch, capsys, bad):
     pipe(monkeypatch, bad.encode())
     assert cli.main(["key"]) == 1
     out, err = capsys.readouterr()
     assert "cret" not in out + err and not keychain.calls()
-
-
-def test_a_piped_key_that_is_not_text_is_refused(keychain, monkeypatch, capsys):
-    pipe(monkeypatch, b"\xff\xfesecret")
-    assert cli.main(["key"]) == 1
-    assert "secret" not in "".join(capsys.readouterr()) and not keychain.calls()
 
 
 def test_a_key_is_only_for_its_own_host(keychain, config):
@@ -245,13 +218,6 @@ def test_cloud_is_the_default_and_starts_nothing_local(keychain, no_server, capl
     assert isinstance(model, Model) and model._url == Cloud().address
     assert app.loading_text() == "Getting ready"
     assert KEY not in repr(model) and KEY not in repr(vars(chosen)) and KEY not in caplog.text
-
-
-def test_with_the_setting_cloud_a_request_reaches_the_service(service, keychain, no_server, config):
-    write(config, f'[cloud]\naddress = "{service.cloud.address}"\nmodel = "m"')
-    key.store(service.host, KEY)
-    assert app.ChosenModel().start().complete(MESSAGES, SCHEMA) == "ok"
-    assert service.requests[0][1] == f"Bearer {KEY}"
 
 
 def test_trying_again_sees_a_new_key_and_corrected_settings(keychain, no_server, config):

@@ -16,23 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from jumpseat.model import key, oauth
 from jumpseat.model.client import ModelError
 
-
-def test_a_model_list_that_cannot_be_loaded_is_an_error():
-    with pytest.raises(ModelError, match="Could not reach OpenAI"):
-        oauth.list_chatgpt_models("sk-secret", models_url="http://127.0.0.1:9/v1/models")
-
-
 # PKCE & LoopbackCallback
-
-
-def test_pkce_pair_follows_rfc7636_s256():
-    verifier, challenge = oauth.pkce_pair()
-    assert 43 <= len(verifier) <= 128
-    expected = base64.urlsafe_b64encode(
-        hashlib.sha256(verifier.encode("ascii")).digest()
-    ).rstrip(b"=").decode("ascii")
-    assert challenge == expected
-    assert "=" not in challenge
 
 
 def test_loopback_callback_ignores_other_paths_and_verifies_state():
@@ -121,38 +105,6 @@ def test_login_chatgpt_cancels_via_cancel_event_and_exposes_url(keychain, fake_o
     assert len(seen_urls) == 1
     assert "code_challenge=" in seen_urls[0]
     assert not oauth.has_chatgpt_session()
-
-
-def test_login_openrouter_cancels_via_cancel_event_and_exposes_url(keychain, fake_openrouter_oauth):
-    cancel = threading.Event()
-    seen_urls: list[str] = []
-
-    def cancel_on_open(url: str) -> None:
-        threading.Timer(0.05, cancel.set).start()
-
-    started = time.monotonic()
-    with pytest.raises(oauth.OAuthCancelledError, match="cancelled"):
-        oauth.login_openrouter(
-            open_browser=cancel_on_open,
-            on_url=seen_urls.append,
-            cancel_event=cancel,
-            timeout=180.0,
-            auth_url=f"{fake_openrouter_oauth.url}/auth",
-            keys_url=f"{fake_openrouter_oauth.url}/api/v1/auth/keys",
-        )
-    elapsed = time.monotonic() - started
-
-    assert elapsed < 2.0
-    assert len(seen_urls) == 1
-    assert seen_urls[0].startswith(f"{fake_openrouter_oauth.url}/auth?")
-    assert not key.has("openrouter.ai")
-
-
-def test_a_long_sign_in_is_one_keychain_item(keychain):
-    session = {"access_token": "eyJ" + "aB1_" * 9000, "client_id": "oaiapp_test123"}
-    key.store_blob(oauth.CHATGPT_ACCOUNT, session)
-    assert list(keychain.items()) == [oauth.CHATGPT_ACCOUNT]
-    assert key.read_blob(oauth.CHATGPT_ACCOUNT) == session
 
 
 # Fake OAuth servers

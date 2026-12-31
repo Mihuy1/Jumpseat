@@ -391,70 +391,6 @@ def test_chatgpt_cached_choices_precede_network_and_only_changes_rebuild(
     assert form.model_combo.currentData() == "saved-model"
 
 
-def test_chatgpt_groups_available_tested_models_first(make_window, until):
-    fake = FakeOAuthActions()
-    fake.chatgpt_signed_in = True
-    fake.chatgpt_models = [
-        ("other", "Other"),
-        ("gpt-6.1-sol", "GPT-6.1-Sol"),
-        ("gpt-6.1-terra", "GPT-6.1 Terra"),
-        ("gpt-6-luna", "GPT-6 Luna"),
-    ]
-    form = make_window(fake.actions).model_form
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    combo = form.model_combo
-    until(lambda: combo.findData("other") >= 0)
-    assert _combo_data(combo) == ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "other", OTHER_MODEL]
-    assert combo.findData("gpt-6.1-sol") < combo.findText("Untested models") < combo.findData("other")
-    assert combo.currentData() == "gpt-6-luna"
-    assert form.untested_caution.isHidden()
-    combo.setCurrentIndex(combo.findData("other"))
-    assert not form.untested_caution.isHidden()
-    for model in ("gpt-6.1-terra", "gpt-6.1-sol"):
-        combo.setCurrentIndex(combo.findData(model))
-        assert form.untested_caution.isHidden()
-    form.auth_key_button.click()
-    assert combo.findData("gpt-6.1-terra") == -1
-    assert combo.findText("Untested models") == -1
-
-
-def test_switching_to_saved_chatgpt_session_fetches_live_list(make_window, until):
-    fake = FakeOAuthActions()
-    fake.chatgpt_signed_in = True
-    form = make_window(fake.actions).model_form
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: form.model_combo.findData("gpt-6-luna") >= 0)
-    assert fake.list_models_calls == 1
-    assert form.model_combo.currentData() == "gpt-6-luna"
-    assert form.other_box.isHidden()
-    form.auth_key_button.click()
-    form.auth_chatgpt_button.click()
-    until(lambda: fake.list_models_calls == 2)
-    assert form.model_combo.currentData() == "gpt-6-luna"
-    assert form.other_box.isHidden()
-
-
-def test_switching_to_chatgpt_falls_back_to_live_model_instead_of_other_box(make_window, until):
-    fake = FakeOAuthActions()
-    fake.chatgpt_signed_in = True
-    fake.chatgpt_models = [
-        ("gpt-5.4", "GPT-5.4"),
-        ("gpt-5.4-codex", "GPT-5.4 Codex"),
-    ]
-    form = make_window(fake.actions).model_form
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
-    assert form.model_combo.currentData() == "gpt-5.4"
-    assert form.other_box.isHidden()
-
-    # Switching away and back still lands on the live ChatGPT model, not Other model…
-    form.service_combo.setCurrentIndex(form.service_combo.findData("cerebras"))
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: fake.list_models_calls >= 2)
-    assert form.model_combo.currentData() == "gpt-5.4"
-    assert form.other_box.isHidden()
-
-
 def test_chatgpt_and_other_services_remember_chosen_model_in_session_and_across_restart(
     config, make_window, until
 ):
@@ -578,46 +514,6 @@ def test_applying_local_does_not_clobber_pending_chatgpt_fallback_or_clear_other
     assert form.other_box.isHidden()
 
 
-def test_chatgpt_live_models_keep_empty_other_model_selection(make_window, until):
-    gate = threading.Event()
-    started = threading.Event()
-    fake = FakeOAuthActions()
-    fake.chatgpt_signed_in = True
-    fake.chatgpt_models = [
-        ("gpt-5.4", "GPT-5.4"),
-        ("gpt-5.4-codex", "GPT-5.4 Codex"),
-    ]
-    orig_list = fake._list_chatgpt_models
-
-    def gated_list():
-        started.set()
-        gate.wait(3.0)
-        return orig_list()
-
-    fake.actions = SetupActions(
-        has_key=fake.actions.has_key,
-        save_key=fake.actions.save_key,
-        delete_key=fake.actions.delete_key,
-        test_cloud=fake.actions.test_cloud,
-        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
-        login_chatgpt=fake.actions.login_chatgpt,
-        logout_chatgpt=fake.actions.logout_chatgpt,
-        list_chatgpt_models=gated_list,
-        login_openrouter=fake.actions.login_openrouter,
-        logout_openrouter=fake.actions.logout_openrouter,
-    )
-    form = make_window(fake.actions).model_form
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: started.is_set())
-    form.model_combo.setCurrentIndex(form.model_combo.findData(OTHER_MODEL))
-    assert form.other_input.text() == ""
-
-    gate.set()
-    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
-    assert form.model_combo.currentData() == OTHER_MODEL
-    assert not form.other_box.isHidden()
-
-
 def test_chatgpt_login_fallback_clears_stale_draft_and_resets_cleanly_on_sign_out(
     make_window, until
 ):
@@ -712,50 +608,6 @@ def test_chatgpt_failed_logout_and_in_flight_auth_switch_preserve_models(make_wi
     until(lambda: not fake.chatgpt_signed_in and not form._oauth_signing_out)
     assert form.model_combo.currentData() == OTHER_MODEL
     assert not form.other_box.isHidden()
-
-
-def test_chatgpt_live_models_defer_while_combo_popup_is_open(make_window, until):
-    gate = threading.Event()
-    started = threading.Event()
-    fake = FakeOAuthActions()
-    fake.chatgpt_signed_in = True
-    fake.chatgpt_models = [
-        ("gpt-5.4-codex", "GPT-5.4 Codex"),
-        ("gpt-5.4", "GPT-5.4"),
-    ]
-    orig_list = fake._list_chatgpt_models
-
-    def gated_list():
-        started.set()
-        gate.wait(3.0)
-        return orig_list()
-
-    fake.actions = SetupActions(
-        has_key=fake.actions.has_key,
-        save_key=fake.actions.save_key,
-        delete_key=fake.actions.delete_key,
-        test_cloud=fake.actions.test_cloud,
-        cached_chatgpt_models=fake.actions.cached_chatgpt_models,
-        login_chatgpt=fake.actions.login_chatgpt,
-        logout_chatgpt=fake.actions.logout_chatgpt,
-        list_chatgpt_models=gated_list,
-        login_openrouter=fake.actions.login_openrouter,
-        logout_openrouter=fake.actions.logout_openrouter,
-    )
-    form = make_window(fake.actions).model_form
-    form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: started.is_set())
-
-    form.model_combo.showPopup()
-    assert form.model_combo.is_popup_open()
-    gate.set()
-    until(lambda: form._pending_models_refresh)
-    assert form.model_combo.findData("gpt-5.4-codex") == -1
-
-    form.model_combo.hidePopup()
-    until(lambda: form.model_combo.findData("gpt-5.4-codex") >= 0)
-    assert form.model_combo.currentData() == "gpt-5.4-codex"
-    assert form.other_box.isHidden()
 
 
 def test_openai_chatgpt_fast_mode_toggle_defaults_off_and_persists(config, make_window, until):

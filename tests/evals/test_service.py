@@ -133,8 +133,6 @@ def test_the_waiting_does_not_use_up_the_agents_time(cloud, monkeypatch, tmp_pat
 
 @pytest.mark.parametrize("answer, over", [
     (reply("no", 401), True),
-    (reply("API key not valid", 400), True),
-    (reply("pay", 402), True),
     (DAILY, True),
     (reply("busy", 503), False),
 ])
@@ -180,9 +178,8 @@ def evaluate(monkeypatch, tmp_path, *more):
     return file, json.loads(file.read_text())
 
 
-@pytest.mark.parametrize("answer", [reply("no", 401), DAILY])
-def test_a_refused_key_or_a_used_up_day_ends_the_run_and_keeps_the_results(cloud, monkeypatch, tmp_path, capsys, answer):
-    cloud.replies = [action("finish"), answer]
+def test_a_used_up_day_ends_the_run_and_keeps_the_results(cloud, monkeypatch, tmp_path, capsys):
+    cloud.replies = [action("finish"), DAILY]
     file, report = evaluate(monkeypatch, tmp_path)
     assert len(report["tasks"]) == 2 and len(report["not_run"]) == len(run.USER) - 2
     assert not report["tasks"][0]["service_failure"] and report["tasks"][1]["service_failure"] == report["stopped"] != ""

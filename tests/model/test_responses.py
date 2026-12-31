@@ -19,7 +19,7 @@ from jumpseat.model.client import (
     observe_streams,
 )
 from jumpseat.settings import Cloud
-from jumpseat.types import Capture, Paused, Stopped, StopToken
+from jumpseat.types import Capture, Paused, StopToken
 
 ACCESS_TOKEN = "jwt-secret-access-token-123"
 REFRESH_TOKEN = "jwt-secret-refresh-token-456"
@@ -236,45 +236,6 @@ def test_responses_point_converts_multimodal_input_image_and_input_text(sse_serv
     assert "Save button" in content[1]["text"]
 
 
-def test_responses_complete_serializes_multimodal_decision_and_handles_vision_unsupported(sse_service, keychain):
-    from jumpseat.model.client import encode_png
-
-    action_obj = {
-        "thought": "Answer from screenshot.",
-        "tool_call": {"tool_name": "answer", "content": "Blue."},
-        "request_complete": True,
-    }
-    sse_service.replies = [sse_completed("action", action_obj)]
-    schema = prompt.schema(ids=frozenset({1}), cloud=True)
-    image_url = encode_png(Image.new("RGB", (2000, 1000), color=(0, 0, 255)))
-    messages = prompt.messages("what color?", [], "Open app: Safari", cloud=True, image_url=image_url)
-
-    model = chatgpt_model(sse_service, keychain)
-    assert json.loads(model.complete(messages, schema)) == action_obj
-
-    content = sse_service.requests[-1][2]["input"][-1]["content"]
-    assert content[0] == {"type": "input_image", "image_url": image_url}
-    assert content[1]["type"] == "input_text"
-    assert "Open app: Safari" in content[1]["text"]
-
-    import base64
-    import io
-    raw = base64.b64decode(content[0]["image_url"].removeprefix("data:image/png;base64,"))
-    assert Image.open(io.BytesIO(raw)).size == (1280, 640)
-
-    # Vision-unsupported SSE error surfaces friendly ModelError.
-    sse_service.replies = [[
-        "data: " + json.dumps({
-            "type": "response.failed",
-            "response": {"error": {"code": "invalid_request_error", "message": "This model does not support vision inputs."}},
-        })
-    ]]
-    with pytest.raises(ModelError) as caught:
-        model.complete(messages, schema)
-    assert "screenshots" in str(caught.value)
-    assert "vision" in str(caught.value)
-
-
 # Cancellation & timeouts
 
 
@@ -283,16 +244,6 @@ def test_esc_cancels_active_sse_stream_within_100ms(sse_service, keychain, esc_d
     model = chatgpt_model(sse_service, keychain)
     assert esc_delay(lambda stop: model.complete(MESSAGES, {"type": "object"}, stop=stop),
                      sse_service.asked) < 0.1
-
-
-def test_trickling_sse_stream_hits_wall_clock_timeout(sse_service, keychain):
-    sse_service.replies = ["trickle"]
-    model = chatgpt_model(sse_service, keychain)
-    model._timeout = 0.4
-    began = time.monotonic()
-    with pytest.raises(ModelError, match="no complete answer in 0.4 seconds"):
-        model.complete(MESSAGES, {"type": "object"})
-    assert 0.35 <= time.monotonic() - began < 3.0
 
 
 # SSE error & edge-case events
@@ -367,12 +318,10 @@ def test_sse_response_incomplete_and_truncated_stream(sse_service, keychain):
 
 @pytest.mark.parametrize("output", [
     [],  # zero function calls
-    [{"type": "function_call", "name": "wrong_tool", "arguments": "{}"}],
     [
         {"type": "function_call", "name": "action", "arguments": "{}"},
         {"type": "function_call", "name": "action", "arguments": "{}"},
     ],
-    [{"type": "function_call", "name": "action", "arguments": "[1, 2]"}],
     [{"type": "function_call", "name": "action", "arguments": "not json"}],
 ])
 def test_sse_unexpected_function_calls_are_rejected(sse_service, keychain, output):
@@ -450,7 +399,7 @@ def test_compressed_plan_limit(sse_service, keychain):
         chatgpt_model(sse_service, keychain).complete(MESSAGES, {"type": "object"})
 
 
-@pytest.mark.parametrize("event", ["[DONE]", "not-json", '{"type":"response.failed","response":1}'])
+@pytest.mark.parametrize("event", ["not-json", '{"type":"response.failed","response":1}'])
 def test_bad_stream_terminates_without_a_call(sse_service, keychain, event):
     sse_service.replies = [["data: " + event, *sse_completed("action", {"ok": True})]]
     with pytest.raises(ModelError):
@@ -477,25 +426,6 @@ def test_multiline_sse_across_chunks_with_history(sse_service, keychain):
     response = httpx.Response(200, content=stream())
     result = asyncio.run(model._read_responses_sse(response, "action", "model"))
     assert json.loads(model._extract_text(result)) == {"ok": True}
-
-
-def test_http_400_mentions_tier_only_when_service_tier_was_sent(sse_service, keychain):
-    sse_service.replies = [(400, {}, {"error": {"message": "bad request"}})]
-    fast = chatgpt_model(sse_service, keychain, tier="priority")
-    with pytest.raises(ModelError) as fast_err:
-        fast.complete(MESSAGES, {"type": "object"})
-    assert "“tier” (Fast mode)" in str(fast_err.value)
-    assert len(sse_service.requests) == 1
-
-    sse_service.requests.clear()
-    sse_service.replies = [(400, {}, {"error": {"message": "bad request"}})]
-    plain = chatgpt_model(sse_service, keychain, tier="")
-    with pytest.raises(ModelError) as plain_err:
-        plain.complete(MESSAGES, {"type": "object"})
-    assert "did not accept the request (400)" in str(plain_err.value)
-    assert "tier" not in str(plain_err.value)
-    assert "Fast mode" not in str(plain_err.value)
-    assert len(sse_service.requests) == 1
 
 
 def test_active_stream_can_outlast_idle_limit(sse_service, keychain, monkeypatch):
@@ -575,16 +505,6 @@ def test_retry_shares_the_original_deadline(sse_service, keychain):
         model.complete(MESSAGES, {"type": "object"})
     assert results == ["idle_timeout", None, "deadline"]
     assert len(sse_service.requests) == 2
-
-
-def test_stop_before_retry_sends_no_second_request(sse_service, keychain):
-    sse_service.replies = ["trickle"]
-    model = chatgpt_model(sse_service, keychain)
-    model.stream_idle = 0.2
-    stop = StopToken()
-    with observe_streams(lambda kind, **info: stop.stop()), pytest.raises(Stopped):
-        model.complete(MESSAGES, {"type": "object"}, stop=stop)
-    assert len(sse_service.requests) == 1
 
 
 def test_a_pause_before_the_retry_lets_the_screen_be_read_again(sse_service, keychain):

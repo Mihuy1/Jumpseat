@@ -64,7 +64,7 @@ def test_a_mistake_is_reported_with_its_line(config, text, line, words):
 
 
 @pytest.mark.parametrize("address", [
-    "example.com/v1", "https://x:99999", "https://user:pw@example.com",
+    "example.com/v1", "https://a..example", "https://[:::]", "https://x:99999", "https://user:pw@example.com",
     "https://good.example\\\\@bad.example",
 ])
 def test_an_address_that_is_none(address):
@@ -72,7 +72,7 @@ def test_an_address_that_is_none(address):
         parse(f'[cloud]\naddress = "{address}"')
 
 
-@pytest.mark.parametrize("address", ["http://example.com", "HTTP://127.0.0.1.example.com/v1"])
+@pytest.mark.parametrize("address", ["http://example.com", "HTTP://127.0.0.1.example.com/v1", "http://127.0.0.2"])
 def test_an_open_connection_is_only_for_this_mac(address):
     with pytest.raises(SettingsError, match="https://"):
         parse(f'[cloud]\naddress = "{address}"')

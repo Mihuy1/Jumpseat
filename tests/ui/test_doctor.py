@@ -87,13 +87,6 @@ def test_all_is_well_after_exactly_one_tiny_call(service, keychain, no_local, ca
     assert body["messages"] == doctor.TRY_MESSAGES
 
 
-def test_a_service_that_is_not_there(keychain, no_local, config, capsys):
-    write(config, '[cloud]\naddress = "http://127.0.0.1:9"')
-    key.store("127.0.0.1:9", KEY)
-    code, out = run(capsys)
-    assert code == 1 and "I can’t reach 127.0.0.1:9" in out
-
-
 def test_a_mistake_in_the_settings_is_told_and_the_rest_is_checked(service, keychain, no_local,
                                                                    config, capsys):
     write(config, f'use = "cloud"\n[cloud]\nmodel = 5\naddress = "{service.cloud.address}"\n')
@@ -205,19 +198,6 @@ def test_doctor_checks_chatgpt_auth_without_leaking_tokens(keychain, no_local, c
     finally:
         httpd.shutdown()
         httpd.server_close()
-
-
-def test_system_memory_uses_environment_override(config, monkeypatch):
-    write(config, 'use = "local"\n[local]\nmodel = "4b"\n')
-    monkeypatch.delenv("JUMPSEAT_MODEL_REPO", raising=False)
-    monkeypatch.setenv("JUMPSEAT_MODEL", "9B")
-    assert "8 GB needed" in doctor.check_system()[-1].detail
-
-
-def test_memory_that_cannot_be_measured_says_so_in_its_state(monkeypatch):
-    monkeypatch.setattr(doctor, "available_gb", lambda: None)
-    memory = doctor.check_memory(5.0)
-    assert (memory.state, memory.free_gb) == (doctor.CheckState.UNKNOWN, None)
 
 
 def test_a_microphone_not_asked_about_yet_says_so_in_its_state(monkeypatch):

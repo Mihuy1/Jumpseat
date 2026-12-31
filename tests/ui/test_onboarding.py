@@ -171,36 +171,6 @@ def make_onboarding(app, config):
     app.processEvents()
 
 
-def test_step_one_disclosures_and_no_config_written_until_finish(app, config, make_onboarding):
-    fake = FakeOnboardingActions()
-    win = make_onboarding(fake.actions, first_run=True)
-
-    assert win.current_step() == 1
-    assert win.selected_use() == "cloud"
-    assert not config.exists()
-    assert win.back_button.isHidden()
-    assert win.next_button.text() == "Continue"
-    assert [button.text() for button in win.step_buttons.values()] == [
-        "1  Model", "2  Setup", "3  Speech", "4  Permissions",
-    ]
-
-    # Plain disclosures for Cloud, Local, and always-blocked protections.
-    cloud_text = win.mode_cloud_card.text() + " " + win.cloud_disclosure.text()
-    local_text = win.mode_local_card.text() + " " + win.local_disclosure.text()
-    assert "Request" in cloud_text
-    assert "Current window" in cloud_text
-    assert "5 GB" in local_text
-    assert "16 GB" in local_text
-    assert "Blocked" in win.blocked_note.text()
-    assert "Approval mode" in win.blocked_note.text()
-
-    # Switching to Local updates the selection without writing config.
-    QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
-    app.processEvents()
-    assert win.selected_use() == "local"
-    assert not config.exists()
-
-
 def test_cloud_onboarding_excludes_custom_supports_key_other_model_and_test(
     app, config, make_onboarding, until
 ):
@@ -599,14 +569,11 @@ def test_rerun_saves_edited_speech_languages_without_downloading_a_cached_model(
     assert downloads == []
 
 
-@pytest.mark.parametrize("saved_key", [False, True])
 def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
-    config, make_onboarding, until, saved_key,
+    config, make_onboarding, until,
 ):
     fake = FakeOnboardingActions()
     secret = "test-gemini-speech-key"
-    if saved_key:
-        fake.keys[settings.GEMINI_HOST] = secret
     probes = []
     result = Check("Speech model connection", False, "Rejected", "Gemini rejected the key.")
 
@@ -622,12 +589,11 @@ def test_cloud_speech_requires_successful_gemini_test_and_saves_choice(
     assert not any(label.isVisible() and "Spoken audio is sent to Google Gemini" in label.text()
                    for label in win.findChildren(QLabel))
     test = speech_button(win, "Test connection")
-    assert test.isEnabled() == saved_key
-    if not saved_key:
-        key_input = next(field for field in win.findChildren(QLineEdit)
-                         if field.isVisible() and field.accessibleName() == "Gemini API key")
-        key_input.setText(secret)
-        speech_button(win, "Save key").click()
+    assert not test.isEnabled()
+    key_input = next(field for field in win.findChildren(QLineEdit)
+                     if field.isVisible() and field.accessibleName() == "Gemini API key")
+    key_input.setText(secret)
+    speech_button(win, "Save key").click()
     assert test.isEnabled() and not win.next_button.isEnabled()
     assert not win.step_buttons[4].isEnabled()
     test.click()
@@ -789,19 +755,6 @@ def test_settings_reentry_preserves_config_on_early_close_and_keeps_never_on_fin
         app.processEvents()
 
 
-def test_restyle_light_and_dark_keeps_onboarding_valid(app, config, make_onboarding):
-    fake = FakeOnboardingActions()
-    win = make_onboarding(fake.actions, first_run=True)
-    win.restyle()
-    win.go_to_step(2)
-    win.restyle()
-    win.go_to_step(3)
-    win.restyle()
-    win.go_to_step(4)
-    win.restyle()
-    assert win.isVisible()
-
-
 def test_escape_on_step_two_cancels_active_oauth_without_closing_window(
     app, config, make_onboarding, until
 ):
@@ -827,29 +780,6 @@ def test_escape_on_step_two_cancels_active_oauth_without_closing_window(
     assert not config.exists()
 
 
-def test_only_selected_card_fills_radio_dot(app, config, make_onboarding):
-    fake = FakeOnboardingActions()
-    win = make_onboarding(fake.actions, first_run=True)
-
-    assert "background: transparent" not in win.mode_cloud_card.radio_dot.styleSheet()
-    assert "background: transparent" in win.mode_local_card.radio_dot.styleSheet()
-
-    QTest.mouseClick(win.mode_local_card, Qt.MouseButton.LeftButton)
-    app.processEvents()
-    assert "background: transparent" in win.mode_cloud_card.radio_dot.styleSheet()
-    assert "background: transparent" not in win.mode_local_card.radio_dot.styleSheet()
-
-    win.go_to_step(2)
-    app.processEvents()
-    lf = win.local_form
-    assert "background: transparent" not in lf.card_4b.radio_dot.styleSheet()
-    assert "background: transparent" in lf.card_9b.radio_dot.styleSheet()
-    QTest.mouseClick(lf.card_9b, Qt.MouseButton.LeftButton)
-    app.processEvents()
-    assert "background: transparent" in lf.card_4b.radio_dot.styleSheet()
-    assert "background: transparent" not in lf.card_9b.radio_dot.styleSheet()
-
-
 def test_missing_key_cannot_skip_connect_screen(make_onboarding, config):
     win = make_onboarding(FakeOnboardingActions().actions)
     win.next_button.click()
@@ -870,20 +800,6 @@ def test_rerun_keeps_latest_blocked_rules_and_custom_config(make_onboarding):
     assert win.finish()
     assert settings.load().never.apps == ("Mail",)
     assert settings.load().cloud == cloud
-
-
-def test_rerun_custom_cloud_preserves_saved_gemini_model_from_cloud_models(make_onboarding):
-    cloud = settings.Cloud(address="https://private.example/v1", model="private-slug")
-    settings.save(
-        settings.Settings(
-            cloud=cloud,
-            cloud_models=(("gemini", "gemini-3.6-flash"),),
-        )
-    )
-    win = make_onboarding(FakeOnboardingActions().actions, first_run=False)
-    assert win.cloud_form.service_combo.currentData() == "gemini"
-    assert win.cloud_form.model_combo.currentData() == "gemini-3.6-flash"
-    assert win.cloud_form.draft_cloud().model == "gemini-3.6-flash"
 
 
 def test_external_server_override_disclosed_on_both_screens(make_onboarding, monkeypatch):

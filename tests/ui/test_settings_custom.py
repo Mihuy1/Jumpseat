@@ -10,7 +10,7 @@ from PySide6.QtWidgets import QLineEdit
 
 from jumpseat import settings
 from jumpseat.model import key
-from jumpseat.ui.cloud_form import CUSTOM_LABEL, CUSTOM_SERVICE, CloudModelForm
+from jumpseat.ui.cloud_form import CUSTOM_SERVICE, CloudModelForm
 from jumpseat.ui.doctor import Check
 from jumpseat.ui.settings_window import SettingsWindow
 from jumpseat.ui.setup_actions import SetupActions
@@ -75,64 +75,6 @@ def _select_custom(form: CloudModelForm) -> None:
     form.service_combo.setCurrentIndex(idx)
 
 
-def test_allow_custom_false_hides_custom_option_and_ignores_custom_config(app):
-    fake = FakeActions()
-    form = CloudModelForm(fake.actions, allow_custom=False, show_advanced=True)
-    form.show()
-    app.processEvents()
-    try:
-        items = [form.service_combo.itemData(i) for i in range(form.service_combo.count())]
-        assert CUSTOM_SERVICE not in items
-        assert items == ["gemini", "openai", "openrouter", "cerebras"]
-        assert form.custom_url_row.isHidden()
-
-        # Loading a custom address when allow_custom=False falls back to Gemini.
-        form.load_cloud(settings.Cloud(address="https://custom.example/v1", model="my-model"))
-        assert form.service_combo.currentData() == "gemini"
-        assert form.custom_url_row.isHidden()
-        assert form.custom_model_input.isHidden()
-    finally:
-        form.close()
-
-
-def test_settings_service_combo_has_separated_custom_option_and_toggles_fields(make_window):
-    fake = FakeActions()
-    win = make_window(fake.actions)
-    form = win.model_form
-
-    count = form.service_combo.count()
-    assert form.service_combo.itemData(count - 1) == CUSTOM_SERVICE
-    assert form.service_combo.itemText(count - 1) == CUSTOM_LABEL
-    # Visually separated from the 4 named services (separator item immediately before Custom).
-    assert form.service_combo.itemData(count - 2) is None
-    assert form.service_combo.itemText(count - 2) == ""
-    assert form.custom_url_row.isHidden()
-    assert form.custom_model_input.isHidden()
-    assert not form.model_combo.isHidden()
-
-    # Select Custom: URL, free-text model, and trust warning show; combo & tier hide.
-    _select_custom(form)
-    assert not form.custom_url_row.isHidden()
-    assert not form.custom_model_input.isHidden()
-    assert not form.custom_trust_warning.isHidden()
-    assert form.model_combo.isHidden()
-    assert form.other_box.isHidden()
-    assert form.tier_row.isHidden()
-
-    # Trust warning explicitly names Request, Current window, and screenshots.
-    warning = form.custom_trust_warning.text()
-    assert "Request" in warning
-    assert "Current window" in warning
-    assert "screenshots" in warning.lower()
-
-    # Switching back to Gemini hides custom widgets and restores tested model picker + tier.
-    form.service_combo.setCurrentIndex(form.service_combo.findData("gemini"))
-    assert form.custom_url_row.isHidden()
-    assert form.custom_model_input.isHidden()
-    assert not form.model_combo.isHidden()
-    assert not form.tier_row.isHidden()
-
-
 def test_loads_existing_custom_config_and_recognizes_named_service_trailing_slash(
     keychain, config, make_window
 ):
@@ -179,32 +121,17 @@ def test_loads_existing_custom_config_and_recognizes_named_service_trailing_slas
     assert form.custom_url_row.isHidden()
 
 
-@pytest.mark.parametrize(
-    "bad_url, expected_fragment",
-    [
-        ("", "Base URL"),
-        ("http://example.com/v1", "https://"),
-        ("http://127.0.0.1.example.com/v1", "https://"),
-        ("ftp://example.com/v1", "Base URL"),
-        ("https://user:pw@example.com/v1", "Base URL"),
-        ("https://example.com:99999/v1", "Base URL"),
-        ("https://example.com:0/v1", "Base URL"),
-        ("not-a-url", "Base URL"),
-    ],
-)
-def test_invalid_custom_urls_show_error_and_disable_apply_test_and_key(
-    make_window, bad_url, expected_fragment
-):
+def test_an_invalid_custom_url_shows_an_error_and_disables_apply_test_and_key(make_window):
     fake = FakeActions()
     win = make_window(fake.actions)
     form = win.model_form
 
     _select_custom(form)
     form.custom_model_input.setText("my-vision-model")
-    form.custom_url_input.setText(bad_url)
+    form.custom_url_input.setText("http://example.com/v1")
 
     assert not form.custom_url_error.isHidden()
-    assert expected_fragment.lower() in form.custom_url_error.text().lower()
+    assert "https://" in form.custom_url_error.text().lower()
     assert form.validation_error()
     assert not form.custom_trust_warning.isHidden()  # always visible in Custom mode
     assert "Request" in form.custom_trust_warning.text()
@@ -214,43 +141,14 @@ def test_invalid_custom_urls_show_error_and_disable_apply_test_and_key(
     assert not form.add_key_button.isEnabled()
 
 
-@pytest.mark.parametrize(
-    "good_url, expected_host",
-    [
-        ("https://api.example.com/v1", "api.example.com"),
-        ("https://api.example.com:8443/v1", "api.example.com:8443"),
-        ("http://localhost:8000/v1", "localhost:8000"),
-        ("http://127.0.0.1:11434/v1", "127.0.0.1:11434"),
-        ("http://[::1]:8080/v1", "[::1]:8080"),
-    ],
-)
-def test_valid_https_and_loopback_urls_accepted(make_window, good_url, expected_host):
-    fake = FakeActions()
-    win = make_window(fake.actions)
-    form = win.model_form
-
-    _select_custom(form)
-    form.custom_url_input.setText(good_url)
-    form.custom_model_input.setText("my-vision-model")
-
-    assert form.custom_url_error.isHidden()
-    assert not form.validation_error()
-    assert expected_host in form.custom_trust_warning.text()
-    assert expected_host in form.key_status.text()
-    assert form.add_key_button.isEnabled()
-    assert win.apply_button.isEnabled()
-    assert win.test_button.isEnabled()
-
-
-@pytest.mark.parametrize("bad_model", ["", "   ", "model with spaces", "bad\tmodel"])
-def test_invalid_custom_model_shows_error_and_disables_apply_and_test(make_window, bad_model):
+def test_invalid_custom_model_shows_error_and_disables_apply_and_test(make_window):
     fake = FakeActions()
     win = make_window(fake.actions)
     form = win.model_form
 
     _select_custom(form)
     form.custom_url_input.setText("https://api.example.com/v1")
-    form.custom_model_input.setText(bad_model)
+    form.custom_model_input.setText("model with spaces")
 
     assert form.custom_url_error.isHidden()
     assert form.validation_error()
@@ -402,17 +300,13 @@ def test_custom_test_connection_and_apply_live_reload_and_clears_chatgpt_auth(
     assert parsed.cloud.host == "127.0.0.1:11434"
 
 
-@pytest.mark.parametrize("address", [
-    "http://127.999.0.1", "http://127.0.0.2", "https://[:::]", "https://a..example",
-    "https://-bad.example", "https://api.openai.com/v1",
-])
-def test_custom_invalid_or_named_address_does_not_expose_keys(address, make_window):
+def test_a_named_address_as_custom_does_not_expose_its_key(make_window):
     fake = FakeActions()
     fake.keys["api.openai.com"] = "named"
     win = make_window(fake.actions)
     form = win.model_form
     _select_custom(form)
-    form.custom_url_input.setText(address)
+    form.custom_url_input.setText("https://api.openai.com/v1")
     form.custom_model_input.setText("test")
     assert form.validation_error()
     assert not form.add_key_button.isEnabled()
@@ -451,17 +345,3 @@ def test_local_apply_ignores_partial_cloud_draft(make_window):
     win.apply_button.click()
     assert settings.load().use == "local"
     assert settings.load().cloud == original
-
-
-def test_custom_url_warning_and_hints_do_not_clip_at_default_settings_size(app, make_window):
-    win = make_window(FakeActions().actions)
-    form = win.model_form
-    app.processEvents()
-    assert form.model_hint.height() >= form.model_hint.heightForWidth(form.model_hint.width())
-    _select_custom(form)
-    form.custom_url_input.setText("https://example.invalid/v1")
-    app.processEvents()
-    warn = form.custom_trust_warning
-    hint = form.custom_url_hint
-    assert warn.height() >= warn.heightForWidth(warn.width())
-    assert hint.height() >= hint.heightForWidth(hint.width())

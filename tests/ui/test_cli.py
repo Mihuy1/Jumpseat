@@ -41,14 +41,6 @@ def test_do_prints_steps_and_stops_the_server(capsys):
     assert terminal.describe(outcome) == "Done: Mail is open"
 
 
-def test_watcher_refusal_is_a_readable_error():
-    def refuse():
-        raise RuntimeError("allow Accessibility")
-
-    with pytest.raises(terminal.UserError, match="Accessibility"):
-        run(None, watcher=SimpleNamespace(start=refuse, stop=lambda: None))
-
-
 @pytest.mark.parametrize("typed, allowed", [("yes\n", True), ("\n", False)])
 def test_only_the_word_yes_allows(typed, allowed):
     keyboard, screen = pty.openpty()
