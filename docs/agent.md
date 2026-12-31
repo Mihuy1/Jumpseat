@@ -176,7 +176,7 @@ In a window that was only partly read, the first three go by what is listed. The
 | `type_in_field(id, existing, text, submit)` | `existing`: replace what is in the field, or add to it. See below |
 | `type_without_field(text, submit)` | A word as key presses, where no field has the keyboard. See below |
 | `set_slider(id, value)` | A number in its range, or a percentage. Offered only when a slider is on the list |
-| `press_keys(keys)` | |
+| `press_keys(keys)` | On `InvalidKeyCombo`, the agent tells the model to use `type_in_field` or `type_without_field` (local: `type`) |
 | `scroll(direction, screens, id)` | By `screens` heights of what the part shows, or 70% of it without a number, and checked. See "Scrolling by screens" |
 | `scroll_to_percent(percent, id)` | To a place in the whole length, 0 the top and 100 the bottom. See "Scrolling to a place" |
 | `scroll_to_text(on, highlight)` | A named place of the page into view. `highlight` also marks it. Cloud only, see "Scrolling to a named place" |

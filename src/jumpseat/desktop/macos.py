@@ -27,6 +27,7 @@ from ..types import (
     Column,
     DesktopError,
     Element,
+    InvalidKeyCombo,
     Line,
     Look,
     Observation,
@@ -1239,7 +1240,7 @@ class MacDesktop:
         try:
             pressed = parse_combo(combo, self._layout)
         except ValueError as error:
-            raise DesktopError(f"{error}. For a word, use type") from None
+            raise InvalidKeyCombo(str(error)) from None
         if pressed != parse_combo("cmd+q", self._layout) or not self._quit():
             self._press_key(pressed, self._seen_window)
 

@@ -25,6 +25,7 @@ from ..types import (
     DesktopError,
     Element,
     Event,
+    InvalidKeyCombo,
     Kind,
     Observation,
     Outcome,
@@ -417,8 +418,10 @@ class Agent:
             why = str(error)
             if cloud:
                 self._sure = False
-                # A backend doesn't know which model asks, and names the tool as local models know it.
-                why = why.replace("For a word, use type", "For a word, use type_in_field or type_without_field")
+            if isinstance(error, InvalidKeyCombo):
+                # A backend doesn't know which model asks, so format typing guidance here.
+                advice = "For a word, use type_in_field or type_without_field" if cloud else "For a word, use type"
+                why = f"{why.rstrip('. ')}. {advice}" if why.strip() else advice
             self._note(f"Tried to {phrase(action, obs, _target(action, obs)).ask}. "
                        f"Not possible, nothing was done: {why}")
             tried = action, _signature(obs)
