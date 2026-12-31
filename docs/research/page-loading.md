@@ -157,6 +157,9 @@ In the first Jumpseat implementation, Chrome 159 went on after 0.4 s with the ol
 event it continued after 2.9 to 3.0 s with the new page. The server took 2.5 s to answer, with three trials for each version.
 A quick page took 0.4 to 0.5 s either way. A link that did nothing took 1.4 s with Accessibility alone and 1.6 s with the Apple event.
 
+The final version gave the same in Chrome and Brave, 2 of 2 each. Also tried once: a window loading behind the Current window didn't count. With
+Chrome frozen a look took 0.6 s. The pop-up came only after the Request, and after Don't Allow pages were read as before.
+
 Chromium reports loading for the whole tab, which can still be busy after the main page arrives. Jumpseat uses that signal
 to wait for a response when the old page still shows. The Apple event requires Automation permission.
 [Chromium source](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/ui/cocoa/applescript/tab_applescript.mm)
@@ -165,6 +168,5 @@ to wait for a response when the old page still shows. The Apple event requires A
 
 - Really bad connections, the user's own Chrome profile, signed-in pages, and Safari's accessibility tree with multiple tabs loading
   or pages side by side. The user's Chrome profile may already use the WebUI toolbar.
-- The Automation pop-up from Jumpseat itself, including denial, and the reviewed code's handling of multiple windows,
-  incognito, installed web apps, a browser that hangs, and other Chromium browsers.
+- The Apple event with incognito windows, websites installed as apps, and other Chromium browsers than Chrome and Brave.
 - 84 more pages with big menus were listed but not opened, to keep the number of openings down. s-kaupat.fi shows that the kind exists.

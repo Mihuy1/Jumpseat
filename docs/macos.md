@@ -19,7 +19,7 @@
 
 ## Permissions
 
-macOS can attribute these permissions to the app that starts Jumpseat, such as Terminal.
+macOS grants these to the app that starts Python (Terminal, for example), not to Python itself.
 
 - **Accessibility**: reading windows, posting input, and watching for Esc, the mouse and push-to-talk.
 - **Screen Recording**: only for `click_by_sight` (Holo: `look`) and `inspect_screen`. macOS may also ask from time to time whether the app may bypass

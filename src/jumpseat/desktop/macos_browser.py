@@ -152,11 +152,6 @@ class Browsers:
         """Called with the lock held. One send at a time, even when a caller has stopped waiting."""
         if self._worker is not None and self._worker.is_alive():
             return None
-        worker = threading.Thread(target=job, name="browser-event", daemon=True)
-        try:
-            worker.start()
-        except RuntimeError:
-            log.exception("Could not start the browser's Apple event worker")
-            return None
-        self._worker = worker
-        return worker
+        self._worker = threading.Thread(target=job, name="browser-event", daemon=True)
+        self._worker.start()
+        return self._worker
