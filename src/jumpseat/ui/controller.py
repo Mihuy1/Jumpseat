@@ -655,6 +655,8 @@ class Controller(QObject):
             outcome = Outcome("failed", _explain(error))
         if request.stop.reason == NOT_CLEAR:  # not the user's own Stop, so the panel says why
             outcome = replace(outcome, status="unverified", reason=NOT_CLEAR)
+        if hasattr(self.desktop, "request_ended"):
+            self.desktop.request_ended()
         self._ended.emit(outcome)
 
     def _forward(self, event: Event) -> None:

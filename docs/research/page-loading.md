@@ -144,6 +144,21 @@ Chrome and Brave were tested with new profiles. Each trial used a server that wa
   and a new tab. Jumpseat's loading flag never stayed on after the browser was done.
 - Tab close buttons worked in Finnish in Chrome and Brave. Safari used the close-tab shortcut.
 
+**AppleScript,** the same browsers and new profiles, in Finnish: `loading of active tab of front window`, asked every 0.03 to 0.05 s.
+
+| | Chrome 159 | Brave 159.1 |
+|---|---|---|
+| Address opened, answer after 2.5 s | Right from 0.02 s, 3 of 3 | Right from 0.01–0.03 s, 3 of 3 |
+| Link clicked, answer after 2.5 s | Right within about 0.1 s, 3 of 3 | The same, 3 of 3 |
+| Body arriving for 2 s | Right, 3 of 3 | Right, 3 of 3 |
+| `fetch` on the same page | Not loading, 1 of 1 | Not loading, 1 of 1 |
+
+Jumpseat's own click and wait in Chrome 159, server answering after 2.5 s, 3 of 3 each: without this sign it went on after 0.4 s with the old page,
+with it after 2.9 to 3.0 s with the new one. A quick page took 0.4 to 0.5 s both ways, a link that does nothing 1.4 s without and 1.6 s with it.
+
+It is the only sign found that is right in the classic toolbar. The price is the Automation permission. Freefall 0.6.0 compares screenshots and has no
+sign for this either.
+
 ## Not known
 
 - Really bad connections, the user's own Chrome profile, signed-in pages, and Safari's accessibility tree with multiple tabs loading

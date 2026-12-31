@@ -41,6 +41,7 @@ from ..types import (
 )
 from . import (
     macos_apps,
+    macos_browser,
     macos_input,
     macos_page,
     macos_read,
@@ -144,6 +145,7 @@ class MacDesktop:
         self._layout = macos_input.current_layout()
         self._app_folders = tuple(app_folders)
         self._web = macos_read.WebAccess()
+        self._browsers = macos_browser.Browsers()
         # The window last observed. Input must still find it in front. Most input clears this
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
@@ -154,6 +156,9 @@ class MacDesktop:
     def close(self) -> None:
         """Undo the accessibility switches set in browsers."""
         self._web.restore()
+
+    def request_ended(self) -> None:
+        self._browsers.ask_permission()
 
     # --- reading ------------------------------------------------------------------------------
 
@@ -185,6 +190,9 @@ class MacDesktop:
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
+        loading = macos_read.loading(roots) if browser else None
+        if loading is False:  # perhaps only the old page, while the new one hasn't answered
+            loading = bool(self._browsers.loading(front.pid, bundle))
         read = plain.read(roots, usable, browser=address is not Address.NONE)
         for element in read.elements:
             element.handle.window_key = front.key
@@ -203,7 +211,7 @@ class MacDesktop:
             url=url,
             address=address,
             addresses=addresses,
-            loading=macos_read.loading(roots) if browser else None,
+            loading=loading,
             texts=macos_read.texts(roots) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=read.areas,

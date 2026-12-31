@@ -159,6 +159,9 @@ class Desktop(Protocol):
     def permissions(self) -> dict[str, bool]:
         """e.g. {"accessibility": True, "screen": True, "microphone": False}"""
 
+    def request_ended(self) -> None:
+        """A good moment to ask the user for a permission that would have helped. Returns at once."""
+
     def close(self) -> None:
         """Undo anything changed in other apps or started for this session. Safe to call twice."""
 

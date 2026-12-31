@@ -9,6 +9,7 @@
 | `macos_tree.py` | The tree, and what its nodes are: roles, names, states, tables. Pure code, testable anywhere |
 | `plain.py` | Reads that tree for the [Screen list](screen-list.md): every control by itself, and what it is inside. Pure code |
 | `areas.py` | Finds the [areas](screen-list.md#areas) of the window, such as its sidebar, and its main text. Pure code |
+| `macos_browser.py` | Asks Chrome and its relatives whether a page is loading, and for the permission to ask |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
 | `macos_scroll.py` | How far a part is scrolled and moving it: a page by its texts, a native window by its scroll bar (decision 48) |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
@@ -24,6 +25,7 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 - **Screen Recording**: only for `click_by_sight` (Holo: `look`) and `inspect_screen`. macOS may also ask from time to time whether the app may bypass
   the private window picker.
 - **Microphone**: voice.
+- **Automation**, for each browser: only to ask Chrome and its relatives whether a page is loading (see [Loading](#reading-a-window)).
 
 `MacDesktop.permissions()` reports them without asking for any.
 
@@ -91,10 +93,14 @@ Inside web content, only the web area's `AXLoaded` is read.
 - `AXLoaded` works in every language and describes the old page until the new page starts to arrive. Older English toolbars may
   also expose a tooltip that starts with "Stop loading".
 
-**Known gap.** Chrome 159 and Brave 159.1 used the classic toolbar in new profiles. The reload control gave no early signal in
-Finnish or English. After a click on a slow link, Jumpseat may read the old page before the server answers. The menu bar's Stop
-item took `0.29–0.93 s` to react and often stayed enabled after completion. Waiting for it would delay ordinary clicks. Once the
-new page starts to arrive, `AXLoaded` reports its state.
+- Chrome 159 and Brave 159.1 used the classic toolbar in new profiles, where accessibility says nothing until the server answers, in any
+  language. So when nothing above says that a page is loading, `macos_browser.py` asks the browser itself: AppleScript's `loading of active
+  tab of window 1`, sent as an Apple event. It was right within about `0.1 s` of opening a page or clicking a link, and an answer
+  takes about `30 ms`. Only browsers whose scripting dictionary offers it are asked; Safari's doesn't.
+
+**That needs the Automation permission,** once for each browser. During a Request the event is sent so that macOS shows no pop-up, as it would
+cover the window. Jumpseat asks when the Request has ended, at most once for each browser until it is started again. Without the
+permission, after a click on a slow link Jumpseat may read the old page before the server answers.
 
 The Screen list can be up to `0.1 s` behind a finished load. A script can add content after the browser reports completion.
 See [page-loading.md](research/page-loading.md) for the measurements.
