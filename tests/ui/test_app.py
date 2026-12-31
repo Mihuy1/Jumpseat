@@ -513,7 +513,9 @@ def test_app_run_loads_saved_approve_and_syncs_menu_and_settings(
     assert code == 0
 
 
-def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
+@pytest.mark.parametrize("private_method, background", [(True, [1]), (False, [1, 2])])
+def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app, private_method, background):
+    """Without the private method a click on the panel would take the focus, unless macOS never activates our app."""
     import sys
     from types import SimpleNamespace
     from weakref import WeakSet
@@ -521,7 +523,8 @@ def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
     scheduled, policies = [], []
     fake_app = SimpleNamespace(setActivationPolicy_=policies.append)
     monkeypatch.setitem(sys.modules, "AppKit", SimpleNamespace(
-        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_app)))
+        NSApplication=SimpleNamespace(sharedApplication=lambda: fake_app),
+        NSPanel=SimpleNamespace(instancesRespondToSelector_=lambda name: private_method)))
     monkeypatch.setattr(native, "sys", SimpleNamespace(platform="darwin"))
     monkeypatch.setattr(native, "QGuiApplication", SimpleNamespace(platformName=lambda: "cocoa"))
     monkeypatch.setattr(native, "QTimer", SimpleNamespace(singleShot=lambda _, f: scheduled.append(f)))
@@ -532,7 +535,7 @@ def test_startup_timer_leaves_interactive_windows_active(monkeypatch, app):
     scheduled.pop()()
     assert policies == [2]
     native.leave_interactive(window)
-    assert policies == [2, 1]
+    assert policies == [2, *background]
 
 
 def test_app_icon_and_macos_identity_set_jumpseat_name_and_icon(monkeypatch, app):

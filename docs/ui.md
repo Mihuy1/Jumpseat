@@ -133,7 +133,9 @@ Two things about macOS windows that `native.float_above` has to set right, both 
 
 - Qt makes every window resizable, also without a frame. macOS keeps clicks near the edge of such a window for resizing.
 - The style that keeps our app in the back doesn't reach the window server when it is set after the window was made. A private
-  method, `_setPreventsActivation:`, tells it. If a later macOS doesn't have it, it is skipped, and a click may bring our app to the front.
+  method, `_setPreventsActivation:`, tells it. If a later macOS doesn't have it, our app is forbidden to come to the front at all
+  (activation policy "prohibited") except while Settings or Onboarding is open. Measured with real clicks on macOS 27.3: both ways the
+  Current window keeps the focus and the panel's buttons and text field work. Without either, every click took the focus.
 
 And one that `native.take_keyboard` has to, measured on 2026-12-24: a window shown while it refuses the keyboard has no view that gets
 the keys. Making it the key window is not enough. The field looks focused, but the keys stop at the window until the user clicks
@@ -237,7 +239,7 @@ is on. `uv run python tests/ui/render.py` draws every state into `docs/images`; 
 
 Unlike the floating panel, Onboarding (`ui/onboarding.py`) and Settings (`ui/settings_window.py`) are normal
 interactive windows that take keyboard focus (`native.show_interactive`). While one is visible the app becomes a
-regular macOS app; closing the last one returns it to accessory background mode (`native.leave_interactive`). Both
+regular macOS app; closing the last one puts it in the background again (`native.leave_interactive`). Both
 support `⌘W` to close and `Esc` to cancel an active browser sign-in wait, inline key edit, or a download of a local model or Speech model.
 All external side effects (Keychain, connection tests, browser OAuth, local downloads, system checks, Speech model downloads, and
 System Settings links) go through `ui/setup_actions.py`.
