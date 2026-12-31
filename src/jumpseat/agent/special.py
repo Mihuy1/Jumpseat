@@ -44,8 +44,9 @@ def label(value: str | None) -> str:
     return " ".join((value or "").split()).casefold()
 
 
-def link_address(link: Element) -> str:
-    """Use a literal address in the accessible label when the destination attribute is missing."""
+def warning_address(link: Element) -> str:
+    """What to hold against the Blocked list: the link's address or, without one, an address written as its name. Such a
+    name is only a warning sign. Where the link leads stays unknown, so never take it for the destination."""
     if link.href:
         return link.href
     name = link.name.strip()

@@ -204,7 +204,8 @@ A double-click requires a named target. Controls for serious actions and control
 close buttons are ineligible in either Approval mode. The agent checks known link destinations and app names in Finder
 against the Blocked list. Spotlight results must be opened manually. To confirm that the double-click worked, it looks for the matching destination,
 such as the app or document coming to the front, a folder opening, or the matching link address. If Finder only
-selects the result, the Action stays unverified. The agent skips another double-click on the same item in the same
+selects the result, the Action stays unverified. So does a double-click on a link that gives no address: where it leads is unknown,
+and its name is no evidence. The agent skips another double-click on the same item in the same
 place while it still lacks confirmation. It can check the screen and continue with other Actions in the Request.
 A later successful Action on a different item leaves the original double-click unverified.
 
@@ -287,6 +288,9 @@ clicks stay as they were.
 - **Before the press** the link's own address is checked (`Agent._blocked`). The Request ends as refused if it leads to a Blocked website, a
   password manager or a Blocked app, or if it would open in a Blocked default browser. `click_by_sight` and `click_all` check the same.
   A redirect can't be known before the press: a Blocked page that opens is not read, and the model can only open something else.
+  A link that gives no address leads somewhere unknown, which alone doesn't stop the press. If its name is written as an address
+  that would be refused, it is refused too, as a warning sign only (`special.warning_address`). An address the link does give
+  is the only one checked, whatever the link is called.
 - **Still the same link?** The ordinary check before a click looks for one match in the same window and page, with the same name,
   near the same spot. The address must match, although the part after "?" may change on the same control.
 - **After the press** another address in the Current window is evidence enough. It doesn't have to be the link's own, so redirects count. If
@@ -693,6 +697,14 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in a message field.
   Opening an item never asks, whatever its title. Closing doesn't ask either: a dialog that comes up after closing a tab, or after a
   closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
+  - The words are written lists in English, Finnish and Swedish (`serious.py`), all checked whatever language the Request is in. The
+    model has no say. "Reply" and the like ask only when something is written that they could send.
+  - A name of up to four words asks if a serious word is anywhere in it. A longer button also asks if one is in its first two words
+    (not for a Finnish or Swedish "how to" title).
+  - Further in a long button, and anywhere in a long link, the word has to be told as what to do: at the start, after words
+    such as "Yes, I want to" or "Click here to", or for a button also after a comma, colon or "and". A long link without
+    such words must also say to what ("Delete your account", not "Post office closures hit rural towns"). Addresses in the name
+    are left out of this, and a name that starts like an explanation ("How to …", "Play video …", "Miten …", "Hur …") doesn't count.
 - **"nothing"** never asks.
 
 ### Several that look the same
@@ -743,7 +755,12 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
 - Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
   parts of it embedded in another page. See entry 23 in [decisions.md](decisions.md).
-- Serious buttons are recognised by English words. "Delete" also asks where it only moves something to the trash.
+- Serious buttons are recognised by written words in English, Finnish and Swedish only, and not every form of them. Another
+  language, another wording ("Slett", "Remove my account") or an icon goes unasked. "Delete" also asks where it only moves
+  something to the trash, and "Poista", "Ta bort", "Sammuta" and "Stäng av" may only remove or turn off something small.
+- Finnish "Tilaa" alone means both "order" and "subscribe" and isn't asked about. "Tilaa nyt" and "Tee tilaus" are.
+- A long link is asked about only for what its start says: "Unsubscribe and delete my account" isn't. A headline that starts as
+  an order ("Delete your history before it is too late") is asked about although it only opens an article.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.
 - A page that looks calm while it still loads can be judged too early.

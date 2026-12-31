@@ -9,6 +9,17 @@ from ..never import Never
 from ..types import Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
+from .serious import (
+    AGREES,
+    ANSWERS,
+    HEADLINE,
+    MESSAGE_FIELD,
+    SERIOUS,
+    plain,
+    serious,
+    told_to,
+    verb,
+)
 from .words import (
     agree_around,
     name_of,
@@ -182,21 +193,7 @@ def _listed(address: str, never: Never) -> str:
 
 # --- asked about first ----------------------------------------------------------------------------
 
-SERIOUS = re.compile(
-    r"\b(send|post|publish|tweet|buy|purchase|pay|donate|transfer|check ?out|order now"
-    r"|place (?:(?:your|the|an?|my) )?order|delete|erase|empty (?:the )?(?:trash|bin)|permanently"
-    r"|discard|don[’']?t save|shut ?down|restart|reboot)\b",
-    re.IGNORECASE,
-)
-# These only send something when there is something written to send.
-ANSWERS = re.compile(r"^(reply|comment|submit|answer)\b", re.IGNORECASE)
 SINGLE_PRESS = re.compile(r"^(close|quit|minimi[sz]e|maximi[sz]e)\b", re.IGNORECASE)
-# These say nothing themselves; what they agree to is in the text around them.
-AGREES = re.compile(r"^(yes|ok|okay|confirm|continue|proceed|agree|accept|done|)$", re.IGNORECASE)
-MESSAGE_FIELD = re.compile(
-    r"\b(i?message|comment|reply|respond|tweet|post|chat|happening|write (?:a|to|something))\b",
-    re.IGNORECASE,
-)
 CONTENT = {"row", "tab", "text", "textfield", "textarea", "radio", "checkbox"}
 KEY_NAMES = {"command": "cmd", "control": "ctrl", "option": "alt", "opt": "alt", "enter": "return",
              "backspace": "delete", "esc": "escape", "meta": "cmd", "super": "cmd", "⌘": "cmd", "⇧": "shift", "⌥": "alt", "⌃": "ctrl"}
@@ -284,28 +281,34 @@ def _is_search(e: Element) -> bool:
 def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
     if e and e.nameless:
         for caption in nested_captions(e, obs):
-            if found := SERIOUS.search(caption):
-                return f"The control contains {quote(caption)}. This may {_verb(found[0])}."
-    label = (e.name if e else "").strip() or looked_for.strip()
+            if found := serious(caption):
+                return f"The control contains {quote(caption)}. This may {verb(found)}."
+    label = plain((e.name if e else "").strip() or looked_for)
     words = label.split()
     if e and e.role in CONTENT and not obs.dialog:
         return ""  # opening a thing, whatever its title says
-    # A long link is a headline. A long button says first what it does: "Send message to Anna".
-    named = bool(e and e.name.strip())
-    said = label if len(words) <= 4 or not named else "" if e and e.role == "link" else " ".join(words[:2])
-    if found := SERIOUS.search(said):
-        return f"This may {_verb(found[0])}."
-    if ANSWERS.match(said) and any(
+    # A long link may be a headline, and a long button may describe more than it does. A long button says first what it
+    # does: "Send message to Anna". Later in it, and anywhere in a long link, the word has to be told as what to do.
+    link = e is not None and e.role == "link"
+    long = len(words) > 4 and bool(e and e.name.strip())
+    said = label if not long else "" if link else " ".join(words[:2])
+    found = serious(said)
+    # “Miten poistaa …” is “How to delete …”, in the two words that are looked at for any name.
+    if found and long and found.lastgroup != "english" and HEADLINE.match(label):
+        found = None
+    if found := found or long and told_to(SERIOUS, label, link=link, needs_object=True):
+        return f"This may {verb(found)}."
+    if (ANSWERS.match(said) or long and told_to(ANSWERS, label, link=link)) and any(
         x.role == "textarea" and x.editable and (x.value or "").strip() for x in obs.elements
     ):
         return "This may send what is written there."
-    if AGREES.match(label):
+    if AGREES.fullmatch(label):
         owner = surround_of(e, obs) if e else None
         parts = [owner.title, *owner.details] if owner else []
         parts += [named_around(e, obs), agree_around(e, obs)] if e else []
         around = " ".join([*parts, e.context if e else "", obs.dialog])
-        if found := SERIOUS.search(around):
-            return f"This may {_verb(found[0])}."
+        if found := serious(around):
+            return f"This may {verb(found)}."
     return ""
 
 
@@ -316,7 +319,7 @@ def _double_click(action: Action, e: Element, obs: Observation) -> str:
             or obs.dialog and e.role in {"button", "link"}):
         return "I can only double-click a named item or a control that can safely take two presses."
     single_press = any(
-        SERIOUS.search(said) or ANSWERS.match(said) or SINGLE_PRESS.match(said) for said in (e.name, action.text))
+        serious(said) or ANSWERS.match(plain(said)) or SINGLE_PRESS.match(said) for said in (e.name, action.text))
     if single_press or _by_click(e, obs, action.text):
         return "That control calls for a single click, with approval when required."
     return ""
@@ -329,12 +332,4 @@ def _by_return(e: Element | None, obs: Observation) -> str:
     if not e.editable:
         return _by_click(e, obs)
     unnamed = e.role == "textarea" and not e.name.strip()
-    return "This may send it." if unnamed or MESSAGE_FIELD.search(e.name) else ""
-
-
-def _verb(found: str) -> str:
-    found = found.casefold().replace("’", "'")
-    return {"permanently": "delete it for good", "don't save": "lose unsaved changes",
-            "discard": "lose unsaved changes", "checkout": "place an order",
-            "check out": "place an order", "order now": "place an order",
-            "restart": "restart it"}.get(found, found if " " in found else f"{found} something")
+    return "This may send it." if unnamed or MESSAGE_FIELD.search(plain(e.name)) else ""

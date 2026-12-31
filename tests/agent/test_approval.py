@@ -25,10 +25,83 @@ def test_ordinary_clicks_do_not(role, name):
     assert asks(el(1, role, name)) == ""
 
 
+@pytest.mark.parametrize("role", ["button", "link"])
+@pytest.mark.parametrize("name", [
+    "Click here to delete your account", "Yes, I want to permanently delete this account",
+    "Yes, permanently delete this account", "Delete your account and everything in it https://example.com/a",
+    "https://example.com/a Click here to pay your invoice",
+    "Klikkaa tästä poistaaksesi tilisi ja kaikki tiedot", "Kyllä, haluan poistaa tämän tilin pysyvästi",
+    "Klicka här för att radera ditt konto", "Ja, jag vill ta bort mitt konto"])
+def test_long_names_that_say_what_pressing_does_ask(role, name):
+    assert asks(el(1, role, name))
+
+
+@pytest.mark.parametrize("name", [
+    "Save the draft and send the invitation", "Your items are ready: place your order"])
+def test_a_later_part_of_a_long_button_asks(name):
+    assert asks(el(1, "button", name))
+
+
+@pytest.mark.parametrize("name", [
+    "Lähetä", "Julkaise", "Osta nyt", "Maksa", "Lahjoita", "Siirrä rahaa", "Siirry kassalle", "Tee tilaus",
+    "Viimeistele tilaus", "Slutför köpet", "Poista", "Tyhjennä roskakori", "Hylkää muutokset", "Älä tallenna",
+    "Sammuta…", "Käynnistä uudelleen",
+    "Skicka", "Publicera", "Köp nu", "Beställ", "Betala", "Donera", "Överför", "Till kassan", "Radera",
+    "Ta bort", "Töm papperskorgen", "Kasta utkast", "Spara inte", "Stäng av datorn", "Starta om"])
+def test_serious_finnish_and_swedish_buttons_ask(name):
+    assert asks(el(1, "button", name)).endswith(".")
+
+
+@pytest.mark.parametrize("role", ["button", "link"])
+@pytest.mark.parametrize("name", [
+    "How to buy a house", "Play video: how to delete files",
+    "How to save money and buy a house", "Näin poistat vanhat tiedostot koneeltasi helposti",
+    "Miten poistaa tiedostot pysyvästi Mac-koneelta", "Så köper du din första bostad i höst",
+    "Hur man raderar gamla filer från datorn"])
+def test_headlines_do_not_ask(role, name):
+    assert asks(el(1, role, name)) == ""
+
+
+@pytest.mark.parametrize("name", [
+    "Post office closures hit rural towns", "Transfer window rumours from around Europe",
+    "Pay rises lag behind inflation again", "The company that wants to buy your data",
+    "Council votes on plan: delete the old bylaws", "Guide: delete your browser history safely"])
+def test_long_link_headlines_with_a_serious_word_do_not_ask(name):
+    assert asks(el(1, "link", name)) == ""
+
+
+@pytest.mark.parametrize("name", [
+    "Tilaa", "Hylkää kaikki", "Poista käytöstä", "Poista mykistys", "Sammuta ilmoitukset", "Stäng av ljudet",
+    "Ta bort filter", "Mina köp", "Lähetetyt", "Skickat", "Tallenna", "Spara"])
+def test_ordinary_finnish_and_swedish_buttons_do_not_ask(name):
+    assert asks(el(1, "button", name)) == ""
+
+
 def test_yes_means_what_the_dialog_says():
     assert asks(el(1, "button", "OK"), dialog="Delete this photo?")
     assert not asks(el(1, "button", "OK"), dialog="Update finished")
     assert not asks(el(1, "button", "Cancel"), dialog="Delete this photo?")
+
+
+@pytest.mark.parametrize("button, dialog", [
+    ("Kyllä", "Poistetaanko tämä kuva?"), ("Jatka", "Haluatko varmasti lähettää viestin?"),
+    ("Vahvista", "Maksetaanko 20 €?"), ("Ja", "Vill du radera bilden?"), ("Fortsätt", "Vill du betala 200 kr?"),
+    ("OK", "Vill du ta bort konversationen?"), ("Yes, I’m sure", "Delete this photo?"),
+    ("Kyllä, jatka", "Tyhjennä roskakori?")])
+def test_agreeing_in_any_language_means_what_the_dialog_says(button, dialog):
+    assert asks(el(1, "button", button), dialog=dialog)
+    assert not asks(el(1, "button", button), dialog="Uppdateringen är klar")
+
+
+@pytest.mark.parametrize("name", [
+    "Vastaa", "Kommentoi", "Svara", "Kommentera", "Reply to Anna and everyone else",
+    "Click here to submit your answer"])
+def test_answering_in_any_language_sends_only_what_is_written(name):
+    for role in ("button", "link"):
+        answer, empty = el(2, role, name), el(1, "textarea", "Add a comment", value="")
+        act = Action(Kind.CLICK, id=2)
+        assert approval.question(act, screen(MESSAGE, answer), answer)
+        assert not approval.question(act, screen(empty, answer), answer)
 
 
 def test_reply_sends_only_what_is_written():
@@ -40,7 +113,8 @@ def test_reply_sends_only_what_is_written():
 
 @pytest.mark.parametrize("field, serious", [
     (MESSAGE, True), (el(1, "textarea", "", focused=True), True),
-    (el(1, "textfield", "Search", focused=True), False),
+    (el(1, "textfield", "Search", focused=True), False), (el(1, "textfield", "Kirjoita viesti", focused=True), True),
+    (el(1, "textfield", "Skriv ett meddelande", focused=True), True),
     (el(1, "button", "Send", focused=True), True), (el(1, "button", "Play", focused=True), False)])
 def test_return_by_both_routes(field, serious):
     assert bool(asks(field, Action(Kind.KEY, text="Return"))) == serious
@@ -65,6 +139,16 @@ SENT = screen(el(1, "text", "Delivered"))
 def test_no_means_nothing_is_sent():
     r = run(FakeDesktop(SEND), click(2), allow=False)
     assert r.sent == [] and r.outcome.status == "stopped" and "Send" in r.asked[0]
+
+
+@pytest.mark.parametrize("button", [
+    el(2, "link", "Yes, I want to permanently delete this account"), el(2, "button", "Lähetä")])
+def test_no_and_mode_nothing_for_the_new_names(button):
+    before = screen(button)
+    r = run(FakeDesktop(before), click(2), allow=False)
+    assert r.sent == [] and r.outcome.status == "stopped" and len(r.asked) == 1
+    r = run(FakeDesktop(before), click(2), finish(), mode="nothing")
+    assert r.sent == [("click", button.name)] and r.asked == []
 
 
 def test_yes_sends_it_and_mode_nothing_never_asks():

@@ -78,6 +78,16 @@ def test_double_click_checks_matching_navigation_then_continues_the_request():
     assert "couldn’t confirm" not in r.outcome.message
 
 
+@pytest.mark.parametrize("name", ["Episodes", "https://example.test/episodes"])
+def test_the_name_of_a_link_without_an_address_cannot_confirm_a_double_click(name):
+    link = el(1, "link", name, page=True)
+    before = screen(link, address=Address.WEBSITE, url="https://example.test")
+    after = screen(el(2, "button", "Play", page=True), window=name, address=Address.WEBSITE,
+                   url="https://example.test/episodes")
+    r = run(FakeDesktop(before, {("click", name, 2): after}), last(double(name=name)), finish(), host=CLOUD)
+    assert r.sent == [("click", name, 2)] and r.outcome.status == "unverified"
+
+
 def test_double_click_does_not_confirm_an_unrelated_window():
     notes = screen(app="Notes", app_id="com.apple.Notes", window="Notes")
     r = run(FakeDesktop(screen(PODCASTS, **FINDER), {("click", "Podcasts.app", 2): notes}),
@@ -117,7 +127,7 @@ def test_repeated_single_click_remains_single_and_double_click_is_distinct():
 @pytest.mark.parametrize("role,label,properties", [
     ("button", "Send", {}), ("button", "Delete Contact", {}), ("button", "Close", {}),
     ("button", "", {}), ("button", "Toggle", {"checked": False}), ("tab", "Podcasts", {}),
-    ("text", "Delete", {}),
+    ("text", "Delete", {}), ("button", "Poista", {}), ("row", "Skicka", {}), ("button", "Vastaa", {}),
     ("checkbox", "Remember me", {}), ("textfield", "Search", {}), ("row", "Podcasts", {"enabled": False}),
 ])
 def test_double_click_declines_controls_that_cannot_take_two_safe_presses(mode, role, label, properties):
