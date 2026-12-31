@@ -101,7 +101,8 @@ See [page-loading.md](research/page-loading.md) for the measurements.
 
 **Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
 `AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
-a page beside the website, known by its address (`chrome://organizer-panel…`, `tab-search…`). This structure was read in Chrome for Testing 161.
+a page beside the website. Jumpseat recognizes it by its internal browser address, such as `chrome://organizer-panel.top-chrome/`.
+This structure was read in Chrome for Testing 161.
 
 On native browser tabs (never web content), a tab's close button is recognized in this order:
 1. `AXSubrole == "AXCloseButton"`.

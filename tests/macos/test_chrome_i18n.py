@@ -85,7 +85,10 @@ def test_finnish_tabs_recognize_tab_close_button_by_class_without_translation_li
 
 def test_finnish_fixture_with_spoof_web_area_ignores_fake_tab_and_fake_reload(monkeypatch):
     data = _fixture()
-    root = _with_page(_load_node(data["rest"]), _load_node(data["spoof_web_area"]))
+    page = _load_node(data["spoof_web_area"])
+    page.href = "https://tab-search.example/"
+    root = _with_page(_load_node(data["rest"]), page)
+    macos_read.mark_tab_lists([root], lambda ref: "")
     monkeypatch.setattr(macos_read.ax, "get", lambda ref, name: True if name == "AXLoaded" else None)
 
     assert macos_read.loading([root]) is False

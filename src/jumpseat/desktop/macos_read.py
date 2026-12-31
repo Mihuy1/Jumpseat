@@ -503,7 +503,11 @@ class WebAccess:
 
 
 # Chrome's "Tab search" is a page of its own beside the website.
-TAB_LIST = re.compile(r"[a-z]+://(tab-search|organizer-panel|tab-strip)\b", re.IGNORECASE)
+TAB_LIST = re.compile(
+    r"(?:chrome|chromium|brave|edge|opera|vivaldi)://"
+    r"(?:tab-search|organizer-panel|tab-strip)(?:\.top-chrome)?(?:[/?#]|$)",
+    re.IGNORECASE,
+)
 
 
 def mark_tab_lists(roots: list[Node], address: Callable[[Any], str]) -> None:
