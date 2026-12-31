@@ -34,7 +34,7 @@ from ..types import Capture, Stopped, StopToken
 # in twice the time, because the crop hides which row a repeated icon belongs to.
 OVERVIEW_WIDTH = 1280  # px
 CLOUD_MAX_TOKENS = 2000  # thinking may count, and Google ignores the length limits in the schema
-LONGER_TOKENS = 4000  # for a second try after an answer that was cut off
+CUT_OFF_RETRY_TOKENS = 4000
 BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy service
 HARDLY = ("none", "minimal")  # thinking settings that a second try may raise
 QUICK = "flash-lite"  # in the name of models that answer in 3 s or are lost; others may just need longer
@@ -84,7 +84,7 @@ class Garbled(ModelError):
 
 
 class CutOff(Garbled):
-    """The answer reached the token limit before it was complete."""
+    """The answer reached the token limit."""
 
 
 # Keys of the servers this process has ready, by base URL, so that Model(url) is enough for them.
@@ -638,7 +638,7 @@ class Model:
         self._api = "chat"
         self._auth: Any = None
         self._timeout = 90  # seconds
-        self._max_tokens: int | None = None  # at least this many, whatever the caller asks for
+        self._least_max_tokens = 0
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
         self._thinking = ""  # configured thinking setting, for cloud services
         self.host = ""  # only for a cloud service
@@ -665,7 +665,7 @@ class Model:
         model._api = "responses"
         model._auth = auth
         model._timeout = 60
-        model._max_tokens = CLOUD_MAX_TOKENS
+        model._least_max_tokens = CLOUD_MAX_TOKENS
         model._extra = {"model": service.model}
         model._thinking = service.thinking
         model.host = service.host
@@ -681,7 +681,7 @@ class Model:
         model = cls(service.address, api_key)
         model._path = "/chat/completions"
         model._timeout = 20
-        model._max_tokens = CLOUD_MAX_TOKENS
+        model._least_max_tokens = CLOUD_MAX_TOKENS
         model._extra = {"model": service.model}
         model._thinking = service.thinking
         model.host = service.host
@@ -988,7 +988,7 @@ class Model:
             "input": _responses_input(messages),
             "stream": True,
             "store": False,
-            "max_output_tokens": max(self._max_tokens or 0, max_tokens),
+            "max_output_tokens": max(self._least_max_tokens, max_tokens),
             "tools": [{
                 "type": "function",
                 "name": name,
@@ -1011,7 +1011,7 @@ class Model:
         limit_key = "max_completion_tokens" if provider == "openai" else "max_tokens"
         body: dict[str, Any] = {
             "messages": messages,
-            limit_key: max(self._max_tokens or 0, max_tokens),
+            limit_key: max(self._least_max_tokens, max_tokens),
             "temperature": 0,
             **self._extra,
             **constraint,

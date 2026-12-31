@@ -16,7 +16,7 @@ from .. import listing, spans
 from ..desktop.areas import main_text
 from ..desktop.base import PAGE_PATIENCE, Desktop, observe_page
 from ..model.client import (
-    LONGER_TOKENS,
+    CUT_OFF_RETRY_TOKENS,
     CutOff,
     Garbled,
     Model,
@@ -96,6 +96,14 @@ class Did(NamedTuple):
     model: str = ""  # for a cloud model when it carries more than the user sees: an old value, or which tab was closed
 
 
+class Unproven(NamedTuple):
+    """The last Action, when it could not be seen to work. The proof may still come."""
+
+    actions: int  # done by then, this one included
+    did: Did  # how it is told once it is proven
+    proven: Callable[[Observation], bool]
+
+
 class NoReturn(Uncertain):
     """Return was not sent after typing. `verified`: False if replacement wasn't confirmed."""
 
@@ -155,15 +163,14 @@ class Agent:
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
         self._revealed: set[str] = set()  # texts that were scrolled to when the model asked to look for them
         self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
-        self._ticking: set[tuple] = set()  # window, address and middle of texts that did
+        self._ticking: set[tuple] = set()  # the same for texts, as window, address and middle
         self._awaiting_spotlight = False
         self._unverified_doubles: set[tuple] = set()  # a double-click may already have taken effect
         self._unverified_edits: list[tuple[tuple, Element]] = []  # unconfirmed replacements
         self._letters: set[tuple] = set()  # where the user allowed letters without a field
         self._hint = ""  # for the next note
         self._sure = True  # the last action visibly did something
-        # When it did not: how many were done by then, how it is told if it worked after all, and what proves that.
-        self._late: tuple[int, Did, Callable[[Observation], bool]] | None = None
+        self._late: Unproven | None = None
         self._doubt = ""  # why it may not be what was asked for; nothing later takes it back
         self._last: tuple[Action, tuple] | None = None  # changed nothing on this screen
         self._refused: tuple[Action, tuple] | None = None  # could not be done on this screen
@@ -405,7 +412,7 @@ class Agent:
             text = self._asked = action.text or "I’m not sure what you mean."
             return Outcome("needs_user", f"{why} {text}" if why else text)
         if action.kind == Kind.DONE:
-            if self._late:  # the page may have come while the model was deciding
+            if self._late:
                 with suppress(DesktopError):
                     self._catch_up(self._observe(patient=False))
             answer = action.text
@@ -438,7 +445,7 @@ class Agent:
             return self._perform(action, obs)
         except DesktopError as error:
             why = str(error)
-            self._late = None  # what the last one did says nothing about this one
+            self._late = None  # proof of the one before must not count for this one
             if cloud:
                 self._sure = False
             if isinstance(error, InvalidKeyCombo):
@@ -454,15 +461,14 @@ class Agent:
             return None
 
     def _catch_up(self, obs: Observation) -> None:
-        """The last Action could not be seen to work, but its page may have come since."""
-        if self._late is None:
+        """Tells an unproven Action as done once its proof is there."""
+        if (late := self._late) is None:
             return
         self.desktop.stop.check()
-        count, did, worked = self._late
-        if len(self._did) != count:
+        if len(self._did) != late.actions:
             self._late = None
-        elif worked(obs):
-            self._did[-1], self._sure, self._late = did, True, None
+        elif late.proven(obs):
+            self._did[-1], self._sure, self._late = late.did, True, None
 
     def _drawn(self, action: Action, obs: Observation, answer: str) -> Outcome | None:
         """Ends with marks on the screen, where things are now: the answer took a while. What was drawn is told by code
@@ -904,7 +910,7 @@ class Agent:
             # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
             how = {"thinking": "low"} if again else {"patience": PATIENCE}
             if cut and cloud:
-                how["max_tokens"] = LONGER_TOKENS
+                how["max_tokens"] = CUT_OFF_RETRY_TOKENS
             if again:
                 self.desktop.stop.check()  # paused or stopped meanwhile: no second call that would be thrown away
             try:
@@ -2874,16 +2880,16 @@ class Agent:
 
         checkbox = (not self._instant and action.kind == Kind.CLICK and element is not None
                     and element.role == "checkbox" and element.checked is not None)
-        toggled = busy = False  # `busy`: the clicked button was seen to turn itself off
+        toggled = turned_off = False
 
         def reacted(now: Observation) -> bool | None:
-            nonlocal busy
+            nonlocal turned_off
             result = self._reacted(element, quick or self._instant, obs, now)
-            busy = busy or result is None
+            turned_off = turned_off or result is None
             return result
 
         def verified(now: Observation, late: bool = False) -> bool:
-            """`late`: long after the action only what it alone brings about counts, not just any change."""
+            """`late`: after the wait only what this action alone brings about counts, not just any change."""
             if now.address is Address.UNREADABLE or self._blocked_place(now):
                 return False
             if navigated(now):
@@ -2920,7 +2926,7 @@ class Agent:
                 return toggled if checkbox and not late else self._toggled(element, obs, now)
             if late:
                 return False
-            if action.kind == Kind.CLICK and element is not None and (busy or self._disabled(element, obs, now)):
+            if action.kind == Kind.CLICK and element is not None and (turned_off or self._disabled(element, obs, now)):
                 return True
             return _finished(action, element, obs, now)
 
@@ -2968,7 +2974,7 @@ class Agent:
         if unclear and navigated(after):
             unclear, final = "", action.last
             self._did[-1] = self._did[-1]._replace(clear=True)
-        same = _signature(after) == _signature(obs) and not scrolled and not busy
+        same = _signature(after) == _signature(obs) and not scrolled and not turned_off
         finished = went.reached if went is not None else verified(after)
         if spotlight or searching:
             self._awaiting_spotlight = False
@@ -2987,13 +2993,13 @@ class Agent:
         else:
             self._sure = not same and not stays and not unclear
         if not self._sure and not double:
-            self._late = len(self._did), worked, navigated if unclear else partial(verified, late=True)
+            self._late = Unproven(len(self._did), worked, navigated if unclear else partial(verified, late=True))
         if not self._same_screen(_things(obs), _things(after)):
             self._idle = -1  # `_turns_to_the_end` adds one
         changed = changes(obs, after, self.never)
         if scrolled and _signature(after) == _signature(obs):
             changed = "it moved a little, and the same things are in view"
-        elif busy and _signature(after) == _signature(obs):
+        elif turned_off and _signature(after) == _signature(obs):
             changed = "it was disabled for a moment, and nothing else visible changed"
         elif _unfilled(obs, after):
             changed += ". The main content may still be loading"
@@ -3246,7 +3252,7 @@ class Agent:
         """Nothing was done between these two looks, so what differs changes by itself."""
         old = dict(_things(before)[1])
         self._restless.update(place for place, state in _things(now)[1] if old.get(place, state) != state)
-        # The middle of a clock moves with the width of its digits. Texts that only moved have their words elsewhere.
+        # `_restless` misses a clock whose middle moves with the width of its digits. A text that only moved has its words elsewhere.
         was, texts = ([e for e in seen.elements if e.role == "text"] for seen in (before, now))
         said, says = ({word for e in seen for word in e.name.split()} for seen in (was, texts))
         gone = [e for e in was if not says.issuperset(e.name.split())]
@@ -3258,9 +3264,8 @@ class Agent:
         return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
 
     def _reacted(self, clicked: Element | None, final: bool, before: Observation, now: Observation) -> bool | None:
-        """Whether a click did more than move the focus, let a clock tick or, unless `final`, turn its own button off: what
-        it is for may come after that. None: nothing more, and the button is still off. The keyboard in another field is what
-        some clicks are for."""
+        """Whether a click did more than what may come before its result: the focus moving, a clock ticking or, unless `final`,
+        its own button turning off. None: only that, and the button is still off. The keyboard in another field is a result."""
         if _signature(before)[:4] != _signature(now)[:4]:
             return True
         field, was = now.focused, before.focused
@@ -3288,7 +3293,7 @@ class Agent:
         """Until two looks in a row agree and something changed, or nothing seems to come. `still`: seconds
         without any change that it takes. `enough`: whether the request can end with what one look shows; then no second
         one is needed. A new page also gets time to load, unless `navigated` says that its address is enough. `reacted`:
-        whether something changed, when not every change counts; None gets it until BUSY."""
+        whether something changed, when not every change counts. None: the clicked button is off, which gets it until BUSY."""
         patience, limit = (5.0, 10.0) if opening else (1.2, 4.0)
         patience = max(0, patience - checked_for)  # direct control reads already waited for this change
         start, last, old = time.monotonic(), None, _signature(before)
