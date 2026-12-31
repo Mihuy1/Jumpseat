@@ -34,15 +34,15 @@ def _grammar() -> tuple[dict[str, tuple[re.Pattern[str], ...]], frozenset[str]]:
     name = {"name": "(?P<name>.+)"}
     patterns = {kind: tuple(pattern(row, data["words"], name) for row in data[kind])
                 for kind in ("app", "browser", "named", "finnish")}
-    return patterns, frozenset(data["not_names"]) | apps._vocab()["reserved_targets"]
+    return patterns, frozenset(data["not_names"]) | apps._vocab().reserved_targets
 
 
 def recognize(text: str, obs: Observation, desktop: Desktop) -> Action | None:
     """Expects the cleaned text that the other categories get."""
     vocab = apps._vocab()
     body = apps._TRAILING_PUNCT.sub("", text).strip()
-    body = apps._strip_polite_suffix(body, vocab["polite_suffixes"])
-    body = apps._strip_polite_prefix(body, vocab["polite_prefixes"])
+    body = apps._strip_polite_suffix(body, vocab.polite_suffixes)
+    body = apps._strip_polite_prefix(body, vocab.polite_prefixes)
     if apps._BREAK_PUNCT.search(body) or tab_actions.intent(text):
         return None
     patterns, _ = _grammar()

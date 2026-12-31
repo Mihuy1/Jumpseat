@@ -96,8 +96,8 @@ def nav_data(previous):
 def nav_wording(request):
     """Normalized Request after filler and politeness removal."""
     vocab = navigation._vocab()
-    prefixes = vocab["prefixes"]
-    suffixes = vocab["suffixes"]
+    prefixes = vocab.prefixes
+    suffixes = vocab.suffixes
     body = cleaned(request)
     while True:
         prev = body

@@ -11,8 +11,10 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 from ...types import Action, Address, Element, Kind, Observation, Rect
+from .text import strings
 
 _VOCAB_PATH = Path(__file__).with_name("navigation.json")
 _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
@@ -22,28 +24,34 @@ _TAB_DELTAS = {"next_tab": 1, "previous_tab": -1}
 _NON_TAB_AREAS = frozenset(("main content", "sidebar", "footer", "dialog", "menu"))
 
 
+class _Vocabulary(NamedTuple):
+    """navigation.json."""
+    phrases: dict[str, str]  # a whole Request without polite words, and the intent it means
+    labels: dict[str, frozenset[str]]  # what the toolbar button of each page action may be called
+    prefixes: tuple[str, ...]  # polite words, longest first
+    suffixes: tuple[str, ...]
+
+
 @lru_cache(maxsize=1)
-def _vocab() -> dict[str, object]:
+def _vocab() -> _Vocabulary:
     data = json.loads(_VOCAB_PATH.read_text(encoding="utf-8"))
+    if set(data["actions"]) != _PAGE_ACTIONS | _TAB_DELTAS.keys():
+        raise ValueError(f"Not the navigation intents: {sorted(data['actions'])}")
     phrases: dict[str, str] = {}
-    labels: dict[str, frozenset[str]] = {}
     for intent, spec in data["actions"].items():
         for lang_phrases in spec["phrases"].values():
-            for phrase in lang_phrases:
+            for phrase in strings(lang_phrases):
                 key = _compact(phrase)
                 if key in phrases and phrases[key] != intent:
                     raise ValueError(f"Ambiguous navigation phrase {phrase!r}")
                 phrases[key] = intent
-        if "labels" in spec:
-            labels[intent] = frozenset(_compact(label) for label in spec["labels"])
-    prefixes = tuple(sorted({_compact(p) for p in data["polite_prefixes"]}, key=len, reverse=True))
-    suffixes = tuple(sorted({_compact(s) for s in data["polite_suffixes"]}, key=len, reverse=True))
-    return {
-        "phrases": phrases,
-        "labels": labels,
-        "prefixes": prefixes,
-        "suffixes": suffixes,
-    }
+    labels = {intent: frozenset(map(_compact, strings(data["actions"][intent]["labels"])))
+              for intent in _PAGE_ACTIONS}
+
+    def by_len(key: str) -> tuple[str, ...]:
+        return tuple(sorted({_compact(p) for p in strings(data[key])}, key=len, reverse=True))
+
+    return _Vocabulary(phrases, labels, by_len("polite_prefixes"), by_len("polite_suffixes"))
 
 
 def recognize(text: str, obs: Observation) -> Action | None:
@@ -77,23 +85,21 @@ def _match_intent(text: str) -> str | None:
     if not cleaned:
         return None
     vocab = _vocab()
-    phrases: dict[str, str] = vocab["phrases"]  # type: ignore[assignment]
-    prefixes: tuple[str, ...] = vocab["prefixes"]  # type: ignore[assignment]
-    suffixes: tuple[str, ...] = vocab["suffixes"]  # type: ignore[assignment]
 
     candidates = [cleaned]
-    without_suffix = _strip_polite_suffix(cleaned, suffixes)
+    without_suffix = _strip_polite_suffix(cleaned, vocab.suffixes)
     if without_suffix != cleaned:
         candidates.append(without_suffix)
     for base in list(candidates):
-        without_prefix = _strip_polite_prefix(base, prefixes)
+        without_prefix = _strip_polite_prefix(base, vocab.prefixes)
         if without_prefix != base:
             candidates.append(without_prefix)
-            nested = _strip_polite_suffix(without_prefix, suffixes)
+            nested = _strip_polite_suffix(without_prefix, vocab.suffixes)
             if nested != without_prefix:
                 candidates.append(nested)
 
-    matched = {phrases[c] for c in candidates if not _BREAK_PUNCT.search(c) and c in phrases}
+    matched = {vocab.phrases[c] for c in candidates
+               if not _BREAK_PUNCT.search(c) and c in vocab.phrases}
     return next(iter(matched)) if len(matched) == 1 else None
 
 
@@ -129,8 +135,7 @@ def _page_button_action(intent: str, obs: Observation) -> Action | None:
     # A web page button labelled "Back" is never evidence of browser navigation.
     if obs.address is Address.NONE or obs.tabs is None or obs.hidden is None:
         return None
-    vocab = _vocab()
-    wanted: frozenset[str] = vocab["labels"][intent]  # type: ignore[index]
+    wanted = _vocab().labels[intent]
     areas = _area_map(obs)
     matches: list[Element] = []
     for element in obs.elements:
