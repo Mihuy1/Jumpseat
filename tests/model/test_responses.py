@@ -1,6 +1,5 @@
 """OpenAI Responses API streaming client (Sign in with ChatGPT) against a fake local SSE server."""
 import json
-import statistics
 import threading
 import time
 import traceback
@@ -11,7 +10,7 @@ import pytest
 from PIL import Image
 
 from jumpseat.agent import prompt
-from jumpseat.model import key, oauth
+from jumpseat.model import client, key, oauth
 from jumpseat.model.client import (
     CHATGPT_USAGE_LIMIT_CODE,
     Garbled,
@@ -68,6 +67,8 @@ def sse_service():
             "scope": oauth.OPENAI_SCOPES,
         },
         asked=threading.Event(),
+        before_event=lambda: None,  # around each event of "slow"
+        after_event=lambda: None,
         done=threading.Event(),
     )
 
@@ -92,9 +93,10 @@ def sse_service():
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
                 for line in sse_completed("action", {"ok": True})[1:]:
+                    state.before_event()
                     self.wfile.write((line + "\n\n").encode())
                     self.wfile.flush()
-                    time.sleep(0.2)
+                    state.after_event()
                 return
             if item == "trickle":
                 self.send_response(200)
@@ -276,27 +278,11 @@ def test_responses_complete_serializes_multimodal_decision_and_handles_vision_un
 # Cancellation & timeouts
 
 
-def test_esc_cancels_active_sse_stream_within_100ms(sse_service, keychain):
+def test_esc_cancels_active_sse_stream_within_100ms(sse_service, keychain, esc_delay):
     sse_service.replies = ["trickle"]
     model = chatgpt_model(sse_service, keychain)
-    took = []
-    for _ in range(5):
-        stop, pressed = StopToken(), []
-
-        def press(s=stop, p=pressed):
-            sse_service.asked.wait(5)
-            time.sleep(0.05)
-            p.append(time.monotonic())
-            s.stop("esc")
-
-        t = threading.Thread(target=press)
-        t.start()
-        with pytest.raises(Stopped, match="esc"):
-            model.complete(MESSAGES, {"type": "object"}, stop=stop)
-        took.append(time.monotonic() - pressed[0])
-        t.join()
-        sse_service.asked.clear()
-    assert statistics.median(took) < 0.1, took
+    assert esc_delay(lambda stop: model.complete(MESSAGES, {"type": "object"}, stop=stop),
+                     sse_service.asked) < 0.1
 
 
 def test_trickling_sse_stream_hits_wall_clock_timeout(sse_service, keychain):
@@ -512,12 +498,40 @@ def test_http_400_mentions_tier_only_when_service_tier_was_sent(sse_service, key
     assert len(sse_service.requests) == 1
 
 
-def test_active_stream_can_outlast_idle_limit(sse_service, keychain):
+def test_active_stream_can_outlast_idle_limit(sse_service, keychain, monkeypatch):
+    """Three events, each 10 seconds after the last by the client's clock, which is set forward. The
+    next one waits until the client has checked the idle limit since the one before."""
+    ahead, received, checked = 0, threading.Event(), threading.Event()
+    idle_limit, real_received = Model.stream_idle, client._Stream.received
+    assert 10 < idle_limit < 30
+
+    def before_event():
+        nonlocal ahead
+        ahead += 10
+        received.clear()
+
+    def after_event():
+        received.wait(5)
+        if ahead < 30:  # the last event ends the call
+            checked.clear()
+            checked.wait(5)
+
+    def note_received(self, kind):
+        real_received(self, kind)
+        received.set()
+
+    def limit(self):
+        checked.set()
+        return idle_limit
+
+    monkeypatch.setattr(client, "time", SimpleNamespace(monotonic=lambda: time.monotonic() + ahead))
+    monkeypatch.setattr(client._Stream, "received", note_received)
+    monkeypatch.setattr(Model, "stream_idle", property(limit))
+    sse_service.before_event, sse_service.after_event = before_event, after_event
     sse_service.replies = ["slow"]
     model = chatgpt_model(sse_service, keychain)
-    model.stream_idle = 0.35
     assert json.loads(model.complete(MESSAGES, {"type": "object"})) == {"ok": True}
-    assert len(sse_service.requests) == 1
+    assert len(sse_service.requests) == 1 and ahead == 30
 
 
 def test_idle_stream_retries_question_once_and_records_only_metadata(sse_service, keychain):

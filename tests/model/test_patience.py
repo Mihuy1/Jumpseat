@@ -77,14 +77,17 @@ def test_a_model_lost_in_thought_is_given_up_on_and_hung_up_on(service):
 
 
 def test_connecting_does_not_use_up_the_patience(service, monkeypatch):
-    real = socket.getaddrinfo
+    real, looked_up = socket.getaddrinfo, []
 
-    def slow(*args, **options):
-        time.sleep(0.4)
-        return real(*args, **options)
+    def slow(host, *args, **options):
+        looked_up.append(host)
+        time.sleep(1.5)
+        return real(host, *args, **options)
 
     monkeypatch.setattr(socket, "getaddrinfo", slow)
-    assert ask(cloud(service), patience=0.2) == "ok"
+    service.url = service.url.replace("127.0.0.1", "localhost")  # an address is not looked up
+    assert ask(cloud(service), patience=1) == "ok"
+    assert looked_up
 
 
 def test_stop_during_the_wait(service):
