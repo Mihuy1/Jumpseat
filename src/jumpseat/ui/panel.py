@@ -412,8 +412,8 @@ class Panel(QWidget):
     def avoid(self, *targets: QRectF) -> None:
         """Get out of the way at once: a click meant for the app must not land on the panel, nor hide a drawing."""
         near = [t.adjusted(-MARGIN, -MARGIN, MARGIN, MARGIN) for t in targets]
-        now = covered(QRectF(self._goal), near)
-        if self._state.hidden or not (now or covered(QRectF(self.geometry()), near)):
+        # Both ends and all between: a panel on its way elsewhere may still cross a target.
+        if self._state.hidden or not covered(QRectF(self.geometry().united(self._goal)), near):
             return
         around = QRectF()
         for t in targets:

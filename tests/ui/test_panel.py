@@ -402,3 +402,23 @@ def test_native_popup_menu_skips_deleted_action_and_emits_about_to_hide(app, mon
     )
     assert native.popup_menu(menu, QPoint(10, 20)) is True
     assert hidden_menus == ["sub", "root"]
+
+
+def test_panel_on_its_way_does_not_cross_the_target(panel, until, monkeypatch):
+    monkeypatch.setattr("jumpseat.ui.theme.reduced_motion", lambda: False)
+    panel.render_state(RUN)
+    home = panel.geometry()
+    panel.avoid(QRectF(home))
+    away = panel.geometry()
+    panel.go_home()  # starts to travel back
+    half = (away.center() + home.center()) / 2
+    target = QRectF(half.x() - 5, half.y() - 5, 10, 10)
+    panel.avoid(target)
+    seen = []
+
+    def arrived():
+        seen.append(QRectF(panel.geometry()).intersects(target))
+        return panel._morph.state() != panel._morph.State.Running
+
+    until(arrived)
+    assert not any(seen)

@@ -29,8 +29,10 @@ log = logging.getLogger(__name__)
 
 TAP = 0.25  # seconds; a shorter press of the talk key is a tap, not speech
 DOUBLE_TAP = 0.45
-HIGHLIGHT_PAUSE = 0.25  # time for the user to see the Assistant pointer, and for the panel to move away
-INSTANT_PAUSE = 0.05  # for an Instant Action only the panel is waited for
+HIGHLIGHT_PAUSE = 0.25  # time for the user to see the Assistant pointer, once the UI has shown it
+INSTANT_PAUSE = 0.05  # for an Instant Action only the screen is waited for, to show the moved panel
+CLEAR_TIMEOUT = 3.0  # the longest wait for the UI to move the panel off a target
+NOT_CLEAR = "I stopped because I couldn’t check in time that my panel was out of the way."
 POINT_SIZE = 36  # target box around a bare point
 
 
@@ -87,6 +89,7 @@ class Controller(QObject):
     _paused = Signal(object)  # the token of the request it is meant for
     _full = Signal()
     _event = Signal(object)
+    _aimed = Signal(object, object)  # a highlight event, and what to set once the panel has made room
     _asked = Signal(object)
     _returned = Signal(object)  # the Confirmation that was open when Return was pressed
     _ended = Signal(object)
@@ -161,6 +164,7 @@ class Controller(QObject):
             (self._paused, self._on_paused),
             (self._full, self._on_full),
             (self._event, self._on_event),
+            (self._aimed, self._on_aimed),
             (self._asked, self._on_asked),
             (self._returned, self._on_returned),
             (self._ended, self._on_ended),
@@ -649,15 +653,30 @@ class Controller(QObject):
         except Exception as error:
             log.exception("The task ended with an unexpected error")
             outcome = Outcome("failed", _explain(error))
+        if request.stop.reason == NOT_CLEAR:  # not the user's own Stop, so the panel says why
+            outcome = replace(outcome, status="unverified", reason=NOT_CLEAR)
         self._ended.emit(outcome)
 
     def _forward(self, event: Event) -> None:
-        self._event.emit(event)
-        if event.kind == "highlight" and target_of(event):
-            until = time.monotonic() + (INSTANT_PAUSE if event.data.get("instant") else HIGHLIGHT_PAUSE)
-            stop = self.desktop.stop
-            while time.monotonic() < until and not (stop.stopped or stop.paused):
-                time.sleep(0.02)
+        """Agent thread. Returns from a highlight once the UI has moved the panel off the target, or with a
+        Stop or Pause that keeps the agent from going on."""
+        if event.kind != "highlight" or not target_of(event):
+            self._event.emit(event)
+            return
+        stop = self.desktop.stop
+        clear = threading.Event()  # one for each highlight: a late one can't release a later Action
+        self._aimed.emit(event, clear)
+        give_up = time.monotonic() + CLEAR_TIMEOUT
+        while not clear.wait(0.02):
+            if stop.stopped or stop.paused:
+                return
+            if time.monotonic() >= give_up:
+                log.warning("The UI did not move the panel within %.0f s", CLEAR_TIMEOUT)
+                stop.stop(NOT_CLEAR)
+                stop.check()
+        until = time.monotonic() + (INSTANT_PAUSE if event.data.get("instant") else HIGHLIGHT_PAUSE)
+        while time.monotonic() < until and not (stop.stopped or stop.paused):
+            time.sleep(0.02)
 
     def _confirm(self, question: str) -> bool:
         confirmation = Confirmation(question, clock=self._clock)
@@ -666,6 +685,12 @@ class Controller(QObject):
         allowed = confirmation.wait(self.desktop.stop)
         self.gate.answered()
         return allowed
+
+    @Slot(object, object)
+    def _on_aimed(self, event: Event, clear: threading.Event) -> None:
+        if self.state.running and not self.state.stopping:  # else the request is ending
+            self._on_event(event)  # the panel is connected directly, so it has moved when this returns
+            clear.set()
 
     @Slot(object)
     def _on_event(self, event: Event) -> None:
