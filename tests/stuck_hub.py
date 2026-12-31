@@ -9,6 +9,8 @@ import signal
 import time
 from pathlib import Path
 
+from jumpseat.diagnostics import redacted
+
 
 class StuckHub:
     """What happened to the transfers, kept in files that every process can see."""
@@ -44,8 +46,8 @@ def download(repo, filename, *, local_files_only=False, tqdm_class=None):
             for _ in range(200):  # bounded, so that a failing test still ends: about 4 s
                 try:
                     progress.update(1)
-                except Exception:
-                    logging.getLogger(__name__).exception("The transfer goes on")
+                except Exception as error:
+                    logging.getLogger(__name__).warning("The transfer goes on", exc_info=redacted(error))
                 if (folder / "finish").exists():
                     break
                 time.sleep(0.02)

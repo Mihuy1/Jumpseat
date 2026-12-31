@@ -34,6 +34,7 @@ from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.hotkeys_macos import InputWatcher
 from jumpseat.desktop.macos import MacDesktop
+from jumpseat.diagnostics import redacted
 from jumpseat.types import StopToken
 
 from . import service
@@ -351,8 +352,8 @@ def click_auto() -> None:
         for name in ("Light", "Auto"):  # the pane can still show Auto as chosen, and then a click on it does nothing
             desktop.click(next(e for e in desktop.observe().elements if e.name == name))
             time.sleep(1.5)
-    except Exception:
-        log.exception("SET THE APPEARANCE BACK TO AUTO BY HAND")
+    except Exception as error:
+        log.error("SET THE APPEARANCE BACK TO AUTO BY HAND", exc_info=redacted(error))
     finally:
         desktop.close()
 
@@ -431,9 +432,9 @@ def main() -> None:
                         title = page.evaluate(test.pick) if test.pick else ""
                         want = "js:" + page.evaluate(test.want[3:]) if test.want.startswith("js:") else test.want
                     except Exception as error:
-                        log.warning("%s: the page is not as expected", test.id, exc_info=True)
-                        print(f"SKIP {test.id}: the page is not as expected: {str(error)[:160]}", flush=True)
-                        rows.append({"id": test.id, "agent": agent and agent.name, "skipped": str(error)[:300]})
+                        log.warning("%s: the page is not as expected", test.id, exc_info=redacted(error))
+                        print(f"SKIP {test.id}: the page is not as expected: {type(error).__name__}", flush=True)
+                        rows.append({"id": test.id, "agent": agent and agent.name, "skipped": type(error).__name__})
                         continue
                     finally:
                         signal.alarm(0)

@@ -34,6 +34,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 from jumpseat.agent.loop import Agent
+from jumpseat.diagnostics import redacted
 from jumpseat.settings import OPENAI_ADDRESS, Cloud
 from jumpseat.types import Element, Observation, Rect, StopToken
 
@@ -296,7 +297,7 @@ def seen(check: Callable[[], bool]) -> bool:
     except Exception as error:  # an app that can't be read just now has not shown it
         if type(error) not in _warned:  # asked several times a second
             _warned.add(type(error))
-            logger.warning("The screen could not be checked", exc_info=True)
+            logger.warning("The screen could not be checked", exc_info=redacted(error))
         return False
 
 
@@ -376,8 +377,8 @@ def drive(jobs: list[Job], already: set, run_job: Callable[[Job], dict], quiet: 
             except Exception as error:
                 if not touched():
                     failures += 1
-                    log(f"{label}: the test failed: {type(error).__name__}: {error}")
-                    logger.exception("%s: the test failed", label)
+                    log(f"{label}: the test failed: {type(error).__name__}")
+                    logger.error("%s: the test failed", label, exc_info=redacted(error))
                     if failures >= 3:
                         log(f"{label}: given up")
                         break

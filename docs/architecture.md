@@ -108,6 +108,9 @@ ones, for:
 - `suppress(Exception)`, which hides any error without Ruff noticing
 - Ruff settings that drop rules or files, and files that Ruff doesn't check
 
+Every Ruff configuration must keep the rules listed in the root `lint.extend-select`.
+CI rejects `fix` and `fix-only` settings so that it reports findings without editing the checkout.
+
 Fix the finding instead. Where any error has to be caught, log it with `exc_info=redacted(error)`
 ([diagnostics.py](../src/jumpseat/diagnostics.py)), which leaves out its message.
 

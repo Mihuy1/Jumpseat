@@ -25,7 +25,9 @@ DIRECTIVE = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 RUFF_FILES = ("pyproject.toml", "ruff.toml", ".ruff.toml")
+REQUIRED = {"BLE001", "S110", "S112", "B904", "PGH003", "PGH004", "RUF100"}
 IGNORES = (
+    "fix", "fix-only",  # CI must report findings even if Ruff could fix them
     "ignore", "extend-ignore", "per-file-ignores", "extend-per-file-ignores", "exclude", "extend-exclude", "include",
     "select",  # replaces Ruff's own set of rules; `extend-select` adds to it
     "extend",  # takes settings from a file that isn't looked at here
@@ -40,9 +42,23 @@ def comments(source: bytes) -> Iterator[tuple[int, str]]:
 
 def blanket(source: bytes) -> Iterator[int]:
     """Where `suppress(Exception)` hides any error, which Ruff doesn't notice."""
-    for node in ast.walk(ast.parse(source)):
-        if (isinstance(node, ast.Call) and "suppress" in (getattr(node.func, "id", ""), getattr(node.func, "attr", ""))
-                and any(getattr(arg, "id", "") in ("Exception", "BaseException") for arg in node.args)):
+    tree = ast.parse(source)
+    names = {"suppress"}
+    errors = {"Exception", "BaseException"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            for item in node.names:
+                if node.module == "contextlib" and item.name == "suppress" and item.asname:
+                    names.add(item.asname)
+                if node.module == "builtins" and item.name in errors and item.asname:
+                    errors.add(item.asname)
+
+    def name(node: ast.expr) -> str:
+        return getattr(node, "id", "") or getattr(node, "attr", "")
+
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and name(node.func) in names
+                and any(name(arg) in errors for arg in node.args)):
             yield node.lineno
 
 
@@ -50,9 +66,17 @@ def ignores(name: str, source: bytes) -> list[str]:
     """The settings that make Ruff skip a rule or a file. Ruff also reads them outside of `lint`."""
     ruff = tomllib.loads(source.decode())
     if name == "pyproject.toml":
-        ruff = ruff.get("tool", {}).get("ruff", {})
-    return [prefix + key for prefix, table in (("", ruff), ("lint.", ruff.get("lint", {})))
-            for key in IGNORES if key in table]
+        ruff = ruff.get("tool", {}).get("ruff")
+        if ruff is None:
+            return []
+    lint = ruff.get("lint", {})
+    problems = [prefix + key for prefix, table in (("", ruff), ("lint.", lint))
+                for key in IGNORES if key in table]
+    # The nearest configuration replaces its parent's rules, even if it only sets line-length.
+    missing = REQUIRED.difference(lint.get("extend-select", []))
+    if missing:
+        problems.append("missing from lint.extend-select: " + ", ".join(sorted(missing)))
+    return problems
 
 
 def linted() -> set[Path]:
@@ -63,7 +87,10 @@ def linted() -> set[Path]:
 def main() -> int:
     listed = subprocess.check_output(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"])
     checked = linted()
-    failed = False
+    root = Path("pyproject.toml")
+    failed = not root.is_file() or "ruff" not in tomllib.loads(root.read_text()).get("tool", {})
+    if failed:
+        print("pyproject.toml: missing [tool.ruff]")
     for path in map(Path, filter(None, listed.decode().split("\0"))):
         if not path.is_file():  # deleted, but not yet in Git
             continue

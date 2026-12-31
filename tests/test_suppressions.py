@@ -39,18 +39,21 @@ def test_only_comments_count():
 def test_suppressing_any_error():
     source = b"with suppress(OSError): pass\nwith suppress(Exception): pass\nwith contextlib.suppress(OSError, BaseException): pass"
     assert list(blanket(source)) == [2, 3]
+    assert list(blanket(b"from contextlib import suppress as quiet\nwith quiet(builtins.Exception): pass")) == [2]
 
 
 def test_settings_that_skip_checks():
-    assert ignores("pyproject.toml", b"""
+    problems = ignores("pyproject.toml", b"""
 [tool.ruff]
 extend-exclude = ["evals"]
 [tool.ruff.lint]
 extend-select = ["S110"]
 ignore = ["S110"]
 per-file-ignores = {"tests/**" = ["TID251"]}
-""") == ["extend-exclude", "lint.ignore", "lint.per-file-ignores"]
-    assert ignores("ruff.toml", b'extend = "other.toml"\nlint.select = []') == ["extend", "lint.select"]
+""")
+    assert {"extend-exclude", "lint.ignore", "lint.per-file-ignores"} <= set(problems)
+    assert {"extend", "lint.select"} <= set(ignores("ruff.toml", b'extend = "other.toml"\nlint.select = []'))
+    assert "fix-only" in ignores("ruff.toml", b"fix-only = true")
 
 
 def test_every_file_is_checked(tmp_path):
@@ -58,6 +61,7 @@ def test_every_file_is_checked(tmp_path):
         return subprocess.run([sys.executable, SCRIPT], cwd=tmp_path, check=False, capture_output=True, text=True)
 
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "pyproject.toml").write_bytes((SCRIPT.parents[1] / "pyproject.toml").read_bytes())
     old = tmp_path / "old.py"
     old.write_text("import sys  # noqa: F401\n")
     subprocess.run(["git", "add", "old.py"], cwd=tmp_path, check=True)
@@ -73,3 +77,5 @@ def test_every_file_is_checked(tmp_path):
     for path in (old, tmp_path / "new file.pyi", tmp_path / "sub/ruff.toml", tmp_path / ".ignore"):
         path.unlink()
     assert check().returncode == 0
+    (tmp_path / "sub/ruff.toml").write_text("line-length = 80")
+    assert "B904" in check().stdout

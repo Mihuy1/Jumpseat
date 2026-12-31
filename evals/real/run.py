@@ -16,6 +16,7 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
+from jumpseat.diagnostics import redacted
 from jumpseat.types import StopToken
 
 from . import service
@@ -115,8 +116,8 @@ def main() -> None:
                     status, message, answer = outcome.status, outcome.message, outcome.answer
                     taken = outcome.steps
                 except Exception as error:  # a crash is a failure of that request only
-                    log.exception("%s crashed", t.id)
-                    status, message = "crashed", f"{type(error).__name__}: {error}"
+                    log.error("%s crashed", t.id, exc_info=redacted(error))
+                    status, message = "crashed", type(error).__name__
                 seconds = model.clock.monotonic() - begin
                 won += t.check == "S.over" and bool(mac.page.evaluate("S.won"))
                 wrong = judge(t, mac, status, asked, answer)

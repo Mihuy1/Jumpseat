@@ -9,6 +9,7 @@ import functools
 import io
 import itertools
 import json
+import logging
 import math
 import re
 import socket
@@ -27,6 +28,7 @@ from typing import Any
 import httpx
 from PIL import Image
 
+from ..diagnostics import redacted
 from ..settings import Cloud, _is_openai_address
 from ..types import Capture, Stopped, StopToken
 
@@ -478,6 +480,8 @@ async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **opti
             answer = found.set_result, socket.getaddrinfo(host, port, **options)
         except (OSError, ValueError, OverflowError) as error:  # no such host, or not a host or port at all
             answer = found.set_exception, error
+        except Exception as error:
+            logging.getLogger(__name__).warning("Host lookup failed", exc_info=redacted(error))
         finally:  # whatever happened, nobody may wait forever
             tell(*answer)
 

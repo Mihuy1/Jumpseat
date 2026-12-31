@@ -25,6 +25,7 @@ from PySide6.QtGui import (
     QPainterPath,
 )
 
+from jumpseat.diagnostics import redacted
 from jumpseat.ui import pen
 
 from . import service
@@ -76,8 +77,8 @@ def sketch(model, only: frozenset[int] = frozenset(), out: Path = OUT) -> None:
                 else:
                     note = f"{len(said['shapes'])} shapes, {sum(not _free(p, s) for s in said['shapes'])} not usable"
             except Exception as error:
-                log.exception("%s could not be drawn for %r", arm, request)
-                note = repr(error)[:200]
+                log.error("%s could not be drawn for %r", arm, request, exc_info=redacted(error))
+                note = type(error).__name__
             p.end()
             image.save(str(out / f"sketch-{number}-{arm}.png"))
             seconds = sum(c[0] for c in model.calls[calls:])

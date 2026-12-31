@@ -141,7 +141,7 @@ def main() -> None:
                         raise ValueError("nothing there")
                 except (Error, ValueError) as error:  # the page is not as expected
                     done += 1
-                    print(f"SKIP {request!r}: can't read what is right ({str(error)[:80]})", flush=True)
+                    print(f"SKIP {request!r}: can't read what is right ({type(error).__name__})", flush=True)
                     continue
                 mac.stop, asked, model.failed = StopToken(), [], ""
                 agent = Agent(mac, model, on_event=lambda e: None, max_seconds=45,

@@ -12,7 +12,6 @@ import statistics
 import sys
 import threading
 import time
-import traceback
 from datetime import date
 from pathlib import Path
 
@@ -22,6 +21,7 @@ sys.path[:0] = [str(ROOT)]
 from evals.judge import judge
 from evals.tasks import TASKS, Task
 from jumpseat.desktop.browser import APPS, BrowserDesktop
+from jumpseat.diagnostics import redacted
 from jumpseat.types import Outcome, StopToken
 
 log = logging.getLogger("evals")
@@ -60,9 +60,9 @@ def run_task(desktop, task: Task, solve, limit: float) -> dict:
     watchdog.start()
     try:
         outcome = solve(task, desktop, on_event, confirm, limit)
-    except Exception:  # one broken run must not end the suite
-        log.exception("%s crashed", task.id)
-        outcome = Outcome("crashed", traceback.format_exc(limit=8))
+    except Exception as error:  # one broken run must not end the suite
+        log.error("%s crashed", task.id, exc_info=redacted(error))
+        outcome = Outcome("crashed", type(error).__name__)
     finally:
         watchdog.cancel()
     seconds = time.monotonic() - start

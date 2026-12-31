@@ -36,6 +36,7 @@ from jumpseat.agent.memory import Last, Memory
 from jumpseat.desktop import macos_ax as ax
 from jumpseat.desktop.hotkeys_macos import InputWatcher
 from jumpseat.desktop.macos import MacDesktop
+from jumpseat.diagnostics import redacted
 from jumpseat.types import StopToken
 
 from .appguard import (
@@ -286,9 +287,9 @@ class Mac:
                 self.check()
                 do()
             except Exception as error:
-                log.exception("putting back %s failed", what)
+                log.error("putting back %s failed", what, exc_info=redacted(error))
                 failed.append(what)
-                self.log(f"putting back {what} failed: {type(error).__name__}: {error}")
+                self.log(f"putting back {what} failed: {type(error).__name__}")
 
         if theme() != self.before["theme"]:
             step("the appearance", lambda: self.set_theme(self.before["theme"]))
@@ -1002,8 +1003,8 @@ def run(mac: Mac, out: Path, chosen: list[Request], models: dict, tries: int) ->
             except Exception as error:
                 if not (mac.touched or locked()):
                     failures += 1
-                    mac.log(f"{label}: the test failed: {type(error).__name__}: {error}")
-                    log.exception("%s: the test failed", label)
+                    mac.log(f"{label}: the test failed: {type(error).__name__}")
+                    log.error("%s: the test failed", label, exc_info=redacted(error))
                     if failures >= 3:
                         mac.log(f"{request.key}: given up")
                         break
