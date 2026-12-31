@@ -1,6 +1,6 @@
 """Planner variants for the named-place scrolling benchmark.
 
-A: the planner as it was before decision 59.
+A: the planner as it was before decision 60.
 B: A with more system instructions and examples. A named place is reached with the existing answer with marks.
 C: the app as it is: the same instructions, and the `scroll_to_text` tool that draws nothing.
 

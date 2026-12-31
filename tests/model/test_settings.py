@@ -328,9 +328,10 @@ def test_cloud_memory_settings_default_validate_and_round_trip(config):
             parse(bad)
 
 
-def test_screen_list_setting_defaults_to_plain_and_round_trips(config):
-    assert parse("").screen_list == "plain"
-    with pytest.raises(SettingsError, match=r'Line 1 .*screen_list must be "grouped" or "plain"'):
-        parse('screen_list = "minimal"\n')
-    save(Settings(screen_list="grouped"))
-    assert load().screen_list == "grouped"
+@pytest.mark.parametrize("value", ["plain", "grouped"])
+def test_the_old_screen_list_setting_is_ignored_and_not_written_again(config, value):
+    config.parent.mkdir(parents=True, exist_ok=True)
+    config.write_text(f'screen_list = "{value}"\nuse = "local"\n')
+    assert load() == parse('use = "local"\n')
+    save(load())
+    assert "screen_list" not in config.read_text() + settings.TEMPLATE

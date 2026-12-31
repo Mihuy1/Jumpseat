@@ -8,7 +8,7 @@ def load(*, create: bool = True) -> Settings: ...  # CLI defaults to creating a 
 def read_existing() -> Settings: ...    # defaults in memory if absent, SettingsError for a broken file
 def save(settings: Settings) -> Path: ...  # validates and atomically replaces the commented TOML; follows a symlink
 class Local: model: str                 # "4b" by default, or "9b"
-class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; screen_list: str; remember_seconds: int; remember_requests: int; remember_minutes: int    # use: "cloud" or "local"; screen_list: "plain" (default) or "grouped"
+class Settings: use: str; cloud: Cloud; never: Never; local: Local; speech: Speech; approve: str; remember_seconds: int; remember_requests: int; remember_minutes: int    # use: "cloud" or "local"; an old `screen_list` in the file is ignored
 class Speech: use: str; model: str; languages: tuple[str, ...] | None    # None: the Mac's languages
 class Cloud: address: str; model: str; thinking: str; tier: str; auth: str; host: str; key_account: str
 
@@ -150,16 +150,14 @@ class InputWatcher:
 - `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control. A link uses
   the ordinary click target checks, plus the check for a Blocked destination. `prompt.parse` reads an old cloud
   Decision using `open_link` as `Kind.CLICK`.
-- `Element.nameless` marks a button or link without a name. The Plain list includes them for both models.
-  `MacDesktop.include_unnamed` controls this for the Grouped list only. The agent turns it off for a local model.
+- `Element.nameless` marks a button or link without a name. The Screen list includes them for both models.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
-- `MacDesktop.plain_list` says to read for the Plain list; the agent sets it once when a Request starts. Such an observation
-  has `Observation.outline`: a tree of `Line`s, each writing one element, naming a container (`kind`, `name`) or describing a
-  picture (`kind` is `types.PICTURE`, no element). For a control without a name, `Line.name` is the text beside it. The Plain list has no Items. `areas` holds individual element IDs and excludes tab close buttons. Without an outline the
-  Grouped list is written.
-- `listing.describe(obs, limit, more)`: `limit` is 6000 for the Grouped list and 30,000 for the Plain list unless given. The
-  agent gives `LOCAL_PLAIN_LIMIT` (12,000) for a local model's Plain list. `more` adds what only a cloud model gets; tab close
-  buttons are part of the Plain list without it.
+- `Observation.outline` is what the Screen list is written from: a tree of `Line`s, each writing one element, naming a container
+  (`kind`, `name`) or describing a picture (`kind` is `types.PICTURE`, no element). For a control without a name, `Line.name` is
+  the text beside it. An element without a line isn't listed, so every backend has to give an outline. `Area.entries` holds
+  element IDs and excludes tab close buttons.
+- `listing.describe(obs, limit, more)`: `limit` is 30,000 unless given. The agent gives `LOCAL_LIMIT` (12,000) for a local
+  model. `more` adds what only a cloud model gets; tab close buttons are listed without it.
 - `plain.Read.where` maps each real element ID to its ancestors and its source node. The tree keeps the original children,
   including siblings outside the view. A synthetic tab close button has a line and a tab ID in `Element.closes`.
 - `Element.expanded` is the observed dropdown state, or `None` if unknown. A control and its explicitly associated web
@@ -167,7 +165,7 @@ class InputWatcher:
   establish a unique choice. `Observation.menu_items` is the count of named items in a single isolated native menu, or `None`
   when its full list cannot be accounted for.
 - `Element.open_state`: whether what a control of a web page folds away is open (`True`) or closed (`False`); `None` when that isn't
-  certain or it folds nothing. Both lists write it. Always `None` for a `combobox`: that is `expanded`, which on macOS is `False` for every
+  certain or it folds nothing. The Screen list writes it. Always `None` for a `combobox`: that is `expanded`, which on macOS is `False` for every
   combobox that doesn't say otherwise. `open_state` doesn't affect double-clicks or `select_option`.
 - `Action.checked` is the requested boolean for `set_checked` and `set_checked_many`. `set_checked_many` also stores
   its `(id, title)` targets in `Action.picks`. `Action.text` holds the desired option label for

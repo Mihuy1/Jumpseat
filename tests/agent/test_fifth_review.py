@@ -1,9 +1,9 @@
 """What the review of the rebuild found. Each of these did the wrong thing before."""
 import pytest
-from fake import FakeDesktop, call, click, el, finish, run, screen
+from fake import Card, FakeDesktop, call, click, el, finish, run, screen
 
 from jumpseat.agent import approval
-from jumpseat.types import Action, Area, Item, Kind, Paused
+from jumpseat.types import Action, Area, Kind, Paused
 
 TERMINAL = screen(el(1, "textarea", "shell", focused=True), app="Terminal", app_id="com.apple.Terminal")
 MAIL = "https://mail.google.com/"
@@ -59,7 +59,7 @@ def test_a_key_is_not_sent_to_another_field():
 
 def test_a_button_that_became_the_opener_still_asks():
     buy = el(1, "button", "Buy now")
-    obs = screen(buy, areas=(Area("main", (Item("The new camera is here", (), 1),)),))
+    obs = screen(buy, areas=(Area("main", (Card("The new camera is here", (), 1),)),))
     assert approval.question(Action(Kind.CLICK, id=1), obs, buy)
 
 

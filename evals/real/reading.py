@@ -28,7 +28,7 @@ from PIL import ImageDraw
 from jumpseat import listing
 from jumpseat.agent import prompt
 from jumpseat.agent.loop import Agent
-from jumpseat.desktop.grouping import main_text
+from jumpseat.desktop.areas import main_text
 from jumpseat.types import DesktopError, StopToken
 
 from . import appbench, listbench
@@ -39,7 +39,7 @@ from .listmac import Browser, Timed, Watched
 PLACES = {"reddit": KNOWN["reddit"], "x": KNOWN["x"], "bbc": _site("BBC", "bbc.com"), "cnn": _site("CNN", "edition.cnn.com")}
 ARMS = ("with", "without")
 SECONDS, ACTIONS = 90, 12
-PROMPTS = ("SYSTEM_CLOUD", "SYSTEM_PLAIN_CLOUD", "SYSTEM_DRAWS", "SYSTEM_PLAIN_DRAWS")
+PROMPTS = ("SYSTEM_CLOUD", "SYSTEM_CLOUD_NO_LIST", "SYSTEM_DRAWS", "SYSTEM_DRAWS_NO_LIST")
 MENTIONS = {" and read_page is not offered or did not show it": "",
             "use read_page if it is offered, otherwise scroll on": "scroll on"}
 RULE = re.compile(r"- read_page clicks nothing.*?\n(?=- )", re.DOTALL)
@@ -96,7 +96,7 @@ def once(mac: appbench.Mac, browser: Browser, model: Timed, name: str, task: dic
         desktop = mac.desktop = model.desktop = ReadingDesktop(guard, window, mac.prompts)
         model.begin()
         agent = model.agent = Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=True,
-                                    max_actions=ACTIONS, max_seconds=SECONDS, runs=folder, screen_list="plain")
+                                    max_actions=ACTIONS, max_seconds=SECONDS, runs=folder)
         began = time.monotonic()
         if arm == "without":
             with without():

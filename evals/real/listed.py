@@ -71,9 +71,9 @@ CASES = [
     Case("card-cover", COVER, lead),  # the link lies over the whole card, as on many news pages
     Case("card-whole", WHOLE, lead),
     Case("card-headline", ONLY, absent),
-    Case("heading", shorts(), lambda t, m: "" if 'text "Shorts"' in t else "the heading is missing"),
+    Case("heading", shorts(), lambda t, m: "" if 'heading "Shorts"' in t else "the heading is missing"),
     Case("heading-once", shorts("<a href='/b' aria-label=Shorts style='position:absolute;inset:0'></a>"),
-         lambda t, m: "" if 'text "Shorts"' not in t else "the heading only repeats the link over it"),
+         lambda t, m: "" if 'heading "Shorts"' not in t else "the heading only repeats the link over it"),
 ]
 
 

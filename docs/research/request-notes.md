@@ -1,7 +1,7 @@
 # Notes the model writes itself, as memory
 
-2026-12-30. From the prototype with screenshots alone ([entry 70](../decisions.md)), which is removed. The memory in it is not tied to
-screenshots. This was the input for the Memory plan, built later the same day: [entries 72 to 78](../decisions.md#72-cloud-models-know-the-last-5-requests-for-10-minutes-each).
+2026-12-30. From the prototype with screenshots alone ([entry 3](../decisions.md)), which is removed. The memory in it is not tied to
+screenshots. This was the input for the Memory plan, built later the same day: [entry 72](../decisions.md#72-memory-notes-and-earlier-requests).
 
 **Agreed with the user, 2026-12-30:**
 
@@ -98,7 +98,7 @@ Requests in a row: Oomi's price now and at noon, "What about at 10pm", set the m
 ## Again, with the short wording, old values from code, and the date
 
 Same day and the same five Requests, 3 tries, medium thinking, both without priority. Three things changed at once: the summary was asked for
-in the short sentence above, code's line said "from 0.6", and the model was told the date and time ([entry 71](../decisions.md)).
+in the short sentence above, code's line said "from 0.6", and the model was told the date and time.
 
 | | gpt-6.1-terra (no priority) | gpt-6-luna |
 |---|---|---|
@@ -170,7 +170,7 @@ The second Request of tasks 1 and 2:
 - **All three failures were Gemini's:** two calls without a complete answer in 20 seconds, one answer cut off for being too long. No answer was wrong.
 - **The tasks were chosen** so that the first answer leaves something out, so in ordinary use it matters less often.
 
-The Summary was removed after this, see [entry 81](../decisions.md#81-the-last-note-instead-of-a-summary).
+The Summary was removed after this, see [entry 72](../decisions.md#72-memory-notes-and-earlier-requests).
 
 ## Not known
 

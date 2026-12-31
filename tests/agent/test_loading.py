@@ -4,14 +4,14 @@ import threading
 import time
 
 import pytest
-from fake import FakeDesktop, call, changed_screen, el, finish, run, screen
+from fake import Card, FakeDesktop, call, changed_screen, el, finish, run, screen
 
 from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent, _unfilled
 from jumpseat.agent.trace import Trace
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos_tree import Node
 from jumpseat.never import Never
-from jumpseat.types import Address, Area, Item, Paused, Rect, Stopped
+from jumpseat.types import Address, Area, Paused, Rect, Stopped
 
 pytestmark = pytest.mark.real_wait
 NEW = "https://site.test/results"
@@ -190,7 +190,7 @@ def test_unfilled_ignores_shrinking_old_results_sidebar_details_and_clocks():
         bar = [el(1, "link", "Side", page=True), el(2, "text", side, page=True)]
         main = [el(10 + i, role, name, page=True) for i, name in enumerate(names)]
         return screen(*bar, *main, url=url, address=Address.WEBSITE, loading=False, texts=35, areas=(
-            Area("sidebar", (Item("Side", (side,), 1),)), Area("main content", tuple(e.id for e in main))))
+            Area("sidebar", (Card("Side", (side,), 1),)), Area("main content", tuple(e.id for e in main))))
 
     old = view("https://site.test/old", ["A", "B", "C"])
     assert _unfilled(old, view(NEW, ["A", "B"]))  # an old item going away is not new content

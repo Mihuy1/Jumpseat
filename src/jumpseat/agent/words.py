@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import NamedTuple
 
-from ..types import PICTURE, Action, Element, Item, Kind, Line, Observation, number
+from ..types import PICTURE, Action, Element, Kind, Line, Observation, number
 
 OWNER_KINDS = ("row", "article", "group")
 AGREE_KINDS = ("popover", "form", "section")
@@ -19,7 +19,7 @@ class Phrase(NamedTuple):
 
 
 class Surround(NamedTuple):
-    """What a control belongs to: its item (Grouped list) or nearest row, article or group (Plain list)."""
+    """What a control belongs to: the nearest row, article or group around it."""
 
     title: str
     details: tuple[str, ...] = ()
@@ -30,18 +30,12 @@ def quote(text: str, limit: int = 90) -> str:
     return f"“{text if len(text) <= limit else text[: limit - 1] + '…'}”"
 
 
-def item_of(element: Element, obs: Observation) -> Item | None:
-    """The item an element belongs to, when the backend groups them."""
-    items = (i for area in obs.areas for i in area.entries if isinstance(i, Item))
-    return next((i for i in items if element.id == i.open or element.id in i.parts), None)
-
-
 class Surroundings:
     """An index for one observation, shared while checking several controls in it."""
 
     def __init__(self, obs: Observation, *, max_elements: int | None = None) -> None:
         self.obs = obs
-        self.elements = {e.id: e for e in obs.elements} if obs.outline else {}
+        self.elements = {e.id: e for e in obs.elements}
         self.paths: dict[int, tuple[Line, ...]] = {}
         self.multiple: dict[int, bool] = {}
         self.owners: dict[int, Surround | None] = {}
@@ -60,9 +54,6 @@ class Surroundings:
         visit(obs.outline, ())
 
     def of(self, element: Element) -> Surround | None:
-        if not self.obs.outline:
-            item = item_of(element, self.obs)
-            return Surround(item.title, item.details) if item else None
         if id(element) not in self.owners:
             self.owners[id(element)] = self._find(element)
         return self.owners[id(element)]
@@ -85,7 +76,7 @@ class Surroundings:
 
 
 def surround_of(element: Element, obs: Observation) -> Surround | None:
-    """The title and details of what `element` belongs to, from Items or the Plain list outline."""
+    """The title and details of what `element` belongs to, from the outline."""
     return Surroundings(obs).of(element)
 
 
@@ -268,20 +259,13 @@ def name_of(element: Element | None, obs: Observation) -> str:
     """What it is called, and what it belongs to when that says more."""
     if element is None:
         return "a spot I can’t identify"
-    if obs.outline:
-        name = quote(element.name) if element.name.strip() else f"a {element.role} without a name"
-        if element.closes:
-            owner = element.context
-        else:
-            found = surround_of(element, obs)
-            owner = found.title if found else ""
-        return f"{name} in {quote(owner)}" if owner and owner != element.name.strip() else name
-    item = item_of(element, obs)
-    if item and item.open == element.id:
-        return quote(item.title or element.name)
     name = quote(element.name) if element.name.strip() else f"a {element.role} without a name"
-    owner = item.title if item else element.context
-    return f"{name} in {quote(owner)}" if owner and owner != element.name else name
+    if element.closes or not obs.outline:  # found by sight in a window that could not be read
+        owner = element.context
+    else:
+        found = surround_of(element, obs)
+        owner = found.title if found else ""
+    return f"{name} in {quote(owner)}" if owner and owner != element.name.strip() else name
 
 
 def screens_of(count: float) -> str:

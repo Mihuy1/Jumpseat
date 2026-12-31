@@ -10,7 +10,7 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
-from jumpseat.desktop import macos, macos_apps, macos_read, macos_screen
+from jumpseat.desktop import macos, macos_apps, macos_read, macos_screen, plain
 from jumpseat.desktop.macos_tree import Node
 from jumpseat.types import Address, DesktopError, Rect
 
@@ -68,7 +68,7 @@ def test_link_address_is_carried_into_the_element(desktop, monkeypatch):
     destination = SimpleNamespace(absoluteString=lambda: "https://a.example/article#notes")
     link = ref("AXLink", AXTitle="Article", AXURL=destination)
     root, _ = macos_read.walk(ref("AXWebArea", link), WHOLE, deadline=float("inf"))
-    elements, _, _ = macos.read_tree([root], WHOLE)
+    elements = plain.read([root], WHOLE, browser=True).elements
     assert [(e.role, e.name, e.href) for e in elements] == [("link", "Article", "https://a.example/article#notes")]
 
 
@@ -78,7 +78,8 @@ def test_separators_do_not_make_a_menu_incomplete():
         return Node("AXMenuItem", place, place, title=title)
 
     menu = Node("AXMenu", WHOLE, WHOLE, kids=[item("PNG", 0), item("", 20), item("JPEG", 40)])
-    assert macos._menu_items([menu]) == len(macos.read_tree([menu], WHOLE)[0]) == 2
+    named = [e for e in plain.read([menu], WHOLE, browser=False).elements if e.name]
+    assert macos._menu_items([menu]) == len(named) == 2
     menu.kids.append(item("Scrolled away", 0, rect=False))
     assert macos._menu_items([menu]) == 3
 

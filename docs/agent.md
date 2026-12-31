@@ -13,7 +13,6 @@ When the model becomes available, the app and CLI resume that Request with `inst
 goes directly to planning even if the Current window changed while waiting.
 
 1. **Look.** `desktop.observe()` reads the Current window. `listing.describe()` writes the [Screen list](screen-list.md).
-   Cloud models and Holo use the Plain list by default.
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short Note (`note`, at most 400 characters) with a cloud model or a short `thought` (at most 200 characters)
    with Holo, one action, and whether that action completes the request (`request_complete`), as JSON under a
@@ -93,7 +92,7 @@ of two words can end the wait early. When the main content still looks unfinishe
 
 A tab that was open before doesn't get the 1 s. A page that was there before the action is never waited for again, even if it never
 finishes loading. The same with every model, and without the sign ([macos.md](macos.md)) nothing changes. Without a count of the texts, only the things in view
-decide. Measured in entries 45 and 46. Each wait leaves a line in the trace ([contracts.md](contracts.md)).
+decide. Why these numbers: [page-loading.md](research/page-loading.md). Each wait leaves a line in the trace ([contracts.md](contracts.md)).
 
 When the address stays the same and loading starts, the agent waits for the old page to give way. At least 15 new
 distinct page entries and 1.5 s of calm are enough to continue even if the browser still reports loading. An unreadable
@@ -137,7 +136,7 @@ left out, and shortens older steps in groups of five.
 
 When a cloud model changes a checkbox, switch, option button, slider or dropdown and code confirms the change, code adds
 the old value read just before it (`from …`) to the tool output, the run log, and the record kept for later Requests
-(decision 75). For an option button it names the option that was selected before in the same group; for `set_checked_many`
+(decision 72). For an option button it names the option that was selected before in the same group; for `set_checked_many`
 only the controls that actually changed are named. It is left out when the old value could not be read or the change could
 not be confirmed, such as when no option button of the group is seen to be deselected, and never recorded for text fields or password
 fields. Nor for `click_all`, which only says what was clicked. Cloud models are told that Jumpseat's recorded
@@ -193,10 +192,7 @@ In a window that was only partly read, the first three go by what is listed. The
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the
 words under `text`, the name typing uses, and they count the same. When the two disagree, code takes what is named: a text
-that has no number (searched for by sight), a thing elsewhere on the list with exactly that name, or, when the title of an
-item comes with the number of a button in it, what opens the item. A link in an item that only repeats the title, such as
-an address or the site's name before it, gives way to the title too. For the [Plain list](screen-list.md#the-plain-list),
-there are no Items, so the Item-based correction (`means_item`) does not run; the name checks stay.
+that has no number (searched for by sight), or a thing elsewhere on the list with exactly that name.
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
@@ -279,7 +275,7 @@ If the model names one thing exactly but gives the number of something called no
 
 **A control that is partly out of view.** Some native apps ignore a press on a control whose middle is out of view. The agent
 scrolls to such a control once (`_uncover`), finds the same one again, and only then asks for approval, moves the Assistant
-pointer to where it is now and presses once. If it can't tell which one it is any more, nothing is pressed. If the control can't be
+pointer to where it is now and presses once: a second press could make a slow button act twice. If it can't tell which one it is any more, nothing is pressed. If the control can't be
 scrolled to or doesn't move, it is pressed as it is. This also goes for `click_all`, `set_checked`, `set_checked_many` and `select_option`, but not for web
 pages, Instant Actions, or controls whose middle can be seen, which cost nothing extra.
 
@@ -302,7 +298,7 @@ clicks stay as they were.
 Cloud models can set checkboxes and dropdowns when eligible controls have numbers in the Screen list.
 
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
-  control is already in the requested state. Names are checked before a click. After the press the same control must
+  control is already in the requested state. Names are checked before a click, as a reference can stay the same when “Archive” becomes “Delete all”. After the press the same control must
   report the requested state in the same window and page, at the same spot within 12 points, with the same role and
   native ID. If its name changes, a full read must find it by reference. At least one other checkbox must be found
   by reference in both reads, and all such checkboxes must keep their names. If the original reference is gone,
@@ -342,12 +338,12 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
 - **Nor does a group with a button or link without a name.** Alone, one follows the ordinary questions: it is asked about
   only when what the model says of it is serious, such as "Delete". Just before the click it must be the very same control, with the same address and
   the same text around it. What the model says of it is a guess at what it does, so it is not corrected to another control of
-  that name. In the Grouped list, only the exact Item title redirects the click to the Item.
+  that name.
 - **Each one gets every check of a single click** when its turn comes, so "Delete" asks each time. No ends the whole group.
 - **Found again on a fresh screen:** the very same thing to the app (`Desktop.same`) that still shows the same, else the only one
   of that name both before and now. Two of one name that can't be told apart are not clicked. The same means the same name,
   context, and title and details of what it belongs to, numbers included, as lists reuse their rows.
-  The Plain list gets these from the [outline](screen-list.md#what-a-control-belongs-to). The Grouped list uses the Item. Only a tab may be renamed a little: unread counts,
+  These come from the [outline](screen-list.md#what-a-control-belongs-to). Only a tab may be renamed a little: unread counts,
   "playing".
 - **It stops** at a dialog or question that wasn't there, another window, another page (for things in a page), a thing it can't find,
   a tab that stays, the stop key or the user's input. After a dialog the request ends as "Please check" and the dialog stays open:
@@ -481,7 +477,7 @@ The same, for `scroll(direction, screens, id)` (`scrolling.go_by`): the distance
 
 ### Scrolling to a named place
 
-`scroll_to_text(on, highlight)`, cloud only (decisions 60 and 61). For a Request that names a place by what is there ("scroll
+`scroll_to_text(on, highlight)`, cloud only (decision 60). For a Request that names a place by what is there ("scroll
 to the comments", "take me past the introduction") and not by an amount. `on` is what a mark is on: an id, the words and the
 heading they are under. The planning model is told to use `scroll` and `scroll_to_percent` only for amounts.
 
@@ -496,7 +492,7 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 - **Done** only when the start of the place is in view on the same page, with nothing over it: "Scrolled to “Comments”", or
   "“Comments” was in view already". The Request goes on when the model says more is to be done.
 - **A highlight is drawn when the Request ends** (`Agent._highlighted`), on the very thing that was scrolled to, so that a later
-  Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same Item for
+  Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same control for
   different words. After a Pause during this check it reads the Current window again without repeating the Action.
   Nothing is scrolled back for it. The marks of a final answer go in the same drawing,
   and one place gets one mark. If the place is out of view or another page is in front by then: "I could not mark “Comments”,
@@ -544,8 +540,8 @@ without a specific place to mark. For showing one section, heading, result or pa
 - **It names, code places.** A mark has a shape, an id with perhaps the exact words, or an area; never a coordinate. Only ids it was shown count.
 - **Words win over an area.** A whole area is marked only without words. With words the area only says which of several is meant, and
   may be named loosely ("main" for "main content") if just one area fits. Words that aren't on the screen are a mark without a place,
-  also with an id, unless they are what the list says of that thing. In the Grouped list, of a table row and the link in it, the link counts.
-- **Plain list marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
+  also with an id, unless they are what the list says of that thing.
+- **Marks** cover the named control or text. An area can use a section kind such as `navigation`, its title, or an
   inferred area such as `sidebar`. A section mark spans its visible descendants. A section title can distinguish repeated
   kinds or narrow a text search. Words near a number are looked for in the same card or section first. Without another mark to guide it,
   Jumpseat prefers an exact name over a longer caption. Equally good matches are left unmarked. Text out of view is brought into view as below.
@@ -558,7 +554,7 @@ without a specific place to mark. For showing one section, heading, result or pa
   them. If the exact place isn't known, nothing is drawn: never a larger box instead.
 - **Code says what was drawn** ("Marked 2 things on the screen."), and how many places it didn't find. The panel leaves out the first, as
   the marks are on the screen. If nothing could be drawn, it says why and the result is "Please check". An answer to a question is still shown.
-- **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then (see decisions.md, 36).
+- **When an unusable answer is asked for again**, marks are still allowed, but Flash-Lite may leave them out then.
 
 ### Bringing it into view
 
@@ -632,7 +628,7 @@ says about the thing asked, scroll or open "show more" if it is likely there, el
 doesn't exist or make it up. For questions not about the open window, cloud models are told to answer simple, timeless facts directly
 without opening anything, and to use `search_web` for current or live information,
 recent events, specific prices, hours, specs, or anything uncertain instead of guessing or claiming no access. Holo isn't told, as it
-couldn't be tested. The model doesn't always follow this (decision 35). A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
+couldn't be tested. The model doesn't always follow this. A cloud model gets long texts of a page nearly in full ([screen-list.md](screen-list.md)).
 
 A closed section may not be in the accessibility tree at all. The control that opens it is listed as `closed`
 ([screen-list.md](screen-list.md#the-screen-list)), and `CLOUD_RULES` says that such a control may hold what neither the list nor `read_page` has:
@@ -715,8 +711,8 @@ and clicks chosen by sight use their existing checks.
 - The original, fresh, and extra views must be complete and free of secure input or secure focus. Page buttons require
   a known address, and an unreadable address prevents recovery.
 - The button must have a unique `desktop.same` match in each view and be distinguishable from same-name buttons by
-  context, area, and item. Matching native IDs are an additional check. Distinct IDs alone cannot disambiguate controls.
-- Both new views must preserve button state, item membership and opener status, app, window and title, page addresses,
+  context, area, and card. Matching native IDs are an additional check. Distinct IDs alone cannot disambiguate controls.
+- Both new views must preserve button state, what the button belongs to, app, window and title, page addresses,
   dialog, and editable-field context, focus, and non-secure values. Each view is checked against the safety rules and
   must produce the exact same approval question.
 - The button needs valid geometry. Its center may move up to 36 points per axis (`RECHECK_DRIFT`) from the original and
@@ -746,7 +742,7 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Letters clicked on an on-screen keyboard don't get the longer wait for tiles.
 - Only tabs of the window in front are found, and only if the browser lists them. A tab in another window is opened anew.
 - Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
-  parts of it embedded in another page. See entry 25 in [decisions.md](decisions.md).
+  parts of it embedded in another page. See entry 23 in [decisions.md](decisions.md).
 - Serious buttons are recognised by English words. "Delete" also asks where it only moves something to the trash.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.

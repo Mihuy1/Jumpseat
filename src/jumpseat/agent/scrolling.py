@@ -10,9 +10,9 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from ..desktop.areas import main_text
 from ..desktop.base import Desktop
-from ..desktop.grouping import main_text
-from ..types import END, DesktopError, Element, Item, Observation, Position, StaleTarget, Uncertain
+from ..types import END, DesktopError, Element, Observation, Position, StaleTarget, Uncertain
 from . import feeds
 from .words import quote, screens_of, to_place
 
@@ -61,7 +61,7 @@ def in_dialog(obs: Observation) -> bool:
     # A browser popover can be listed as a dialog beside the page. It doesn't make a page element
     # stand for a scrolling box inside a web dialog.
     page = {e.id for e in obs.elements if e.page}
-    return not page or any((entry.open if isinstance(entry, Item) else entry) in page for a in dialogs for entry in a.entries)
+    return not page or any(i in page for a in dialogs for i in a.entries)
 
 
 def is_main(obs: Observation, part: Element) -> bool:
@@ -80,8 +80,7 @@ def anchor(obs: Observation, main: Element | None = None) -> Element | None:
     if page is not None or found is not None:
         return page or found
     front = obs.areas[0].entries[:1] if obs.areas and obs.areas[0].name in ("dialog", "main content") else ()
-    ids = {i for entry in front for i in ((entry.open, *entry.parts) if isinstance(entry, Item) else (entry,))}
-    return next((e for e in obs.elements if e.id in ids and not e.secure), None)
+    return next((e for e in obs.elements if e.id in front and not e.secure), None)
 
 
 def where(desktop: Desktop, obs: Observation, main: Element | None = None) -> Position | None:

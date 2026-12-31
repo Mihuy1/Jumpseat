@@ -589,7 +589,7 @@ class CloudModelForm(QWidget):
         model_head.setSpacing(14)
         model_meta = _meta(
             "Model",
-            "Vision support lets Jumpseat click Items apps don’t describe.",
+            "Vision support lets Jumpseat click items apps don’t describe.",
         )
         self.model_title, self.model_hint = model_meta[1], model_meta[2]
         self.model_combo = StyledComboBox()

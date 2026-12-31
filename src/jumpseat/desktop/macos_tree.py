@@ -6,24 +6,16 @@ anywhere. `macos_read` produces the nodes.
 from __future__ import annotations
 
 import re
-from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
-from itertools import islice
 from typing import Any
 
 from ..types import Element, ListInfo, Rect, number
 
-# Far above what the model is shown (`listing` trims to its limit), so that a long sidebar can't push
-# the content out before areas and items are known.
-MAX_ELEMENTS = 600
-MAX_UNNAMED = 32
-MAX_TEXTS = 300  # more only where controls leave room
 MAX_NAME = 120
 MAX_VALUE = 2000
 MAX_FULL = 4000  # characters of one long text of a page, see `Element.full`
 READABLE = 8  # points; of a text in a page that shows less than this, nothing can be read
-TILES = 150  # characters; what `listing` shows of a text without cutting it
 
 ROLES = {
     "AXButton": "button",
@@ -50,7 +42,7 @@ INPUTS = {"textfield", "textarea", "combobox", "slider"}
 # Those of web pages that may say open or closed. Not dropdowns: "closed" would make a model open one before
 # `select_option`, or click a search field that has suggestions.
 FOLDING_ROLES = {"button", "link", "row", "checkbox"}
-EDITOR_ROLES = {"AXTextField", "AXTextArea", "AXComboBox"}
+
 TEXT_ROLES = {"AXStaticText", "AXHeading"}
 # Scroll bars and window controls are noise in the list; keys and scrolling cover them.
 IGNORED_ROLES = {
@@ -131,7 +123,7 @@ class Handle:
     row_name: str = ""
     row_text: str = ""  # of the row it is or is in, see `row_text`
     window_key: str = ""
-    text_refs: tuple[Any, ...] = ()  # source fragments of a joined Plain list text
+    text_refs: tuple[Any, ...] = ()  # source fragments of a joined text
 
 
 def clean(text: Any, limit: int = MAX_NAME) -> str:
@@ -315,95 +307,14 @@ def _is_ignored(node: Node) -> bool:
     return node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES
 
 
-def _can_visit_in_editor(node: Node) -> bool:
-    return not node.secure and not _is_ignored(node) and node.role != "AXMenu" and _is_shown(node)
-
-
-def _is_editor(node: Node) -> bool:
-    return _can_visit_in_editor(node) and node.editable and node.role in EDITOR_ROLES
-
-
-def _wraps_editor(node: Node) -> bool:
-    for kid in node.kids:
-        if not _can_visit_in_editor(kid):
-            continue
-        if _is_editor(kid):
-            return True
-        if (kid.role == "AXButton" or kid.role not in ROLES) and _wraps_editor(kid):
-            return True
-    return False
-
-
 class _Builder:
-    def __init__(self, window: Node | None, usable: Rect | None = None, unnamed: bool = False) -> None:
-        self.usable, self.unnamed = usable, unnamed
+    def __init__(self, window: Node | None, usable: Rect | None = None) -> None:
+        self.usable = usable
         self.window_title = clean(window.title) if window else ""
         self.window_rect = window.rect if window else None
         self.elements: list[Element] = []
         self.paths: dict[int, tuple[Node, ...]] = {}  # id(element) -> ancestors, outermost first
         self.nodes: dict[int, Node] = {}  # id(element) -> the node it was made from
-
-    def visit(self, node: Node, path: tuple[Node, ...], context: str, row: Node | None) -> None:
-        if node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES:
-            return
-        parent = path[-1] if path else None
-        role = role_of(node, parent)
-        if is_text(node):
-            repeats_title = parent and parent.role == "AXWindow" and own_text(node) == parent.title
-            # Titles are often links inside headings: then the link is the element, not the text.
-            if holds_control(node):
-                before = len(self.elements)
-                self.visit_kids(node, path, context, row)
-                if any(e.name for e in self.elements[before:]):
-                    return
-            if row is None and not repeats_title:
-                self.add(node, "text", own_text(node), path, context, row)
-            return
-        if role == "row":
-            self.visit_row(node, path, context, row)
-            return
-        if role:
-            if not self.repeats_row(node, role, row):
-                self.add(node, role, name_of(node, role), path, context, row)
-            # A pressable block such as a post is one element and still holds its own controls.
-            if node.pressable and node.role not in ROLES and holds_control(node):
-                self.visit_kids(node, path, context, row)
-            elif (
-                node.role == "AXButton" and node.web and _can_visit_in_editor(node)
-                and _wraps_editor(node)
-            ):
-                self.visit_editor_controls(node, path, context, row)
-            return
-        if node.web and row is None and self.add_tiles(node, path, context):
-            return
-        if node.web and row is None and self.add_paragraph(node, path, context):
-            return
-        inner = container_name(node, context)
-        if node.role != "AXWindow" and self.repeats_title(node, inner):
-            inner = context
-        self.visit_kids(node, path, inner, row)
-
-    def visit_editor_controls(
-        self, node: Node, path: tuple[Node, ...], context: str, row: Node | None
-    ) -> None:
-        """A web composer can wrap the editor and its own action buttons in one button."""
-        path = (*path, node)
-        for kid in node.kids:
-            if not _can_visit_in_editor(kid):
-                continue
-            if _is_editor(kid):
-                self.visit(kid, path, context, row)
-                continue
-            if kid.role == "AXButton":
-                if (name := name_of(kid, "button")) or self.unnamed:
-                    self.add(kid, "button", name, path, context, row)
-                if _wraps_editor(kid):
-                    self.visit_editor_controls(kid, path, context, row)
-                continue
-            if kid.role in ROLES or (kid.pressable and not _wraps_editor(kid)):
-                continue
-            if kid.kids:
-                self.visit_editor_controls(kid, path, context, row)
 
     def repeats_title(self, node: Node, name: str) -> bool:
         """Browsers repeat the page title on several containers around and in the page. A smaller
@@ -415,71 +326,6 @@ class _Builder:
             return True
         a, b = node.rect, self.window_rect
         return name in title and not (a and b and a.w * a.h < b.w * b.h / 2)
-
-    def visit_kids(
-        self, node: Node, path: tuple[Node, ...], context: str, row: Node | None
-    ) -> None:
-        # Web pages are already in reading order; native views often are not.
-        for kid in node.kids if node.web else in_reading_order(node.kids):
-            self.visit(kid, (*path, node), context, row)
-
-    def visit_row(
-        self, node: Node, path: tuple[Node, ...], context: str, outer: Node | None
-    ) -> None:
-        name = name_of(node, "row")
-        controls = sum(1 for n in node.walk() if n is not node and role_of(n) not in ("", "row"))
-        layout = node.web and (controls > 8 or len(name) >= MAX_NAME or only_links(node))
-        # A row that one of its controls names in full is one thing, however long.
-        if not name or outer is not None or layout and not (node.web and row_labels(node)):
-            self.visit_kids(node, path, context, outer)
-            return
-        self.add(node, "row", name, path, context, None)
-        self.visit_kids(node, path, clean(name, 60), node)
-
-    def repeats_row(self, node: Node, role: str, row: Node | None) -> bool:
-        """File lists show names as rename fields; the row itself already says the name."""
-        return (
-            row is not None and not node.web and role == "textfield"
-            and not node.focused and not node.title and bool(node.value)
-        )
-
-    def add_tiles(self, node: Node, path: tuple[Node, ...], context: str) -> bool:
-        """Pictures side by side that each say something, such as the letters on a game's board. Told line by
-        line and with repeats, because the place of each one matters."""
-        tiles = [_unwrapped(n) for n in node.kids if n.visible]
-        if len(tiles) < 2 or not all(
-                n.role == "AXImage" and n.visible and own_text(n) and not n.pressable and not holds_control(n)
-                for n in tiles):
-            return False
-        while tiles:
-            first = tiles[0]
-            line = [n for n in tiles if _same_line(first.visible, n.visible)]
-            tiles = [n for n in tiles if n not in line]
-            while line:  # in pieces that are not cut short later
-                size = 1
-                while size < len(line) and len(_tiles(line[:size + 1])) <= TILES:
-                    size += 1
-                part, line = line[:size], line[size:]
-                spot = part[0].visible
-                end = part[-1].visible
-                box = Rect(spot.x, spot.y, end.x + end.w - spot.x, spot.h)
-                self.add(Node("AXStaticText", box, box, web=True, ref=part[0].ref), "text", _tiles(part),
-                         path, context, None)
-        return True
-
-    def add_paragraph(self, node: Node, path: tuple[Node, ...], context: str) -> bool:
-        """Chromium splits one sentence into several text nodes; join them back."""
-        inside = list(node.walk())[1:]
-        if not inside or any(role_of(n) for n in inside):
-            return False
-        if any(sum(_unwrapped(k).role == "AXImage" and bool(own_text(_unwrapped(k))) for k in n.kids) > 1
-               for n in inside):
-            return False  # rows of tiles, see `add_tiles`
-        text = inner_text(node)
-        if not text or len(text) > 300:
-            return False
-        self.add(node, "text", text, path, context, None)
-        return True
 
     def add(
         self, node: Node, role: str, name: str, path: tuple[Node, ...], context: str,
@@ -526,10 +372,6 @@ def _unwrapped(node: Node) -> Node:
     while node.role == "AXGroup" and len(node.kids) == 1 and not own_text(node):
         node = node.kids[0]
     return node
-
-
-def _tiles(line: list[Node]) -> str:
-    return "; ".join(own_text(n) for n in line)
 
 
 def only_links(row: Node) -> bool:
@@ -673,88 +515,8 @@ def tab_places(roots: list[Node]) -> tuple[tuple[str, Rect], ...] | None:
 
     complete = all(visit(root, None) for root in roots)
     return tuple(found) if complete else None
-
-
-def build(roots: list[Node]) -> tuple[list[Element], bool]:
-    """Elements with ids from 1, and whether some were left out to keep the list short."""
-    elements, shortened, _ = read_tree(roots, unnamed=False)
-    return elements, shortened
-
-
 # The app's own word for it. In another language a browser's tabs are closed with its shortcut instead.
 CLOSE_NAME = re.compile(r"close\b", re.IGNORECASE)
-
-
-def close_buttons(elements: list[Element], where: dict[int, tuple[tuple[Node, ...], Node]],
-                  browser: bool) -> list[Element]:
-    """The close button of each tab of the app's own, as further elements. The usual walk stops at the tab.
-    A browser hides the buttons when its tabs get narrow: then one is made up,
-    so that every tab can be picked for closing."""
-    found: list[Element] = []
-    for tab in elements:
-        if tab.role != "tab" or tab.page:
-            continue
-        node = where[tab.id][1]
-        button = next((
-            n for n in node.walk() if n is not node and n.visible and role_of(n) == "button"
-            and (n.subrole == "AXCloseButton" or CLOSE_NAME.match(name_of(n, "button")))), None)
-        if button is None and not browser:
-            continue
-        rect, handle = tab.rect, replace(tab.handle)
-        if button is not None:
-            rect = button.visible
-            handle = Handle(button.ref, button.rect or rect, rect.center, name_of(button, "button"))
-        found.append(Element(
-            id=len(elements) + len(found) + 1, role="button", name="Close", rect=rect, context=tab.name,
-            handle=handle, closes=tab.id, unshown=button is None))
-    return found
-
-
-def read_tree(
-    roots: list[Node], usable: Rect | None = None, *, unnamed: bool = True,
-) -> tuple[list[Element], bool, dict[int, tuple[tuple[Node, ...], Node]]]:
-    """Like `build`, plus where each element id came from: its ancestors and its node. `usable`: the part of the
-    display that the Dock and the menu bar leave free. Holo leaves `unnamed` off to keep its list small."""
-    builder = _Builder(next((r for r in roots if r.role == "AXWindow"), None), usable, unnamed)
-    for root in roots:
-        builder.visit(root, (), "", None)
-    elements = _label_from_neighbours(builder.elements)
-    elements = _without_link_preview(elements, builder.paths, roots)
-    icons = _icons(elements, builder.nodes) if unnamed else set()
-    elements = [e for e in elements if e.name or e.role in INPUTS or e.focused or id(e) in icons]
-    elements = _without_repeats(elements, builder.nodes, builder.paths)
-    _tell_twins_apart(elements, builder.paths, unnamed)
-    kept = _cap(elements)
-    for i, element in enumerate(kept, 1):
-        element.id = i
-    where = {e.id: (builder.paths[id(e)], builder.nodes[id(e)]) for e in kept}
-    return kept, len(kept) < len(elements), where
-
-
-def _icons(elements: list[Element], nodes: dict[int, Node]) -> set[int]:
-    """The first buttons and links without a name that are worth listing. Not a picture that leads where a link with a name
-    does, nor a box around a field."""
-    told = {e.href for e in elements if e.name and e.role == "link" and e.href.startswith("http") and "#" not in e.href}
-    found = [id(e) for e in elements if e.nameless and e.enabled and e.href not in told and not _wraps_editor(nodes[id(e)])]
-    return set(found[:MAX_UNNAMED])
-
-
-def _without_link_preview(
-    elements: list[Element], paths: dict[int, tuple[Node, ...]], roots: list[Node]
-) -> list[Element]:
-    """A browser shows where a link leads in a small bubble over the bottom of the page. It is its
-    own text, outside the page, written like an address."""
-    pages = [n.visible for r in roots for n in r.walk() if n.role == "AXWebArea" and n.visible]
-
-    def preview(e: Element) -> bool:
-        if e.role != "text" or " " in e.name or not ("/" in e.name or "." in e.name):
-            return False
-        if any(n.role == "AXWebArea" for n in paths[id(e)]):
-            return False
-        x, y = e.rect.center
-        return any(p.contains(x, y) and y > p.y + p.h - 40 for p in pages)
-
-    return [e for e in elements if not preview(e)]
 
 
 def _label_from_neighbours(elements: list[Element]) -> list[Element]:
@@ -789,99 +551,57 @@ def _label_distance(e: Element, label: Element) -> float | None:
     return None
 
 
-def _norm(name: str) -> str:
-    return name.casefold().strip(" :*…")
-
-
-def _without_repeats(
-    elements: list[Element], nodes: dict[int, Node], paths: dict[int, tuple[Node, ...]]
-) -> list[Element]:
-    """Drop labels that only repeat a control's name, and the same control listed twice. A heading says what the things under
-    it are, so it only goes when the control lies over it, not for one beside it, such as a tab or an entry of a menu."""
-    by_name: dict[str, list[Element]] = defaultdict(list)
-    for e in elements:
-        if e.role != "text":
-            by_name[_norm(e.name)].append(e)
-    out: list[Element] = []
-    seen: list[Element] = []
-    for e in elements:
-        if e.role == "text":
-            near = intersect if any(n.role == "AXHeading" for n in nodes[id(e)].walk()) else _near
-            if any(near(c.rect, e.rect) for c in by_name.get(_norm(e.name), ())):
-                continue
-        elif any(
-            s.name == e.name and s.role != "row" and _overlap(s.rect, e.rect) > 0.8
-            and (e.name or (s.nameless, s.href) == (e.nameless, e.href))
-            and not _is_composer_editor(s, e, nodes, paths)
-            for s in seen
-        ):
-            continue
-        else:
-            seen.append(e)
-        out.append(e)
-    return out
-
-
-def _is_composer_editor(
-    outer: Element, inner: Element, nodes: dict[int, Node], paths: dict[int, tuple[Node, ...]]
-) -> bool:
-    outer_node = nodes[id(outer)]
-    return (
-        inner.editable and not outer.editable
-        and outer_node.role == "AXButton" and outer_node.web
-        and nodes[id(inner)].role in EDITOR_ROLES
-        and any(ancestor is outer_node for ancestor in paths[id(inner)])
-    )
-
-
 def _near(a: Rect, b: Rect) -> bool:
     dx = max(a.x - (b.x + b.w), b.x - (a.x + a.w), 0)
     dy = max(a.y - (b.y + b.h), b.y - (a.y + a.h), 0)
     return dx <= 150 and dy <= 30
 
 
-def _overlap(a: Rect, b: Rect) -> float:
-    both = intersect(a, b)
-    return both.w * both.h / max(a.w * a.h, b.w * b.h, 1) if both else 0.0
+def by_itself(node: Node) -> Element | None:
+    """What a click by sight lands on, as one element: a control is called by all that is written in it, also in the
+    controls inside it, so that questions are about all of it. None for a container, and for what has no name."""
+    if node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES:
+        return None
+    role = role_of(node)
+    if is_text(node):  # a title is often a link inside a heading: then the link is meant, not the text
+        role = "" if holds_control(node) and any(map(_named_inside, node.kids)) else "text"
+        name = own_text(node)
+    elif role == "row":
+        name = name_of(node, role)
+        controls = sum(1 for n in node.walk() if n is not node and role_of(n) not in ("", "row"))
+        layout = node.web and (controls > 8 or len(name) >= MAX_NAME or only_links(node))
+        # A row that one of its controls names in full is one thing, however long.
+        role = "" if not name or layout and not row_labels(node) else role
+    elif role:
+        name = name_of(node, role)
+    else:
+        name = _paragraph(node) if node.web else ""
+        role = "text" if name else ""
+    if not role or not (name or role in INPUTS or node.focused):
+        return None
+    builder = _Builder(None)
+    builder.add(node, role, name, (), "", None)
+    return builder.elements[0] if builder.elements else None
 
 
-def _tell_twins_apart(elements: list[Element], paths: dict[int, tuple[Node, ...]], unnamed: bool) -> None:
-    """Five "Delete" buttons are useless without what each belongs to: use the text of the largest
-    surrounding block that holds only one of them."""
-    counts = Counter(e.key for e in elements if e.role != "text")
-    for e in elements:
-        icon = unnamed and e.nameless
-        if e.role in ("text", "row") or (counts[e.key] < 2 and not (icon and not e.context)):
-            continue
-        for ancestor in reversed(paths[id(e)]):
-            if icon and ancestor.role in ("AXWindow", "AXWebArea"):
-                break
-            twins = (
-                n for n in ancestor.walk()
-                if (role := role_of(n)) == e.role and name_of(n, role) == e.name
-            )
-            if len(list(islice(twins, 2))) > 1:
-                break
-            around = clean(inner_text(ancestor, skip_controls=True), 60)
-            if around and around != e.name:
-                e.context = around
-                if icon:
-                    break  # the nearest label, before a whole page gets taken for it
+def _named_inside(node: Node) -> bool:
+    if node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES:
+        return False
+    role = role_of(node)
+    if (role or is_text(node)) and _is_shown(node) and name_of(node, role):
+        return True
+    return any(map(_named_inside, node.kids))
 
 
-def _cap(elements: list[Element]) -> list[Element]:
-    """Rows, fields and whatever is selected or focused always stay: a task is about them, and a
-    missing one must mean that it isn't there."""
-
-    def matters(e: Element) -> bool:
-        if e.role == "tab" and not e.page:
-            return True
-        return e.role == "row" or e.editable or e.selected or e.focused
-
-    keep = {id(e) for e in elements if matters(e)}
-    texts = [e for e in elements if e.role == "text" and id(e) not in keep]
-    controls = [e for e in elements if e.role != "text" and id(e) not in keep]
-    room = max(MAX_ELEMENTS - len(keep), 0)
-    keep |= {id(e) for e in controls[: max(room - min(len(texts), MAX_TEXTS), 0)]}
-    keep |= {id(e) for e in texts[: max(MAX_ELEMENTS - len(keep), 0)]}
-    return [e for e in elements if id(e) in keep]
+def _paragraph(node: Node) -> str:
+    """Chromium splits one sentence into several text nodes."""
+    inside = list(node.walk())[1:]
+    if not inside or any(role_of(n) for n in inside):
+        return ""
+    if any(sum(_unwrapped(k).role == "AXImage" and bool(own_text(_unwrapped(k))) for k in n.kids) > 1 for n in inside):
+        return ""  # pictures side by side that each say something
+    tiles = [_unwrapped(n) for n in node.kids if n.visible]
+    if len(tiles) > 1 and all(n.role == "AXImage" and n.visible and own_text(n) for n in tiles):
+        return ""
+    text = inner_text(node)
+    return text if len(text) <= 300 else ""

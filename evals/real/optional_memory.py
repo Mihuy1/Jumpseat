@@ -2,7 +2,7 @@
 
 python -m evals.real.optional_memory --run > /tmp/memory.jsonl
 
-It needs the cloud prompt with `thought`, so it runs on commit 7e6e08e, not since Notes replaced it (decision 77).
+It needs the cloud prompt with `thought`, so it runs on commit 7e6e08e, not since Notes replaced it (decision 72).
 """
 import argparse
 import json

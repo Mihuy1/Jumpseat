@@ -1,4 +1,4 @@
-"""The runner for the Screen list comparison (evals/real/listbench.py): what its guard lets through and when a run ends.
+"""The runner for Requests with real clicks (evals/real/listbench.py): what its guard lets through and when a run ends.
 Everything is pretended: nothing here reads or touches the computer, and the names are invented."""
 import sys
 from pathlib import Path
@@ -338,8 +338,8 @@ class Gated(listguard.Gated, FakeDesktop):
         return False
 
 
-def page(*elements, grouped=False):
-    return screen(*elements, app_id="test.browser", window="A page", url="https://www.youtube.com/", grouped=grouped)
+def page(*elements):
+    return screen(*elements, app_id="test.browser", window="A page", url="https://www.youtube.com/")
 
 
 def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
@@ -357,16 +357,12 @@ def test_a_refused_click_never_reaches_the_app_and_eight_actions_are_the_most():
     assert "the test does not allow this" in model.prompts[1]  # the model is told, it isn't asked to behave
 
 
-@pytest.mark.parametrize("screen_list", listbench.LISTS)
-def test_the_model_gets_the_instructions_that_the_app_gives_with_each_list(screen_list):
-    desktop = FakeDesktop(page(el(1, "button", "Play", page=True), grouped=screen_list == "grouped"))
+def test_the_model_gets_the_instructions_that_the_app_gives():
+    desktop = FakeDesktop(page(el(1, "button", "Play", page=True)))
     model = FakeModel(click(1))
-    desktop.plain_list = False
     model.host = "cloud.example"
-    listbench.agent(desktop, model, listbench.Job(listbench.requests()[0], "luna", screen_list)).run("play it")
-    assert desktop.plain_list is (screen_list == "plain")
-    assert model.all_messages[0][0]["content"] == prompt.messages(
-        "", [], "", draws=True, cloud=True, plain_list=screen_list == "plain")[0]["content"]
+    listbench.agent(desktop, model, listbench.Job(listbench.requests()[0], "luna")).run("play it")
+    assert model.all_messages[0][0]["content"] == prompt.messages("", [], "", draws=True, cloud=True)[0]["content"]
 
 
 def test_another_app_in_front_ends_the_run_and_nothing_more_is_read_or_sent():
@@ -502,16 +498,13 @@ def test_a_captcha_is_no_wrong_answer_and_the_run_can_be_repeated():
 
 # --- the plan and the loop --------------------------------------------------------------------------------------------------
 
-def test_every_request_runs_with_both_lists_one_after_the_other():
+def test_the_first_model_does_every_request_and_the_other_the_first_of_each_place():
     requests = listbench.requests()
     places = [r.place for r in requests]
     assert len(requests) == 24 and all(places.count(p) == 2 for p in listguard.PLACES) and len(listguard.PLACES) == 12
     jobs = listbench.plan(requests)
-    assert [sum(j.model == m for j in jobs) for m in ("flash38", "luna")] == [48, 24]
-    pairs = list(zip(jobs[::2], jobs[1::2], strict=True))
-    assert all((a.request, a.model) == (b.request, b.model) and {a.screen_list, b.screen_list} == {"grouped", "plain"}
-               for a, b in pairs)
-    assert {a.screen_list for a, _ in pairs} == {"grouped", "plain"}  # neither always goes first
+    assert [sum(j.model == m for j in jobs) for m in ("flash38", "luna")] == [24, 12]
+    assert len({j.request.place for j in jobs if j.model == "luna"}) == 12
 
 
 def test_a_touch_pauses_the_test_and_the_run_is_done_again():

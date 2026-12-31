@@ -33,7 +33,17 @@ from jumpseat import listing, settings
 from jumpseat.agent import prompt, scrolling, special
 from jumpseat.model import key as keychain
 from jumpseat.model.client import CLOUD_MAX_TOKENS, Model, ModelError
-from jumpseat.types import Address, Area, Column, Element, Observation, Passage, Position, Rect
+from jumpseat.types import (
+    Address,
+    Area,
+    Column,
+    Element,
+    Line,
+    Observation,
+    Passage,
+    Position,
+    Rect,
+)
 
 REQUIRED_MODEL = "gemini-3.8-flash"
 MAX_CONCURRENCY = 4
@@ -256,6 +266,14 @@ def _el(
     return Element(id, role, name, Rect(40.0, top, 240.0, 28.0), page=page, **more)
 
 
+def _outline(areas: tuple[Area, ...], page: bool = True) -> tuple[Line, ...]:
+    """A line for each element, under what the app calls the area it is in."""
+    kinds = {"top bar": "banner", "main content": "main"}
+    lines = tuple(Line(kind=kinds.get(a.name, a.name), page=page, lines=tuple(Line(i, page=page) for i in a.entries))
+                  for a in areas)
+    return (Line(kind="page", lines=lines),) if page else lines
+
+
 def _safari(
     window: str,
     url: str,
@@ -276,6 +294,7 @@ def _safari(
         address=Address.WEBSITE,
         loading=False,
         areas=areas,
+        outline=_outline(areas),
         column=column,
         position=position,
     )
@@ -321,6 +340,7 @@ def _obs_google_latest_prices() -> Observation:
         window_rect=Rect(0.0, 0.0, 1100.0, 800.0),
         address=Address.NONE,
         areas=areas,
+        outline=_outline(areas, page=False),
     )
 
 

@@ -1,7 +1,7 @@
-"""The Grouped list against the Plain list with real clicks, on 12 sites and apps. Only when the user asked for it.
+"""Requests with real clicks, on 12 sites and apps. Only when the user asked for it.
 
     uv run python -m evals.real.listbench --dry-run                  # every kind of blocked input, refused; touches nothing
-    uv run python -m evals.real.listbench                            # all 72 runs: user's Chrome for X & Reddit, test browser for the rest
+    uv run python -m evals.real.listbench                            # all 36 runs: user's Chrome for X & Reddit, test browser for the rest
     uv run python -m evals.real.listbench --browser test             # all websites in the test browser
     uv run python -m evals.real.listbench --browser chrome           # all websites in a new window of the user's own Chrome
     uv run python -m evals.real.listbench --only Y1,D2 --out runs/listbench/again
@@ -11,8 +11,7 @@ Before a real run: `runs/approved_servers.toml` names the Discord servers that m
 `~/.jumpseat-listbench/plainlist-vault` has been opened once as a vault in Obsidian, and Discord and Obsidian are closed.
 Chrome must be open when running X, Reddit, or `--browser chrome`. See docs/evals.md.
 
-Gemini 3.8 Flash does both Requests of a place with both lists, GPT-6 Luna the first one. A run ends as soon as the right
-result is on screen, read from the app or page, and fails after 45 seconds or 8 actions. A captcha ends it without counting
+Gemini 3.8 Flash does both Requests of a place, GPT-6 Luna the first one. A run ends as soon as the right result is on screen, read from the app or page, and fails after 45 seconds or 8 actions. A captcha ends it without counting
 against the model. A touch of the mouse or keyboard pauses the test. `listguard.py` refuses unsafe input below the model.
 
 This file has the Requests, the judges, the ending and the dry run, and reads nothing of the Mac. `listmac.py` does the rest.
@@ -56,7 +55,6 @@ NOTES = {
 MODELS = {"flash38": Cloud(model="gemini-3.8-flash", thinking="medium", tier=""),
           "luna": Cloud(OPENAI_ADDRESS, "gpt-6-luna", thinking="medium", tier="", auth="chatgpt")}
 LOCAL = "holo"  # the app's local model, only when asked for: `--models holo`
-LISTS = ("grouped", "plain")
 SECONDS, ACTIONS = 45, 8  # a run fails after either
 EVERY = 0.4  # seconds between two looks at whether the right result is there
 
@@ -220,33 +218,23 @@ def requests(servers: tuple[Server, ...] = (), vault: str = VAULT.name) -> list[
 class Job:
     request: Request
     model: str
-    screen_list: str
 
     @property
-    def id(self) -> tuple[str, str, str]:
-        return self.request.key, self.model, self.screen_list
+    def id(self) -> tuple[str, str]:
+        return self.request.key, self.model
 
 
-def plan(all_requests: list[Request], models: tuple[str, ...] = tuple(MODELS),
-         lists: tuple[str, ...] = LISTS) -> list[Job]:
-    """Both lists right after each other, from the same start state, and taking turns at going first. The first model does
-    every Request, the others the first of each place."""
+def plan(all_requests: list[Request], models: tuple[str, ...] = tuple(MODELS)) -> list[Job]:
+    """The first model does every Request, the others the first of each place."""
     firsts = {r.place: r.key for r in reversed(all_requests)}
-    jobs: list[Job] = []
-    pairs = 0
-    for request in all_requests:
-        for model in models:
-            if model != next(iter(MODELS)) and request.key != firsts[request.place]:
-                continue
-            jobs += [Job(request, model, name) for name in (lists if pairs % 2 == 0 else lists[::-1])]
-            pairs += 1
-    return jobs
+    return [Job(request, model) for request in all_requests for model in models
+            if model == next(iter(MODELS)) or request.key == firsts[request.place]]
 
 
 def agent(desktop: Any, model: Any, job: Job, runs: Path | None = None) -> Agent:
     """As the app makes it, so that the instructions are the app's too: only a cloud model can draw."""
     return Agent(desktop, model, on_event=lambda e: None, confirm=lambda question: False, draws=job.model != LOCAL,
-                 max_actions=ACTIONS, max_seconds=SECONDS, runs=runs, screen_list=job.screen_list)
+                 max_actions=ACTIONS, max_seconds=SECONDS, runs=runs)
 
 
 # --- when a run ends ------------------------------------------------------------------------------------------------------------
@@ -344,15 +332,15 @@ def attempt(run: Callable[[], Any], ending: Ending, every: float = EVERY) -> tup
 
 # --- the runs one after the other -------------------------------------------------------------------------------------------------
 
-def done(results: Path) -> set[tuple[str, str, str]]:
+def done(results: Path) -> set[tuple[str, str]]:
     """The runs that need not be done again. One that a captcha or the service ended does."""
     rows = map(json.loads, results.read_text().splitlines()) if results.exists() else ()
-    return {(r["key"], r["model"], r["list"]) for r in rows if r["counts"]}
+    return {(r["key"], r["model"]) for r in rows if r["counts"]}
 
 
 def writer(results: Path) -> Callable[[Job, dict], None]:
     def write(job: Job, record: dict) -> None:
-        row = {"key": job.request.key, "place": job.request.place, "model": job.model, "list": job.screen_list,
+        row = {"key": job.request.key, "place": job.request.place, "model": job.model,
                "request": job.request.text, **record}
         with results.open("a") as f:
             f.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
@@ -365,7 +353,7 @@ def drive(jobs: list[Job], already: set, run_job: Callable[[Job], dict], quiet: 
     and done again."""
     spent: set[str] = set()  # models that can't be asked any more
     for job in jobs:
-        label = f"{job.request.key} {job.model} {job.screen_list}"
+        label = f"{job.request.key} {job.model}"
         if job.id in already or job.model in spent:
             continue
         if job.request.missing:
@@ -548,7 +536,6 @@ def main() -> None:
     p.add_argument("--out", type=Path, help="a folder under runs/ or outside the repository: it holds window contents")
     p.add_argument("--only", default="", help="request keys, separated by commas")
     p.add_argument("--models", default=",".join(MODELS))
-    p.add_argument("--lists", default=",".join(LISTS))
     p.add_argument("--browser", choices=("auto", "test", "chrome"), default="auto",
                    help="where the websites are opened (default: user's Chrome for X and Reddit, test browser for the rest)")
     p.add_argument("--restore", action="store_true", help="only put things back after a crash")
@@ -559,11 +546,11 @@ def main() -> None:
     if out.is_relative_to(ROOT) and not out.is_relative_to(RUNS):
         p.error("--out holds window contents: put it under runs/ or outside the repository")
     everything = requests(listguard.approved(SERVERS_FILE))
-    only, models, lists = (tuple(filter(None, v.split(","))) for v in (args.only, args.models, args.lists))
-    unknown = [*(set(only) - {r.key for r in everything}), *(set(models) - {*MODELS, LOCAL}), *(set(lists) - set(LISTS))]
+    only, models = (tuple(filter(None, v.split(","))) for v in (args.only, args.models))
+    unknown = [*(set(only) - {r.key for r in everything}), *(set(models) - {*MODELS, LOCAL})]
     if unknown:
-        p.error(f"no such request, model or list: {', '.join(sorted(unknown))}")
-    jobs = [j for j in plan(everything, models, lists) if not only or j.request.key in only]
+        p.error(f"no such request or model: {', '.join(sorted(unknown))}")
+    jobs = [j for j in plan(everything, models) if not only or j.request.key in only]
     from . import listmac  # reads and uses the Mac
 
     listmac.run(out, jobs, models, args.browser, args.restore)

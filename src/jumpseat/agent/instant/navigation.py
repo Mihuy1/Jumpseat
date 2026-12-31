@@ -12,7 +12,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from ...types import Action, Address, Element, Item, Kind, Observation, Rect
+from ...types import Action, Address, Element, Kind, Observation, Rect
 
 _VOCAB_PATH = Path(__file__).with_name("navigation.json")
 _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
@@ -114,13 +114,7 @@ def _strip_polite_suffix(text: str, suffixes: tuple[str, ...]) -> str:
 
 
 def _area_map(obs: Observation) -> dict[int, str]:
-    out: dict[int, str] = {}
-    for area in obs.areas:
-        for entry in area.entries:
-            ids = (entry.open, *entry.parts) if isinstance(entry, Item) else (entry,)
-            for element_id in ids:
-                out[element_id] = area.name
-    return out
+    return {i: area.name for area in obs.areas for i in area.entries}
 
 
 def _valid_rect(rect: Rect) -> bool:

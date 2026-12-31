@@ -78,8 +78,7 @@ so you do not need to restart Jumpseat:
 If the planning model fails to start, use **Settings**, **Retry** or the keyboard button to type a Request.
 A mistake in `config.toml` is reported with its line.
 
-Cloud models and Holo read the Current window as a [Plain list](docs/screen-list.md#the-plain-list) by default.
-To use the Grouped list, set `screen_list = "grouped"` at the top of `config.toml` and restart Jumpseat.
+Cloud models and Holo read the Current window as a [Screen list](docs/screen-list.md).
 
 - **Another cloud model or service:** in Settings or `config.toml`, change `model`, `thinking`, or `address` for
   OpenAI (`https://api.openai.com/v1`), OpenRouter (`https://openrouter.ai/api/v1`), Cerebras
@@ -160,7 +159,7 @@ for Jumpseat.
 - **Ask:** "What's this mail about?" is answered at the top of the screen. Answers come from the model and can be wrong.
 - **Open an app:** “Open Apple Podcasts” and “Open Podcasts” both work for Apple's Podcasts app.
 - **Double-click:** with a cloud model, try “Double-click Podcasts in Finder.” Jumpseat checks the
-  named Item before clicking. Selecting the Item alone does not confirm that it opened.
+  named item before clicking. Selecting the item alone does not confirm that it opened.
 - **Search [Spotlight](docs/spotlight.md):** try “Search Spotlight for Microsoft Edge.” Jumpseat verifies
   the focused search field before typing and reads the query back to confirm it. You choose and open any result.
   If Jumpseat cannot verify the field or the query, it reports the Request as unverified.
@@ -212,7 +211,7 @@ None of this makes it safe to leave alone. The rules can miss a risky button wit
 - Apps that describe themselves poorly to macOS are slower and less reliable to control.
 - Expect short, concrete requests to work better than long tasks with many steps. It is not a good puzzle solver.
 
-Measured results are in [docs/decisions.md](docs/decisions.md).
+Measured results are in [docs/evals.md](docs/evals.md) and [docs/research](docs/research/README.md).
 
 ## Layout
 

@@ -64,16 +64,15 @@ def test_signals_are_not_written_to_a_closed_socket_after_quitting(
     assert signal.set_wakeup_fd(-1) == -1
 
 
-def test_the_screen_list_and_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
+def test_the_blocked_apps_and_sites_go_from_the_settings_to_the_agent(config, monkeypatch):
     monkeypatch.setattr("jumpseat.model.key.read", lambda host: "k")
     config.parent.mkdir()
-    config.write_text('screen_list = "grouped"\n[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
+    config.write_text('[never]\napps = ["Discord"]\nsites = ["mybank.example"]\n')
     parts = jumpseat.real_parts()
     with pytest.raises(RuntimeError):  # never an agent that doesn't know the list
         parts.agent(None, None, None, None, "some")
     parts.server().start()
     agent = parts.agent(None, None, None, None, "some")
-    assert agent.screen_list == parts.instant(None, None, None, "some").screen_list == "grouped"
     never = agent.never
     assert (never.apps, never.sites) == (("Discord",), ("mybank.example",))
     assert never.file == str(config)

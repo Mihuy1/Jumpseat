@@ -327,7 +327,7 @@ different words. The benchmark includes repeated labels and a missing heading. T
 
 ## Built: option C
 
-Built into the app later on 2026-12-28 ([decision 59](../decisions.md)). The sections above describe the eval-only
+Built into the app later on 2026-12-28 ([decision 60](../decisions.md)). The sections above describe the eval-only
 prototype. The app's version then differed in three ways: where there is drawing, the instructions also said that being
 shown something is answered with marks (since changed, see [Highlight](#highlight)); a failure says to give words that are there only once; and a folded place is
 brought up to its "show more" first. The benchmark's C is now the app as it is.

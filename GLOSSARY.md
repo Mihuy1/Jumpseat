@@ -25,21 +25,10 @@ _Avoid_: Launch (only for starting an app)
 The window the user is working in when the request is made. A request is about this window unless it says otherwise.
 _Avoid_: Front app, active app
 
-**Item**:
-Something a person sees as one thing, such as a video with its title, channel and views, or an email in a list.
-_Avoid_: Element, card, row
-
 **Screen list**:
-The written description of the current window that the planning model reads. The Plain list is the default. The Grouped list is also available.
+The written description of the current window that the planning model reads. It keeps every control separate and shows by
+indentation what each one is inside.
 _Avoid_: Accessibility tree, element list
-
-**Grouped list**:
-A Screen list that sorts the window into areas and joins what belongs together into Items.
-_Avoid_: Current list, normal list
-
-**Plain list**:
-A Screen list that keeps every control separate and shows by indentation what each one is inside.
-_Avoid_: Minimal list, raw list
 
 ### Doing it
 

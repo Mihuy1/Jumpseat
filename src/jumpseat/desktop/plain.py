@@ -1,4 +1,4 @@
-"""Read the Current window for the Plain list, with one element per control and an outline of its surroundings."""
+"""Read the Current window for the Screen list, with one element per control and an outline of its surroundings."""
 from __future__ import annotations
 
 import math
@@ -12,7 +12,7 @@ from sys import maxsize
 
 from ..listing import shown_value
 from ..types import PICTURE, Area, Element, Line, Rect
-from . import grouping
+from .areas import Where, areas
 from .macos_tree import (
     CLOSE_NAME,
     DIALOG_SUBROLES,
@@ -66,13 +66,12 @@ LAYOUT_ROWS = {"AXLayoutRow", "AXLayoutTableRow"}
 
 @dataclass(frozen=True, slots=True)
 class Read:
-    """What the Plain list is written from, with each real element's place in the source tree."""
+    """What the Screen list is written from, with each real element's place in the source tree."""
 
     elements: list[Element]
-    shortened: bool
     outline: tuple[Line, ...]
-    areas: tuple[Area, ...]  # not written; for our own code. No Items
-    where: grouping.Where
+    areas: tuple[Area, ...]  # not written; for our own code
+    where: Where
     omitted: dict[Node, str]  # intentional exclusions other than visibility, for offline coverage
 
 
@@ -95,8 +94,8 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     _label_from_neighbours([e for e in reader.elements if e.role != "text" or controls.isdisjoint(where[e.id][0])])
     reader.tell_twins_apart()
     return Read(
-        elements, False, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
-        grouping.areas(roots, ordinary, where), where, reader.omitted,
+        elements, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
+        areas(roots, ordinary, where), where, reader.omitted,
     )
 
 
@@ -337,7 +336,7 @@ class _Reader(_Builder):
         return e
 
     def tell_twins_apart(self) -> None:
-        """As in the Grouped list, the context of controls that are called the same is the text of the largest block that
+        """The context of controls that are called the same is the text of the largest block that
         holds only one of them, and of a control without a name the nearest text. It is not written in the list, but
         confirmations, Serious actions and checking a control again go by it."""
         controls = [e for e in self.elements if e.role not in ("text", "row") and not e.closes]
@@ -586,7 +585,7 @@ def _new_pictures(reader: _Reader) -> list[_Picture]:
 
 
 def _outline(
-    reader: _Reader, pictures: list[_Picture], synthetic: list[Element], where: grouping.Where,
+    reader: _Reader, pictures: list[_Picture], synthetic: list[Element], where: Where,
 ) -> tuple[Line, ...]:
     """From the elements and pictures up, so that a container with nothing in it never gets a line."""
     shown = {e.id: e for e in reader.elements}
@@ -623,7 +622,7 @@ def _outline(
     return tuple(line.closed() for line in top)
 
 
-def _repeated_cards(reader: _Reader, where: grouping.Where) -> set[Node]:
+def _repeated_cards(reader: _Reader, where: Where) -> set[Node]:
     """Find unnamed sibling blocks with the same role and at least half of the kinds of contents in common: one post can have
     a control that the next has not."""
 

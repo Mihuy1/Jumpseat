@@ -61,11 +61,11 @@ def test_cloud_notes_stay_in_later_decisions_and_run_log_but_not_in_panel(tmp_pa
 
 
 @pytest.mark.parametrize("draws", [False, True])
-@pytest.mark.parametrize("plain_list", [False, True])
-def test_all_cloud_variants_share_note_wording_and_drop_thought(draws, plain_list):
+@pytest.mark.parametrize("listed", [False, True])
+def test_all_cloud_variants_share_note_wording_and_drop_thought(draws, listed):
     turns = [(json.dumps({"note": f"Step {i}.", "tool_call": click(1), "request_complete": False}), "Clicked")
              for i in range(prompt.SEVERAL + 1)]
-    msgs = prompt.messages("check it", turns, "screen", draws=draws, cloud=True, plain_list=plain_list)
+    msgs = prompt.messages("check it", turns, "screen", draws=draws, cloud=True, listed=listed)
     assert "Start every decision with note" in msgs[0]["content"]
     assert "thought" not in msgs[0]["content"].lower()
     assert "thought" not in msgs[-1]["content"].lower()

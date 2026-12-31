@@ -7,7 +7,7 @@ from fake import FakeDesktop, call, click, el, finish, last, run, screen
 
 from jumpseat.agent import loop, prompt
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Area, Item
+from jumpseat.types import Address, AppRef
 
 pytestmark = pytest.mark.real_wait
 HOST = "model.test"
@@ -135,15 +135,6 @@ def test_a_link_redirect_to_a_blocked_page_is_not_done_and_not_read():
     result = run(desktop, last(click(1)), host=HOST, never=Never(sites=("blocked.example.com",)))
     assert result.outcome.status == "unverified" and result.sent == [("click", LINK.name)]
     assert "off limits" in result.model.prompts[1] and "Private content" not in result.model.prompts[1]
-
-
-def test_the_title_with_the_number_of_an_unnamed_arrow_means_the_title():
-    # Grouped list: tests means_item.
-    arrow = el(2, "link", "", href="https://example.com/vote")
-    obs = web(LINK, arrow, areas=(Area("main content", (Item(LINK.name, (), 1, (2,)),)),), grouped=True)
-    ids = frozenset({1, 2})
-    assert loop.means_item(LINK.name, arrow, obs, ids) is LINK
-    assert loop.means_item(f"upvote {LINK.name}", arrow, obs, ids) is None
 
 
 def test_unnamed_link_follows_the_ordinary_questions_and_must_be_the_same_control():
@@ -432,7 +423,7 @@ def test_special_targets_ignores_disabled_and_secure_elements_even_if_in_shown()
     }
 
 
-def test_same_control_preserves_plain_list_surroundings():
+def test_same_control_preserves_surroundings():
     from jumpseat.agent import special
     from jumpseat.types import Line
 

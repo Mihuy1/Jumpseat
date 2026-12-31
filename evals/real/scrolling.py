@@ -24,7 +24,7 @@ from typing import Any
 
 from jumpseat import listing
 from jumpseat.agent.loop import Agent
-from jumpseat.desktop.grouping import main_text
+from jumpseat.desktop.areas import main_text
 from jumpseat.types import DesktopError, Outcome, Rect, StopToken
 
 from .mac import TestMac

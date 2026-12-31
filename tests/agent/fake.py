@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from types import SimpleNamespace
+from typing import NamedTuple
 
 from PIL import Image
 
@@ -15,7 +16,6 @@ from jumpseat.types import (
     Capture,
     DesktopError,
     Element,
-    Item,
     Line,
     Observation,
     Rect,
@@ -39,9 +39,18 @@ KINDS = {
 }
 
 
+class Card(NamedTuple):
+    """Short for a group in an area of a made-up screen; `plain` turns it into lines."""
+
+    title: str
+    details: tuple[str, ...]  # its texts, made up when the screen has none that says it
+    open: int  # id of its main link or button
+    parts: tuple[int, ...] = ()  # ids of what else is in it
+
+
 def plain(obs):
-    """The same screen as the desktop reads it for the Plain list: a line for every element, under the area it is in, and
-    what an Item holds in a group with its title."""
+    """The same screen as the desktop reads it: a line for every element, under the area it is in, and what a Card holds in
+    a group with its title."""
     if obs.outline:
         return obs
     elements = list(obs.elements)
@@ -66,7 +75,7 @@ def plain(obs):
     for area in obs.areas:
         inside, flat = [], []
         for entry in area.entries:
-            if isinstance(entry, Item):
+            if isinstance(entry, Card):
                 ids = [entry.open, *entry.parts]
                 for detail in entry.details:
                     text = next((e for e in elements if e.role == "text" and e.name == detail
@@ -97,23 +106,18 @@ def plain(obs):
     return replace(obs, elements=elements, outline=tuple(lines), areas=tuple(areas))
 
 
-def changed_screen(obs, *, grouped=False, **changes):
+def changed_screen(obs, **changes):
     """Rebuild the outline after changing the elements or areas of a screen."""
-    changed = replace(obs, outline=(), **changes)
-    return changed if grouped else plain(changed)
+    return plain(replace(obs, outline=(), **changes))
 
 
-def screen(*elements, app="Safari", app_id="com.apple.Safari", window="Start", grouped=False, **more):
-    """`grouped`: as read for the Grouped list."""
+def screen(*elements, app="Safari", app_id="com.apple.Safari", window="Start", **more):
     more.setdefault("window_key", f"{app}:1")
-    obs = Observation(app, app_id, window, list(elements), **more)
-    return obs if grouped else plain(obs)
+    return plain(Observation(app, app_id, window, list(elements), **more))
 
 
 class FakeDesktop:
     """`then` maps what was sent to the screen that follows; a callable may do more."""
-
-    plain_list = True
 
     def __init__(self, first, then=None, apps=()):
         self.stop = StopToken()

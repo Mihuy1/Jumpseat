@@ -58,7 +58,7 @@ _PERMISSION_SPECS: tuple[tuple[str, str, str, str, str], ...] = (
         "screen",
         "Screen Recording",
         "Recommended",
-        "Needed to find Items apps don’t describe.",
+        "Needed to find items apps don’t describe.",
         "screen",
     ),
     (

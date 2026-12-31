@@ -1,17 +1,17 @@
-"""Plain list marks through a scripted model and a pretend desktop."""
+"""Marks through a scripted model and a pretend desktop."""
 from dataclasses import replace
 
 import pytest
 from fake import FakeDesktop, call, el, last, run, screen
 from test_drawing import mark, shows
-from test_plain_list import CLOUD
 from test_reveal import Page, height
+from test_screen_list import CLOUD
 
 from jumpseat.types import Area, Line, Rect
 
 
 def ask(desktop, answer):
-    return run(desktop, answer, draws=True, host=CLOUD, screen_list="plain")
+    return run(desktop, answer, draws=True, host=CLOUD)
 
 
 @pytest.fixture

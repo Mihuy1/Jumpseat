@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import pytest
-from fake import FakeDesktop, el, run, screen
+from fake import Card, FakeDesktop, el, run, screen
 
 from jumpseat.agent.instant import apps
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Area, Element, Item, Rect, SeveralApps
+from jumpseat.types import Address, AppRef, Area, Element, Rect, SeveralApps
 
 CHROME = AppRef("Google Chrome", "com.google.Chrome", browser=True, names=("Chrome", "Google Chrome"))
 SAFARI = AppRef("Safari", "com.apple.Safari", browser=True, names=("Safari",))
@@ -130,18 +130,18 @@ def test_open_precedence_current_window_control_or_item_defers():
     assert apps.recognize("vaihda slack", obs, desktop=desktop) is not None
     assert apps.recognize("byt till slack", obs, desktop=desktop) is not None
 
-    # Item title in Current window defers on open verb
+    # Title in the Current window defers on open verb
     item_opener = Element(2, "link", "Open Slack workspace", Rect(20, 240, 140, 20), page=True)
     obs_item = screen(
         item_opener,
         address=Address.WEBSITE,
-        areas=(Area("main content", (Item("Slack", ("Team chat",), 2),)),),
+        areas=(Area("main content", (Card("Slack", ("Team chat",), 2),)),),
     )
     assert apps.recognize("open slack", obs_item, desktop=desktop) is None
 
     # A large section title is not a thing to open.
     links = [el(i, "link", f"Article {i}", page=True) for i in range(1, 21)]
-    section = Item("Slack", (), 1, tuple(range(2, 21)))
+    section = Card("Slack", (), 1, tuple(range(2, 21)))
     large = screen(*links, areas=(Area("main content", (section,)),))
     assert apps.recognize("open slack", large, desktop=desktop) is not None
 

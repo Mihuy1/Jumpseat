@@ -535,7 +535,7 @@ def _run_once(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None
         edited = job.request.place == "obsidian" and notes_edited()
         if edited:
             result |= {"ok": False, "result": "a note was edited"}
-        # A service that didn't answer says nothing about the list: the run is done again.
+        # A service that didn't answer says nothing about the app: the run is done again.
         if model.gave_up or guard.prompt or not result["ok"] and any(i["kind"] == "transient" for i in model.incidents):
             result |= {"ok": None, "counts": False}
         return {
@@ -566,7 +566,7 @@ def run_job(mac: appbench.Mac, job: Job, model: Timed, browser: Browser | None, 
     record = _run_once(mac, job, model, browser, servers, out)
     if (record.get("result") == "captcha" and browser is not None and browser.own
             and fallback is not None and appbench.running(fallback.bundle)):
-        mac.log(f"{job.request.key} {job.model} {job.screen_list}: captcha in test browser, repeating once in Chrome")
+        mac.log(f"{job.request.key} {job.model}: captcha in test browser, repeating once in Chrome")
         return _run_once(mac, job, model, fallback, servers, out)
     return record
 
@@ -635,7 +635,6 @@ def run(out: Path, jobs: list[Job], models: tuple[str, ...], which: str, restore
         awake.terminate()
     if results.exists():
         rows = [json.loads(line) for line in results.read_text().splitlines()]
-        for name in listbench.LISTS:
-            mine = [r for r in rows if r["list"] == name and r["counts"]]
-            print(f"{name}: {sum(bool(r['ok']) for r in mine)} of {len(mine)} right, "
-                  f"{sum(r['result'] == 'captcha' for r in rows if r['list'] == name)} stopped by a captcha")
+        counted = [r for r in rows if r["counts"]]
+        print(f"{sum(bool(r['ok']) for r in counted)} of {len(counted)} right, "
+              f"{sum(r['result'] == 'captcha' for r in rows)} stopped by a captcha")

@@ -11,8 +11,8 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 from jumpseat.desktop import macos, macos_ax, macos_page, macos_read, macos_screen, plain
-from jumpseat.desktop.grouping import main_text
-from jumpseat.desktop.macos_tree import Handle, Node, build
+from jumpseat.desktop.areas import main_text
+from jumpseat.desktop.macos_tree import Handle, Node
 from jumpseat.types import Area, DesktopError, Element, Line, Observation, Rect
 
 PAGE = Rect(0, 0, 1000, 1000)
@@ -150,7 +150,7 @@ def test_words_have_a_line_each_and_nothing_larger_is_given_instead(ax):
 
 
 @pytest.mark.parametrize("role, subrole", [("AXGroup", ""), ("AXGroup", "AXLandmarkRegion")])
-def test_plain_list_can_measure_all_pieces_of_joined_text(ax, role, subrole):
+def test_all_pieces_of_joined_text_can_be_measured(ax, role, subrole):
     pieces = [text("Bread is baked", 100), text("early each day.", 120)]
     area = group(PAGE, *pieces, role=role, sub=subrole)
     root = group(PAGE, area, role="AXWebArea")
@@ -197,7 +197,7 @@ def test_a_field_in_a_search_landmark_is_known_as_one_to_search():
 
     form = Node("AXGroup", PAGE, PAGE, web=True, subrole="AXLandmarkSearch", kids=[field("Etsi")])
     page = Node("AXWebArea", PAGE, PAGE, web=True, kids=[form, field("Message")])
-    assert [(e.name, e.search) for e in build([page])[0]] == [("Etsi", True), ("Message", False)]
+    assert [(e.name, e.search) for e in plain.read([page], browser=True).elements] == [("Etsi", True), ("Message", False)]
 
 
 def test_the_main_text_is_in_the_column_with_the_most_to_read():

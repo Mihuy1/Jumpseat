@@ -27,7 +27,6 @@ TEMPLATE = f"""\
 
 use = "cloud"      # "cloud": a service on the internet. "local": a model on this Mac.
 approve = "some"   # "some": ask before sending, buying, deleting. "nothing": never ask.
-screen_list = "plain"  # "plain" or "grouped": how the Current window is written for the planning model.
 remember_seconds = 120  # how long "again" and the local model still know the last Request
 remember_requests = 5   # how many earlier Requests a cloud model remembers (0 to 10; 0 is off)
 remember_minutes = 10   # how long a cloud model remembers each Request (1 to 60 minutes)
@@ -81,7 +80,6 @@ THINKING = ("", "none", "minimal", "low", "medium", "high", "xhigh")
 AUTH = ("", "key", "chatgpt")
 LOCAL_MODELS = ("4b", "9b")
 APPROVE = ("some", "nothing")
-SCREEN_LISTS = ("grouped", "plain")  # the Grouped list and the Plain list, see GLOSSARY.md
 OPENAI_ADDRESS = "https://api.openai.com/v1"
 
 
@@ -134,7 +132,6 @@ class Settings:
     cloud_models: tuple[tuple[str, str], ...] = ()
     speech: Speech = field(default_factory=Speech)
     remember_seconds: int = 120  # how long the last Request is remembered; 0: not at all
-    screen_list: str = "plain"  # or "grouped", see `SCREEN_LISTS`
     remember_requests: int = 5  # how many earlier Requests a cloud model remembers; 0: off
     remember_minutes: int = 10  # how long a cloud model remembers each Request, in minutes
 
@@ -157,10 +154,6 @@ def _use(value: Any) -> str:
 
 def _approve(value: Any) -> str:
     return "" if value in APPROVE else 'must be "some" or "nothing"'
-
-
-def _screen_list(value: Any) -> str:
-    return "" if value in SCREEN_LISTS else 'must be "grouped" or "plain"'
 
 
 def _address(value: Any) -> str:
@@ -248,8 +241,8 @@ def _tab_words(value: Any) -> str:
 # What may be in the file. Each check returns what is wrong with a value, or "".
 Checks = dict[str, Callable[[Any], str]]
 TOP: Checks = {"use": _use, "approve": _approve, "remember_seconds": _remember_seconds,
-               "remember_requests": _remember_requests, "remember_minutes": _remember_minutes,
-               "screen_list": _screen_list}
+               "remember_requests": _remember_requests, "remember_minutes": _remember_minutes}
+OLD = {"screen_list"}  # may still be in a file, and does nothing
 SECTIONS: dict[str, Checks] = {
     "cloud": {"address": _address, "model": _model, "thinking": _thinking, "tier": _tier,
               "auth": _auth},
@@ -294,6 +287,8 @@ def parse(text: str) -> Settings:
         raise _mistake(_line(text), f"this can’t be read ({reason}). Write settings as "
                                     'name = "value", with the quotes') from None
     for name, value in data.items():
+        if name in OLD:
+            continue
         if name in TOP:
             if wrong := TOP[name](value):
                 raise _mistake(_line(text, name), f"{name} {wrong}")
@@ -337,7 +332,6 @@ def parse(text: str) -> Settings:
         cloud_models,
         Speech(speech_use, speech_model, languages),
         data.get("remember_seconds", 120),
-        data.get("screen_list", "plain"),
         data.get("remember_requests", 5),
         data.get("remember_minutes", 10),
     )
@@ -616,7 +610,6 @@ def format_toml(settings: Settings) -> str:
         "",
         f"use = {_toml_str(settings.use)}  # \"cloud\": internet service. \"local\": on this Mac.",
         f'approve = {_toml_str(settings.approve)}  # "some": ask before sending, buying, deleting. "nothing": never ask.',
-        f'screen_list = {_toml_str(settings.screen_list)}  # "plain" or "grouped".',
         f'remember_seconds = {settings.remember_seconds}  # how long "again" and the local model still know the last Request',
         f"remember_requests = {settings.remember_requests}  # how many earlier Requests a cloud model remembers (0 to 10; 0 is off)",
         f"remember_minutes = {settings.remember_minutes}  # how long a cloud model remembers each Request (1 to 60 minutes)",

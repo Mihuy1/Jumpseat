@@ -2,20 +2,19 @@
 import json
 
 import pytest
-from fake import FakeDesktop, call, el, plain, run, screen
+from fake import Card, FakeDesktop, call, el, run, screen
 
 from jumpseat.never import Never
-from jumpseat.types import Area, Item, Rect, Written
+from jumpseat.types import Area, Rect, Written
 
 CHEAP, PRICE, OTHER = el(1, "link", "USB hub"), el(2, "text", "39 €"), el(3, "link", "Keyboard")
 BUY, BUY2 = el(4, "button", "Buy"), el(5, "button", "Buy")
 THINGS = [CHEAP, PRICE, OTHER, BUY, BUY2]
 for e in THINGS:
     e.handle = object()
-GROUPED_SHOP = screen(*THINGS, grouped=True, areas=(
-    Area("main content", (Item("USB hub", ("39 €",), 1, (), Rect(0, 25, 300, 60)), 3)),
+SHOP = screen(*THINGS, areas=(
+    Area("main content", (Card("USB hub", ("39 €",), 1, ), 3)),
     Area("toolbar", (4, 5))))
-SHOP = plain(GROUPED_SHOP)
 
 
 def mark(id=0, words="", area="", shape="circle", to=0, label=""):
@@ -46,11 +45,6 @@ def test_what_the_model_names_becomes_a_place(asked, place):
     o = draws(FakeDesktop(SHOP), asked)
     assert places(o) == [place] and o.drawing.held
     assert (o.status, o.message, o.answer) == ("done", "Marked 1 thing on the screen.", "")
-
-
-def test_grouped_item_covers_its_title_and_details():
-    for asked in (mark(1), mark(1, "USB hub [39 €]")):
-        assert places(draws(FakeDesktop(GROUPED_SHOP), asked, screen_list="grouped")) == [Rect(10, 30, 100, 50)]
 
 
 def test_the_exact_place_of_the_words_is_used():
@@ -162,7 +156,7 @@ def test_the_same_words_twice_mark_two_places_and_never_one_place_twice():
     for e in (logo, policy, note):
         e.handle = object()
     mail = screen(logo, policy, note, areas=(Area("main content", (
-        Item("Bread policy", ("As a Harbour customer",), 2, (1,), Rect(90, 90, 400, 200)),)),))
+        Card("Bread policy", ("As a Harbour customer",), 2, (1,)),)),))
     o = draws(FakeDesktop(mail), mark(1, "Harbour"), mark(2, "Harbour"))
     assert places(o) == [logo.rect, note.rect]
     o = draws(FakeDesktop(mail), mark(1, "Harbour"), mark(1, "Harbour"))

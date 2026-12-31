@@ -7,15 +7,15 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from jumpseat.types import AppRef, Area, Element, Item, Observation, Rect
+from jumpseat.types import AppRef, Area, Element, Observation, Rect
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "agent"))
 
-from fake import plain
+from fake import Card, plain
 
 
 class Page:
-    """Builds a Plain list observation area by area."""
+    """Builds an observation area by area."""
 
     def __init__(self, app, window, url="", app_id="", dialog=""):
         self.about = {"app": app, "window": window, "url": url, "app_id": app_id or f"org.{app}",
@@ -39,7 +39,7 @@ class Page:
                 link = self._add(("link", title))
                 texts = [self._add(("text", d)) for d in details]
                 controls = [self._add(p) for p in parts]
-                out.append(Item(title, (), link, tuple(texts + controls)))
+                out.append(Card(title, (), link, tuple(texts + controls)))
             else:
                 out.append(self._add(e))
         self.areas.append(Area(name, tuple(out)))

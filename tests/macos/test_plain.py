@@ -1,4 +1,4 @@
-"""The Plain list: a made-up tree goes in, the written list and what can be picked come out."""
+"""The Screen list: a made-up tree goes in, the written list and what can be picked come out."""
 from __future__ import annotations
 
 import pytest
@@ -60,7 +60,7 @@ def test_every_control_has_its_own_line_indented_under_what_it_is_in():
         '      8 button "Attach"',
     ]
     assert shown.ids == {1, 2, 3, 5, 6, 7, 8}
-    # Our own areas are still worked out, one element each, without any Item.
+    # Our own areas are still worked out, one element each.
     assert [(a.name, a.entries) for a in obs.areas] == [("main content", (1, 2, 3, 4, 5, 6, 7, 8))]
 
 

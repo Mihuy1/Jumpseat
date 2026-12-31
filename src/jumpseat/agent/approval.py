@@ -11,7 +11,6 @@ from . import search
 from .addresses import host
 from .words import (
     agree_around,
-    item_of,
     name_of,
     named_around,
     nested_captions,
@@ -283,16 +282,13 @@ def _is_search(e: Element) -> bool:
 
 
 def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
-    if e and e.nameless and obs.outline:
+    if e and e.nameless:
         for caption in nested_captions(e, obs):
             if found := SERIOUS.search(caption):
                 return f"The control contains {quote(caption)}. This may {_verb(found[0])}."
     label = (e.name if e else "").strip() or looked_for.strip()
-    item = item_of(e, obs) if e else None
     words = label.split()
-    # A button that isn't called what the item is called may do something to it: "Buy now".
-    opens = item and item.open == e.id and (e.role != "button" or item.title in e.name)
-    if e and (e.role in CONTENT and not obs.dialog or opens):
+    if e and e.role in CONTENT and not obs.dialog:
         return ""  # opening a thing, whatever its title says
     # A long link is a headline. A long button says first what it does: "Send message to Anna".
     named = bool(e and e.name.strip())
@@ -304,12 +300,9 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
     ):
         return "This may send what is written there."
     if AGREES.match(label):
-        if obs.outline:
-            owner = surround_of(e, obs) if e else None
-            parts = [owner.title, *owner.details] if owner else []
-            parts += [named_around(e, obs), agree_around(e, obs)] if e else []
-        else:
-            parts = [item.title if item else ""]
+        owner = surround_of(e, obs) if e else None
+        parts = [owner.title, *owner.details] if owner else []
+        parts += [named_around(e, obs), agree_around(e, obs)] if e else []
         around = " ".join([*parts, e.context if e else "", obs.dialog])
         if found := SERIOUS.search(around):
             return f"This may {_verb(found[0])}."
@@ -317,7 +310,7 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
 
 
 def _double_click(action: Action, e: Element, obs: Observation) -> str:
-    """Two presses are reserved for named items and controls that can take both safely."""
+    """Two presses are reserved for named things and controls that can take both safely."""
     if (not e.name.strip() or not e.enabled or e.editable or e.checked is not None or e.expanded is not None
             or e.closes or e.unshown or e.role not in {"row", "button", "link", "text"}
             or obs.dialog and e.role in {"button", "link"}):

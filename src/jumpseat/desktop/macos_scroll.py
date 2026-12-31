@@ -29,7 +29,7 @@ SQUEEZED = 2.0  # points: a text out of view has its frame squeezed to the edge 
 class Part:
     """A part of a page that scrolls as one, with all texts of the page, of which only those in this part count. `small`: a box
     lower than FOLD of the page, which is moved only by the wheel, as it may be a fold: asking for a text in it would scroll
-    inside the fold (decision 39), and the wheel doesn't move a fold. `page`: the page's frame, when other boxes in the part may
+    inside the fold, and the wheel doesn't move a fold. `page`: the page's frame, when other boxes in the part may
     scroll on their own. `shown`: what can be seen of the page, for a box in it: a text of the box that is also out of the page's
     view is squeezed to the edge of that instead."""
 
@@ -155,7 +155,7 @@ class Part:
 
     def _tucked(self, i: int, at: Callable[[int], Rect | None]) -> bool:
         """Whether a text is in a fold: what comes after a fold begins further up than what is hidden in it. Asking for such a
-        text would scroll inside the fold (decision 39)."""
+        text would scroll inside the fold."""
         place, seen = at(i), 0
         for j in range(i + 1, len(self.refs)):
             after = at(j)

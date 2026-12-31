@@ -1,7 +1,7 @@
 # Later
 
 What we would like to add and what is known to be wrong. One short entry each: what, why, and where to read more.
-When something is built, take it off this page and record it in [decisions.md](decisions.md).
+When something is built, take it off this page and describe it in the page it belongs to.
 
 ## Features
 
@@ -26,14 +26,13 @@ When something is built, take it off this page and record it in [decisions.md](d
   bottom" costs 0.8 s more on every page, as an ordinary page can't be told from a feed without waiting; Chrome showed no sign of loading on the
   real feeds tried. On mastodon.social the position couldn't be read after the first move, as it takes away posts out of view; on a Bluesky
   profile it stopped as at the end and the page grew afterwards. Esc says only "stopped", not how far it got.
-- **An answer from a table isn't scrolled to or marked** (entry 70). Answers already come with marks that scroll to what they rest on. But on
+- **An answer from a table isn't scrolled to or marked**. Answers already come with marks that scroll to what they rest on. But on
   Oomi's price table the model marked a whole row, "30.12.2026 22.00 13.19 c/kWh", and words are never joined across columns, so
-  nothing was found. That was one cause. The other was that every cell was read twice, so even the words of one cell were "in two places"
-  ([entry 79](decisions.md#79-each-thing-in-a-table-is-read-once)). That is fixed, but marks in a table are not tried with a model yet. The user wants to be taken to the fact, best with a mark, so that an answer can be checked. The table also scrolls on
+  nothing was found. That was one cause. The other was that every cell was read twice, so even the words of one cell were "in two places". That is fixed, but marks in a table are not tried with a model yet. The user wants to be taken to the fact, best with a mark, so that an answer can be checked. The table also scrolls on
   its own inside the page.
 - **A wrong result can be reported as done** (entry 43).
-- **"The first post", "the third post"** open the wrong thing at times (entry 41).
+- **"The first post", "the third post"** open the wrong thing at times.
 - **"Close all tabs except one site's"** can close one of that site's tabs, and "close all, then open …" mostly keeps
   the front tab (entry 44).
-- **Cookie banners are accepted without asking** (entry 17; not checked again with the cloud model). Proposed: reject
+- **Cookie banners are accepted without asking** (not checked again with the cloud model). Proposed: reject
   where that is offered, otherwise ask.
