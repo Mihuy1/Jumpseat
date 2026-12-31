@@ -1,7 +1,7 @@
 """Browser sign-in (OAuth 2.0 + PKCE) for Sign in with ChatGPT and OpenRouter.
 
-Tokens, refresh tokens, authorization codes and keys are kept in the macOS Keychain and never
-written to config files, logs or error messages."""
+Tokens, refresh tokens and keys are kept in the macOS Keychain. Neither they nor authorization
+codes are ever written to config files, logs or error messages."""
 from __future__ import annotations
 
 import base64
@@ -420,7 +420,8 @@ def cache_chatgpt_models(session: ChatGPTSession, models: list[tuple[str, str]])
 
 def list_chatgpt_models(access_token: str, *, models_url: str = OPENAI_MODELS_URL
                         ) -> list[tuple[str, str]]:
-    """Returns [(slug, display_name)] for models with visibility == 'list' in server order."""
+    """Returns [(slug, display_name)] in server order: of `models` those with visibility == 'list', of a plain
+    `data` list all."""
     try:
         with local_client(access_token, timeout=10.0) as http:
             response = http.get(models_url)

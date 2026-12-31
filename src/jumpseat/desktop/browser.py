@@ -492,6 +492,5 @@ class BrowserDesktop:
 
 
 def _app_id(app: str) -> str:
-    # The safety policy recognises messaging apps by id, as it would a real mail client.
     kind = "mail." if app == "Postbox" else ""
     return "sandbox." + kind + app.lower().replace(" ", "-")

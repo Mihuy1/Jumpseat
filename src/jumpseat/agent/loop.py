@@ -540,7 +540,7 @@ class Agent:
             self._missed = None
             self._missing_name = ""
             if moved:
-                self._idle = -1  # `_loop` adds one
+                self._idle = -1  # `_turns_to_the_end` adds one
             later = ""
             if action.highlight and self.draws:
                 self._highlights.append((found[0], _page(now), self._highlight_text(found[0])))
@@ -915,7 +915,7 @@ class Agent:
         return action
 
     def _perform(self, action: Action, obs: Observation) -> Outcome | None:
-        """Everything that is sent to the computer goes through here."""
+        """Every Action goes through here. Only the scrolling for marks at the end doesn't, see `_drawn`."""
         if action.kind == Kind.SCROLL_TO_TEXT:
             return self._scroll_to_text(action, obs)
         if action.kind == Kind.READ:
@@ -2114,7 +2114,7 @@ class Agent:
         self._did.append(Did(Kind.CLICK_ALL, summary(), not (halt or unclear)))
         self._last = None
         if done:
-            self._idle = -1  # `_loop` adds one
+            self._idle = -1  # `_turns_to_the_end` adds one
         self._sure = bool(done) and not unclear
         if halt:
             return self._ended(halt.status, halt.why, problem=halt.why.removeprefix("Then I had to stop: "))
@@ -2902,7 +2902,7 @@ class Agent:
         else:
             self._sure = not same and not stays
         if not self._same_screen(_things(obs), _things(after)):
-            self._idle = -1  # `_loop` adds one
+            self._idle = -1  # `_turns_to_the_end` adds one
         changed = changes(obs, after, self.never)
         if scrolled and _signature(after) == _signature(obs):
             changed = "it moved a little, and the same things are in view"

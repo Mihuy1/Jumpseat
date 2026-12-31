@@ -1,4 +1,4 @@
-"""What the panel shows, as plain data. No Qt here: `reduce` is the whole behaviour."""
+"""What the panel shows, as plain data. No Qt here: each function gives the next state."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -64,7 +64,7 @@ class PanelState:
     news: bool = False  # the app was just started, so getting ready and being ready are said; set by the controller
     speech_progress: int | None = None  # percent, or -1 while the total is unknown
     speech_error: str = ""
-    instant: bool = False  # it is an Instant Action
+    instant: bool = False
 
     @property
     def running(self) -> bool:
@@ -77,7 +77,7 @@ class PanelState:
 
     @property
     def hidden(self) -> bool:
-        """Nothing is on the screen."""
+        """Always False: at least the small panel is on the screen."""
         return False
 
     @property
@@ -179,7 +179,7 @@ def finished(state: PanelState, outcome: Outcome) -> PanelState:
     # What was done is in Recent requests. A zero-step message can explain a blocked window.
     if mode is Mode.DONE and outcome.answer and (outcome.steps or outcome.drawing):
         return replace(state, answer=outcome.answer)
-    # "stopped" messages are internal reasons such as "esc"; the title already says it.
+    # The title already says that it stopped. The message can be an internal reason such as "esc".
     why = outcome.message if outcome.reason is None else outcome.reason
     result = replace(show(state, mode, "" if mode is Mode.STOPPED else why), instant=outcome.instant)
     if outcome.status == "refused":

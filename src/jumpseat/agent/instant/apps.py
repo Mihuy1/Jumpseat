@@ -224,8 +224,7 @@ def _strip_verb(
     switch_prefixes: tuple[str, ...],
     open_prefixes: tuple[str, ...],
 ) -> tuple[str | None, bool]:
-    # Compare longest matching prefix across both lists so "switch to" beats "go to"
-    # and "vaihda sovellukseen" beats "vaihda".
+    # The longest matching prefix across both lists wins, so "siirry sivulle" (open) beats "siirry" (switch).
     best: tuple[int, str, bool] | None = None
     for is_switch, prefixes in ((True, switch_prefixes), (False, open_prefixes)):
         for prefix in prefixes:

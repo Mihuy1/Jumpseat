@@ -1,7 +1,7 @@
 """Puts a drawing over the screen, and takes it away when it no longer fits or the user is done with it.
 
-It stays until another window is in front, the window moves, shows another page or is scrolled, a marked thing moves or
-changes, or the user presses Esc or the x. Nothing is looked at while there is no drawing."""
+It stays until another window is in front, the window moves, shows another page or is scrolled, a marked thing changes,
+or the user presses Esc or the x. A mark goes along when its thing moves, a few times at most. Nothing is looked at while there is no drawing."""
 from __future__ import annotations
 
 import logging

@@ -75,7 +75,7 @@ class _Reader:
 
     def __init__(self, ref: Any, window_key: str, deadline: float) -> None:
         self.window_key, self.deadline = window_key, deadline
-        self.path: list[tuple[Any, Rect]] = []  # from the element up to its page or dialog, with their frames
+        self.path: list[tuple[Any, Rect]] = []  # from the element up to its page, with their frames
         self.roles: list[str] = []  # of the same ones
         self.inside: dict[int, list[Any]] = {}  # their children, for both directions
         self.page: Rect | None = None

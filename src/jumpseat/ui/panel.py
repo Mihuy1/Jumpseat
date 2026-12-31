@@ -385,7 +385,7 @@ class Panel(QWidget):
     def _saved_home(self) -> tuple[float, float, bool] | None:
         if self._settings is None:
             return None
-        self._settings.remove("panel/home")  # from when it stood at the bottom, over the Dock
+        self._settings.remove("panel/home")  # from before the rename to Jumpseat; nothing writes it any more
         saved = self._settings.value("panel/place")
         try:
             x, y, upwards = (float(v) for v in saved)
