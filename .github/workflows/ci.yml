@@ -12,9 +12,15 @@ jobs:
       QT_QPA_PLATFORM: offscreen
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v5
       - name: Install dependencies
         run: uv sync --locked
+      - name: Check for new suppressions
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: uv run python scripts/check_suppressions.py "$BASE_SHA"
       - name: Install Playwright Chromium
         run: uv run playwright install chromium
       - name: Ruff check
