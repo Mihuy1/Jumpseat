@@ -19,7 +19,7 @@ SERIOUS = re.compile(
     r"|(?P<order>tilaa nyt|(?:tee|vahvista) tilaus|(?:siirry )?kassalle|beställ|beställa|(?:gå )?till kassan"
     r"|lägg (?:din )?beställning(?:en)?|slutför köp(?:et)?|viimeistele tilaus)"
     # “Poista” and “ta bort” are also used for turning something off.
-    r"|(?P<delete>(?:poista|poistaa|poistaaksesi|poistetaanko|poistetaan)"
+    r"|(?P<delete>remove (?:my |your |this |the )?account|(?:poista|poistaa|poistaaksesi|poistetaanko|poistetaan)"
     r"(?! (?:käytöstä|mykistys|valinta|valinnat|suodatin|suodattimet|esto|kiinnitys))"
     r"|radera|ta bort(?! (?:filter|filtret|markeringen)))"
     r"|(?P<trash>(?:tyhjennä|tyhjentää|tyhjennetäänkö) roskakori|töm papperskorgen)"
@@ -59,9 +59,11 @@ _LEAD = re.compile(
     r"|ja|jag vill|(?:klicka|tryck)(?: här)? för att|(?:bekräfta|fortsätt) och|verkligen)\W*$",
     re.IGNORECASE,
 )
-# Where a later part of a long button's name begins.
-_PART = re.compile(r"(?:[,.;:!?|()\[\]—–]|\s-|(?<!\w)(?:and|then|&|ja|och|sedan))$", re.IGNORECASE)
+# A conjunction can introduce another Action on either a button or a link.
+_JOIN = re.compile(r"(?<!\w)(?:and|then|&|ja|och|sedan)$", re.IGNORECASE)
+_PART = re.compile(r"(?:[,.;:!?|()\[\]—–]|\s-)$", re.IGNORECASE)
 # A name that explains or shows something rather than doing it.
+INSTRUCTION = re.compile(r"\W*(?:how to|miten|kuinka|hur man)\b", re.IGNORECASE)
 HEADLINE = re.compile(
     r"\W*(?:how|why|guide|tutorial|watch|play video|kuinka|miten|miksi|näin|opas|hur|varför|så)\b",
     re.IGNORECASE,
@@ -99,19 +101,19 @@ def verb(found: re.Match[str]) -> str:
 
 
 def told_to(words: re.Pattern[str], label: str, *, link: bool, needs_object: bool = False) -> re.Match[str] | None:
-    """Where a long name says that pressing it does one of `words`: at its start or, for a button, at the start of a
-    later part, after words such as “Yes,” or “Click here to”. `needs_object`: a long link without such words must
+    """Where a long name says that pressing it does one of `words`: at its start, after a conjunction,
+    or after words such as “Yes,” or “Click here to”. `needs_object`: a long link without such words must
     also say to what."""
     text = plain(_URL.sub(" ", label))
     if HEADLINE.match(text):
         return None
     for found in words.finditer(text):
         before, led = text[:found.start()].rstrip(), False
-        while before and not (not link and _PART.search(before)):
+        while before and not _JOIN.search(before) and (link or not _PART.search(before)):
             if not (lead := _LEAD.search(before)):
                 break
             before, led = before[:lead.start()].rstrip(), True
-        if before and (link or not _PART.search(before)):
+        if before and not _JOIN.search(before) and (link or not _PART.search(before)):
             continue
         if (not (link and needs_object) or led or " " in found[0] or found.lastgroup == "forever"
                 or found[0].casefold() == "permanently" or _OBJECT.match(text, found.end())):

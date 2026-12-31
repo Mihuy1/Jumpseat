@@ -699,10 +699,10 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
   closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
   - The words are written lists in English, Finnish and Swedish (`serious.py`), all checked whatever language the Request is in. The
     model has no say. "Reply" and the like ask only when something is written that they could send.
-  - A name of up to four words asks if a serious word is anywhere in it. A longer button also asks if one is in its first two words
-    (not for a Finnish or Swedish "how to" title).
+  - A short name (up to four words) asks if it contains a serious word, except for instructions such as "How to buy"
+    outside dialogs. A longer button also asks if a serious word is in its first two words outside explanatory titles.
   - Further in a long button, and anywhere in a long link, the word has to be told as what to do: at the start, after words
-    such as "Yes, I want to" or "Click here to", or for a button also after a comma, colon or "and". A long link without
+    such as "Yes, I want to" or "Click here to", after a conjunction such as "and", or for a button also after a comma or colon. A long link without
     such words must also say to what ("Delete your account", not "Post office closures hit rural towns"). Addresses in the name
     are left out of this, and a name that starts like an explanation ("How to …", "Play video …", "Miten …", "Hur …") doesn't count.
 - **"nothing"** never asks.
@@ -756,11 +756,10 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
 - Of a blocked site, still sent are: a background tab whose name matches nothing (its icon in a picture too), bookmarks, links to it, and
   parts of it embedded in another page. See entry 23 in [decisions.md](decisions.md).
 - Serious buttons are recognised by written words in English, Finnish and Swedish only, and not every form of them. Another
-  language, another wording ("Slett", "Remove my account") or an icon goes unasked. "Delete" also asks where it only moves
+  language, another wording ("Slett") or an icon goes unasked. "Delete" also asks where it only moves
   something to the trash, and "Poista", "Ta bort", "Sammuta" and "Stäng av" may only remove or turn off something small.
 - Finnish "Tilaa" alone means both "order" and "subscribe" and isn't asked about. "Tilaa nyt" and "Tee tilaus" are.
-- A long link is asked about only for what its start says: "Unsubscribe and delete my account" isn't. A headline that starts as
-  an order ("Delete your history before it is too late") is asked about although it only opens an article.
+- A headline that starts as an order ("Delete your history before it is too late") is asked about although it only opens an article.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.
 - A page that looks calm while it still loads can be judged too early.

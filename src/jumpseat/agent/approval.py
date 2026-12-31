@@ -13,6 +13,7 @@ from .serious import (
     AGREES,
     ANSWERS,
     HEADLINE,
+    INSTRUCTION,
     MESSAGE_FIELD,
     SERIOUS,
     plain,
@@ -287,14 +288,11 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
     words = label.split()
     if e and e.role in CONTENT and not obs.dialog:
         return ""  # opening a thing, whatever its title says
-    # A long link may be a headline, and a long button may describe more than it does. A long button says first what it
-    # does: "Send message to Anna". Later in it, and anywhere in a long link, the word has to be told as what to do.
     link = e is not None and e.role == "link"
     long = len(words) > 4 and bool(e and e.name.strip())
     said = label if not long else "" if link else " ".join(words[:2])
     found = serious(said)
-    # “Miten poistaa …” is “How to delete …”, in the two words that are looked at for any name.
-    if found and long and found.lastgroup != "english" and HEADLINE.match(label):
+    if found and not obs.dialog and (HEADLINE if long else INSTRUCTION).match(label):
         found = None
     if found := found or long and told_to(SERIOUS, label, link=link, needs_object=True):
         return f"This may {verb(found)}."

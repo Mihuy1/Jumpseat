@@ -28,6 +28,9 @@ def test_ordinary_clicks_do_not(role, name):
 @pytest.mark.parametrize("role", ["button", "link"])
 @pytest.mark.parametrize("name", [
     "Click here to delete your account", "Yes, I want to permanently delete this account",
+    "Unsubscribe and delete my account", "Save changes and send my invitation",
+    "Peru tilaus ja poista kaikki tiedot", "Avsluta prenumerationen och radera mitt konto",
+    "Remove my account", "Remove your account and all data", "Watch and delete",
     "Yes, permanently delete this account", "Delete your account and everything in it https://example.com/a",
     "https://example.com/a Click here to pay your invoice",
     "Klikkaa tästä poistaaksesi tilisi ja kaikki tiedot", "Kyllä, haluan poistaa tämän tilin pysyvästi",
@@ -54,6 +57,7 @@ def test_serious_finnish_and_swedish_buttons_ask(name):
 
 @pytest.mark.parametrize("role", ["button", "link"])
 @pytest.mark.parametrize("name", [
+    "How to buy", "Miten poistaa tili", "Hur man kan köpa",
     "How to buy a house", "Play video: how to delete files",
     "How to save money and buy a house", "Näin poistat vanhat tiedostot koneeltasi helposti",
     "Miten poistaa tiedostot pysyvästi Mac-koneelta", "Så köper du din första bostad i höst",
