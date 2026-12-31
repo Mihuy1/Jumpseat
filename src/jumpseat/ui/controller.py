@@ -15,6 +15,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
+from ..desktop.base import ask_after_request
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
 from ..voice.audio import VoiceError
@@ -119,6 +120,7 @@ class Controller(QObject):
         self._voice = Worker("voice")
         self._loader: threading.Thread | None = None
         self._task: threading.Thread | None = None
+        self._permission: threading.Thread | None = None
         self._confirmation: Confirmation | None = None
         self._next: Request | None = None  # waits for the previous one to end, or for the model
         self._running: Request | None = None
@@ -620,13 +622,18 @@ class Controller(QObject):
             return False
         # In this order, so that `_on_takeover` always finds the token in one of the two places.
         self.desktop.stop = request.stop
+        permission = self._permission
+        if permission is not None and not permission.is_alive():
+            self._permission = permission = None
         self.gate.start()
+        if permission is not None:
+            self.gate.wait_for_user()
         self._next = None
         self._greeted = self._greeted or model is not None  # if not, getting ready is still to be said
         self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        self._task = threading.Thread(target=self._run, args=(request, model), name="agent",
+        self._task = threading.Thread(target=self._run, args=(request, model, permission), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -636,8 +643,16 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, request: Request, model: Any) -> None:
+    def _run(self, request: Request, model: Any, permission: threading.Thread | None) -> None:
         try:
+            if permission is not None:
+                self._event.emit(Event("status", "Waiting for macOS Automation"))
+                try:
+                    while permission.is_alive():
+                        request.stop.wait(0.1)
+                    request.stop.check()
+                finally:
+                    self.gate.answered()
             if model is None:
                 self._agent = self.parts.instant(self.desktop, self._forward, self._confirm, self.approve)
             else:
@@ -851,6 +866,7 @@ class Controller(QObject):
         if self._task:
             self._task.join()
         self._task = None
+        dry_run = getattr(self._agent, "dry_run", False)
         self._agent = None  # release the screen, turns and previous request
         self._confirmation = None
         self._failed = self._planned and outcome.status == "failed"
@@ -897,6 +913,9 @@ class Controller(QObject):
             self._show(states.finished(self.state, outcome))
             if outcome.drawing:
                 self.draw.emit(outcome.drawing)
+        if (outcome.status in ("done", "unverified") and not dry_run and request and not request.stop.stopped
+                and not (self._next or self._task or self._recording or self._transcribing or self.state.typing)):
+            self._permission = ask_after_request(self.desktop)
 
     # Showing
 

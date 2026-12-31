@@ -123,9 +123,50 @@ see [macos.md](../macos.md) for how these signals are used).
 - Pressing the Stop button, `about:blank`, `data:`, `chrome://version`, HTTP 500, and a fresh tab with no history all show `AXPopUpButton` at rest.
 - `AXDOMClassList` is also exposed inside web pages, so both `WebUIToolbarWebView` and `TabCloseButton` are read only from native chrome (never `AXWebArea` or descendants).
 - Chrome's locale-specific `.pak` resources were not used: structural AX signals already cover WebUI toolbars and tab close buttons without translation lists.
-- Remaining gap: classic Views Chrome without WebUIToolbar (and Safari in non-English locales) still lacks a proven locale-independent pre-response signal.
+- The classic toolbar was forced with `--disable-features=WebUIToolbar,WebUIReloadButton,WebUILocationBar`.
+- The Stop item was found using `AXMenuItemCmdChar="."`, `AXMenuItemCmdModifiers=0`, and `AXIdentifier="commandDispatch:"`.
+  Reading `AXEnabled` took `0.07–0.11 ms` with that item cached. Scanning the menu bar took `15.5–16.5 ms`.
+
+### Installed browsers on the same Mac
+
+Chrome and Brave were tested with new profiles. Each trial used a server that waited 2.5 s to answer.
+
+| Browser | Locale | Before the server answered | As the body arrived and after completion |
+|---|---|---|---|
+| Chrome 159.0.8154.113, classic toolbar | Finnish and English | `AXLoaded` still described the old page. The reload control gave no signal. | `AXLoaded` reported the new page's state. |
+| Brave 159.1.101.68, classic toolbar | Finnish and English | `AXLoaded` still described the old page. The reload control gave no signal. | `AXLoaded` reported the new page's state. |
+| Safari 27.3.1 | Finnish | `AXLoaded` still described the old page. The native group's identifier reported `IsPageLoaded=false` after 0.05 s. | The identifier returned to `IsPageLoaded=true` within 0.06 s of completion. |
+
+- In three trials each for Chrome and Brave, the reload button, its neighbours, the tab, and the window gave no early
+  accessibility signal. The page's focus changed and no notification came. The menu bar's Stop item reacted `0.29–0.93 s` late
+  and usually reset late too.
+- Safari was also checked with a fast page, HTTP 500, a refused connection, `about:blank`, a page with a hanging image, the start page,
+  and a new tab. Jumpseat's loading flag never stayed on after the browser was done.
+- Tab close buttons worked in Finnish in Chrome and Brave. Safari used the close-tab shortcut.
+
+**AppleScript,** the same browsers and new profiles, in Finnish: `loading of active tab of front window`, asked every 0.03 to 0.05 s.
+
+| | Chrome 159 | Brave 159.1 |
+|---|---|---|
+| Address opened, answer after 2.5 s | Right from 0.02 s, 3 of 3 | Right from 0.01–0.03 s, 3 of 3 |
+| Link clicked, answer after 2.5 s | Right within about 0.1 s, 3 of 3 | The same, 3 of 3 |
+| Body arriving for 2 s | Right, 3 of 3 | Right, 3 of 3 |
+| `fetch` on the same page | Not loading, 1 of 1 | Not loading, 1 of 1 |
+
+In the first Jumpseat implementation, Chrome 159 went on after 0.4 s with the old page using Accessibility alone. With the Apple
+event it continued after 2.9 to 3.0 s with the new page. The server took 2.5 s to answer, with three trials for each version.
+A quick page took 0.4 to 0.5 s either way. A link that did nothing took 1.4 s with Accessibility alone and 1.6 s with the Apple event.
+
+The final version gave the same in Chrome and Brave, 2 of 2 each. Also tried once: a window loading behind the Current window didn't count. With
+Chrome frozen a look took 0.6 s. The pop-up came only after the Request, and after Don't Allow pages were read as before.
+
+Chromium reports loading for the whole tab, which can still be busy after the main page arrives. Jumpseat uses that signal
+to wait for a response when the old page still shows. The Apple event requires Automation permission.
+[Chromium source](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/ui/cocoa/applescript/tab_applescript.mm)
 
 ## Not known
 
-- Really bad connections, the user's own Chrome, Safari, signed-in pages.
+- Really bad connections, the user's own Chrome profile, signed-in pages, and Safari's accessibility tree with multiple tabs loading
+  or pages side by side. The user's Chrome profile may already use the WebUI toolbar.
+- The Apple event with incognito windows, websites installed as apps, and other Chromium browsers than Chrome and Brave.
 - 84 more pages with big menus were listed but not opened, to keep the number of openings down. s-kaupat.fi shows that the kind exists.

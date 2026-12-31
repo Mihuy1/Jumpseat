@@ -9,6 +9,7 @@
 | `macos_tree.py` | The tree, and what its nodes are: roles, names, states, tables. Pure code, testable anywhere |
 | `plain.py` | Reads that tree for the [Screen list](screen-list.md): every control by itself, and what it is inside. Pure code |
 | `areas.py` | Finds the [areas](screen-list.md#areas) of the window, such as its sidebar, and its main text. Pure code |
+| `macos_browser.py` | Asks Chrome and its relatives whether a page is loading, and for the permission to ask |
 | `macos_input.py` | Posts tagged keyboard, mouse and scroll events |
 | `macos_scroll.py` | How far a part is scrolled and moving it: a page by its texts, a native window by its scroll bar (decision 48) |
 | `macos_screen.py` | Screenshots through ScreenCaptureKit |
@@ -24,8 +25,9 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 - **Screen Recording**: only for `click_by_sight` (Holo: `look`) and `inspect_screen`. macOS may also ask from time to time whether the app may bypass
   the private window picker.
 - **Microphone**: voice.
+- **Automation**, for each browser: only to ask Chrome and its relatives whether a page is loading (see [Loading](#reading-a-window)).
 
-`MacDesktop.permissions()` reports them without asking for any.
+`MacDesktop.permissions()` reports Accessibility, Screen Recording and Microphone without asking for any of them.
 
 ## Reading a window
 
@@ -74,33 +76,41 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    told apart by an opaque id, because sidebars and content lists often have no name.
 
 The page's address is `AXURL` of its web area. An open menu or sheet is read alone, so for browsers the window behind it is then searched for
-its page only. A browser window without a page counts as unreadable, except Safari's start page, which is known by its empty address field
-(by the field's identifier; not tried in the real Safari yet). Websites installed as apps count as browsers here.
+its page only. A browser window without a page counts as unreadable. Safari's start page is recognized by its empty address field
+and the field's identifier. Websites installed as apps count as browsers here.
 
-**Loading** (`Observation.loading`). Checked on the native window only (never inside web content):
+**Loading** (`Observation.loading`). The browser's own controls and groups can report loading before the server answers.
+Inside web content, only the web area's `AXLoaded` is read.
+
 - In Chrome's WebUI toolbar (`WebUIToolbarWebView` → `AXGroup` with `AXDOMIdentifier="reload"`), the reload control is an
-  `AXPopUpButton` at rest and an enabled `AXButton` while loading (including before the server answers). Measured on Chrome for Testing
-  `161.0.8219.4` in Finnish, Swedish and English (`0.01–0.07 s` after navigation start; returns to `AXPopUpButton` within `~0.1–0.2 s`
-  of finishing or stopping). Switching between a loading tab and an idle tab updates it right away; `about:blank`, `data:`, `chrome://version`,
-  HTTP 500, a fresh tab with no history, same-page `fetch`, and `pushState` stay `AXPopUpButton`. A slow iframe also flips it to `AXButton`.
-- `AXLoaded` of the page is false. It works in every language, but still describes the old page until the new one answers.
-- The reload button's tooltip begins with "Stop loading" (kept as a fallback for classic toolbars in English).
+  `AXPopUpButton` at rest and an enabled `AXButton` while loading. In Chrome for Testing `161.0.8219.4`, it changed within
+  `0.01–0.07 s` of navigation and reset within about `0.1–0.2 s` of completion or stopping in Finnish, Swedish, and English.
+  Switching tabs updated it immediately. A slow iframe also triggered it.
+- Safari's native `AXGroup` has the identifier `BrowserView?IsPageLoaded=false&WebViewProcessID=…` while loading. Jumpseat
+  checks the group around the main page, the largest visible web area, or a visible loading group if there is no readable web area yet.
+  In Safari 27.3.1 in Finnish, the identifier said `false` after `0.05 s` and returned to `true` within `0.06 s` of completion.
+  Safari's start page had no such group. Error pages and `about:blank` settled at `true`.
+- `AXLoaded` works in every language and describes the old page until the new page starts to arrive. Older English toolbars may
+  also expose a tooltip that starts with "Stop loading".
 
-Two alternatives were checked and not used:
-- Classic Views Chrome (`--disable-features=WebUIToolbar,WebUIReloadButton,WebUILocationBar`) keeps `ReloadButton` as `AXButton` in every
-  state and exposes no `AXHelp` in either Finnish or English. It remains a gap outside English and WebUI toolbars.
-- The `Cmd+.` menu bar Stop item (`AXMenuItemCmdChar="."`, `AXMenuItemCmdModifiers=0`, `AXIdentifier="commandDispatch:"`) updates without
-  opening the menu in Finnish (`"Pysäytä"`), Swedish (`"Stopp"`), and English (`"Stop"`), and reading `AXEnabled` on a cached ref takes
-  `0.07–0.11 ms` (full menu bar scan: `15.5–16.5 ms`). However, it lagged `~0.35–1.0 s` on both start and finish, missing the pre-response
-  gap for up to `1 s` on trial runs and staying enabled for `0.3–1.0 s` after completion.
+- Chrome 159 and Brave 159.1 used the classic toolbar in new profiles. Accessibility still described the old page while the
+  server was preparing a response. If Accessibility reports the page as loaded, Jumpseat can ask the browser for the loading
+  state of its front tab. It uses this reply only when the Current window is the browser's top window with a selected tab and
+  a single visible page. Chromium can report the tab as busy while a subframe loads, so this reply can extend the wait for
+  navigation while the old page is still visible. Accessibility still supplies the loading state used to confirm arrival.
 
-Neither `AXLoaded` nor the toolbar button knows about content that a script brings later, and the list can be up to 0.1 s behind "loaded".
-Only read in browsers. Safari was not tried.
+The browser check needs **Automation** permission for each browser. Jumpseat can ask after showing the result of a Request, when
+no other Request is waiting, at most once per browser per run. A Request submitted during the macOS pop-up waits for it to
+finish. `jumpseat do` prints its result before waiting for the pop-up. If the check is unavailable or times out, Jumpseat uses
+Accessibility and may read the old page before the server answers.
+
+The Screen list can be up to `0.1 s` behind a finished load. A script can add content after the browser reports completion.
+See [page-loading.md](research/page-loading.md) for the measurements.
 
 **Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
 `AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
-a page beside the website, known by its address (`chrome://organizer-panel…`, `tab-search…`). Read from a test Chromium 161; Safari's tabs were not
-looked at.
+a page beside the website. Jumpseat recognizes it by its internal browser address, such as `chrome://organizer-panel.top-chrome/`.
+This structure was read in Chrome for Testing 161.
 
 On native browser tabs (never web content), a tab's close button is recognized in this order:
 1. `AXSubrole == "AXCloseButton"`.
@@ -110,6 +120,7 @@ On native browser tabs (never web content), a tab's close button is recognized i
 3. Button name matching `CLOSE_NAME` (`close\b`).
 4. Shortcut fallback (`unshown=True`) when the browser hides close buttons, such as narrow tabs. In Finnish Chrome (`1200 px` wide):
    2 tabs (`256 px`) expose `2/2`, 8–16 tabs (`80–143 px`) expose `1` (selected tab only), and 25–30 tabs (`51–58 px`) expose `0`.
+   The shortcut also worked in the Safari 27.3.1 check. Native close buttons worked in Finnish in Chrome 159 and Brave 159.1.
 
 **A picture of the window alone** has the window and those windows of the app over it that have something to click in them. That leaves out
 tooltips and the preview of a tab. Not tried on a real screen yet.

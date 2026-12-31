@@ -42,6 +42,45 @@ def test_speaking_runs_the_request(ready, until):
     assert ready.recorder.calls == ["start", "stop"]
 
 
+def test_automation_asks_between_requests_and_keeps_a_new_request_waiting(ready, until, caplog):
+    started_first, finish_first, answer_permission = (threading.Event() for _ in range(3))
+    asks = []
+
+    def first(*_):
+        started_first.set()
+        finish_first.wait(3)
+        return Outcome("done", "First")
+
+    def request_ended():
+        asks.append(ready.mode)
+        if len(asks) > 1:
+            raise RuntimeError("permission worker unavailable")
+        worker = threading.Thread(target=lambda: answer_permission.wait(3), daemon=True)
+        worker.start()
+        return worker
+
+    ready.desktop.request_ended = request_ended
+    ready.script = first
+    ready.controller.request("first")
+    until(started_first.is_set)
+    ready.script = lambda *_: Outcome("done", "Finished")
+    ready.controller.request("second")
+    finish_first.set()
+    try:
+        until(lambda: asks)
+        assert asks == ["done"] and ready.goals == ["first", "second"]
+        ready.controller.request("third")
+        until(lambda: ready.controller.state.detail == "Waiting for macOS Automation")
+        ready.now += 5
+        ready.watcher.takeover("mouse")
+        assert not ready.desktop.stop.paused and ready.goals == ["first", "second"]
+    finally:
+        answer_permission.set()
+    until(lambda: len(asks) == 2)
+    assert ready.mode == "done" and ready.goals == ["first", "second", "third"]
+    assert "Could not ask for permission after the Request" in caplog.text
+
+
 def test_silence_starts_nothing(ready, until):
     ready.transcriber.text = ""
     speak(ready, until)

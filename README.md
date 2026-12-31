@@ -143,6 +143,7 @@ Privacy & Security.
 | Accessibility | Read what is on screen, click and type, notice the talk key and Esc | yes |
 | Screen & System Audio Recording | Find things that apps don't describe, look at pictures and charts | for some apps |
 | Microphone | Hear you; macOS asks the first time you talk | only for voice |
+| Automation | Tell when Chrome and similar browsers are waiting for a website to answer. macOS may ask after a Request finishes. | no |
 
 An app with these permissions passes them on to everything started from it. Consider a separate terminal app
 for Jumpseat.

@@ -41,6 +41,25 @@ def test_do_prints_steps_and_stops_the_server(capsys):
     assert terminal.describe(outcome) == "Done: Mail is open"
 
 
+def test_do_prints_the_result_and_waits_for_automation_before_unlocking(monkeypatch, capsys):
+    from jumpseat import app
+    from jumpseat.ui import single
+
+    calls = []
+
+    def request_ended():
+        assert capsys.readouterr().out == "Done: Opened\n"
+        return SimpleNamespace(join=lambda: calls.append("answered"))
+
+    monkeypatch.setattr(app, "permission_problem", lambda: "")
+    monkeypatch.setattr(app, "ChosenModel", lambda: None)
+    monkeypatch.setattr(app, "make_desktop", lambda: SimpleNamespace(request_ended=request_ended))
+    monkeypatch.setattr(single, "acquire", lambda: SimpleNamespace(unlock=lambda: calls.append("unlocked")))
+    monkeypatch.setattr(terminal, "run", lambda *_, **_options: Outcome("done", "Opened"))
+    assert cli.main(["do", "open it"]) == 0
+    assert calls == ["answered", "unlocked"]
+
+
 @pytest.mark.parametrize("typed, allowed", [("yes\n", True), ("\n", False)])
 def test_only_the_word_yes_allows(typed, allowed):
     keyboard, screen = pty.openpty()

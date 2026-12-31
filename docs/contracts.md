@@ -236,6 +236,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   names, such as the one in the Dock.
 - `loading`: whether the browser is still getting its page, or the next one while the old one still shows. `None`: it doesn't say, and then
   nothing extra is waited for. False doesn't promise that the content is there.
+- `browser_loading`: the browser reports a busy tab while Accessibility reports a loaded page. It can extend the wait for a navigation
+  that still shows the old page. Arrival checks use `loading`.
 - `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
   only once for a window that stays unreadable.

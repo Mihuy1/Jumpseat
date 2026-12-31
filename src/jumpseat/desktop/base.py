@@ -1,7 +1,9 @@
 """What the agent needs from an operating system. One implementation per platform."""
 from __future__ import annotations
 
+import logging
 import time
+from threading import Thread
 from typing import Protocol
 
 from ..types import (
@@ -19,6 +21,7 @@ from ..types import (
 )
 
 PAGE_PATIENCE = 5.0  # seconds a page gets to tell its address; GitHub took 1.5
+log = logging.getLogger(__name__)
 
 
 class Desktop(Protocol):
@@ -161,6 +164,16 @@ class Desktop(Protocol):
 
     def close(self) -> None:
         """Undo anything changed in other apps or started for this session. Safe to call twice."""
+
+
+def ask_after_request(desktop: Desktop) -> Thread | None:
+    """Run the optional desktop permission hook without changing the Request's outcome."""
+    try:
+        if ended := getattr(desktop, "request_ended", None):
+            return ended()
+    except Exception:
+        log.exception("Could not ask for permission after the Request")
+    return None
 
 
 def observe_page(desktop: Desktop, seen: Observation | None = None) -> Observation:

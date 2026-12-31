@@ -70,7 +70,10 @@ def app_command(args: argparse.Namespace) -> int:
 
 
 def do_command(args: argparse.Namespace) -> int:
+    from contextlib import suppress
+
     from . import app
+    from .desktop.base import ask_after_request
     from .ui import single, terminal
     from .ui.terminal import UserError
 
@@ -90,12 +93,18 @@ def do_command(args: argparse.Namespace) -> int:
         return app.make_agent(desktop, model, on_event, confirm, args.approve, args.dry_run, never=never)
 
     try:
-        outcome = terminal.run(request, desktop=app.make_desktop(), server=chosen,
+        desktop = app.make_desktop()
+        outcome = terminal.run(request, desktop=desktop, server=chosen,
                                make_agent=make_agent, make_watcher=app.make_watcher,
                                wait=args.wait)
+        print(terminal.describe(outcome), flush=True)
+        if not args.dry_run and outcome.status in ("done", "unverified"):
+            # Keep the one-shot process alive until macOS has finished asking.
+            with suppress(KeyboardInterrupt):
+                if permission := ask_after_request(desktop):
+                    permission.join()
     finally:
         lock.unlock()
-    print(terminal.describe(outcome))
     return EXIT.get(outcome.status, 1)
 
 

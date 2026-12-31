@@ -6,6 +6,7 @@ import functools
 import math
 import os
 import re
+import threading
 import time
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator
@@ -41,6 +42,7 @@ from ..types import (
 )
 from . import (
     macos_apps,
+    macos_browser,
     macos_input,
     macos_page,
     macos_read,
@@ -144,6 +146,7 @@ class MacDesktop:
         self._layout = macos_input.current_layout()
         self._app_folders = tuple(app_folders)
         self._web = macos_read.WebAccess()
+        self._browsers = macos_browser.Browsers()
         # The window last observed. Input must still find it in front. Most input clears this
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
@@ -155,11 +158,15 @@ class MacDesktop:
         """Undo the accessibility switches set in browsers."""
         self._web.restore()
 
+    def request_ended(self) -> threading.Thread | None:
+        return self._browsers.ask_permission()
+
     # --- reading ------------------------------------------------------------------------------
 
     @_pooled
     def observe(self) -> Observation:
-        self._observe_surfaces = macos_read.surfaces()
+        browser_deadline = time.monotonic() + macos_read.BUDGET + macos_browser.TIMEOUT
+        screen = self._observe_surfaces = macos_read.surfaces()
         try:
             front = self._front()
             if isinstance(front, Spotlight):
@@ -189,7 +196,7 @@ class MacDesktop:
         for element in read.elements:
             element.handle.window_key = front.key
         self._seen_window = front.key
-        return Observation(
+        observation = Observation(
             app=str(running.localizedName() or "") if running else "",
             app_id=str(running.bundleIdentifier() or "") if running else "",
             window=ax.text(ax.get(front.window, "AXTitle")) if front.window is not None else "",
@@ -211,6 +218,17 @@ class MacDesktop:
             tabs=() if not cut and front.window is None and not front.window_id and not roots else _tabs(front, roots),
             menu_items=_menu_items(roots),
         )
+        # A sheet, popover or split tab may describe a different page from Chromium's front tab.
+        if (observation.loading is False and bundle is not None and not cut and not observation.dialog
+                and front.window_id and _top_window(front.pid, screen) == front.window_id
+                and len(roots) == 1 and roots[0].role == "AXWindow" and roots[0].ref == front.window
+                and len(macos_read.pages(roots[0])) == 1
+                and any(e.role == "tab" and e.selected and not e.page for e in read.elements)
+                and (launched := running.launchDate()) is not None):
+            target = macos_browser.Browser(front.pid, bundle, launched.timeIntervalSinceReferenceDate())
+            if self._browsers.loading(target, browser_deadline):
+                observation.browser_loading = _top_window(front.pid, macos_read.surfaces()) == front.window_id
+        return observation
 
     def _observe_spotlight(self, front: Spotlight) -> Observation:
         elements = []
@@ -379,8 +397,7 @@ class MacDesktop:
         front = macos_read.front(pid)
         if front.window is None:  # games and some toolkits have windows AX knows nothing about
             surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
-            top = (s.id for s in surfaces if s.pid == pid and s.layer == 0)
-            front.window_id = next(top, 0)
+            front.window_id = _top_window(pid, surfaces)
         return front
 
     @_pooled
@@ -1434,6 +1451,11 @@ def _number_text(value: float) -> str:
 
 def _page_address(ref: Any) -> str:
     return macos_read.url_text(ax.get(ref, "AXURL"))
+
+
+def _top_window(pid: int, screen: list[macos_read.Surface]) -> int:
+    """Chromium orders scriptable windows front to back. Use window 1 only for the top browser window."""
+    return next((s.id for s in screen if s.pid == pid and s.layer == 0), 0)
 
 
 def _menu_items(roots: list[Node]) -> int | None:
