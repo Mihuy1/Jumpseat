@@ -7,6 +7,9 @@ navigation and tabs, opening and switching apps, and doing something once more. 
 closing the tab in front and closing an app came after it. The code is in `src/jumpseat/agent/instant/`.
 Why it uses written rules: [ADR 0001](adr/0001-instant-actions.md). No model was added.
 
+The words are in JSON files next to the code. `apps.json` and `navigation.json` are checked when they are read: a missing or
+misspelled entry, or a value that isn't a list of phrases where one belongs, is an error there and not later in a Request.
+
 | Instant Action | Example | Details |
 |---|---|---|
 | Scroll | "scroll down a little" | [Scrolling](#scrolling) |

@@ -14,6 +14,13 @@ _END = re.compile(r"[\s!?;:]+$")
 _SLOT = re.compile(r"\{([a-z|]+)(\?)?\}")
 
 
+def strings(value: object) -> list[str]:
+    """A list of phrases from a vocabulary file. A single string would be taken letter by letter."""
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise ValueError(f"Not a list of phrases: {value!r}")
+    return value
+
+
 def marked(request: str) -> str:
     """In one case with single spaces, the punctuation still in it."""
     return " ".join(unicodedata.normalize("NFC", request).casefold().split())

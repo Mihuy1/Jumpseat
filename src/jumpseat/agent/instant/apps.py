@@ -14,6 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import NamedTuple
 
 from ...desktop.base import Desktop
 from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
@@ -21,6 +22,7 @@ from ...types import Action, AppRef, DesktopError, Kind, Observation, SeveralApp
 from .. import approval, words
 from ..addresses import FILE_ENDINGS, TabMatch, match_tab, plain, titled
 from . import tab_actions, websites
+from .text import strings
 
 _VOCAB_PATH = Path(__file__).with_name("apps.json")
 _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
@@ -33,23 +35,42 @@ _CURRENT_WINDOW_ROLES = frozenset(
 )
 
 
+class _Vocabulary(NamedTuple):
+    """apps.json. Prefixes and suffixes are longest first."""
+    polite_prefixes: tuple[str, ...]
+    polite_suffixes: tuple[str, ...]
+    open_prefixes: tuple[str, ...]
+    switch_prefixes: tuple[str, ...]
+    target_prefixes: tuple[str, ...]
+    target_suffixes: tuple[str, ...]
+    browser_aliases: frozenset[str]
+    reserved_targets: frozenset[str]
+    defer_tokens: frozenset[str]
+    defer_phrases: tuple[str, ...]
+
+
 @lru_cache(maxsize=1)
-def _vocab() -> dict[str, object]:
+def _vocab() -> _Vocabulary:
     data = json.loads(_VOCAB_PATH.read_text(encoding="utf-8"))
-    def by_len(items: list[str]) -> tuple[str, ...]:
-        return tuple(sorted({_compact(i) for i in items}, key=len, reverse=True))
-    return {
-        "polite_prefixes": by_len(data["polite_prefixes"]),
-        "polite_suffixes": by_len(data["polite_suffixes"]),
-        "open_prefixes": by_len(data["open_prefixes"]),
-        "switch_prefixes": by_len(data["switch_prefixes"]),
-        "target_prefixes": by_len(data["target_prefixes"]),
-        "target_suffixes": by_len(data["target_suffixes"]),
-        "browser_aliases": frozenset(_compact(a) for a in data["browser_aliases"]),
-        "reserved_targets": frozenset(_compact(t) for t in data["reserved_targets"]),
-        "defer_tokens": frozenset(_compact(t) for t in data["defer_tokens"]),
-        "defer_phrases": tuple(_compact(p) for p in data["defer_phrases"]),
-    }
+
+    def listed(key: str) -> list[str]:
+        return [_compact(item) for item in strings(data[key])]
+
+    def by_len(key: str) -> tuple[str, ...]:
+        return tuple(sorted(set(listed(key)), key=len, reverse=True))
+
+    return _Vocabulary(
+        polite_prefixes=by_len("polite_prefixes"),
+        polite_suffixes=by_len("polite_suffixes"),
+        open_prefixes=by_len("open_prefixes"),
+        switch_prefixes=by_len("switch_prefixes"),
+        target_prefixes=by_len("target_prefixes"),
+        target_suffixes=by_len("target_suffixes"),
+        browser_aliases=frozenset(listed("browser_aliases")),
+        reserved_targets=frozenset(listed("reserved_targets")),
+        defer_tokens=frozenset(listed("defer_tokens")),
+        defer_phrases=tuple(listed("defer_phrases")),
+    )
 
 
 @dataclass(slots=True, kw_only=True)
@@ -93,8 +114,7 @@ def recognize(
 def _resolve(target: str, explicit_switch: bool, obs: Observation,
              resolver: Callable[[str], AppRef] | None, *, qualifiers: bool) -> Action | None:
     vocab = _vocab()
-    browser_aliases: frozenset[str] = vocab["browser_aliases"]  # type: ignore[assignment]
-    is_browser_alias = target in browser_aliases
+    is_browser_alias = target in vocab.browser_aliases
     lookup = "default browser" if is_browser_alias else target
 
     # 1. Existing Open precedence: a matching control or item in the Current window wins
@@ -122,7 +142,7 @@ def _resolve(target: str, explicit_switch: bool, obs: Observation,
             variants = (shorter,) if shorter != lookup else _target_variants(lookup)
             if not variants:  # "the youtube app" is never its website
                 return _website(target, explicit_switch, obs, resolver)
-            if _safe_target(variants[0], vocab["reserved_targets"]):
+            if _safe_target(variants[0], vocab.reserved_targets):
                 return _resolve(variants[0], explicit_switch, obs, resolver, qualifiers=False)
         return None
     if not whole_name(lookup, (app.name, *app.names)):
@@ -178,26 +198,20 @@ def _parse_request(text: str) -> tuple[str, bool] | None:
         return None
 
     vocab = _vocab()
-    polite_prefixes: tuple[str, ...] = vocab["polite_prefixes"]  # type: ignore[assignment]
-    polite_suffixes: tuple[str, ...] = vocab["polite_suffixes"]  # type: ignore[assignment]
-    open_prefixes: tuple[str, ...] = vocab["open_prefixes"]  # type: ignore[assignment]
-    switch_prefixes: tuple[str, ...] = vocab["switch_prefixes"]  # type: ignore[assignment]
-    reserved: frozenset[str] = vocab["reserved_targets"]  # type: ignore[assignment]
-
-    cleaned = _strip_polite_suffix(cleaned, polite_suffixes)
+    cleaned = _strip_polite_suffix(cleaned, vocab.polite_suffixes)
     if not cleaned or _BREAK_PUNCT.search(cleaned):
         return None
-    cleaned = _strip_polite_prefix(cleaned, polite_prefixes)
-    cleaned = _strip_polite_suffix(cleaned, polite_suffixes)
+    cleaned = _strip_polite_prefix(cleaned, vocab.polite_prefixes)
+    cleaned = _strip_polite_suffix(cleaned, vocab.polite_suffixes)
     if not cleaned:
         return None
 
-    target, explicit_switch = _strip_verb(cleaned, switch_prefixes, open_prefixes)
+    target, explicit_switch = _strip_verb(cleaned, vocab.switch_prefixes, vocab.open_prefixes)
     if target is None:
         return None
     if _EDGE_QUOTE.search(target):
         return None
-    if not _safe_target(target, reserved):
+    if not _safe_target(target, vocab.reserved_targets):
         return None
     return target, explicit_switch
 
@@ -235,8 +249,7 @@ def _strip_verb(
 
 
 def _strip_target_prefix(target: str) -> str:
-    prefixes: tuple[str, ...] = _vocab()["target_prefixes"]  # type: ignore[assignment]
-    for prefix in prefixes:
+    for prefix in _vocab().target_prefixes:
         if target.startswith(prefix + " "):
             rest = target[len(prefix) + 1 :].strip()
             if rest:
@@ -245,8 +258,7 @@ def _strip_target_prefix(target: str) -> str:
 
 
 def _target_variants(target: str) -> tuple[str, ...]:
-    suffixes: tuple[str, ...] = _vocab()["target_suffixes"]  # type: ignore[assignment]
-    for suffix in suffixes:
+    for suffix in _vocab().target_suffixes:
         if target.endswith(" " + suffix):
             rest = target[: -(len(suffix) + 1)].strip()
             if rest:
@@ -260,14 +272,12 @@ def _safe_target(target: str, reserved: frozenset[str]) -> bool:
     if _BAD_TARGET.search(target) or looks_like_path_or_scheme(target) or FILE_ENDINGS.search(target):
         return False
     vocab = _vocab()
-    defer_tokens: frozenset[str] = vocab["defer_tokens"]  # type: ignore[assignment]
-    defer_phrases: tuple[str, ...] = vocab["defer_phrases"]  # type: ignore[assignment]
     words = [m.group(0).replace("’", "'") for m in _WORD.finditer(target)]
     if not words:
         return False
-    if any(w in defer_tokens for w in words):
+    if any(w in vocab.defer_tokens for w in words):
         return False
-    return not any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", target) for p in defer_phrases)
+    return not any(re.search(rf"(?<!\w){re.escape(p)}(?!\w)", target) for p in vocab.defer_phrases)
 
 
 def _in_current_window(target: str, obs: Observation) -> bool:
