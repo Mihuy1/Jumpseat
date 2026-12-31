@@ -106,6 +106,25 @@ Each page counts once. Formulas were looked at on half of the pages; the other h
 
 Most early reads have 15 things or more: a page that is half there (New York Times, Zalando, archive.org, linear.app). No rule above helps those.
 
+## Non-English Chrome check (2026-12-31)
+
+Isolated Chrome for Testing `161.0.8219.4` (background, temporary profile, synthetic localhost pages, `-AppleLanguages '(fi)'`, `'(sv)'`, and `'(en)'`;
+see [macos.md](../macos.md) for how these signals are used).
+
+| Signal | Pre-response gap (`slow_head`, 2.5 s) | Chunked body (`slow_body`, 2.0 s) | Finished / rest | Same-page `fetch` / `pushState` |
+|---|---|---|---|---|
+| `AXLoaded` | Wrong: `True` (old page) | Right (`False`) | Right (`True`) | Unchanged (`True`) |
+| WebUI toolbar `reload` role (`WebUIToolbarWebView` → `AXDOMIdentifier="reload"`) | **Right**: `AXPopUpButton` → `AXButton` at 0.01–0.07 s (`fi`, `sv`, `en`) | **Right**: `AXButton` at 0.01–0.03 s | **Right**: back to `AXPopUpButton` within ~0.1–0.2 s | Unchanged (`AXPopUpButton`) |
+| Menu bar `Cmd+.` Stop `AXEnabled` (no menu opened) | Lagged 0.33–1.01 s (`fi`, `sv`, `en`) | Lagged ~0.9–1.0 s | Lagged 0.3–1.0 s (`True` after load done) | Unchanged (`False`) |
+| Classic Views `ReloadButton` (`--disable-features=WebUIToolbar,...`) | Always `AXButton`, no `AXHelp` (`fi`, `en`) | Not tested | Always `AXButton`, no `AXHelp` | Not tested |
+
+- A slow iframe (`<iframe src='/slow_head'>`) also turns Chrome 161's WebUI reload control into `AXButton` until the iframe finishes.
+- Switching from a loading tab to an idle tab flips the WebUI reload control back to `AXPopUpButton` immediately; switching back shows `AXButton`.
+- Pressing the Stop button, `about:blank`, `data:`, `chrome://version`, HTTP 500, and a fresh tab with no history all show `AXPopUpButton` at rest.
+- `AXDOMClassList` is also exposed inside web pages, so both `WebUIToolbarWebView` and `TabCloseButton` are read only from native chrome (never `AXWebArea` or descendants).
+- Chrome's locale-specific `.pak` resources were not used: structural AX signals already cover WebUI toolbars and tab close buttons without translation lists.
+- Remaining gap: classic Views Chrome without WebUIToolbar (and Safari in non-English locales) still lacks a proven locale-independent pre-response signal.
+
 ## Not known
 
 - Really bad connections, the user's own Chrome, Safari, signed-in pages.

@@ -80,6 +80,8 @@ class Node:
     placeholder: str = ""
     help: str = ""
     identifier: str = ""
+    dom_id: str = ""  # AXDOMIdentifier, populated for native browser chrome only
+    dom_classes: tuple[str, ...] = ()  # AXDOMClassList, populated for native browser chrome only
     enabled: bool = True
     focused: bool = False
     selected: bool = False
