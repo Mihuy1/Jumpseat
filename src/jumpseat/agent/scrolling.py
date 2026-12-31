@@ -14,7 +14,7 @@ from ..desktop.areas import main_text
 from ..desktop.base import Desktop
 from ..types import END, DesktopError, Element, Observation, Position, StaleTarget, Uncertain
 from . import feeds
-from .words import quote, screens_of, to_place
+from .words import part_with, screens_of, to_place
 
 MOVES = 3  # one, and two corrections
 NEAR = 5.0  # percentage points from the goal that count as there; the ends must be reached
@@ -192,7 +192,7 @@ def named(element: Element | None, dialog: bool = False) -> str:
     """The part, in words: the one `element` is in, or the main part. With a dialog in front, everything is in it."""
     if dialog:
         return " of the dialog"
-    return f" of the part with {quote(element.name, 40)}" if element is not None else " of the main part"
+    return f" of {part_with(element)}" if element is not None else " of the main part"
 
 
 def told(went: Went, element: Element | None, dialog: bool = False) -> tuple[str, str]:
