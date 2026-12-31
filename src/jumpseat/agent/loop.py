@@ -162,8 +162,7 @@ class Agent:
         self._idle = 0  # tries in a row that changed nothing visible
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
         self._revealed: set[str] = set()  # texts that were scrolled to when the model asked to look for them
-        self._restless: Counter[tuple] = Counter()  # places that change by themselves, such as a clock
-        self._ticking: set[tuple] = set()  # the same for texts, as window, address and middle
+        self._restless: list[tuple[tuple, list]] = []  # per page and time looked: what changed by itself, as role and place
         self._awaiting_spotlight = False
         self._unverified_doubles: set[tuple] = set()  # a double-click may already have taken effect
         self._unverified_edits: list[tuple[tuple, Element]] = []  # unconfirmed replacements
@@ -3250,18 +3249,30 @@ class Agent:
 
     def _watch(self, before: Observation, now: Observation) -> None:
         """Nothing was done between these two looks, so what differs changes by itself."""
-        old = dict(_things(before)[1])
-        self._restless.update(place for place, state in _things(now)[1] if old.get(place, state) != state)
-        # `_restless` misses a clock whose middle moves with the width of its digits. A text that only moved has its words elsewhere.
-        was, texts = ([e for e in seen.elements if e.role == "text"] for seen in (before, now))
-        said, says = ({word for e in seen for word in e.name.split()} for seen in (was, texts))
-        gone = [e for e in was if not says.issuperset(e.name.split())]
-        self._ticking.update((now.window_key, now.url, *e.rect.center) for e in texts
-                             if not said.issuperset(e.name.split()) and any(g.rect.contains(*e.rect.center) for g in gone))
+        old, new = ({(e.rect, _state(e)) for e in seen.elements} for seen in (before, now))
+        came = [e for e in now.elements if (e.rect, _state(e)) not in old]
+        said, says = ({word for e in seen.elements if e.role == "text" for word in _written(e)} for seen in (before, now))
+
+        def changed(was: Element, e: Element) -> bool:
+            if was.role != e.role or not was.rect.contains(*e.rect.center) or _state(was) == _state(e):
+                return False
+            # Texts that only moved, or that Chrome lists as one or as two, say nothing new.
+            return e.role != "text" or not (says.issuperset(_written(was)) and said.issuperset(_written(e)))
+
+        self._restless.append(((now.window_key, now.url), [
+            (was.role, was.rect) for was in before.elements
+            if (was.rect, _state(was)) not in new and any(changed(was, e) for e in came)]))
+
+    def _changed_alone(self, window: str, url: str, role: str, x: float, y: float) -> tuple[int, int]:
+        """How often what is there changed by itself, and how often this page was watched. A place and no handle: many pages
+        make a new text for every tick of a clock."""
+        looks = [places for page, places in self._restless if page == (window, url)]
+        return sum(any(r == role and rect.contains(x, y) for r, rect in places) for places in looks), len(looks)
 
     def _same_screen(self, a: tuple, b: tuple) -> bool:
         """But for what keeps changing by itself. Once may be the late result of an action."""
-        return a[0] == b[0] and all(self._restless[place] > 1 for place, _ in a[1] ^ b[1])
+        window, _, url, _ = a[0]
+        return a[0] == b[0] and all(self._changed_alone(window, url, *place)[0] > 1 for place, _ in a[1] ^ b[1])
 
     def _reacted(self, clicked: Element | None, final: bool, before: Observation, now: Observation) -> bool | None:
         """Whether a click did more than what may come before its result: the focus moving, a clock ticking or, unless `final`,
@@ -3271,9 +3282,13 @@ class Agent:
         field, was = now.focused, before.focused
         if field and field.editable and not (was and was.editable and _same_field(was, field)):
             return True
-        spots = [(x, y) for window, url, x, y in self._ticking if (window, url) == (now.window_key, now.url)]
-        old, new = ([e for e in seen.elements if e.role != "text" or not any(e.rect.contains(*s) for s in spots)]
-                    for seen in (before, now))
+
+        def ticks(e: Element) -> bool:
+            """Not after a single change, such as a late counter in a cart, once the text mostly stayed the same."""
+            times, looks = self._changed_alone(now.window_key, now.url, e.role, *e.rect.center)
+            return times > 0 and 2 * times >= looks
+
+        old, new = ([e for e in seen.elements if e.role != "text" or not ticks(e)] for seen in (before, now))
         off = False
         if clicked is not None and clicked.enabled and not final:
             # A busy button may be called otherwise, so it is known by its handle first.
@@ -3282,7 +3297,7 @@ class Agent:
                 old = [e for e in old if e is not clicked and not self.desktop.same(clicked, e)]
                 new = [e for e in new if e is not same]
         # Chrome lists the same words as one text or as two from one look to the next.
-        words = [[w for e in seen if e.role == "text" for w in (e.full or e.name).split()] for seen in (old, new)]
+        words = [[w for e in seen if e.role == "text" for w in _written(e)] for seen in (old, new)]
         rest = [[_state(replace(e, focused=False)) for e in seen if e.role != "text"] for seen in (old, new)]
         return True if words[0] != words[1] or rest[0] != rest[1] else None if off else False
 
@@ -3808,6 +3823,10 @@ def _state(e: Element) -> tuple:
     # Only "open" is compared: it comes with every reading, while "closed" is missing when there was no time to ask.
     return (e.role, e.name, None if e.secure else e.value, e.checked, e.selected, e.open_state is True, e.focused,
             e.enabled, e.full)
+
+
+def _written(e: Element) -> list[str]:
+    return (e.full or e.name).split()
 
 
 def _signature(obs: Observation) -> tuple:

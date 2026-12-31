@@ -54,7 +54,8 @@ There is no guess beforehand whether a request is long. The ceiling is high, and
 | Tries in a row that change nothing visible, refused ones included | 5 |
 | The same action on the same screen, after having been elsewhere (A, B, A, B) | the third time; the second time the model is warned |
 
-What changes between two looks while nothing was done, twice or more, such as a clock, doesn't count when screens are compared. From 10
+What changes between two looks while nothing was done, twice or more on the same page, such as a clock, doesn't count when screens are
+compared. It is known by its place, not by its accessibility handle: many pages make a new text for every tick (`_watch`). From 10
 steps on, the model is asked at every step to stop and ask the user if it is only searching around. An answer that is cut
 off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
 The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
@@ -116,10 +117,10 @@ said that it was loading, the agent waits up to 1 s through such a gap. A browse
   and includes time spent reading. Early focus changes alone cannot end the wait. Return and shortcuts that can close
   a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
 - After a click three changes don't end the wait, as what the click is for may still come (`_reacted`): the focus moving, unless to another
-  field; a text that already changed by itself between the Decision and the click, such as a clock; and the clicked button turning
-  itself off, unless this is the last Action. When nothing else changes within the usual 1.2 s, the wait ends as before. While that
-  button is still off it can last until 2 s. The words of the texts are compared, not how they are divided: Chrome lists the same words as
-  one text or as two. A button that was off for a moment confirms the click, and the model hears about it.
+  field; a text that changed by itself between the Decision and the click in at least half of the clicks on this page so far, such as a
+  clock; and the clicked button turning itself off, unless this is the last Action. When nothing else changes within the usual 1.2 s, the
+  wait ends as before. While that button is still off it can last until 2 s. The words of the texts are compared, not how they are divided:
+  Chrome lists the same words as one text or as two. A button that was off for a moment confirms the click, and the model hears about it.
 - When a wait ended without proof, the next looks can still bring it: another address after a click on a link, the opened app, tab or website
   in front, the closed tab gone, or the control switched. With `finish` the agent looks once more for this. Any other late change proves nothing,
   and after a pause, an error or a new Action the earlier one is no longer checked. Double-clicks are left out.

@@ -7,7 +7,17 @@ from dataclasses import replace
 import pytest
 from fake import Card, FakeDesktop, call, changed_screen, el, finish, run, screen
 
-from jumpseat.agent.loop import FILLING, LOADING, PART, TEXTS, THIN, Agent, _moved, _unfilled
+from jumpseat.agent.loop import (
+    FILLING,
+    LOADING,
+    PART,
+    TEXTS,
+    THIN,
+    Agent,
+    _moved,
+    _things,
+    _unfilled,
+)
 from jumpseat.agent.trace import Trace
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos_tree import Node
@@ -250,6 +260,24 @@ def test_what_is_no_reaction_to_a_click_yet(things, comes, seen, least, most):
 
     r = run(desktop, ticked, looked)
     assert ("View cart" in r.model.prompts[1]) is seen and least <= waits[0] < most
+
+
+def test_what_changes_by_itself_is_known_per_page_and_a_late_change_is_forgotten():
+    agent = Agent(FakeDesktop(OLD), None, on_event=lambda e: None, confirm=lambda q: False)
+    agent._restless = []
+    late = {"text": "1 thing in the cart"}
+    for before, now in [("9:59:58", "9:59:59"), ("9:59:59", "10:00:00"), ("10:00:05", "10:00:06")]:
+        agent._watch(shop(clock=before), shop(clock=now, **late))
+        late = {}
+
+    def reacted(a, b):
+        return agent._reacted(None, True, a, b)
+
+    assert reacted(shop(), shop(clock="10:00:07")) is False and reacted(shop(), shop(text="2 things in the cart"))
+    assert agent._same_screen(_things(shop(clock="9:59:59")), _things(shop()))
+    assert not agent._same_screen(_things(shop()), _things(shop(text="2 things in the cart")))
+    elsewhere = [replace(shop(clock=c), url=NEW) for c in ("9:59:59", "10:00:00")]
+    assert reacted(*elsewhere) and not agent._same_screen(*map(_things, elsewhere))
 
 
 def test_a_button_that_was_off_for_a_moment_did_something():

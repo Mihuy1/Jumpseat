@@ -1,5 +1,4 @@
 import json
-from collections import Counter
 from dataclasses import replace
 from unittest.mock import Mock
 
@@ -63,8 +62,7 @@ def ready(tmp_path):
         desktop = FakeDesktop(fresh)
         agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
         agent._trace = Trace(tmp_path)
-        agent._restless = Counter()
-        agent._ticking = set()
+        agent._restless = []
         agent._letters = set()
         agents.append(agent)
         return agent, desktop
