@@ -144,6 +144,8 @@ class Incrementor:
         self.clamp, self.reject = clamp, reject
         limits = {"AXMinValue": 0, "AXMaxValue": 0} if low is None else {"AXMinValue": low, "AXMaxValue": high}
         self.ref = Ref(AXRole="AXIncrementor", AXValue=value, **limits)
+        if web:
+            self.ref.attrs["AXWindow"] = world.window_ref
         if subrole:
             self.ref.attrs["AXSubrole"] = subrole
         self.ref.attrs["AXPosition"] = SimpleNamespace(x=SPOT.x, y=SPOT.y)

@@ -172,6 +172,11 @@ class InputWatcher:
 - `Action.checked` is the requested boolean for `set_checked` and `set_checked_many`. `set_checked_many` also stores
   its `(id, title)` targets in `Action.picks`. `Action.text` holds the desired option label for
   `select_option`.
+- `Desktop.control_state(element)` reads a checkbox, radio button or tab by its held reference. On macOS it returns
+  `None` if the control has changed name, lost its window or can no longer be identified. A reference inside a web
+  page must report the Current window. A native control may omit its window attribute. When a checkbox changes
+  name after input, the agent checks the Current window and reads the state using the same reference with the
+  newly observed name.
 
 ## Places and scrolling
 

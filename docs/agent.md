@@ -101,10 +101,14 @@ address shares the page wait instead of starting another five seconds of polling
 
 ### Checking the result
 
-- A final checkbox, radio button or window tab can report its state directly. The agent checks at about 30, 90, 200,
-  400, 600 and 800 ms after input and stops at the first confirming read. The desktop checks the original handle and
-  window. A missing or ambiguous control falls back to reading the window. With user-defined exclusions the agent
-  always checks the full observation. Verified scroll positions and slider values need no extra read for a final action.
+- After a checkbox press, the agent first reads that checkbox by its accessibility reference, starting about 60 ms
+  after input. The reference read and the fallback by name share about 1.2 s. A final native checkbox with the same
+  name can finish from that read alone. On a web page the agent also reads the Current window to check the address.
+  The same check applies to `click`, `set_checked` and each press in `set_checked_many`.
+- A final radio button or window tab can report its state directly. The agent checks at about 30, 90, 200, 400, 600
+  and 800 ms after input and stops at the first confirming read. A missing or ambiguous control falls back to reading
+  the window. With user-defined exclusions the agent always checks the full observation. Verified scroll positions
+  and slider values need no extra read for a final Action.
 - Full reads start after 60 ms when one reading could suffice, otherwise 120 ms. The interval doubles up to 240 ms
   and includes time spent reading. Early focus changes alone cannot end the wait. Return and shortcuts that can close
   a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
@@ -298,7 +302,11 @@ clicks stay as they were.
 Cloud models can set checkboxes and dropdowns when eligible controls have numbers in the Screen list.
 
 - `set_checked(id, checked)` sets one checkbox or switch with a known state. A fresh read can skip the click if the
-  control is already in the requested state. After a click the same control must report the requested state.
+  control is already in the requested state. Names are checked before a click. After the press the same control must
+  report the requested state in the same window and page, at the same spot within 12 points, with the same role and
+  native ID. If its name changes, a full read must find it by reference. At least one other checkbox must be found
+  by reference in both reads, and all such checkboxes must keep their names. If the original reference is gone,
+  one matching checkbox with the original name can confirm the result.
 - `set_checked_many(targets, checked)` sets two or more eligible checkboxes or switches with a known state to the same
   boolean state (cloud only, offered only when at least two are eligible). Each target gives its `id` and `title`. It
   validates all names and numbers before any click, skips controls already in the requested state (including racing

@@ -102,11 +102,16 @@ so `MacDesktop.close()` (also run at exit) turns it off again.
 
 Before anything is sent: the same window is in front, the element exists, is enabled, moved at most 12 points,
 and a row still shows the same text (tables reuse row objects). Before a mouse click, the spot must belong to that app.
+An element inside a web page must report a window through `AXWindow`. Chrome can still answer other
+attribute reads on a reference in a background tab. Native controls may omit `AXWindow`.
 Input that follows an observation without naming a window (`key`, `type_text`, `scroll`) requires the observed
 window; after our own input the window may legitimately change, so that check is off until the next `observe`.
 `element_at` can report an element of another app that covers the spot. It then carries that app's window, so
 acting on it raises `StaleTarget`.
 
+- **Reading a control's state** uses the held reference. `control_state` checks the role, name, position, native ID,
+  window and any containing row it knew about. It uses the same `AXWindow` requirement for controls inside web pages.
+  The agent can check a renamed checkbox by matching its reference in a full read and checking its peers' names.
 - **Click**: `AXPress`, given 0.6 s. A press that opens a modal dialog doesn't answer until it closes,
   so on a timeout the backend looks for a new window or menu. If there is one the click succeeded, else
   `Uncertain`. It never presses again by itself. Some apps accept a press and do nothing, so a second click on

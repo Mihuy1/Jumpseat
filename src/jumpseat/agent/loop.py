@@ -1757,14 +1757,61 @@ class Agent:
         if not clicked:
             return before, False
 
-        def checked(now: Observation) -> bool:
-            found = special.same_control(self.desktop, target, before, now)
-            return found is not None and found.checked is action.checked
-
-        after = self._special_wait(action, before, 1.2, checked)
-        if after is None:
+        after, confirmed = self._wait_checked(action, before, target)
+        if not confirmed:
             raise Unseen(f"I could not verify that it was {'on' if action.checked else 'off'}.")
         return after, True
+
+    def _wait_checked(self, action: Action, before: Observation, element: Element, *,
+                      direct: bool = False) -> tuple[Observation, bool]:
+        """One wait for a checkbox press, whether or not its original handle still answers."""
+        began = time.monotonic()
+        end = min(began + 1.2, self._deadline)
+        setting = action.kind == Kind.SET_CHECKED
+        wanted = not element.checked
+        direct = (direct and not self.never and not before.dialog and not before.secure_input
+                  and before.address is Address.NONE and not element.page and not element.secure)
+        now, looks, verdict = before, 0, "interrupted"
+        try:
+            for at in (0.06, 0.12, 0.24, 0.4, 0.64, 0.88, 1.12, 1.2):
+                if time.monotonic() >= end or began + at > end:
+                    break
+                self.desktop.stop.wait(max(0, began + at - time.monotonic()))
+                self.desktop.stop.check()
+                looks += 1
+                held = self._read_control(element)
+                if direct and held is wanted:
+                    verdict = "evidence"
+                    return before, True
+                if direct and held is not None and at < 1.2 and time.monotonic() < end:
+                    continue
+                direct = False
+                try:
+                    now = self._observe(patient=False)
+                except (DesktopError, Uncertain):
+                    continue
+                known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
+                if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
+                    if setting:
+                        raise Halt("unverified", "A window that is off limits came to the front.")
+                    break
+                if now.dialog != before.dialog or (now.address is not Address.UNREADABLE
+                                                   and _place_of(now) != _place_of(before)):
+                    if setting:
+                        if now.dialog:
+                            raise Halt("unverified", _asks(now.dialog))
+                        raise Unseen("The window or page changed while I was checking the result.")
+                    break
+                self.desktop.stop.check()
+                if self._toggled(element, before, now, held=held):
+                    verdict = "evidence"
+                    return now, True
+            verdict = "timeout"
+            return now, False
+        finally:
+            self._sent = None
+            self._trace.write("wait", tool=action.kind, seconds=round(time.monotonic() - began, 3),
+                              looks=looks, verdict=verdict)
 
     def _set_checked(self, action: Action, obs: Observation, target: Element, words: Phrase,
                      step: int) -> tuple[Observation, str, str]:
@@ -2156,7 +2203,11 @@ class Agent:
             return self._toggled(element, now, after)
 
         check = worked_now if element.closes or element.checked is not None else None
-        after = self._settle(now, False, enough=check)
+        checkbox = element.role == "checkbox" and element.checked is not None
+        if checkbox:
+            after, worked = self._wait_checked(click, now, element)
+        else:
+            after = self._settle(now, False, enough=check)
         if element.closes and not after.dialog and not self._gone(target, start, now, after, clicked):
             after = self._settle(after, False)  # a question may take a moment to come up
         if after.dialog and after.dialog != start.dialog:
@@ -2166,6 +2217,10 @@ class Agent:
             if not worked:
                 raise Halt("unverified", unsure or f"The tab {several.said(target, start)} is still there.")
             return after, True
+        if checkbox:
+            if unsure and not worked:
+                raise Halt("unverified", unsure)
+            return after, worked
         if element.checked is not None:
             worked = self._toggled(element, now, after)
         elif (found := several.find(self.desktop, target, start, after)) is None:
@@ -2754,6 +2809,10 @@ class Agent:
             return (link and bool(now.url) and now.url != obs.url
                     and Address.UNREADABLE not in (obs.address, now.address) and not self._blocked_place(now))
 
+        checkbox = (not self._instant and action.kind == Kind.CLICK and element is not None
+                    and element.role == "checkbox" and element.checked is not None)
+        toggled = False
+
         def verified(now: Observation) -> bool:
             if now.address is Address.UNREADABLE or self._blocked_place(now):
                 return False
@@ -2786,16 +2845,19 @@ class Agent:
             if closer is not None:
                 return self._gone(closer, obs, obs, now, [closer])
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:
-                return self._toggled(element, obs, now)
+                return toggled if checkbox else self._toggled(element, obs, now)
             if action.kind == Kind.CLICK and element is not None and self._disabled(element, obs, now):
                 return True
             return _finished(action, element, obs, now)
 
         try:
             checking = time.monotonic()
+            if checkbox:
+                after, toggled = self._wait_checked(action, obs, element, direct=final)
             # An Instant Action reads the screen after a tab too: "again" needs the page it led to.
-            if final and (went is not None and went.reached or action.kind == Kind.SLIDE
-                          or not self._instant and action.kind in (Kind.CLICK, Kind.OPEN)
+            if final and (checkbox and toggled and after is obs
+                          or went is not None and went.reached or action.kind == Kind.SLIDE
+                          or not checkbox and not self._instant and action.kind in (Kind.CLICK, Kind.OPEN)
                           and self._confirmed_control(element, obs)):
                 if not model_did and self._cloud and action.kind == Kind.CLICK and element is not None:
                     model_did = _clicked_change(element, obs, self.desktop)
@@ -2806,7 +2868,7 @@ class Agent:
                 return self._ended("done")
             if went is not None:
                 after = self._observe()  # scrolling already waited for the part to stand still
-            else:
+            elif not checkbox:
                 quick = final and not (self._instant or loose or action.submit or closes and closer is None
                                        or action.kind == Kind.LOOK or element is not None and element.editable)
                 after = self._settle(obs, opening or double, CALM if loose else 0,
@@ -2865,7 +2927,8 @@ class Agent:
             changed += f". It is a field: to write in it, use {tool}"
         if (not model_did and self._cloud and not unclear and action.kind in (Kind.CLICK, Kind.LOOK)
                 and element is not None):
-            model_did = _clicked_change(element, obs, self.desktop, after)
+            if not checkbox or toggled:
+                model_did = _clicked_change(element, obs, self.desktop, None if checkbox else after)
             if model_did:
                 self._did[-1] = self._did[-1]._replace(model=model_did)
         self._note(f"{model_did or words.did}. Result: {changed}")
@@ -2887,11 +2950,33 @@ class Agent:
             return False
         return self._gone(closer, before, before, now, [closer])
 
-    def _toggled(self, element: Element, before: Observation, now: Observation) -> bool:
+    def _toggled(self, element: Element, before: Observation, now: Observation, *,
+                 held: bool | None = None) -> bool:
         if _place_of(before) != _place_of(now):
             return False
+        if element.role == "checkbox":
+            if now.address is Address.UNREADABLE or now.window != before.window:
+                return False
+            wanted = not element.checked
+            found = next((e for e in now.elements if not e.closes and self.desktop.same(element, e)), None)
+            if found is None:
+                if held is wanted:
+                    return True
+                found = special.same_control(self.desktop, element, before, now)
+            if (found is None or found.checked is not wanted or not _near(found, element)
+                    or (found.role, found.native_id, found.page) != (element.role, element.native_id, element.page)):
+                return False
+            if found.name == element.name:
+                return held is wanted or found.key == element.key
+            return (not now.truncated and special.stable_checkbox_peers(self.desktop, element, before, now)
+                    and self._read_control(found) is wanted)
         found = several.find(self.desktop, element, before, now)
         return found is not None and found.checked is not None and found.checked != element.checked
+
+    def _read_control(self, element: Element) -> bool | None:
+        with suppress(DesktopError, Uncertain):
+            return self.desktop.control_state(element)
+        return None
 
     def _disabled(self, element: Element, before: Observation, now: Observation) -> bool:
         """Whether the clicked control itself became disabled in the same place."""
