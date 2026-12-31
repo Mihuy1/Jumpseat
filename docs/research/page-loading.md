@@ -123,7 +123,19 @@ see [macos.md](../macos.md) for how these signals are used).
 - Pressing the Stop button, `about:blank`, `data:`, `chrome://version`, HTTP 500, and a fresh tab with no history all show `AXPopUpButton` at rest.
 - `AXDOMClassList` is also exposed inside web pages, so both `WebUIToolbarWebView` and `TabCloseButton` are read only from native chrome (never `AXWebArea` or descendants).
 - Chrome's locale-specific `.pak` resources were not used: structural AX signals already cover WebUI toolbars and tab close buttons without translation lists.
-- Remaining gap: classic Views Chrome without WebUIToolbar (and Safari in non-English locales) still lacks a proven locale-independent pre-response signal.
+- Remaining gap: classic Views Chrome still lacks a locale-independent pre-response signal.
+
+The installed browsers, later the same day (new profiles for Chrome and Brave, 3 trials each, server answering after 2.5 s):
+
+| Browser | Toolbar | Before the answer | Body arriving, finished |
+|---|---|---|---|
+| Chrome 159.0.8154.113, `fi` and `en` | Classic | Wrong | Right |
+| Brave 159.1.101.68, `fi` and `en` | Classic | Wrong | Right |
+| Safari 27.3.1, `fi` | | `AXLoaded` wrong, `BrowserView?IsPageLoaded=` **right** | Right |
+
+- In Chrome and Brave no attribute of the reload button, its neighbours, the tab, the window or the page changed before the answer, apart from the
+  page's `AXFocused`, and no notification came. The menu bar's Stop item reacted `0.29–0.93 s` late and mostly ended late too: too late to use.
+- The user's own Chrome profile may have the WebUI toolbar, as Google can switch it on per profile. Not checked.
 
 ## Not known
 

@@ -588,14 +588,15 @@ def _is_webui_reload(node: Node, in_webui: bool, in_reload: bool) -> tuple[bool,
     return webui, reload
 
 
+SAFARI_LOADING = "BrowserView?IsPageLoaded=false"  # how the identifier begins; the rest differs per page
 STOPS = "stop loading"  # fallback for classic toolbars where the reload button's name stays "Reload"
 
 
 def loading(roots: list[Node]) -> bool | None:
     """Whether a browser is still loading its page. None when it doesn't say. In Chrome's WebUI toolbar the reload
     control is an AXPopUpButton at rest and an AXButton while loading (including before the server answers), in every
-    language. Elsewhere, AXLoaded knows every language once the new page answers, and the English tooltip covers the
-    gap before it."""
+    language. Safari says it in the identifier of the group around the page. Elsewhere, AXLoaded knows every language
+    once the new page answers, and the English tooltip covers the gap before it, where the browser has one."""
     page = _main_page(roots)
     waiting = [(node, False, False) for root in roots if root is not page for node in root.kids]
     while waiting:
@@ -605,7 +606,7 @@ def loading(roots: list[Node]) -> bool | None:
         in_webui, in_reload = _is_webui_reload(node, in_webui, in_reload)
         if in_reload and node.role == "AXButton" and node.enabled:
             return True
-        if node.help.casefold().startswith(STOPS):
+        if node.identifier.startswith(SAFARI_LOADING) or node.help.casefold().startswith(STOPS):
             return True
         waiting.extend((kid, in_webui, in_reload) for kid in node.kids)
     loaded = ax.get(page.ref, "AXLoaded") if page else None

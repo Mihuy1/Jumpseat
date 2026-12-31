@@ -84,18 +84,25 @@ its page only. A browser window without a page counts as unreadable, except Safa
   of finishing or stopping). Switching between a loading tab and an idle tab updates it right away; `about:blank`, `data:`, `chrome://version`,
   HTTP 500, a fresh tab with no history, same-page `fetch`, and `pushState` stay `AXPopUpButton`. A slow iframe also flips it to `AXButton`.
 - `AXLoaded` of the page is false. It works in every language, but still describes the old page until the new one answers.
-- The reload button's tooltip begins with "Stop loading" (kept as a fallback for classic toolbars in English).
+- Safari's native group around the page has an identifier that begins with `BrowserView?IsPageLoaded=false`, also before the server
+  answers. Measured in Safari 27.3.1, in Finnish: `0.05 s` after the start, back to `true` within `0.06 s` of the end. The start page has no such
+  group, and error pages and `about:blank` say `true`.
+- The reload button's tooltip begins with "Stop loading". A fallback for classic toolbars in English; Chrome 159 no longer has it.
+
+**Known gap:** Chrome 159 and Brave 159.1 with a new profile have the classic toolbar, and there nothing tells in time that a page was asked for
+and hasn't answered, in English neither. After a click on a link to a slow site Jumpseat may look at the old page too early. Once the
+new page starts to arrive, `AXLoaded` is right.
 
 Two alternatives were checked and not used:
 - Classic Views Chrome (`--disable-features=WebUIToolbar,WebUIReloadButton,WebUILocationBar`) keeps `ReloadButton` as `AXButton` in every
-  state and exposes no `AXHelp` in either Finnish or English. It remains a gap outside English and WebUI toolbars.
+  state and exposes no `AXHelp` in either Finnish or English.
 - The `Cmd+.` menu bar Stop item (`AXMenuItemCmdChar="."`, `AXMenuItemCmdModifiers=0`, `AXIdentifier="commandDispatch:"`) updates without
   opening the menu in Finnish (`"Pysäytä"`), Swedish (`"Stopp"`), and English (`"Stop"`), and reading `AXEnabled` on a cached ref takes
   `0.07–0.11 ms` (full menu bar scan: `15.5–16.5 ms`). However, it lagged `~0.35–1.0 s` on both start and finish, missing the pre-response
   gap for up to `1 s` on trial runs and staying enabled for `0.3–1.0 s` after completion.
 
 Neither `AXLoaded` nor the toolbar button knows about content that a script brings later, and the list can be up to 0.1 s behind "loaded".
-Only read in browsers. Safari was not tried.
+Only read in browsers.
 
 **Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
 `AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
