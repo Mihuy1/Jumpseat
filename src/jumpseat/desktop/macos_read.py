@@ -336,6 +336,7 @@ def walk(
     headers: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
     cells: set[Any] = set()  # that a row gave
     unopened: list[Node] = []  # of web pages, with AXExpanded False
+    webui_nodes: set[int] = set()  # id(node) inside Chrome's non-web WebUIToolbarWebView
     count = failures = 0
     cut = False
     while queue or in_pages or rest_of_rows or later or headers:
@@ -358,6 +359,18 @@ def walk(
             continue
         count += 1
         node = make_node(ref, attrs, clip, web or bool(parent and parent.web), row is not None)
+        if not node.web and parent is not None:
+            in_webui = id(parent) in webui_nodes
+            if node.role == "AXButton" and parent.role == "AXRadioButton" and parent.subrole == "AXTabButton":
+                node.dom_classes = _dom_classes(ax.get(ref, "AXDOMClassList"))
+            elif node.role == "AXGroup" and parent.role == "AXToolbar":
+                if in_webui:
+                    node.dom_id = ax.text(ax.get(ref, "AXDOMIdentifier"))
+                else:
+                    node.dom_classes = _dom_classes(ax.get(ref, "AXDOMClassList"))
+                    in_webui = "WebUIToolbarWebView" in node.dom_classes
+            if in_webui:
+                webui_nodes.add(id(node))
         if node.web and "AXExpanded" in attrs and not attrs["AXExpanded"]:
             unopened.append(node)
         if parent is None:
@@ -558,19 +571,42 @@ def texts(roots: list[Node]) -> int | None:
     return sum(n.role == "AXStaticText" for n in page.walk()) if page else None
 
 
-STOPS = "stop loading"  # the reload button's tooltip meanwhile; its name stays "Reload"
+def _dom_classes(value: Any) -> tuple[str, ...]:
+    if isinstance(value, (str, bytes)) or value is None:
+        return ()
+    try:
+        return tuple(text for item in value if (text := ax.text(item)))
+    except TypeError:
+        return ()
+
+
+def _is_webui_reload(node: Node, in_webui: bool, in_reload: bool) -> tuple[bool, bool]:
+    if node.web:
+        return False, False
+    webui = in_webui or (node.role == "AXGroup" and "WebUIToolbarWebView" in node.dom_classes)
+    reload = in_reload or (webui and node.role == "AXGroup" and node.dom_id == "reload")
+    return webui, reload
+
+
+STOPS = "stop loading"  # fallback for classic toolbars where the reload button's name stays "Reload"
 
 
 def loading(roots: list[Node]) -> bool | None:
-    """Whether a browser is still loading its page. None when it doesn't say. The page itself tells it in every language,
-    but not that a new one was asked for and hasn't answered yet: only the reload button does, and only in English."""
+    """Whether a browser is still loading its page. None when it doesn't say. In Chrome's WebUI toolbar the reload
+    control is an AXPopUpButton at rest and an AXButton while loading (including before the server answers), in every
+    language. Elsewhere, AXLoaded knows every language once the new page answers, and the English tooltip covers the
+    gap before it."""
     page = _main_page(roots)
-    waiting = [node for root in roots if root is not page for node in root.kids]
+    waiting = [(node, False, False) for root in roots if root is not page for node in root.kids]
     while waiting:
-        node = waiting.pop()
+        node, in_webui, in_reload = waiting.pop()
+        if node is page or node.role == "AXWebArea" or node.web:
+            continue
+        in_webui, in_reload = _is_webui_reload(node, in_webui, in_reload)
+        if in_reload and node.role == "AXButton" and node.enabled:
+            return True
         if node.help.casefold().startswith(STOPS):
             return True
-        if node is not page:
-            waiting += node.kids
+        waiting.extend((kid, in_webui, in_reload) for kid in node.kids)
     loaded = ax.get(page.ref, "AXLoaded") if page else None
     return None if loaded is None else not loaded

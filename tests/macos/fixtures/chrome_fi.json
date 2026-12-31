@@ -1,0 +1,764 @@
+{
+ "source": "Chrome/161.0.8219.4 on macOS, -AppleLanguages (fi), isolated temp profile, localhost synthetic pages",
+ "locale": "fi",
+ "rest": {
+  "role": "AXWindow",
+  "subrole": "AXStandardWindow",
+  "rect": [0, 0, 1200, 800],
+  "title": "Spoof – Chromium",
+  "kids": [
+   {
+    "role": "AXGroup",
+    "rect": [0, 0, 1200, 800],
+    "title": "Spoof – Chromium",
+    "kids": [
+     {
+      "role": "AXGroup",
+      "rect": [0, 0, 1200, 800],
+      "kids": [
+       {
+        "role": "AXGroup",
+        "rect": [0, 0, 1200, 800],
+        "kids": [
+         {
+          "role": "AXGroup",
+          "rect": [0, 0, 1200, 800],
+          "kids": [
+           {
+            "role": "AXGroup",
+            "rect": [0, 40, 1200, 47],
+            "kids": [
+             {
+              "role": "AXToolbar",
+              "rect": [0, 40, 1200, 46],
+              "kids": [
+               {
+                "role": "AXGroup",
+                "rect": [0, 40, 904, 46],
+                "dom_classes": ["WebUIToolbarWebView"],
+                "kids": [
+                 {
+                  "role": "AXScrollArea",
+                  "rect": [0, 40, 904, 46],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [0, 40, 904, 46],
+                    "kids": [
+                     {
+                      "role": "AXToolbar",
+                      "rect": [0, 40, 904, 46],
+                      "kids": [
+                       {
+                        "role": "AXGroup",
+                        "rect": [6, 46, 34, 34],
+                        "title": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "back",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [6, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [6, 46, 34, 34],
+                            "title": "Takaisin",
+                            "desc": "Takaisin"
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [42, 46, 34, 34],
+                        "title": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "forward",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [42, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [42, 46, 34, 34],
+                            "title": "Seuraava",
+                            "desc": "Seuraava",
+                            "enabled": false
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [78, 46, 34, 34],
+                        "dom_id": "reload",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [78, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXPopUpButton",
+                            "rect": [78, 46, 34, 34],
+                            "title": "Lataa uudelleen",
+                            "desc": "Lataa uudelleen",
+                            "help": "Päivitä tämä sivu, näet lisää asetuksia painamalla pitkään"
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "role": "AXPopUpButton",
+                "rect": [1160, 46, 34, 34],
+                "title": "Chromium",
+                "desc": "Chromium"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [0, 143, 1200, 657],
+            "kids": [
+             {
+              "role": "AXGroup",
+              "rect": [0, 143, 1200, 657],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [0, 143, 1200, 657],
+                "kids": [
+                 {
+                  "role": "AXWebArea",
+                  "rect": [0, 142, 1200, 658],
+                  "web": true,
+                  "title": "Start"
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [86, 0, 1114, 41],
+            "kids": [
+             {
+              "role": "AXTabGroup",
+              "rect": [114, 0, 494, 41],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [114, 0, 494, 41],
+                "kids": [
+                 {
+                  "role": "AXGroup",
+                  "rect": [114, 0, 494, 41],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [114, 0, 494, 41],
+                    "kids": [
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [114, 0, 256, 41],
+                      "title": "Start",
+                      "desc": "Start",
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [330, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     },
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [352, 0, 256, 41],
+                      "title": "Spoof",
+                      "desc": "Spoof",
+                      "selected": true,
+                      "value": 1,
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [568, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "AXButton",
+    "subrole": "AXCloseButton",
+    "rect": [12, 12, 16, 16]
+   }
+  ]
+ },
+ "pending_pre_response": {
+  "role": "AXWindow",
+  "subrole": "AXStandardWindow",
+  "rect": [0, 0, 1200, 800],
+  "title": "Spoof – Chromium",
+  "kids": [
+   {
+    "role": "AXGroup",
+    "rect": [0, 0, 1200, 800],
+    "title": "Spoof – Chromium",
+    "kids": [
+     {
+      "role": "AXGroup",
+      "rect": [0, 0, 1200, 800],
+      "kids": [
+       {
+        "role": "AXGroup",
+        "rect": [0, 0, 1200, 800],
+        "kids": [
+         {
+          "role": "AXGroup",
+          "rect": [0, 0, 1200, 800],
+          "kids": [
+           {
+            "role": "AXGroup",
+            "rect": [0, 40, 1200, 47],
+            "kids": [
+             {
+              "role": "AXToolbar",
+              "rect": [0, 40, 1200, 46],
+              "kids": [
+               {
+                "role": "AXGroup",
+                "rect": [0, 40, 904, 46],
+                "dom_classes": ["WebUIToolbarWebView"],
+                "kids": [
+                 {
+                  "role": "AXScrollArea",
+                  "rect": [0, 40, 904, 46],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [0, 40, 904, 46],
+                    "kids": [
+                     {
+                      "role": "AXToolbar",
+                      "rect": [0, 40, 904, 46],
+                      "kids": [
+                       {
+                        "role": "AXGroup",
+                        "rect": [6, 46, 34, 34],
+                        "title": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "back",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [6, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [6, 46, 34, 34],
+                            "title": "Takaisin",
+                            "desc": "Takaisin"
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [42, 46, 34, 34],
+                        "title": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "forward",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [42, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [42, 46, 34, 34],
+                            "title": "Seuraava",
+                            "desc": "Seuraava",
+                            "enabled": false
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [78, 46, 34, 34],
+                        "dom_id": "reload",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [78, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [78, 46, 34, 34],
+                            "title": "Lataa uudelleen",
+                            "desc": "Lataa uudelleen",
+                            "help": "Pysäytä tämän sivun lataus"
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "role": "AXPopUpButton",
+                "rect": [1160, 46, 34, 34],
+                "title": "Chromium",
+                "desc": "Chromium"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [0, 143, 1200, 657],
+            "kids": [
+             {
+              "role": "AXGroup",
+              "rect": [0, 143, 1200, 657],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [0, 143, 1200, 657],
+                "kids": [
+                 {
+                  "role": "AXWebArea",
+                  "rect": [0, 142, 1200, 658],
+                  "web": true,
+                  "title": "Start"
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [86, 0, 1114, 41],
+            "kids": [
+             {
+              "role": "AXTabGroup",
+              "rect": [114, 0, 494, 41],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [114, 0, 494, 41],
+                "kids": [
+                 {
+                  "role": "AXGroup",
+                  "rect": [114, 0, 494, 41],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [114, 0, 494, 41],
+                    "kids": [
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [114, 0, 256, 41],
+                      "title": "Start",
+                      "desc": "Start",
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [330, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     },
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [352, 0, 256, 41],
+                      "title": "Spoof",
+                      "desc": "Spoof",
+                      "selected": true,
+                      "value": 1,
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [568, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "AXButton",
+    "subrole": "AXCloseButton",
+    "rect": [12, 12, 16, 16]
+   }
+  ]
+ },
+ "done": {
+  "role": "AXWindow",
+  "subrole": "AXStandardWindow",
+  "rect": [0, 0, 1200, 800],
+  "title": "SlowHead – Chromium",
+  "kids": [
+   {
+    "role": "AXGroup",
+    "rect": [0, 0, 1200, 800],
+    "title": "SlowHead – Chromium",
+    "kids": [
+     {
+      "role": "AXGroup",
+      "rect": [0, 0, 1200, 800],
+      "kids": [
+       {
+        "role": "AXGroup",
+        "rect": [0, 0, 1200, 800],
+        "kids": [
+         {
+          "role": "AXGroup",
+          "rect": [0, 0, 1200, 800],
+          "kids": [
+           {
+            "role": "AXGroup",
+            "rect": [0, 40, 1200, 47],
+            "kids": [
+             {
+              "role": "AXToolbar",
+              "rect": [0, 40, 1200, 46],
+              "kids": [
+               {
+                "role": "AXGroup",
+                "rect": [0, 40, 904, 46],
+                "dom_classes": ["WebUIToolbarWebView"],
+                "kids": [
+                 {
+                  "role": "AXScrollArea",
+                  "rect": [0, 40, 904, 46],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [0, 40, 904, 46],
+                    "kids": [
+                     {
+                      "role": "AXToolbar",
+                      "rect": [0, 40, 904, 46],
+                      "kids": [
+                       {
+                        "role": "AXGroup",
+                        "rect": [6, 46, 34, 34],
+                        "title": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry taaksepäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "back",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [6, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [6, 46, 34, 34],
+                            "title": "Takaisin",
+                            "desc": "Takaisin"
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [42, 46, 34, 34],
+                        "title": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "desc": "Siirry eteenpäin klikkaamalla, tarkastele historiaa pitämällä alhaalla",
+                        "dom_id": "forward",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [42, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXButton",
+                            "rect": [42, 46, 34, 34],
+                            "title": "Seuraava",
+                            "desc": "Seuraava",
+                            "enabled": false
+                           }
+                          ]
+                         }
+                        ]
+                       },
+                       {
+                        "role": "AXGroup",
+                        "rect": [78, 46, 34, 34],
+                        "dom_id": "reload",
+                        "kids": [
+                         {
+                          "role": "AXGroup",
+                          "rect": [78, 46, 34, 34],
+                          "kids": [
+                           {
+                            "role": "AXPopUpButton",
+                            "rect": [78, 46, 34, 34],
+                            "title": "Lataa uudelleen",
+                            "desc": "Lataa uudelleen",
+                            "help": "Päivitä tämä sivu, näet lisää asetuksia painamalla pitkään"
+                           }
+                          ]
+                         }
+                        ]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               },
+               {
+                "role": "AXPopUpButton",
+                "rect": [1160, 46, 34, 34],
+                "title": "Chromium",
+                "desc": "Chromium"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [0, 143, 1200, 657],
+            "kids": [
+             {
+              "role": "AXGroup",
+              "rect": [0, 143, 1200, 657],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [0, 143, 1200, 657],
+                "kids": [
+                 {
+                  "role": "AXWebArea",
+                  "rect": [0, 142, 1200, 658],
+                  "web": true,
+                  "title": "Start"
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "role": "AXGroup",
+            "rect": [86, 0, 1114, 41],
+            "kids": [
+             {
+              "role": "AXTabGroup",
+              "rect": [114, 0, 494, 41],
+              "kids": [
+               {
+                "role": "AXScrollArea",
+                "rect": [114, 0, 494, 41],
+                "kids": [
+                 {
+                  "role": "AXGroup",
+                  "rect": [114, 0, 494, 41],
+                  "kids": [
+                   {
+                    "role": "AXGroup",
+                    "rect": [114, 0, 494, 41],
+                    "kids": [
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [114, 0, 256, 41],
+                      "title": "Start",
+                      "desc": "Start",
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [330, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     },
+                     {
+                      "role": "AXRadioButton",
+                      "subrole": "AXTabButton",
+                      "rect": [352, 0, 256, 41],
+                      "title": "SlowHead",
+                      "desc": "SlowHead",
+                      "selected": true,
+                      "value": 1,
+                      "kids": [
+                       {
+                        "role": "AXButton",
+                        "rect": [568, 7, 26, 26],
+                        "title": "Sulje",
+                        "desc": "Sulje",
+                        "dom_classes": ["TabCloseButton"]
+                       }
+                      ]
+                     }
+                    ]
+                   }
+                  ]
+                 }
+                ]
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "AXButton",
+    "subrole": "AXCloseButton",
+    "rect": [12, 12, 16, 16]
+   }
+  ]
+ },
+ "spoof_web_area": {
+  "role": "AXWebArea",
+  "rect": [0, 143, 1200, 657],
+  "title": "Spoof",
+  "web": true,
+  "kids": [
+   {
+    "role": "AXButton",
+    "rect": [8, 151, 89, 22],
+    "title": "Spoof Close",
+    "web": true
+   },
+   {
+    "role": "AXTabGroup",
+    "rect": [8, 173, 1184, 21],
+    "web": true,
+    "kids": [
+     {
+      "role": "AXRadioButton",
+      "subrole": "AXTabButton",
+      "rect": [8, 173, 80, 21],
+      "title": "Fake Tab X",
+      "selected": true,
+      "value": 1,
+      "web": true,
+      "kids": [
+       {
+        "role": "AXStaticText",
+        "rect": [16, 176, 55, 15],
+        "web": true
+       },
+       {
+        "role": "AXButton",
+        "rect": [71, 176, 9, 15],
+        "title": "X",
+        "web": true
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "role": "AXGroup",
+    "rect": [8, 194, 1184, 22],
+    "web": true,
+    "kids": [
+     {
+      "role": "AXGroup",
+      "rect": [8, 194, 1184, 22],
+      "web": true,
+      "kids": [
+       {
+        "role": "AXButton",
+        "rect": [8, 194, 92, 22],
+        "title": "Fake Reload",
+        "help": "Stop loading this page",
+        "web": true
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

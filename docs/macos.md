@@ -77,18 +77,39 @@ The page's address is `AXURL` of its web area. An open menu or sheet is read alo
 its page only. A browser window without a page counts as unreadable, except Safari's start page, which is known by its empty address field
 (by the field's identifier; not tried in the real Safari yet). Websites installed as apps count as browsers here.
 
-**Loading** (`Observation.loading`). Two signs, and either is enough:
+**Loading** (`Observation.loading`). Checked on the native window only (never inside web content):
+- In Chrome's WebUI toolbar (`WebUIToolbarWebView` → `AXGroup` with `AXDOMIdentifier="reload"`), the reload control is an
+  `AXPopUpButton` at rest and an enabled `AXButton` while loading (including before the server answers). Measured on Chrome for Testing
+  `161.0.8219.4` in Finnish, Swedish and English (`0.01–0.07 s` after navigation start; returns to `AXPopUpButton` within `~0.1–0.2 s`
+  of finishing or stopping). Switching between a loading tab and an idle tab updates it right away; `about:blank`, `data:`, `chrome://version`,
+  HTTP 500, a fresh tab with no history, same-page `fetch`, and `pushState` stay `AXPopUpButton`. A slow iframe also flips it to `AXButton`.
 - `AXLoaded` of the page is false. It works in every language, but still describes the old page until the new one answers.
-- The reload button's tooltip begins with "Stop loading". It is there about 0.1 s after a page was asked for, but only known in English.
-  The button's name stays "Reload", so the name tells nothing.
+- The reload button's tooltip begins with "Stop loading" (kept as a fallback for classic toolbars in English).
 
-Neither knows about content that a script brings later, and the list can be up to 0.1 s behind "loaded". Only read in browsers. Checked in the test
-Chromium; Safari was not tried.
+Two alternatives were checked and not used:
+- Classic Views Chrome (`--disable-features=WebUIToolbar,WebUIReloadButton,WebUILocationBar`) keeps `ReloadButton` as `AXButton` in every
+  state and exposes no `AXHelp` in either Finnish or English. It remains a gap outside English and WebUI toolbars.
+- The `Cmd+.` menu bar Stop item (`AXMenuItemCmdChar="."`, `AXMenuItemCmdModifiers=0`, `AXIdentifier="commandDispatch:"`) updates without
+  opening the menu in Finnish (`"Pysäytä"`), Swedish (`"Stopp"`), and English (`"Stop"`), and reading `AXEnabled` on a cached ref takes
+  `0.07–0.11 ms` (full menu bar scan: `15.5–16.5 ms`). However, it lagged `~0.35–1.0 s` on both start and finish, missing the pre-response
+  gap for up to `1 s` on trial runs and staying enabled for `0.3–1.0 s` after completion.
+
+Neither `AXLoaded` nor the toolbar button knows about content that a script brings later, and the list can be up to 0.1 s behind "loaded".
+Only read in browsers. Safari was not tried.
 
 **Tabs.** Chrome's tabs are `AXRadioButton`s with the subrole `AXTabButton`, whose name also has the name of their group. A group is an
 `AXTabGroup` named after itself and its tabs. It isn't an element, but `tab_places` reports it, because it is drawn with its name. "Tab search" is
 a page beside the website, known by its address (`chrome://organizer-panel…`, `tab-search…`). Read from a test Chromium 161; Safari's tabs were not
 looked at.
+
+On native browser tabs (never web content), a tab's close button is recognized in this order:
+1. `AXSubrole == "AXCloseButton"`.
+2. `AXDOMClassList` containing `"TabCloseButton"` (fetched only for native `AXButton` children of native `AXTabButton`s, so web pages cannot
+   spoof it and web walks incur no extra calls). Measured in Finnish and English Chrome `161.0.8219.4`: `AXSubrole` is absent, and
+   `"TabCloseButton"` is present regardless of locale (`"Sulje"` / `"Close"`).
+3. Button name matching `CLOSE_NAME` (`close\b`).
+4. Shortcut fallback (`unshown=True`) when the browser hides close buttons, such as narrow tabs. In Finnish Chrome (`1200 px` wide):
+   2 tabs (`256 px`) expose `2/2`, 8–16 tabs (`80–143 px`) expose `1` (selected tab only), and 25–30 tabs (`51–58 px`) expose `0`.
 
 **A picture of the window alone** has the window and those windows of the app over it that have something to click in them. That leaves out
 tooltips and the preview of a tab. Not tried on a real screen yet.
@@ -195,6 +216,8 @@ logged and the rest works.
 | `window_key` | 0.1 ms |
 | `observe`, AppKit test window with 31 elements | 15 ms |
 | `observe`, small page in Chromium with 27 elements | 18 ms |
+| `walk`, isolated Finnish Chrome `161.0.8219.4` (76 nodes, baseline / with native DOM attrs) | 10.7 ms / 10.7 ms |
+| `AXEnabled` on cached Stop menu item / full menu bar scan (Chrome `161.0.8219.4`) | 0.07–0.11 ms / 15.5–16.5 ms |
 | `observe`, page packed with several hundred visible controls (measured with the earlier cap of 200) | about 400 ms |
 | `observe` in Chrome: Hacker News (198 elements) / GitHub Trending (88), median of 5 | 194 ms / 89 ms |
 | First `observe` of a browser that was just started | 1.2 s |

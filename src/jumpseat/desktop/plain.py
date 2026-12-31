@@ -157,7 +157,7 @@ class _Reader(_Builder):
                         row, context = node, clean(name, 60) or context
                     if role == "tab":
                         tab = None if e.page else e
-                    elif tab and role == "button" and (node.subrole == "AXCloseButton" or CLOSE_NAME.match(name)):
+                    elif tab and role == "button" and _is_tab_close(node, name):
                         self.tab_buttons.setdefault(tab.id, []).append((node, e))
         elif role == "tab":
             tab = None
@@ -366,7 +366,10 @@ class _Reader(_Builder):
                 continue
             buttons = self.tab_buttons.get(tab.id, [])
             if buttons:
-                _, close = next((pair for pair in buttons if pair[0].subrole == "AXCloseButton"), buttons[0])
+                _, close = next(
+                    (pair for pair in buttons if pair[0].subrole == "AXCloseButton"),
+                    next((pair for pair in buttons if _is_tab_close_class(pair[0])), buttons[0]),
+                )
                 close.name = close.name or "Close"
                 close.context = tab.name
                 close.closes = tab.id
@@ -377,6 +380,14 @@ class _Reader(_Builder):
                     enabled=tab.enabled, context=tab.name, handle=replace(tab.handle), closes=tab.id, unshown=True,
                 ))
         return closers
+
+
+def _is_tab_close_class(node: Node) -> bool:
+    return not in_page(node) and "TabCloseButton" in node.dom_classes
+
+
+def _is_tab_close(node: Node, name: str) -> bool:
+    return node.subrole == "AXCloseButton" or _is_tab_close_class(node) or bool(CLOSE_NAME.match(name))
 
 
 def _called(e: Element) -> tuple[str, str]:
