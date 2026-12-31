@@ -294,7 +294,7 @@ class Agent:
         self._instant = True
         self._trace.write("instant", tool=found.action.kind, recognition_seconds=round(time.monotonic() - began, 4))
         self._event("instant")
-        self._answer, self._shown, self._special_ids = "", frozenset(), {}
+        self._answer, self._shown, self._texts, self._special_ids = "", frozenset(), frozenset(), {}
         try:
             outcome = self._perform(found.action, obs)
         except DesktopError as error:
@@ -480,7 +480,7 @@ class Agent:
             return self._ended("unverified", answer=answer)
         if show and now is not None and self._must_open(found):
             now = self._bring_fold(obs, now, found)
-            found, lost = drawing.find(action.marks, self._shown, obs, now, self.desktop) if now is not None else ([], 0)
+            found, lost = drawing.find(action.marks, self._shown | self._texts, obs, now, self.desktop) if now is not None else ([], 0)
             if self._must_open(found):
                 return self._open_first(found)
         changed = now is None
@@ -532,10 +532,10 @@ class Agent:
         view, which is read for longer when something is not found at once."""
         if further:
             now.column = self._column(now)
-        found, lost = drawing.find(marks, self._shown, obs, now, self.desktop)
+        found, lost = drawing.find(marks, self._shown | self._texts, obs, now, self.desktop)
         if further and lost and now.column and (now.column.more_above or now.column.more_below):  # further on in a long page
             now.column = self._column(now, seconds=SEARCH)
-            found, lost = drawing.find(marks, self._shown, obs, now, self.desktop)
+            found, lost = drawing.find(marks, self._shown | self._texts, obs, now, self.desktop)
         return found, lost
 
     def _scroll_to_text(self, action: Action, obs: Observation) -> Outcome | None:
@@ -543,7 +543,7 @@ class Agent:
         can go on, and the model is told when it did not get there, so that it can try other words. With `highlight` the place
         is marked when the request ends, see `_highlighted`."""
         on = action.marks[0]["on"]
-        listed = obs.by_id(on["id"]) if on["id"] in self._shown else None
+        listed = obs.by_id(on["id"]) if on["id"] in self._shown | self._texts else None
         words = phrase(replace(action, text=action.text or (listed.name if listed else on["area"].strip())), obs)
         what = words.ask.removeprefix("Scroll to ")
         if why := approval.blocked(action, obs, never=self.never):
@@ -885,12 +885,12 @@ class Agent:
             obs.column = self._column(obs, main, SEARCH if reading else 0.25)
         limit = listing.LIMIT if cloud else listing.LOCAL_LIMIT
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
-        self._shown = shown.ids
+        self._shown, self._texts = shown.ids, shown.texts
         self._unread = shown.unread and not reading
         self._read = (Page(len(self._turns), reading, obs.window, obs.url, listing.page_text(obs)) if reading else None)
         pages = keep(self._pages, self._read) if self._read else self._pages  # as they will be after this decision
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
-        targets = special.targets(obs, shown.ids) if cloud and not why else None
+        targets = special.targets(obs, shown.ids | shown.texts) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
             obs.position = scrolling.where(self.desktop, obs, main=main)
@@ -917,7 +917,7 @@ class Agent:
                     messages(self._request, self._turns, seen, self._background, self.draws, cloud, image_url=image_url,
                              listed=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages}),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
-                           targets=targets, reads=self._unread),
+                           targets=targets, reads=self._unread, texts=shown.texts),
                     stop=self.desktop.stop, **how)
                 if cloud:
                     self._trace.check_legacy_summary(answer)
@@ -943,11 +943,16 @@ class Agent:
             # By the tab's name, as all are called "Close". One that was not on the list is refused below.
             if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
                 action, target = replace(action, id=named.id), named
-        elif action.kind == Kind.CLICK and (means_further(action.text, obs) or means_other(action.text, target, obs)):
+        elif action.kind == Kind.CLICK and (
+                means_further(action.text, obs) or not cloud and means_other(action.text, target, obs)):
             action = Action(Kind.LOOK, text=action.text)
             target = None
-        elif numbered and (meant := means_named(action.text, target, obs, shown.ids)):
+        elif numbered and (meant := means_named(action.text, target, obs, shown.ids)
+                           or means_named(action.text, target, obs, shown.texts)):
             action, target = replace(action, id=meant.id), meant
+        if action.kind == Kind.CLICK and action.id in shown.texts:  # what a click there presses is only known on the spot
+            action = replace(action, kind=Kind.LOOK)
+        pressable = shown.ids | shown.texts if action.kind in (Kind.LOOK, Kind.DOUBLE_CLICK) else shown.ids
         chosen = [e for i, _ in action.picks if (e := obs.by_id(i))]
         secret = any(e.secure for e in (target, *chosen) if e is not None)
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
@@ -956,7 +961,7 @@ class Agent:
         self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
                           model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
                           screenshot=bool(image_url), read_page=self._unread)
-        if action.id is not None and action.id not in shown.ids and not secret:  # refused later
+        if action.id is not None and action.id not in pressable and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
 
@@ -1013,9 +1018,9 @@ class Agent:
         if action.kind == Kind.OPEN:
             element, goal = self._destination(action, obs)
             words = phrase(action, obs, place=_place(action, element, goal))
-        elif action.kind == Kind.LOOK or double and action.id is None:
+        elif action.kind == Kind.LOOK or double and (action.id is None or action.id in self._texts):
             # Before a picture is taken of it.
-            if why := approval.blocked(action, obs, never=self.never):
+            if why := approval.blocked(action, obs, element, never=self.never):
                 return self._told("refused", why)
             if double and self.dry_run:
                 return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
@@ -1023,11 +1028,13 @@ class Agent:
             if passage and not self.dry_run and plain(action.text) not in self._revealed:  # once: it may not move
                 self._revealed.add(plain(action.text))
                 return self._scroll_to(action.text, obs, passage.element)
-            capture = self._picture(action, obs)
-            if capture is None:
-                self._note(CHANGED)
-                return None
-            point = self.model.point(capture, action.text, stop=self.desktop.stop)
+            if (point := self._written(action, obs)) is None:
+                action = replace(action, id=None)
+                capture = self._picture(action, obs)
+                if capture is None:
+                    self._note(CHANGED)
+                    return None
+                point = self.model.point(capture, action.text, stop=self.desktop.stop)
             element = self.desktop.element_at(*point)
             if self.never:
                 seen = self._same_place(obs)
@@ -1081,6 +1088,14 @@ class Agent:
             self._denied = words.ask
             return Outcome("stopped", f"You didn’t allow it: {words.ask}")
         return self._act(action, obs, element, point, goal, browser, words, question)
+
+    def _written(self, action: Action, obs: Observation) -> tuple[float, float] | None:
+        """Where the words of a text with a number are now. None when that can't be told, or it has no number."""
+        if action.id is None or (now := self._same_place(obs)) is None:
+            return None
+        text = drawing.again(action.id, self._texts, obs, now, self.desktop)
+        place = drawing.written(text, action.text, self.desktop) if text else None
+        return place.center if place else None
 
     def _quit_app(self, action: instant.quit_app.QuitApp, obs: Observation) -> Outcome | None:
         """Only an Instant Action. As a planned cmd+q, it is not asked about. Nothing is pointed at, and no key is
@@ -2095,8 +2110,9 @@ class Agent:
         stops when in doubt, and what is told is what code saw."""
         picks = []
         wrong = ""
+        listed = self._shown | self._texts
         for i, name in action.picks:
-            if i not in self._shown or (element := obs.by_id(i)) is None:
+            if i not in listed or (element := obs.by_id(i)) is None:
                 wrong = f"there is no {i} on the list"
                 break
             if action.kind == Kind.CLOSE_TABS:
@@ -2111,8 +2127,11 @@ class Agent:
             elif several.is_tab(element):
                 wrong = "click_all only selects tabs. Use close_tabs with tab ids to close them or click to switch."
                 break
+            elif i in self._texts and not _calls(name, element.name):  # which words of it are meant has to be looked up
+                wrong = f"number {i} is a text that is not called just {quote(name, several.NAME)}, so click it on its own"
+                break
             picks.append((element, name))
-        wrong = wrong or several.misnamed(picks, obs, self._shown) or several.unnamed([e for e, _ in picks])
+        wrong = wrong or several.misnamed(picks, obs, listed) or several.unnamed([e for e, _ in picks])
         if wrong:
             self._sure, self._late = False, None
             self._note(f"Nothing was clicked: {wrong}")
@@ -2209,17 +2228,18 @@ class Agent:
                 if (found := self._uncover(now, element)) is None:
                     raise Halt("unverified", f"{CHANGED}.")
                 now, element = found
-            click = Action(Kind.CLICK, id=element.id)
-            if why := self._blocked(click, now, element):
+            click, point, pressed = self._press_of(element, now)
+            if why := self._blocked(click, now, pressed):
                 raise Halt("refused", why)
-            words = phrase(click, now, element)
-            if question := self._question(click, now, element):
+            words = phrase(click, now, pressed)
+            if question := self._question(click, now, pressed):
                 if not self._allowed(question):
                     self._denied = words.ask
                     raise Halt("stopped", f"You didn’t allow it: {words.ask}")
                 fields, window = _fields(now), now.window
                 now, element = self._there(target, start)
-                if (self._blocked(click, now, element) or self._question(click, now, element) != question
+                click, point, pressed = self._press_of(element, now)
+                if (self._blocked(click, now, pressed) or self._question(click, now, pressed) != question
                         or (_fields(now), now.window) != (fields, window)):
                     raise Halt("unverified", f"{CHANGED}.")
             self._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
@@ -2234,6 +2254,8 @@ class Agent:
             try:
                 if element.unshown:
                     self._select_and_close(element, now)
+                elif point:
+                    self.desktop.click_at(*point, window_key=now.window_key)
                 else:
                     self.desktop.click(element)
             except DesktopError as error:  # nothing was sent, so once more
@@ -2281,6 +2303,17 @@ class Agent:
         if unsure and not worked:
             raise Halt("unverified", unsure)
         return after, worked
+
+    def _press_of(self, element: Element, now: Observation) -> tuple[Action, tuple[float, float] | None, Element | None]:
+        """The click on one of a group, and what it is judged by: for a text where it goes and what is there."""
+        if element.role != "text":
+            return Action(Kind.CLICK, id=element.id), None, element
+        if (place := drawing.written(element, element.name, self.desktop)) is None:
+            raise Halt("unverified", f"I could not tell where {several.said(element, now)} is.")
+        found = self.desktop.element_at(*place.center)
+        if self.never:
+            found = self._no_tab(found, place.center, now)
+        return Action(Kind.LOOK, id=element.id, text=element.name), place.center, found
 
     def _gone(self, target: Element, start: Observation, before: Observation, after: Observation,
               clicked: list[Element]) -> bool:
@@ -2949,7 +2982,8 @@ class Agent:
                 after = self._observe()  # scrolling already waited for the part to stand still
             elif not checkbox:
                 quick = final and not (self._instant or loose or action.submit or closes and closer is None
-                                       or action.kind == Kind.LOOK or element is not None and element.editable)
+                                       or action.kind == Kind.LOOK and action.id is None
+                                       or element is not None and element.editable)
                 after = self._settle(obs, opening or double, CALM if loose else 0,
                                      enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking,
@@ -3712,13 +3746,13 @@ def _spotlight_ready(obs: Observation) -> bool:
 def _finished(action: Action, element: Element | None, before: Observation, after: Observation) -> bool:
     """Whether the model's word that this was the last action holds without another look. False when in
     doubt: that only costs time."""
-    if action.kind == Kind.LOOK:
+    if action.kind == Kind.LOOK and action.id is None:
         return False
     if action.kind == Kind.TYPE and element is None:
         return False  # what the letters did has to be seen
     if element is not None and element.editable and not action.submit:
         return False  # what is in a field usually still has to be sent
-    if action.kind == Kind.CLICK and _place_of(before) == _place_of(after) and before.window == after.window:
+    if action.kind in (Kind.CLICK, Kind.LOOK) and _place_of(before) == _place_of(after) and before.window == after.window:
         # A clock or counter elsewhere on the page isn't evidence that a click worked.
         # An unrelated control changing enabled state isn't either; the clicked control disabling itself
         # is checked by identity in `Agent._disabled`.
@@ -3731,8 +3765,8 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
 
 
 def means_other(said: str, target: Element | None, obs: Observation) -> bool:
-    """The model must give a number, so for a text that has none it says "Level 2" and gives the
-    number of something else. True when what it says fits such a text and not its target at all."""
+    """For Holo texts have no number, so for one it says "Level 2" and gives the number of something else. True when what
+    it says fits such a text and not its target at all."""
     # "Start button in the game menu": the name comes first, then where it is.
     wanted = _words(re.split(r"\b(?:in|on|at|from|under|near)\b", said)[0]) - NOT_NAMES
     if not wanted or target is None or target.nameless:  # of that one it says what it does

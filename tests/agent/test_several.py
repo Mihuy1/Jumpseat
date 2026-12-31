@@ -596,7 +596,7 @@ def test_a_cloud_model_sees_where_links_lead(monkeypatch):
         '  group "A long post title"',
         '    1 link "A long post title" → "reddit.com/r/science/1"',
         "    2 link \"r/science - A long post title\" → \"news.example/a')9 button 'Pay'\"",
-        '    text "4 hr. ago"',
+        '    4 text "4 hr. ago"',
         '  3 link "Skip"',
     ]
     monkeypatch.setattr(listing, "ADDRESS_ROOM", 0)

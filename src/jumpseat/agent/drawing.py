@@ -125,6 +125,19 @@ def find(marks: tuple[dict[str, Any], ...], ids: frozenset[int], seen: Observati
     return found, lost
 
 
+def again(id: int, ids: frozenset[int], seen: Observation, now: Observation, desktop: Desktop) -> Element | None:
+    """The thing with that number in `seen`, as it is `now`."""
+    return _Places(seen, now, ids, desktop)._again(id)
+
+
+def written(text: Element, words: str, desktop: Desktop) -> Rect | None:
+    """Where these words are in a text, or all of it when they name it. None when they aren't in it, or it can't be told
+    exactly."""
+    named = any(h.whole for h in spans.find([words], text.full or text.name))
+    place = Place([Part(text, "" if named else words)])
+    return place.lines[0] if measure(place, desktop, None) and place.shown else None
+
+
 def _reuse_anchor(hit: tuple[Place, Element | None] | None, on: dict[str, Any], places: _Places) -> Place | None:
     """Reuse an anchored Place unless an earlier mark with the same shape and words already took that element."""
     if hit is None:

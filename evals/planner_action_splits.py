@@ -1222,6 +1222,7 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
         cloud=True,
         specialized=special_ids,
         targets=special.targets(obs, shown.ids),
+        texts=shown.texts,
     )
     specialized_summary = {kind.value: sorted(ids) for kind, ids in special_ids.items() if ids}
     return PreparedCase(

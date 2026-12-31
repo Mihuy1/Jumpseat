@@ -52,7 +52,7 @@ def test_every_control_has_its_own_line_indented_under_what_it_is_in():
         "  main",
         '    2 link "Build a bench", heading',
         '    3 button "More actions"',
-        '    text "20h ago"',
+        '    4 text "20h ago"',
         '    group "Comments"',
         '      5 checkbox "Newest first", on',
         '    6 button "Subscribe"',
@@ -207,12 +207,12 @@ def test_repeated_cards_keep_their_own_controls_even_when_a_sibling_is_out_of_vi
     shown, obs = listed(window(web("AXWebArea", card("Birch", "Morning"), card("窓", "Evening", extra=True), third)))
 
     lines = [
-        'page', '  group', '    1 link "Birch"', '    2 button "More actions"', '    text "Morning"',
-        '  group', '    4 link "窓"', '    5 button "More actions"', '    text "Evening"', '    7 button "Save"',
+        'page', '  group', '    1 link "Birch"', '    2 button "More actions"', '    3 text "Morning"',
+        '  group', '    4 link "窓"', '    5 button "More actions"', '    6 text "Evening"', '    7 button "Save"',
     ]
     refs = ["Birch", "actions for Birch", "窓", "actions for 窓", "save"]
     if third_visible:
-        lines += ['  group', '    8 link "Elm"', '    9 button "More actions"', '    text "Noon"']
+        lines += ['  group', '    8 link "Elm"', '    9 button "More actions"', '    10 text "Noon"']
         refs += ["Elm", "actions for Elm"]
     assert shown.text.splitlines()[1:] == lines
     assert [obs.by_id(i).handle.ref for i in sorted(shown.ids)] == refs
@@ -291,15 +291,15 @@ def test_text_pieces_join_only_without_a_control_between_them_and_named_sections
 
     assert shown.text.splitlines()[1:] == [
         "page",
-        '  text "Read the guide."',
-        '  text "See also"',
+        '  1 text "Read the guide."',
+        '  2 text "See also"',
         '  3 link "docs"',
-        '  text "for details."',
+        '  4 text "for details."',
         '  section "Summary"',
-        '    text "First sentence."',
+        '    5 text "First sentence."',
         "  main",
-        '    text "One."',
-        '    text "Two."',
+        '    6 text "One."',
+        '    7 text "Two."',
     ]
 
 
@@ -350,8 +350,8 @@ def test_headings_and_sections_get_lines_without_guessed_areas_or_window_title_r
     assert shown.text.splitlines()[1:] == [
         "page",
         '  1 link "Build a bench", heading',
-        '  heading "Overview"',
-        '  heading "Standalone"',
+        '  2 heading "Overview"',
+        '  3 heading "Standalone"',
         "  toolbar",
         '    4 button "Share"',
         '  dialog "Delete?"',
@@ -448,14 +448,14 @@ def test_all_of_a_scroll_bar_goes_but_a_close_button_that_is_not_the_windows_sta
 def test_a_heading_keeps_its_name_when_only_a_nameless_link_is_in_it():
     shown, _ = listed(window(web("AXWebArea", web("AXHeading", web("AXLink"), title="Overview"))))
 
-    assert shown.text.splitlines()[1:] == ["page", "  heading", "    1 link without a name", '    text "Overview"']
+    assert shown.text.splitlines()[1:] == ["page", "  heading", "    1 link without a name", '    2 text "Overview"']
 
 
 def test_text_is_not_joined_across_a_control_that_is_out_of_view():
     shown, _ = listed(window(web(
         "AXWebArea", text("Do not", web=True), web("AXButton", title="Undo", visible=None), text("delete this", web=True))))
 
-    assert shown.text.splitlines()[1:] == ["page", '  text "Do not"', '  text "delete this"']
+    assert shown.text.splitlines()[1:] == ["page", '  1 text "Do not"', '  2 text "delete this"']
 
 
 def test_a_card_with_one_more_kind_of_control_is_still_one_of_the_cards():
@@ -557,8 +557,8 @@ def test_a_long_text_is_given_in_full_on_top_of_the_limit_and_says_when_it_is_pa
     obs.column = Column(seen.rect, [Passage(long, seen, seen.rect, cut="edge")])
 
     short = describe(obs).text
-    full = describe(obs, limit=len(short), more=MORE).text
-    assert full.splitlines()[2] == f'  text "{long.strip()}", partly out of view'
+    full = describe(obs, limit=len(short) + len("1 "), more=MORE).text
+    assert full.splitlines()[2] == f'  1 text "{long.strip()}", partly out of view'
     assert long.strip() not in short
 
 
@@ -583,7 +583,7 @@ def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_wha
 
     assert shown.text.splitlines()[1:] == [
         "page", '  image "A dog on a beach"', '  1 link "Home"', '    image "Acme logo"', '  2 link "Acme home"',
-        '  3 button "Settings"', '  text "Sunny today"', '  image "Sunny"', '  text "We bread"', '  image "heart"',
+        '  3 button "Settings"', '  4 text "Sunny today"', '  image "Sunny"', '  5 text "We bread"', '  image "heart"',
     ]
     assert shown.ids == {1, 2, 3}
 
@@ -618,13 +618,13 @@ def test_single_childless_heading_is_inlined_and_multi_child_heading_wraps():
     assert shown.text.splitlines()[1:] == [
         "page",
         '  1 link "Bench" → "news.example/bench", heading',
-        '  heading "Requirements"',
+        '  2 heading "Requirements"',
         "  heading",
         '    3 link "Nested"',
         '      4 button "Pin"',
         "  heading",
         '    5 link "A"',
-        '    text "new"',
+        '    6 text "new"',
     ]
 
 
@@ -665,11 +665,11 @@ def test_two_similar_cards_become_groups_but_two_layout_wrappers_do_not():
         "  group",
         '    1 link "Ep 1"',
         '    2 button "Play"',
-        '    text "32 min"',
+        '    3 text "32 min"',
         "  group",
         '    4 link "Ep 2"',
         '    5 button "Play"',
-        '    text "32 min"',
+        '    6 text "32 min"',
     ]
 
     # Header + body (different heights): must not become groups.

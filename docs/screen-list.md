@@ -2,7 +2,7 @@
 
 The Screen list describes the Current window to the planning model. `desktop/plain.py` reads the window as an outline,
 `desktop/areas.py` finds its [areas](#areas) for our own code, and `listing.py` writes the list. Cloud models and Holo get the
-same format. Holo's has a [shorter limit](#length), and no link addresses, long texts in full or text out of view.
+same format. Holo's has a [shorter limit](#length), and no numbers for texts, link addresses, long texts in full or text out of view.
 
 Every element has its own line, indented two spaces under what it is inside, and the list says so in its first line:
 
@@ -14,11 +14,11 @@ Every element has its own line, indented two spaces under what it is inside, and
         group
           22 link "Build a simple bench", heading
           23 button "More actions"
-          text "20h ago"
+          24 text "20h ago"
         group
           31 link "Sharpening a chisel", heading
           32 button "More actions"
-          text "22h ago"
+          33 text "22h ago"
 
 An unnamed container gets a `group` line when it is one of at least three similar ones side by side. Similar means the same
 accessibility role and at least half of the kinds of contents in common, so a post with a checkbox still counts among posts
@@ -70,8 +70,18 @@ from the line of its container, or of a button without a name.
 
 ## Numbers, quotes and states
 
-A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Text, disabled controls, password
-fields and picture descriptions have no number. Screen text always sits in quotes on one line, with its own quotes, brackets
+A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Disabled controls, password
+fields and picture descriptions have no number.
+
+For cloud models a text in view has a number too (`Listing.texts`), only for clicking it: an app doesn't always say that a text can be
+pressed. These texts have none, as a control stands for them:
+
+- a text inside a control with a number. A row doesn't count, as it can hold several things;
+- a text called the same as a control with a number directly beside it, apart from a colon or star at the end: it is the label.
+
+What a click on such a number does is under [Actions](agent.md#actions).
+
+Screen text always sits in quotes on one line, with its own quotes, brackets
 and line breaks replaced, so a page can't write lines of its own.
 
 A slider shows its value and, if known, its range and how the app words the value:

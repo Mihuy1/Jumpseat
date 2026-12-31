@@ -37,6 +37,7 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | Feature | What the local model does instead | Where | Why not local yet |
 |---|---|---|---|
 | **Double-clicking a named item** in the Screen list or by sight | Can send a single click | `double_click` in `prompt.py` and `loop.py` | Local tool choice untested |
+| **Clicking a text by its own number** | Texts have no number. It uses `look`, or code searches by sight when it names a text and numbers something else | `texts` in `listing.py`, `_written` in `loop.py`; `means_other` in `loop.py` for Holo | Its list and clicks stay as they were measured |
 | **Drawing on the screen**: circle, box, underline, arrow | Can't. It can only answer in words | `draws` in `app.py`, `DRAWING` in `prompt.py` | Not tried |
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |

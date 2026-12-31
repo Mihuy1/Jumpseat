@@ -102,6 +102,18 @@ means the whole heading is in view, `readable` that it is also high enough to re
 `runs/landmarks/`. The benchmark checks that each named-place Request would defer, then disables Instant
 Actions for the run. It exits if the app's instructions that B is made from have changed.
 
+## Click what is named
+
+`evals.real.naming` shows a cloud model made-up Screen lists and records what the app would press first: a text without a control, the
+control beside a label, one of two with the same name, two texts at once, and a text and a button on a long page. The agent does all its checks, but the
+window is made up and nothing is carried out. It also reports tokens and time per Decision. Run it after a change to how the list numbers
+things, to `click` in the prompt, or to `means_named`.
+
+    uv run python -m evals.real.naming --check          # prints the lists; no model
+    uv run python -m evals.real.naming --models luna flash --times 2 --out runs/naming
+
+Runs with a model cost money, so only when asked for. `--calls` and `--dollars` limit them.
+
 ## Replay a page through the accessibility pipeline
 
 Use this when a click opens the wrong thing or a useful label disappears. Start capture on macOS with

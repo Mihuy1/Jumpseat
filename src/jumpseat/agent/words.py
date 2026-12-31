@@ -294,7 +294,8 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
             return Phrase(*(f"{verb} {what}" for verb in ("Double-click", "Double-clicking", "Double-clicked")))
         case Kind.CLICK | Kind.LOOK:
             what = name_of(element, obs)
-            if action.kind == Kind.LOOK and not (element and element.name and element.role != "text"):
+            by_number = action.id is not None and element
+            if action.kind == Kind.LOOK and not by_number and not (element and element.name and element.role != "text"):
                 what = f"what looks like {quote(action.text)}"
             return Phrase(f"Click {what}", f"Clicking {what}", f"Clicked {what}")
         case Kind.TYPE:

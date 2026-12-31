@@ -127,8 +127,8 @@ class InputWatcher:
 
 ## Input
 
-- `double_click(element, id)` parses to `Kind.DOUBLE_CLICK`. `Action.text` holds the target name. A numbered target is
-  dispatched as `Desktop.click(element, count=2)`. With `id=0`, `Action.id` is `None` and the checked point is dispatched
+- `double_click(element, id)` parses to `Kind.DOUBLE_CLICK`. `Action.text` holds the target name. A numbered control is
+  dispatched as `Desktop.click(element, count=2)`. With `id=0`, `Action.id` is `None`. For that, and for a text's number, the checked point is dispatched
   as `Desktop.click_at(x, y, count=2, window_key=..., target=element)`. In either case the backend receives one call for the gesture.
   The ordinary `click` and `click_by_sight` (Holo: `look`) Actions use the default count of one.
 - `Desktop.type_keys(text)`: one real key press per character. `DesktopError` when a field has the keyboard, checked before every key;
@@ -152,9 +152,13 @@ class InputWatcher:
 - `Element.href` holds a link or tab address when the backend provides one. The agent uses it for verification and
   blocked-site checks. The cloud list can include a quoted HTTP(S) host, port and path. It leaves out credentials,
   queries and fragments. The full destination stays local for verification.
-- `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control. A link uses
+- `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control or, for cloud models, text. A link uses
   the ordinary click target checks, plus the check for a Blocked destination. `prompt.parse` reads an old cloud
   Decision using `open_link` as `Kind.CLICK`.
+- A `click` on a text's number becomes `Kind.LOOK` that keeps its `id`. In `_act` a `LOOK` with an `id` was clicked where the text is
+  written; one without was found by sight, so the screen is looked at once more before the Request ends as done.
+- `Listing.ids` are the numbered controls and `Listing.texts` the numbered texts. `schema(ids, texts=…)` allows texts only for
+  `click`, `double_click` and `click_all`. A place to mark can name either.
 - `Element.nameless` marks a button or link without a name. The Screen list includes them for both models.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
 - `Observation.outline` is what the Screen list is written from: a tree of `Line`s, each writing one element, naming a container

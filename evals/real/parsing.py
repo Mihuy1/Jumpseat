@@ -285,7 +285,8 @@ def run(args: argparse.Namespace) -> None:
             tools = schema(cloud=True)
             if args.app_tools:
                 ids, sliders, extra = screen.offered(form)
-                tools = schema(ids, sliders=sliders, cloud=True, specialized=extra)
+                tools = schema(ids, sliders=sliders, cloud=True, specialized=extra,
+                               texts=screen.shown.texts if form == "now" else frozenset())
             before, answer, error, action = len(model.calls), "", "", None
             try:
                 answer = model.complete(messages(task["request"], [], seen, cloud=True), tools)

@@ -70,9 +70,9 @@ still have to read the results.
 Listed controls
 - click presses one listed thing, such as a link, button, tab or menu item, also when the user says "open". If an action \
 below is made for what you want to do, use that one. element is the thing's name; for one without a name, say what it does. \
-Only things with a number can be clicked by id: never pick another id instead.
+Text is clicked by its own number, unless a control does what is wanted.
 - double_click is for when the user asks for it or an item normally needs it to open, such as a Finder file, folder or \
-app result. Give its name and id, or id 0 and its visible label when it has no number. Two separate clicks only select \
+app result. Give its name and id, or id 0 and what it looks like when it is not in the list. Two separate clicks only select \
 the item, and so did a double-click after which nothing opened.
 - set_checked turns one checkbox or switch on or off. set_checked_many does so for two or more that should get the \
 same state: give the id and title of every one the user means, whatever its state now. Those already right are skipped \
@@ -98,8 +98,8 @@ there, so begin it with a space or a line break if it needs one.
 never letter by letter.
 
 What the list does not show
-- click_by_sight finds one thing on a screenshot and clicks it. Use it to click text without a number, or something that \
-should be in the window but is not in the list.
+- click_by_sight finds one thing on a screenshot and clicks it. Use it for a picture, or something that should be in the \
+window but is not in the list.
 - inspect_screen clicks nothing: it shows you the window. Use it when an answer or the next step depends on something \
 visual, such as a photo, chart, diagram, color, icon or layout. The picture comes with the next screen only: answer from \
 it as you would from the list, and keep in note what you still need from it later.
@@ -143,8 +143,8 @@ could not find it, say so there. Never put a completion claim in content: Jumpse
 
 Scrolling
 - scroll moves by a number of screens: 0.7 is a normal scroll, 0.25 a little, 1 a full screen. scroll_to_percent goes to \
-a place in the whole length: 0 is the top, 50 the middle, 100 the bottom. In both, id is any numbered thing in the part \
-of the window to scroll, or 0 for the main part. "Scrolled to" in the list says where the main part is now."""
+a place in the whole length: 0 is the top, 50 the middle, 100 the bottom. In both, id is any numbered control in the \
+part of the window to scroll, or 0 for the main part. "Scrolled to" in the list says where the main part is now."""
 
 
 def text_call(words: str, highlight: bool | None = None, complete: bool = True) -> str:
@@ -328,9 +328,10 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            screenshot: bool = True, *, specialized: dict[Kind, frozenset[int]] | None = None,
            to_text: bool = True, double_click: bool = True, search_web: bool = True,
            local_drawing_prompt: bool = False,
-           targets: dict[Kind, frozenset[int]] | None = None, reads: bool = False) -> dict:
-    """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that
-    the server can reuse it. `sliders`: which of them can be set. `blocked`: nothing may be done in this
+           targets: dict[Kind, frozenset[int]] | None = None, reads: bool = False,
+           texts: frozenset[int] = frozenset()) -> dict:
+    """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that the server can reuse it.
+    `texts`: those that can only be clicked. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
     that is there, and scrolling how far and which part. `screenshot`: a cloud model can also ask to see the window.
     `specialized`: cloud-only tools and their eligible listed IDs for the current observation. `to_text`: a cloud model
@@ -358,6 +359,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
 
     id = {"type": "integer"} if ids is None else {"enum": sorted(ids)}
     part = {"type": "integer"} if ids is None else {"enum": sorted(ids | {0})}  # 0: the main part
+    press = id if ids is None else {"enum": sorted(ids | texts)}
     way = {"enum": ["up", "down"]}
     scroll = [_tool("scroll", direction=way, screens={"type": "number"}, id=part),
               _tool("scroll_to_percent" if cloud else "scroll_to", percent={"type": "integer", "minimum": 0, "maximum": 100}, id=part),
@@ -368,17 +370,18 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     submit = {"type": "boolean"}
     existing = {"existing": {"enum": ["replace", "add"]}} if detailed else {}
     here = []
-    if ids is None or ids:
-        here.append(_tool("click", element=NAME, id=id))
-        if offers(Kind.TYPE):
-            # Never more ids than `click` has, so no limit of its own.
-            field = {"enum": sorted(targets[Kind.TYPE])} if cloud and targets is not None else id
-            here.append(_tool("type_in_field" if cloud else "type", id=field, **existing, text=TEXT, submit=submit))
+    if ids is None or ids or texts:
+        here.append(_tool("click", element=NAME, id=press))
+    if (ids is None or ids) and offers(Kind.TYPE):
+        # Never more ids than `click` has, so no limit of its own.
+        field = {"enum": sorted(targets[Kind.TYPE])} if cloud and targets is not None else id
+        here.append(_tool("type_in_field" if cloud else "type", id=field, **existing, text=TEXT, submit=submit))
     if cloud and double_click:
         # A second large enum can exceed a provider's schema limits. The agent checks every numbered target.
-        target = part if ids is not None and len(ids) <= 32 else {"type": "integer", "minimum": 0}
+        few = ids is not None and len(ids | texts) <= 32
+        target = {"enum": sorted(ids | texts | {0})} if few else {"type": "integer", "minimum": 0}
         here.append(_tool("double_click", element=NAME, id=target))
-    if detailed and (ids is None or len(ids) > 1):
+    if detailed and (ids is None or len(ids | texts) > 1):
         # Not the list of ids once more: with it, Google refuses the whole request on a page with many.
         # No most: an answer cut at one would leave the rest out and still call the request complete.
         picks = {"type": "array", "minItems": 2, "items": _object(title=SHORT, id={"type": "integer"})}
