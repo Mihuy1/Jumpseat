@@ -129,6 +129,18 @@ def test_no_other_click_reaches_a_blocked_link_destination(decision):
     assert result.outcome.status == "refused" and not result.sent
 
 
+@pytest.mark.parametrize("link", [
+    replace(LINK, name="https://blocked.example.com/"),  # its own address wins over what it is called
+    replace(LINK, href=""),  # where it leads is unknown, which alone is no reason to refuse
+    replace(LINK, name="https://allowed.example.com/", href=""),
+])
+def test_click_presses_a_link_whose_destination_is_not_blocked(link):
+    desktop = FakeDesktop(web(link), {("click", link.name): web(url=DESTINATION)})
+    never = Never(sites=("blocked.example.com",))
+    result = run(desktop, last(click(1)), host=HOST, never=never)
+    assert result.outcome.status == "done" and result.sent == [("click", link.name)]
+
+
 def test_a_link_redirect_to_a_blocked_page_is_not_done_and_not_read():
     after = web(el(2, "text", "Private content"), url="https://blocked.example.com/")
     desktop = FakeDesktop(web(LINK), {("click", LINK.name): after})

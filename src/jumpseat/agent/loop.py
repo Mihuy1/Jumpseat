@@ -2372,7 +2372,7 @@ class Agent:
         """`approval.blocked`, and for a link also where it leads. A redirect can only be seen after the press."""
         if (why := approval.blocked(action, obs, element, goal, self.never)) or not self._on_link(action, element):
             return why
-        href = special.link_address(element).strip()
+        href = special.warning_address(element).strip()
         if why := approval.blocked_destination(href, self.never):
             return why
         if not href.lower().startswith(("http://", "https://")):
@@ -2383,7 +2383,7 @@ class Agent:
 
     def _blocked_double_click_destination(self, element: Element, obs: Observation) -> str:
         """Known destinations of a double-click need the same checks as open."""
-        if element.role == "link" and not element.href and (address := special.link_address(element)):
+        if element.role == "link" and not element.href and (address := special.warning_address(element)):
             return approval.blocked(Action(Kind.OPEN), obs, target=address, never=self.never)
         if obs.app_id.casefold() not in {"com.apple.finder", "com.apple.spotlight"}:
             return ""
@@ -2855,8 +2855,10 @@ class Agent:
                 return (not unclear and now.window_key == obs.window_key and _spotlight_ready(now)
                         and now.focused.value == expected)
             if double:
+                if element.role == "link" and not element.href:
+                    return False  # where it leads is unknown, and its name is no evidence of that
                 target = replace(element, name=_double_click_name(element))
-                href = special.link_address(element) if element.role == "link" else ""
+                href = element.href if element.role == "link" else ""
                 return not unclear and special.link_arrived(self.desktop, target, obs, now, href)
             if isinstance(action, instant.apps.OpenSite):
                 return instant.websites.arrived(goal, obs, now, self.desktop)
