@@ -34,6 +34,7 @@ from ..types import Capture, Stopped, StopToken
 # in twice the time, because the crop hides which row a repeated icon belongs to.
 OVERVIEW_WIDTH = 1280  # px
 CLOUD_MAX_TOKENS = 2000  # thinking may count, and Google ignores the length limits in the schema
+LONGER_TOKENS = 4000  # for a second try after an answer that was cut off
 BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy service
 HARDLY = ("none", "minimal")  # thinking settings that a second try may raise
 QUICK = "flash-lite"  # in the name of models that answer in 3 s or are lost; others may just need longer
@@ -80,6 +81,10 @@ class ModelError(Exception):
 
 class Garbled(ModelError):
     """An answer came, but it never ended or makes no sense, or it was given up on. Asking once more may help."""
+
+
+class CutOff(Garbled):
+    """The answer reached the token limit before it was complete."""
 
 
 # Keys of the servers this process has ready, by base URL, so that Model(url) is enough for them.
@@ -633,7 +638,7 @@ class Model:
         self._api = "chat"
         self._auth: Any = None
         self._timeout = 90  # seconds
-        self._max_tokens: int | None = None  # None: what the caller asks for
+        self._max_tokens: int | None = None  # at least this many, whatever the caller asks for
         self._extra: dict[str, Any] = {"chat_template_kwargs": {"enable_thinking": False}}
         self._thinking = ""  # configured thinking setting, for cloud services
         self.host = ""  # only for a cloud service
@@ -910,7 +915,7 @@ class Model:
         if kind == "response.incomplete":
             details = resp.get("incomplete_details") or {}
             if isinstance(details, dict) and details.get("reason") == "max_output_tokens":
-                raise Garbled("The model's answer was cut off because it was too long.")
+                raise CutOff("The model's answer was cut off because it was too long.")
             raise ModelError(f"{self.host or 'The model server'} did not finish answering.")
         if kind == "response.failed":
             err = resp.get("error")
@@ -983,7 +988,7 @@ class Model:
             "input": _responses_input(messages),
             "stream": True,
             "store": False,
-            "max_output_tokens": self._max_tokens or max_tokens,
+            "max_output_tokens": max(self._max_tokens or 0, max_tokens),
             "tools": [{
                 "type": "function",
                 "name": name,
@@ -1006,7 +1011,7 @@ class Model:
         limit_key = "max_completion_tokens" if provider == "openai" else "max_tokens"
         body: dict[str, Any] = {
             "messages": messages,
-            limit_key: self._max_tokens or max_tokens,
+            limit_key: max(self._max_tokens or 0, max_tokens),
             "temperature": 0,
             **self._extra,
             **constraint,
@@ -1028,7 +1033,7 @@ class Model:
             sender = self.host or "The model server"
             raise ModelError(f"{sender} sent an answer that could not be read.")
         if finish == "length" and not (whole and _is_object(text)):
-            raise Garbled("The model's answer was cut off because it was too long.")
+            raise CutOff("The model's answer was cut off because it was too long.")
         return text.strip()
 
     def _ask(self, body: dict, stop: StopToken | None, patience: float | None = None) -> httpx.Response:

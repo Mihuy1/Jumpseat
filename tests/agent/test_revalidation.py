@@ -64,6 +64,7 @@ def ready(tmp_path):
         agent = Agent(desktop, None, on_event=lambda _: None, confirm=lambda _: False)
         agent._trace = Trace(tmp_path)
         agent._restless = Counter()
+        agent._ticking = set()
         agent._letters = set()
         agents.append(agent)
         return agent, desktop

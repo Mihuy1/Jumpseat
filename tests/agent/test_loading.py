@@ -202,3 +202,36 @@ def test_unfilled_ignores_shrinking_old_results_sidebar_details_and_clocks():
     assert not _unfilled(old, view(NEW, ["Order confirmed"], role="text"))
     assert _unfilled(old, view(NEW, ["12:34"], role="text"))
     assert _unfilled(old, view(NEW, ["Loading…"], role="text"))
+
+
+@pytest.mark.parametrize("until, url, least, most", [(2.0, NEW, 2.0, 2.7), (9, OLD.url, 2.3, 3.0)])
+def test_the_moment_without_a_sign_while_the_pages_are_swapped(until, url, least, most):
+    waiting, gap = (page(20, OLD.url, window="Start", first="Old", **says) for says in ({"browser_loading": True}, {"loading": None}))
+    after, took = settled((0, waiting), (1.4, gap), (until, page(30)))
+    assert after.url == url and least <= took < most
+
+
+@pytest.mark.parametrize("things, seen, least, most", [
+    ({"focused": True, "clock": "9:59:11"}, True, 0.6, 1.2),
+    ({"focused": True, "enabled": False, "button": "\ue002 Add"}, True, 0.6, 1.6),  # its icon changes too
+    ({"field": True}, False, 0, 0.6), ({"text": "1 thing in the cart"}, False, 0, 0.6)])
+def test_what_is_no_reaction_to_a_click_yet(things, seen, least, most):
+    def shop(*more, button="\ue001 Add", enabled=True, focused=False, clock="10:00:00", field=False, text="Empty"):
+        clocks = el(2, "text", clock, page=True)
+        clocks.rect = Rect(10, 60, 6 * len(clock), 20)  # its middle moves with its width
+        return screen(el(1, "button", button, page=True, enabled=enabled, focused=focused, handle="add"), clocks,
+                      el(3, "text", text, page=True), el(4, "textfield", "Code", page=True, focused=field), *more, url=OLD.url)
+
+    desktop = Timed((0, shop(**things)), (0.6, shop(el(5, "link", "View cart", page=True), **things)), first=shop())
+    waits = []
+
+    def ticked():
+        desktop.now = shop(clock="9:59:59")
+        return call("click", id=1)
+
+    def looked():
+        waits.append(time.monotonic() - desktop.began)
+        return finish()
+
+    r = run(desktop, ticked, looked)
+    assert ("View cart" in r.model.prompts[1]) is seen and least <= waits[0] < most

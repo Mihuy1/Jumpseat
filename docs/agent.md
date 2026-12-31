@@ -58,7 +58,8 @@ What changes between two looks while nothing was done, twice or more, such as a 
 steps on, the model is asked at every step to stop and ask the user if it is only searching around. An answer that is cut
 off or unusable is asked for once more, because over many steps one is likely; other model errors still end the request at once.
 The first try is also given up after 3 s with a Flash-Lite model at thinking `minimal` or `none`, as it is probably lost in thought. The second
-try thinks at `low` and has the normal 20 s, in case the connection is slow. Other Chat Completions calls get 20 s per attempt.
+try thinks at `low` and has the normal 20 s, in case the connection is slow. After an answer that was cut off for its length, the second try
+to a cloud model may be 4,000 tokens long instead of 2,000. Other Chat Completions calls get 20 s per attempt.
 
 With ChatGPT sign-in, a Responses stream has 60 s across attempts. After 20 s without a data event or a connection
 timeout, Jumpseat retries the same model input once on a fresh connection if time and attempts remain. Keep-alive
@@ -98,6 +99,9 @@ When the address stays the same and loading starts, the agent waits for the old 
 distinct page entries and 1.5 s of calm are enough to continue even if the browser still reports loading. An unreadable
 address shares the page wait instead of starting another five seconds of polling.
 
+While Chrome swaps the old page for the new one, it can say nothing about loading for about 0.2 s and still give the old address. Once it
+said that it was loading, the agent waits up to 1 s through such a gap. A browser that never says anything is not waited for.
+
 ### Checking the result
 
 - After a checkbox press, the agent first reads that checkbox by its accessibility reference, starting about 60 ms
@@ -111,6 +115,12 @@ address shares the page wait instead of starting another five seconds of polling
 - Full reads start after 60 ms when one reading could suffice, otherwise 120 ms. The interval doubles up to 240 ms
   and includes time spent reading. Early focus changes alone cannot end the wait. Return and shortcuts that can close
   a window keep their extra checks. A change to passive text alone cannot confirm a generic click.
+- After a click three changes don't end the wait, as what the click is for may still come (`_reacted`): the focus moving, unless to another
+  field; a text that already changed by itself between the Decision and the click, such as a clock; and the clicked button turning
+  itself off, unless this is the last Action. When nothing else changes within the usual 1.2 s, the wait ends as before.
+- When a wait ended without proof, the next looks can still bring it: another address after a click on a link, the opened app, tab or website
+  in front, the closed tab gone, or the control switched. With `finish` the agent looks once more for this. Any other late change proves nothing,
+  and after a pause, an error or a new Action the earlier one is no longer checked. Double-clicks are left out.
 - A clicked control transitioning from enabled to disabled in the same window and page confirms that click when it is
   matched to the clicked control itself (by handle identity or a unique match). Unrelated controls becoming disabled
   do not confirm a click, and the result reports only the observed disabled state rather than claiming submission.

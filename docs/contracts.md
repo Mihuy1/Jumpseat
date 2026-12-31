@@ -62,6 +62,7 @@ class Model:
     # thinking: instead of the setting, for this question. Only for a cloud model set to "minimal" or "none"
     # patience: seconds after sending, then it hangs up. The same, and only with "flash-lite" in the model's name
     # complete raises Garbled, a ModelError, when the answer was cut off or given up on: the agent asks once more
+    # cut off for its length it is CutOff, a Garbled: then the agent asks a cloud model with max_tokens=4000
     # an answer at the token limit counts if it is a complete JSON object (cloud only)
     # both take stop: StopToken | None and raise Stopped; a pause doesn't interrupt them
 
@@ -235,8 +236,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 - `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other
   names, such as the one in the Dock.
 - `loading`: whether the browser is still getting its page, or the next one while the old one still shows. `None`: it doesn't say, and then
-  nothing extra is waited for. False doesn't promise that the content is there.
-- `browser_loading`: the browser reports a busy tab while Accessibility reports a loaded page. It can extend the wait for a navigation
+  nothing extra is waited for, except for up to 1 s when it said during the same wait that it was loading. False doesn't promise that the content is there.
+- `browser_loading`: the browser reports a busy tab while Accessibility reports a loaded page or nothing. It can extend the wait for a navigation
   that still shows the old page. Arrival checks use `loading`.
 - `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
@@ -332,7 +333,7 @@ for each verification wait. The trace also records each dispatched click and any
 |---|---|---|
 | URL | `<address>/chat/completions`, or `<address>/responses` with ChatGPT sign-in | `<base>/v1/chat/completions` |
 | Also in the request | `model`, `reasoning_effort` (left out when `thinking` is `""`), `service_tier` (left out when `tier` is `""`, the default) | `chat_template_kwargs` |
-| `max_tokens` | always 2000 | what the caller asks for |
+| `max_tokens` | 2000, or what the caller asks for if that is more | what the caller asks for |
 | Gives up after | 20 s per Chat Completions attempt, 60 s total for Responses | 90 s |
 | Tries again | when busy, rate limited, an encrypted connection breaks or a Responses stream stalls, see below | never |
 | Error messages | what happened and what to do, never the answer | with the start of the answer |
