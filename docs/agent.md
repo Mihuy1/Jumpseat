@@ -19,7 +19,7 @@ goes directly to planning even if the Current window changed while waiting.
    schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
-4. **Do it**, after showing the outline.
+4. **Do it**, after showing the outline. Ordinary Actions send their input through [the gate](#the-gate-gatepy).
 5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
@@ -751,10 +751,27 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     on the new screen, it isn't pressed. The model is told so and decides anew, and a serious action it then chooses asks as usual.
 - **"nothing"** never asks.
 - **In both modes** the Return after typing into a field isn't pressed when a new dialog opened and the keyboard is no longer in that field
-  (`Agent._return_is_for`). While the keyboard is still in the field, or a list of suggestions took it without a new dialog, Return is pressed.
+  (`Gate.return_after_typing`). While the keyboard is still in the field, or a list of suggestions took it without a new dialog, Return is pressed.
   - It is still the same field if the desktop says so, or if one with the same name or place holds the typed text. The name and role
     decide only if the text can't be read. Return isn't pressed in another field that came up in the same place.
   - A dialog whose text changed is still the same one while the field is in it and there are no more dialogs on the Screen list than before.
+
+### The gate (`gate.py`)
+
+Clicks, double-clicks, typing, keys, sliders and opening send each input through `Gate`. Right before it, the gate checks that:
+
+1. the user hasn't stopped or paused the Request
+2. it isn't a dry run. Each kind of Action still says itself what it would have done
+3. what the input lands on isn't Blocked
+4. no question is needed, or only the one the user said yes to for this Action, by the Approval mode at that moment
+
+If not, it raises `Refused` and sends nothing. The model then looks again, and is told what the Action had already sent.
+
+The caller passes `Judged`: the Action, its latest reading of the screen, the target and the approved question. The gate doesn't read the
+screen, look for the target, ask or check the time limit. The rules stay in `approval.py`, and the checks of the backend come after it.
+
+Web search by address or address bar, checkboxes, dropdowns, `click_all`, closing a tab that shows no close button, quitting and scrolling
+still send input directly, with checks of their own.
 
 ### Several that look the same
 

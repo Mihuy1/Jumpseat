@@ -51,6 +51,7 @@ from ..types import (
 from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
+from .gate import Gate, Judged, Refused
 from .memory import Last, Memory, Repeat, background, backgrounds
 from .pages import Page, keep
 from .prompt import LONGEST_ANSWER, last_note, messages, not_complete, observation, parse, schema
@@ -61,7 +62,6 @@ from .words import (
     NOT_NAMES,
     Phrase,
     Surroundings,
-    dialogs,
     name_of,
     named_around,
     phrase,
@@ -123,6 +123,10 @@ class NoReturn(Uncertain):
         self.verified = verified
 
 
+class NotTyped(Uncertain):
+    """The field was clicked, but nothing was typed into it."""
+
+
 class Halt(Exception):
     """How a request ends when a multi-step action cannot continue, and why."""
 
@@ -153,6 +157,7 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the Requests before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
+        self._gate = Gate(desktop, dry_run=dry_run, blocked=self._blocked_input, question=self._question)
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None
@@ -1290,19 +1295,21 @@ class Agent:
                         after=obs,
                     )
                 try:
-                    return self._search_google_field(action, obs, field, words, final)
+                    return self._search_google_field(action, obs, field, words, final, question)
+                except Refused:
+                    raise
                 except DesktopError:
                     pass  # nothing was sent; fall back to the explicit Google search URL
             return self._search_google_url(action, obs, browser, words, final)
         return self._search_address_bar(action, obs, browser, activate, words, final)
 
     def _search_google_field(self, action: Action, obs: Observation, field: Element,
-                             words: Phrase, final: bool) -> Outcome | None:
+                             words: Phrase, final: bool, question: str) -> Outcome | None:
         query = action.text
         type_action = Action(Kind.TYPE, id=field.id, text=query, submit=True, add=False)
         self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="google_field")
         try:
-            self._type(type_action, obs, field)
+            self._type(Judged(type_action, obs, field, approved=question))
         except NoReturn as error:
             if not error.verified:
                 self._record_unverified_edit(obs, field)
@@ -2491,6 +2498,14 @@ class Agent:
         why = self._blocked_default(href, None)
         return why if why and self._browser(Action(Kind.CLICK), obs) is None else ""
 
+    def _blocked_input(self, judged: Judged) -> str:
+        """Everything that may block an input, for the gate."""
+        action, obs, element, goal = judged.action, judged.obs, judged.element, judged.goal
+        why = self._blocked(action, obs, element, goal) or self._blocked_default(goal, judged.browser)
+        if not why and action.kind == Kind.DOUBLE_CLICK and element is not None:
+            return self._blocked_double_click_destination(element, obs)
+        return why
+
     def _blocked_double_click_destination(self, element: Element, obs: Observation) -> str:
         """Known destinations of a double-click need the same checks as open."""
         if element.role == "link" and not element.href and (address := special.warning_address(element)):
@@ -2870,6 +2885,7 @@ class Agent:
         obs, element = found
         if approval.LETTERS in question:  # only when that is what the user was asked
             self._letters.add(_place_of(obs))
+        judged = Judged(sent, obs, element, goal, browser, question)
         if self._by_shortcut(action, obs, element):
             sent = Action(Kind.KEY, text="cmd+w")
             words = phrase(sent, obs)
@@ -2896,7 +2912,7 @@ class Agent:
             self._unverified_doubles.add(double_target)
         try:
             if action.kind == Kind.SLIDE:
-                did, unclear = self._slide(action, element, words.did)
+                did, unclear = self._slide(judged, element, words.did)
                 words = words._replace(did=did)
                 if (self._cloud and not unclear and element is not None and not element.secure
                         and (old := _old_value(element.value))):
@@ -2906,7 +2922,7 @@ class Agent:
                 did, unclear = said(went, element, scrolling.in_dialog(obs))
                 words = words._replace(did=did)
             else:
-                self._send(sent, obs, element, point, goal, browser)
+                self._send(sent, judged, point)
         except DesktopError:
             if double_target is not None:
                 self._unverified_doubles.discard(double_target)  # the desktop rejected the input before sending it
@@ -2929,6 +2945,9 @@ class Agent:
             else:
                 did = words.did.removesuffix(" and pressed Return")
             words = words._replace(did=f"{did}, but did not press Return")
+        except NotTyped as error:
+            unclear = str(error)
+            words = words._replace(did=f"Clicked {name_of(element, obs)}, but did not type into it")
         except Uncertain as error:
             unclear = str(error)
             if sent.kind == Kind.TYPE and element is not None and approval.replaces(sent, element):
@@ -3185,32 +3204,29 @@ class Agent:
                 and obs.address is not Address.NONE and several.alone_in_front(obs.by_id(element.closes), obs)
                 and not approval.blocked(Action(Kind.KEY, text="cmd+w"), obs, never=self.never))
 
-    def _send(self, action: Action, obs: Observation, element: Element | None,
-              point: tuple[float, float] | None, goal: AppRef | str,
-              browser: AppRef | None) -> None:
-        desktop = self.desktop
+    def _send(self, action: Action, judged: Judged, point: tuple[float, float] | None) -> None:
+        """`action`: a click on the close button of a tab may be sent as a key, and is still judged as the click."""
+        gate, obs, element = self._gate, judged.obs, judged.element
         match action.kind:
             case Kind.LOOK:
-                desktop.click_at(*point, window_key=obs.window_key)
-            case Kind.DOUBLE_CLICK if point is not None:
-                desktop.click_at(*point, count=2, window_key=obs.window_key, target=element)
+                gate.click_at(judged, point)
             case Kind.DOUBLE_CLICK:
-                desktop.click(element, count=2)
+                gate.double_click(judged, element, point)
             case Kind.OPEN if element is None:
-                desktop.open(goal, browser)
+                gate.open(judged, judged.goal, judged.browser)
             case Kind.CLICK if element.unshown:
                 self._select_and_close(element, obs)
             case Kind.CLICK | Kind.OPEN:
-                desktop.click(element)
+                gate.click(judged, element)
             case Kind.KEY:
-                desktop.key(action.text)
+                gate.key(judged, action.text)
             case Kind.SCROLL:
-                by = scrolling.distance(desktop, obs, element, action.screens)
-                desktop.scroll(action.direction, element or main_text(obs), by=by)
+                by = scrolling.distance(self.desktop, obs, element, action.screens)
+                self.desktop.scroll(action.direction, element or main_text(obs), by=by)
             case Kind.TYPE if element is None:
-                self._press_letters(action, obs)
+                self._press_letters(judged)
             case Kind.TYPE:
-                self._type(action, obs, element)
+                self._type(judged)
 
     def _scroll(self, action: Action, obs: Observation, element: Element | None) -> scrolling.Went | None:
         """To a place, or by a distance, in the part that `element` is in, or in the main part: the dialog when one is in
@@ -3237,12 +3253,12 @@ class Agent:
                           grows=went.grows)
         return went
 
-    def _slide(self, action: Action, element: Element, did: str) -> tuple[str, str]:
+    def _slide(self, judged: Judged, element: Element, did: str) -> tuple[str, str]:
         """What to say was done, by the value the slider has afterwards, and what is unclear about it."""
-        to, share = slider_goal(action.text, element)
+        to, share = slider_goal(judged.action.text, element)
         what = did.removeprefix("Set ")
         try:
-            now = self.desktop.set_slider(element, to, share)
+            now = self._gate.set_slider(judged, element, to, share)
         except Uncertain as error:
             return f"Tried to set {what}", str(error)
         if now is None:
@@ -3254,50 +3270,62 @@ class Agent:
             return did, ""
         if abs(now - to) <= whole / 100:
             return f"{did} (it is at {number(now)})", ""
-        return f"Tried to set {what}, but it is at {number(now)}", f"it is at {number(now)}, not {action.text}"
+        return f"Tried to set {what}, but it is at {number(now)}", f"it is at {number(now)}, not {judged.action.text}"
 
-    def _press_letters(self, action: Action, obs: Observation) -> None:
-        self.desktop.type_keys(action.text)
-        if not action.submit:
+    def _press_letters(self, judged: Judged) -> None:
+        obs, enter = judged.obs, Action(Kind.KEY, text="return")
+        # A yes to the letters with Return covers what Return would do there now, not what the letters may open.
+        covered = self._question(enter, obs, None)
+        self._gate.type_keys(judged, judged.action.text)
+        if not judged.action.submit:
             return
-        # A letter may have been a command: Return must not go to what that opened.
-        now, enter = self._observe(), Action(Kind.KEY, text="return")
+        now = self._observe()
         if (_place_of(now) != _place_of(obs) or now.focused and now.focused.editable
-                or _name(now.focused) != _name(obs.focused)
-                or approval.blocked(enter, now, never=self.never)
-                or self._question(enter, now, None) not in ("", self._question(enter, obs, None))):
+                or _name(now.focused) != _name(obs.focused)):
             raise NoReturn("the letters opened something, so look first")
         try:
-            self.desktop.key("return")
+            self._gate.key(Judged(enter, now, approved=covered), "return")
         except (DesktopError, Uncertain) as error:
             raise NoReturn(str(error)) from error
 
-    def _type(self, action: Action, obs: Observation, element: Element) -> None:
+    def _type(self, judged: Judged) -> None:
+        action, obs, element, gate = judged.action, judged.obs, judged.element, self._gate
         written = action.text
         if not approval.replaces(action, element):
             written = (element.value or "") + action.text
-            if not element.focused:
-                self.desktop.click(element)
-                self._has_keyboard(element, obs)
-                self.desktop.caret_to_end(element)
+            typing = judged
             try:
-                self.desktop.type_text(action.text)  # add to a longer text, never replace it
-            except (Paused, Uncertain) as error:  # a second try would add it twice
-                raise HalfTyped(f"I was interrupted while adding text to {quote(element.name or 'a field')}. "
-                                "Please check what is there.") from error
+                if not element.focused:
+                    gate.click(judged, element)
+                    # Return is judged on its own, once the text is there.
+                    typing = replace(judged, action=replace(action, submit=False), obs=self._has_keyboard(element, obs))
+                    gate.caret_to_end(typing, element)
+                self._add(typing)
+            except Refused as error:
+                if typing is judged:
+                    raise
+                raise NotTyped(str(error)) from error
         else:
             try:
-                self.desktop.set_text(element, action.text)
+                gate.set_text(judged, element, action.text)
             except Uncertain as error:  # what is in the field may be a mix, so it is not sent
                 if action.submit:
                     raise NoReturn(str(error), verified=False) from error
                 raise
         if action.submit:
             try:
-                self._return_is_for(element, obs, written)
-                self.desktop.key("return")
+                now = self._has_keyboard(element, obs, written)
+                gate.return_after_typing(judged, now, [e for e in now.elements if self._is_filled(element, e, written)])
             except (DesktopError, Uncertain) as error:
                 raise NoReturn(str(error)) from error
+
+    def _add(self, judged: Judged) -> None:
+        """To a longer text, which is never replaced."""
+        try:
+            self._gate.type_text(judged, judged.action.text)
+        except (Paused, Uncertain) as error:  # a second try would add it twice
+            raise HalfTyped(f"I was interrupted while adding text to {quote(judged.element.name or 'a field')}. "
+                            "Please check what is there.") from error
 
     def _record_unverified_edit(self, obs: Observation, element: Element) -> None:
         place = _place_of(obs)
@@ -3336,22 +3364,6 @@ class Agent:
             return _name(element) == _name(now)
         text = " ".join(written.split())
         return bool(text) and " ".join(now.value.split()).startswith(text)
-
-    def _return_is_for(self, element: Element, obs: Observation, written: str) -> None:
-        """Uncertain if Return would now answer a new dialog or do something serious outside that field. The
-        approval was for Return in the field only."""
-        now = self._has_keyboard(element, obs, written)
-        filled = [e for e in now.elements if self._is_filled(element, e, written)]
-        # Some dropdowns take text but aren't reported as editable.
-        if any(e.focused and (e.editable or e.role == element.role) for e in filled):
-            return
-        # The text of a dialog changes with what is found in it. It is the same one while the field is still in it.
-        inside = dialogs(now)
-        stayed = now.dialog == obs.dialog or any(e.id in ids for e in filled for ids in inside)
-        if len(inside) > len(dialogs(obs)) or now.dialog and not stayed or now.asks_permission and not obs.asks_permission:
-            raise Uncertain("a dialog opened and the field no longer has the keyboard")
-        if self._question(Action(Kind.KEY, text="return"), now, None):
-            raise Uncertain("the field no longer has the keyboard, and Return may do something serious there")
 
     def _watch(self, before: Observation, now: Observation) -> None:
         """Nothing was done between these two looks, so what differs changes by itself."""

@@ -316,6 +316,24 @@ def test_no_return_on_a_button_that_took_the_keyboard_while_typing(mode, dialog)
     assert "did not press Return" in r.model.prompts[1] and r.outcome.status != "done"
 
 
+def test_a_yes_is_needed_for_return_when_the_approval_mode_changes_while_typing():
+    desktop = FakeDesktop(screen(el(1, "textfield", "Message", focused=True)))
+    agent = Agent(desktop, FakeModel(call("type", id=1, text="x", submit=True), finish()),
+                  on_event=lambda event: None, confirm=None, mode="nothing")
+    desktop.then = {("set_text", "Message", "x"): lambda: setattr(agent, "mode", "some")}
+    outcome = agent.run("say x")
+    assert desktop.sent == [("set_text", "Message", "x")]
+    assert "did not press Return" in outcome.message and outcome.status != "done"
+
+
+def test_a_field_that_was_clicked_but_may_not_be_typed_into_is_told():
+    field = el(1, "textfield", "Title", value="Cats")
+    desktop = FakeDesktop(screen(field), {("click", "Title"): screen(field, secure_input=True)})
+    r = run(desktop, call("type", id=1, existing="add", text=" and dogs", submit=False), finish())
+    assert r.sent == [("click", "Title")] and r.outcome.status != "done"
+    assert "Clicked “Title”, but did not type into it" in r.model.prompts[1]
+
+
 IN_DIALOG = Area("dialog", (1, 2))
 
 
