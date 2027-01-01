@@ -17,7 +17,7 @@ from fake import (
 )
 
 from jumpseat import listing
-from jumpseat.agent.loop import _moved, means_named
+from jumpseat.agent.loop import Agent, _moved, means_named
 from jumpseat.agent.prompt import parse
 from jumpseat.agent.tabs import hide
 from jumpseat.never import Never
@@ -250,6 +250,20 @@ def test_saying_no_to_one_ends_it():
     assert d.gone == ["Anna"] and r.outcome.status == "stopped"
     assert "Not clicked: “Delete” in “Tom” and “Delete” in “Nils”" in r.outcome.message
     assert "You didn’t allow it: Click “Delete” in “Tom”" in r.outcome.message
+
+
+def test_a_refused_click_ends_the_group_and_is_not_tried_again():
+    d, asked = Mail(), []
+
+    def on_event(event):
+        if event.text == "Clicking “Delete” in “Tom”":
+            agent.mode = "some"
+
+    agent = Agent(d, Model(pick((1, "Anna"), (2, "Tom"), (4, "Nils"))), on_event=on_event,
+                  confirm=lambda question: asked.append(question) or True, mode="nothing")
+    outcome = agent.run("delete them")
+    assert d.gone == ["Anna"] and asked == [] and outcome.status == "unverified"
+    assert "Clicked “Delete” in “Anna”. Not clicked: “Delete” in “Tom” and “Delete” in “Nils”" in outcome.message
 
 
 def test_a_hidden_tab_has_no_close_button_either():

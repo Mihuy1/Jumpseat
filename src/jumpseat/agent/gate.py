@@ -21,7 +21,7 @@ class Judged:
     action: Action
     obs: Observation  # the latest reading the Action has
     element: Element | None = None
-    goal: AppRef | str = ""  # where an open action goes
+    goal: AppRef | str = ""  # where an open action goes, or the app that is closed
     browser: AppRef | None = None  # where a website opens; None is the default one
     approved: str = ""  # the question the user said yes to
 
@@ -51,6 +51,10 @@ class Gate:
     def open(self, judged: Judged, target: AppRef | str, browser: AppRef | None = None) -> None:
         self._check(judged)
         self._desktop.open(target, browser)
+
+    def quit(self, judged: Judged, app: AppRef) -> None:
+        self._check(judged)
+        self._desktop.quit(app)
 
     def key(self, judged: Judged, combo: str) -> None:
         self._check(judged)

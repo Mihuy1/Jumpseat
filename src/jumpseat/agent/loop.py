@@ -1165,7 +1165,7 @@ class Agent:
         dialog = now.dialog if now.app_id == app.app_id else ""
         self._trace.write("action", action=words.ask)
         try:
-            self.desktop.quit(app)
+            self._gate.quit(Judged(action, now, goal=app), app)
         except Paused:
             self._did.append(Did(action.kind, f"Tried to close {app.name} (interrupted)", False))
             self._sure = False
@@ -2290,16 +2290,19 @@ class Agent:
             self._trace.write("action", action=words.ask)
             self._sent = time.monotonic()
             self._closing = start.dialog if element.closes else None
+            judged = Judged(click, now, pressed, approved=question)
             unsure = ""  # the app did not confirm it: what is on screen then tells
             if element.closes:
                 self._pressed = target  # even when it is cut off, it can be seen whether the tab has gone
             try:
                 if element.unshown:
-                    self._select_and_close(element, now)
+                    self._select_and_close(judged)
                 elif point:
-                    self.desktop.click_at(*point, window_key=now.window_key)
+                    self._gate.click_at(judged, point)
                 else:
-                    self.desktop.click(element)
+                    self._gate.click(judged, element)
+            except Refused as error:
+                raise Halt("unverified", f"Not possible: {error}.") from error
             except DesktopError as error:  # nothing was sent, so once more
                 if again:
                     raise Halt("unverified", f"Not possible: {error}.") from error
@@ -2392,26 +2395,29 @@ class Agent:
             raise Halt("unverified", f"I could not tell for sure where {several.said(target, start)} is now.")
         return now, element
 
-    def _select_and_close(self, closer: Element, obs: Observation) -> None:
+    def _select_and_close(self, judged: Judged) -> None:
         """A tab the browser shows no close button on: selected, then closed by the button it has then, else by the
         shortcut. Uncertain when it was not closed."""
-        tab = obs.by_id(closer.closes)
-        now = obs
+        obs = now = judged.obs
+        tab = obs.by_id(judged.element.closes)
         if not several.alone_in_front(tab, obs):
-            self.desktop.click(tab)
+            self._gate.click(judged, tab)
             now = self._settle(obs, False)
         found = several.find(self.desktop, tab, obs, now)
         if found is None or not several.alone_in_front(found, now) or now.window_key != obs.window_key or now.dialog != obs.dialog:
             raise Uncertain("I selected the tab, but could not be sure that it is in front, so I did not close it")
         button = next((e for e in now.elements if e.closes == found.id and not e.unshown), None)
-        action = Action(Kind.CLICK, id=button.id) if button else Action(Kind.KEY, text="cmd+w")
-        if why := approval.blocked(action, now, button, never=self.never):
-            raise Uncertain(f"I selected the tab, but did not close it. {why}".rstrip("."))
+        # The button is still judged as the closing that was chosen: its own name may hold the tab's title.
+        closing = replace(judged, obs=now) if button else Judged(Action(Kind.KEY, text="cmd+w"), now)
         self._sent = time.monotonic()
-        if button:
-            self.desktop.click(button)
-        else:
-            self.desktop.key("cmd+w")
+        try:
+            if button:
+                self._gate.click(closing, button)
+            else:
+                self._gate.key(closing, "cmd+w")
+        except Refused as error:
+            why = self._blocked_input(closing) or str(error)
+            raise Uncertain(f"I selected the tab, but did not close it. {why}".rstrip(".")) from error
 
     def _scroll_to(self, what: str, obs: Observation, element: Element) -> None:
         """A picture shows only what is in view, so what the page has further on is brought there instead. It gets a number
@@ -3213,7 +3219,7 @@ class Agent:
             case Kind.OPEN if element is None:
                 gate.open(judged, judged.goal, judged.browser)
             case Kind.CLICK if element.unshown:
-                self._select_and_close(element, obs)
+                self._select_and_close(judged)
             case Kind.CLICK | Kind.OPEN:
                 gate.click(judged, element)
             case Kind.KEY:

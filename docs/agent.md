@@ -758,7 +758,8 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 
 ### The gate (`gate.py`)
 
-Clicks, double-clicks, typing, keys, sliders, opening and web search send each input through `Gate`. Right before it, the gate checks that:
+Clicks, double-clicks, typing, keys, sliders, opening, web search, groups (`click_all`, `close_tabs`), closing a tab and quitting an app
+send each input through `Gate`. Right before it, the gate checks that:
 
 1. the user hasn't stopped or paused the Request
 2. it isn't a dry run. Each kind of Action still says itself what it would have done
@@ -773,8 +774,11 @@ screen, look for the target, ask or check the time limit. The rules stay in `app
 A web search by address or address bar is judged as that search at every input: bringing the browser to the front, `Cmd+L`, the query and
 Return. In Google's own search field it is judged as typing with Return. A refused input never makes it try another route.
 
-Checkboxes, dropdowns, `click_all`, closing a tab that shows no close button, quitting and scrolling still send input directly, with
-checks of their own.
+Each thing in a group is judged when its turn comes, with the question asked for that one. A refusal ends the group and isn't tried
+again. Selecting a tab to close it is judged as closing it. So is its close button afterwards, and cmd+w as that key, both on the
+screen after selecting. Quitting is judged by the app that is closed.
+
+Checkboxes, dropdowns and scrolling still send input directly, with checks of their own.
 
 ### Several that look the same
 
