@@ -27,6 +27,7 @@ from ..model.client import (
 from ..never import Never
 from ..types import (
     MANY_TEXTS,
+    PICTURE,
     Action,
     Address,
     AppRef,
@@ -303,7 +304,7 @@ class Agent:
         self._instant = True
         self._trace.write("instant", tool=found.action.kind, recognition_seconds=round(time.monotonic() - began, 4))
         self._event("instant")
-        self._answer, self._shown, self._texts, self._special_ids = "", frozenset(), frozenset(), {}
+        self._answer, self._shown, self._texts, self._listed, self._special_ids = "", frozenset(), frozenset(), frozenset(), {}
         try:
             outcome = self._perform(found.action, obs)
         except DesktopError as error:
@@ -894,7 +895,7 @@ class Agent:
             obs.column = self._column(obs, main, SEARCH if reading else 0.25)
         limit = listing.LIMIT if cloud else listing.LOCAL_LIMIT
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
-        self._shown, self._texts = shown.ids, shown.texts
+        self._shown, self._texts, self._listed = shown.ids, shown.texts, shown.kept
         self._unread = shown.unread and not reading
         self._read = (Page(len(self._turns), reading, obs.window, obs.url, listing.page_text(obs)) if reading else None)
         pages = keep(self._pages, self._read) if self._read else self._pages  # as they will be after this decision
@@ -1102,9 +1103,32 @@ class Agent:
         return self._act(action, chosen, obs, element, point, goal, browser, words, question)
 
     def _written(self, action: Action, obs: Observation) -> tuple[float, float] | None:
-        """Where the words of a text with a number are now. None when that can't be told, or it has no number."""
-        if action.id is None or (now := self._same_place(obs)) is None:
+        """Where the words of a text or picture with a number are now, or a uniquely listed unnumbered double-click
+        target. None when that can't be told, or it has no unique listed match."""
+        if (now := self._same_place(obs)) is None:
             return None
+        if action.id is None:
+            if action.kind != Kind.DOUBLE_CLICK or not action.text.strip():
+                return None
+            listed = [
+                e for e in obs.elements
+                if e.id in self._listed and e.enabled and not e.secure and not e.unshown and not e.closes
+                and _matches_double_click(action, e)
+            ]
+            if len(listed) > 1:
+                wanted = plain(action.text)
+                exact = [e for e in listed if wanted in (plain(e.name), plain(_double_click_name(e)))]
+                listed = exact or listed
+            if len(listed) != 1 or listed[0].id in self._shown:
+                return None
+            target = several.find(self.desktop, listed[0], obs, now)
+            if target is None:
+                return None
+            words = (action.text if target.role == "text"
+                     and any(h.whole for h in spans.find([action.text], target.full or target.name))
+                     else target.name)
+            place = drawing.written(target, words, self.desktop)
+            return place.center if place else None
         text = drawing.again(action.id, self._texts, obs, now, self.desktop)
         place = drawing.written(text, action.text, self.desktop) if text else None
         return place.center if place else None
@@ -2140,7 +2164,8 @@ class Agent:
                 wrong = "click_all only selects tabs. Use close_tabs with tab ids to close them or click to switch."
                 break
             elif i in self._texts and not _calls(name, element.name):
-                wrong = f"number {i} is a text that is not called just {quote(name, several.NAME)}, so click it on its own"
+                what = "a picture" if element.role == PICTURE else "a text"
+                wrong = f"number {i} is {what} that is not called just {quote(name, several.NAME)}, so click it on its own"
                 break
             picks.append((element, name))
         wrong = wrong or several.misnamed(picks, obs, listed) or several.unnamed([e for e, _ in picks])
@@ -2317,8 +2342,8 @@ class Agent:
         return after, worked
 
     def _press_of(self, element: Element, now: Observation) -> tuple[Action, tuple[float, float] | None, Element | None]:
-        """The click on one of a group, and what it is judged by: for a text where it goes and what is there."""
-        if element.role != "text":
+        """The click on one of a group, and what it is judged by: for a text or picture, where it goes and what is there."""
+        if element.role not in ("text", PICTURE):
             return Action(Kind.CLICK, id=element.id), None, element
         if (place := drawing.written(element, element.name, self.desktop)) is None:
             raise Halt("unverified", f"I could not tell where {several.said(element, now)} is.")
@@ -3337,7 +3362,7 @@ class Agent:
             times, looks = self._changed_alone(now.window_key, now.url, e.role, *e.rect.center)
             return times > 0 and 2 * times >= looks
 
-        old, new = ([e for e in seen.elements if e.role != "text" or not ticks(e)] for seen in (before, now))
+        old, new = ([e for e in seen.elements if e.role not in ("text", PICTURE) or not ticks(e)] for seen in (before, now))
         off = False
         if clicked is not None and clicked.enabled and not final:
             # A busy button may be called otherwise, so it is known by its handle first.
@@ -3345,9 +3370,13 @@ class Agent:
             if off := same is not None and not same.enabled:
                 old = [e for e in old if e is not clicked and not self.desktop.same(clicked, e)]
                 new = [e for e in new if e is not same]
+        if clicked is not None and clicked.role == PICTURE:
+            same = next((e for e in new if self.desktop.same(clicked, e)), None) or several.find(self.desktop, clicked, before, now)
+            if same is None or same.selected != clicked.selected:
+                return True
         # Chrome lists the same words as one text or as two from one look to the next.
         words = [[w for e in seen if e.role == "text" for w in _written(e)] for seen in (old, new)]
-        rest = [[_state(replace(e, focused=False)) for e in seen if e.role != "text"] for seen in (old, new)]
+        rest = [[_state(replace(e, focused=False)) for e in seen if e.role not in ("text", PICTURE)] for seen in (old, new)]
         return True if words[0] != words[1] or rest[0] != rest[1] else None if off else False
 
     def _settle(self, before: Observation, opening: bool, still: float = 0,
@@ -3773,7 +3802,7 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
         # is checked by identity in `Agent._disabled`.
         def controls(obs: Observation) -> list[tuple]:
             return [(e.role, e.name, e.checked, e.selected, e.open_state is True,
-                     None if e.editable or e.secure else e.value) for e in obs.elements if e.role != "text"]
+                     None if e.editable or e.secure else e.value) for e in obs.elements if e.role not in ("text", PICTURE)]
         if controls(before) == controls(after):
             return False
     return _outside_fields(after) != _outside_fields(before)
@@ -3883,7 +3912,7 @@ def _signature(obs: Observation) -> tuple:
 
 
 def _on_page(obs: Observation) -> int:
-    return sum(e.page for e in obs.elements)
+    return sum(e.page and e.role != PICTURE for e in obs.elements)
 
 
 def _coming(before: Observation, last: Observation, now: Observation, calm: float) -> str:
@@ -3905,8 +3934,8 @@ def _coming(before: Observation, last: Observation, now: Observation, calm: floa
             # A same-address refresh may have replaced the results while background requests continue.
             # An unchanged page or a ticking counter still says nothing about the navigation.
             if not small and calm >= PART:
-                old = {(e.role, e.name) for e in before.elements if e.page}
-                fresh = {(e.role, e.name) for e in now.elements if e.page}
+                old = {(e.role, e.name) for e in before.elements if e.page and e.role != PICTURE}
+                fresh = {(e.role, e.name) for e in now.elements if e.page and e.role != PICTURE}
                 if len(fresh - old) >= THIN:
                     return ""
             return "no answer yet"
@@ -3930,7 +3959,7 @@ def _unfilled(before: Observation, now: Observation) -> bool:
     old_texts = {_said(name) for role, name in old if role == "text"}
     if any(_new_text(name, old_texts) for role, name in new if role == "text"):
         return False
-    was, things = ([t for t in found if t[0] != "text"] for found in (old, new))
+    was, things = ([t for t in found if t[0] not in ("text", PICTURE)] for found in (old, new))
     if not things:
         return (now.texts or 0) < MANY_TEXTS
     it = iter(was)

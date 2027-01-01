@@ -492,18 +492,18 @@ def test_over_the_limit_texts_and_pictures_go_first_then_controls_from_the_end()
     assert "Late " not in some.text and "Early " in some.text and some.ids == full.ids
 
     expected = [
-        NESTING, "page", '  1 button "First"', '  4 textfield "Note"', '  5 link "Holder"',
-        '    6 button "In use", focused', '  7 checkbox "Chosen", state unknown, selected',
-        '  8 button "Second to last"', "(too long, left out: 4 texts and 1 control)",
+        NESTING, "page", '  1 button "First"', '  5 textfield "Note"', '  6 link "Holder"',
+        '    7 button "In use", focused', '  8 checkbox "Chosen", state unknown, selected',
+        '  9 button "Second to last"', "(too long, left out: 4 texts and 1 control)",
     ]
     cut = describe(obs, limit=len("\n".join(expected)), more=MORE)
     assert cut.text.splitlines() == expected  # also the section with only words is gone
-    assert cut.ids == {1, 4, 5, 6, 7, 8} and cut.trimmed
+    assert cut.ids == {1, 5, 6, 7, 8, 9} and cut.trimmed
 
     # What is in use stays, and what it is inside, however little room there is.
     assert describe(obs, limit=0, more=MORE).text.splitlines()[1:] == [
-        "page", '  4 textfield "Note"', '  5 link "Holder"', '    6 button "In use", focused',
-        '  7 checkbox "Chosen", state unknown, selected', "(too long, left out: 4 texts and 3 controls)",
+        "page", '  5 textfield "Note"', '  6 link "Holder"', '    7 button "In use", focused',
+        '  8 checkbox "Chosen", state unknown, selected', "(too long, left out: 4 texts and 3 controls)",
     ]
 
 
@@ -562,7 +562,7 @@ def test_a_long_text_is_given_in_full_on_top_of_the_limit_and_says_when_it_is_pa
     assert long.strip() not in short
 
 
-def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_what_is_there():
+def test_a_visible_picture_is_numbered_for_cloud_unless_it_repeats_or_sits_inside_a_control():
     def image(name, y, **attrs):
         return web("AXImage", desc=name, y=y, **attrs)
 
@@ -579,13 +579,30 @@ def test_a_visible_picture_is_listed_without_a_number_unless_it_only_repeats_wha
         web("AXGroup", text("We", web=True, y=220), image("heart", 220), text("bread", web=True, y=220), y=220),
         h=600,
     )
-    shown, _ = listed(window(page))
+    shown, obs = listed(window(page))
 
     assert shown.text.splitlines()[1:] == [
-        "page", '  image "A dog on a beach"', '  1 link "Home"', '    image "Acme logo"', '  2 link "Acme home"',
-        '  3 button "Settings"', '  4 text "Sunny today"', '  image "Sunny"', '  5 text "We bread"', '  image "heart"',
+        "page", '  1 image "A dog on a beach"', '  2 link "Home"', '    image "Acme logo"', '  4 link "Acme home"',
+        '  5 button "Settings"', '  6 text "Sunny today"', '  7 image "Sunny"', '  8 text "We bread"', '  9 image "heart"',
     ]
-    assert shown.ids == {1, 2, 3}
+    assert shown.ids == {2, 4, 5}
+    assert shown.texts == {1, 6, 7, 8, 9}
+    # Local models keep pictures and texts unnumbered.
+    local = describe(obs)
+    assert local.text.splitlines()[1:] == [
+        "page", '  image "A dog on a beach"', '  2 link "Home"', '    image "Acme logo"', '  4 link "Acme home"',
+        '  5 button "Settings"', '  text "Sunny today"', '  image "Sunny"', '  text "We bread"', '  image "heart"',
+    ]
+    assert local.ids == {2, 4, 5} and not local.texts
+
+
+def test_by_itself_identifies_a_named_picture():
+    from jumpseat.desktop.macos_tree import by_itself
+
+    folder = node("AXImage", 10, 20, 64, 64, desc="Travel")
+    found = by_itself(folder)
+    assert found is not None and found.role == "image" and found.name == "Travel"
+    assert by_itself(node("AXImage", 10, 20, 64, 64)) is None
 
 
 def test_visible_text_beyond_the_shortened_field_value_stays():

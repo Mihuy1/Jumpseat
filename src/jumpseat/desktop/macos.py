@@ -22,6 +22,7 @@ from AppKit import NSRunningApplication
 from .. import spans
 from ..types import (
     END,
+    PICTURE,
     Address,
     AppRef,
     Capture,
@@ -463,7 +464,7 @@ class MacDesktop:
             if found is not None:
                 found.context = found.context or self._context(chain[i + 1:12])
                 found.handle.window_key = front.key
-                if found.role != "text":
+                if found.role not in ("text", PICTURE):
                     return found
                 fallback = fallback or found
         return fallback

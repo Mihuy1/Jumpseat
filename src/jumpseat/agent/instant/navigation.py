@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-from ...types import Action, Address, Element, Kind, Observation, Rect
+from ...types import PICTURE, Action, Address, Element, Kind, Observation, Rect
 from .text import strings
 
 _VOCAB_PATH = Path(__file__).with_name("navigation.json")
@@ -209,6 +209,6 @@ def verified(phrase: str, before: Observation, after: Observation) -> bool:
         return False
 
     def controls(obs: Observation) -> list[tuple[str, str]]:
-        return [(e.role, e.name) for e in obs.elements if e.page and e.role != "text"]
+        return [(e.role, e.name) for e in obs.elements if e.page and e.role not in ("text", PICTURE)]
 
     return bool(controls(after)) and controls(before) != controls(after)

@@ -5,8 +5,8 @@
         12 link "History"
       image "A bench in a workshop"
 
-A number in front means it can be clicked or typed into. For a cloud model texts have one too, only for clicking. A
-picture's description has none. Screen text is always inside quotes on a single line, so a page can't write lines of its own.
+A number in front means it can be clicked or typed into. For a cloud model texts and named pictures have one too, only for
+clicking. Screen text is always inside quotes on a single line, so a page can't write lines of its own.
 """
 from __future__ import annotations
 
@@ -41,7 +41,8 @@ class Listing:
     ids: frozenset[int]  # the numbered controls
     trimmed: bool = False  # something was left out to stay within the limit
     unread: bool = False  # the page has more text than `more` had room for, or than could be read in the time
-    texts: frozenset[int] = frozenset()  # the numbered texts, which can only be clicked
+    texts: frozenset[int] = frozenset()  # the numbered texts and pictures, which can only be clicked
+    kept: frozenset[int] = frozenset()  # every element ID still in the Screen list after shortening
 
 
 def describe(obs: Observation, limit: int = LIMIT, more: int = 0) -> Listing:
@@ -68,7 +69,7 @@ def _plain(text: str, limit: int = MAX_TEXT) -> str:
 
 
 def _usable(e: Element) -> bool:
-    return e.role != "text" and e.enabled and not e.secure
+    return e.role not in ("text", PICTURE) and e.enabled and not e.secure
 
 
 def _label(e: Element) -> str:
@@ -76,14 +77,14 @@ def _label(e: Element) -> str:
 
 
 def _clicked_by_itself(e: Element, outer: _Row | None, controls: set[str]) -> bool:
-    """Skip likely labels and text inside numbered controls. A row can hold several separate targets."""
+    """Skip likely labels and text or pictures inside numbered controls. A row can hold several separate targets."""
     if _label(e) in controls:
         return False
     while outer:
         if outer.element and _usable(outer.element) and outer.element.role != "row":
             return False
         outer = outer.outer
-    return e.role == "text" and e.enabled and not e.secure
+    return e.role in ("text", PICTURE) and e.enabled and not e.secure
 
 
 def _protected(e: Element) -> bool:
@@ -226,11 +227,13 @@ def _describe(obs: Observation, limit: int, more: int) -> Listing:
             if e is None:
                 return
             beside[e.id] = line.name
-            said = text_line(e, "text", outer, controls) if e.role == "text" else _control(e, beside=line.name)
+            said = (text_line(e, e.role, outer, controls) if e.role in ("text", PICTURE)
+                    else _control(e, beside=line.name))
             if cloud and e.role == "button" and e.open_state and _usable(e):
                 said += ", click to collapse"
         front = max(outer.front if outer else 0, FRONT.get(line.kind, 0), ranked.get(line.element, 0))
-        row = _Row(indent, said, e, line.kind == PICTURE, outer, front, heading=heading, card=card)
+        picture = line.kind == PICTURE or e is not None and e.role == PICTURE
+        row = _Row(indent, said, e, picture, outer, front, heading=heading, card=card)
         if outer:
             outer.inner += 1
         rows.append(row)
@@ -273,8 +276,8 @@ def _describe(obs: Observation, limit: int, more: int) -> Listing:
         beyond, cut_off = _beyond(obs.column, more)
         out += [beyond] if beyond else []
         unread |= cut_off
-    kept = {row.element.id for row in rows if row.element}
-    return Listing("\n".join(out), ids, bool(told), unread, frozenset(texts & kept))
+    kept = frozenset(row.element.id for row in rows if row.element)
+    return Listing("\n".join(out), ids, bool(told), unread, frozenset(texts & kept), kept)
 
 
 def _shorten(rows: list[_Row], limit: int) -> tuple[list[_Row], str]:
