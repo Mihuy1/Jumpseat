@@ -299,6 +299,7 @@ class Observation:
     window_key: str = ""  # opaque process + window identity, equal only for the same window
     window_rect: Rect | None = None
     dialog: str = ""  # title or text of a modal dialog/sheet, "" when none
+    asks_permission: bool = False  # the browser asks whether a site may know the location, use the camera and so on
     secure_input: bool = False  # the OS says a password is being typed somewhere
     truncated: bool = False  # part of the window could not be read: time or node limit, hung app
     shortened: bool = False  # all was read, but some texts and controls were left out of `elements`

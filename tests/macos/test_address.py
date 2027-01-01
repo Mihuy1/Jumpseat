@@ -123,6 +123,35 @@ def test_a_browser_window_without_a_page(desktop, typed, expected):
     assert state(desktop, [window()], of=front)[1] is expected
 
 
+ASKS = "a.example wants to: Know your location"
+
+
+def alert(title, web=False):
+    return Node("AXGroup", HALF, HALF, subrole="AXApplicationAlertDialog", title=title, web=web)
+
+
+@pytest.mark.parametrize("title, expected", [
+    (ASKS, ("https://a.example/", Address.WEBSITE)),
+    ("Save password?", ("", Address.UNREADABLE)),  # the main window may show another website
+])
+def test_only_behind_a_permission_question_is_the_main_window_asked(desktop, title, expected):
+    main = ref("AXWindow", ref("AXWebArea", AXURL="https://a.example/"))
+    front = macos_read.Front(1, {"AXMainWindow": main}, ref("AXWindow"), 2)
+    asking = Node("AXWindow", HALF, HALF, title=title, kids=[alert(title)])
+    assert desktop._address(front, [asking], Path("/Browser.app"))[:2] == expected
+
+
+@pytest.mark.parametrize("kid, asks", [
+    (alert(ASKS), True),
+    (Node("AXGroup", HALF, HALF, kids=[alert(ASKS)]), True),  # the copy in the window with the page
+    (alert(f"{'a' * 200}.example wants to: Know your location"), True),
+    (alert("Save password?"), False),
+    (alert("Choose what your team wants to: review or share", web=True), False),
+])
+def test_a_permission_question_is_the_browsers_own(kid, asks):
+    assert bool(macos.permission_question(window(kid))) is asks
+
+
 def test_a_picture_of_the_window_alone(monkeypatch, desktop):
     menu = macos_read.MENU_LAYER
     # Front to back: a tooltip, a menu, another app, a tab's preview, a popover, the window, one behind.

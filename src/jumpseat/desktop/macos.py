@@ -71,6 +71,7 @@ from .macos_tree import (
     intersect,
     list_infos,
     name_of,
+    permission_question,
     role_of,
     row_cells,
     row_text,
@@ -193,6 +194,7 @@ class MacDesktop:
         bundle = Path(str(bundle.path())) if bundle else None
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
+        asked = next((q for r in roots if (q := permission_question(r))), "") if browser else ""
         read = plain.read(roots, usable, browser=address is not Address.NONE)
         for element in read.elements:
             element.handle.window_key = front.key
@@ -204,7 +206,8 @@ class MacDesktop:
             elements=read.elements,
             window_key=front.key,
             window_rect=window,
-            dialog=next((d for r in roots if (d := dialog_text(r))), ""),
+            dialog=clean(asked, 300) or next((d for r in roots if (d := dialog_text(r))), ""),
+            asks_permission=bool(asked),
             secure_input=ax.secure_input(),
             truncated=cut,
             lists=list_infos(roots),
@@ -256,6 +259,11 @@ class MacDesktop:
         pages, none = [p for r in roots for p in macos_read.pages(r)], False
         if browser and not pages and front.window is not None:
             pages, none = macos_read.find_pages(front.window, time.monotonic() + macos_read.BUDGET)
+            # The browser's question has a window of its own, over the one with the page. Any other window without a page
+            # stays unreadable: the main window may show another website.
+            if (not pages and not none and any(map(permission_question, roots))
+                    and (behind := ax.get(front.app, "AXMainWindow")) is not None):
+                pages, none = macos_read.find_pages(behind, time.monotonic() + macos_read.BUDGET)
         if not pages:
             # Without any window there is nothing to see. A window that can't be read is another thing.
             closed = front.window is None and not front.window_id and not self._hangs(front)

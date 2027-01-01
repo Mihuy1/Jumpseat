@@ -238,6 +238,7 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
 
 - `Observation.address` says what is known: `WEBSITE` (`url` has it), `OTHER` (a new tab, settings, a file), `UNREADABLE` (a browser with a
   page that doesn't tell, or a window without a page), `NONE` (no page and no browser). A backend must not guess.
+- `asks_permission`: the browser itself asks whether a site may know the location, use the camera and so on. Words in a page never set it.
 - `addresses` has every page in the window, as a browser can show two side by side. `app_names` and `AppRef.names` have the app's other
   names, such as the one in the Dock.
 - `loading`: whether the browser is still getting its page, or the next one while the old one still shows. `None`: it doesn't say, and then

@@ -282,6 +282,13 @@ def dialog_text(root: Node) -> str:
     return ""
 
 
+def permission_question(root: Node) -> str:
+    """Chrome's "a.example wants to: Know your location", in full, or "". It has a small window of its own, and the
+    window with the page has a copy. What a page itself says doesn't count."""
+    return next((n.title for n in root.walk() if not n.web and n.subrole == "AXApplicationAlertDialog"
+                 and "wants to:" in n.title.lower()), "")
+
+
 def in_reading_order(nodes: list[Node]) -> list[Node]:
     """Line by line, left to right. Two things share a line only if each one's middle lies within
     the other, so a sidebar comes out whole before the content beside it."""

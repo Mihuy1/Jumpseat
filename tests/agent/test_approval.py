@@ -215,6 +215,7 @@ PLACES = [
     {"app": "System Settings", "app_id": "com.apple.systempreferences", "window": "Privacy & Security"},
     {"app": "Jumpseat", "app_id": "x.jumpseat"},
     {"dialog": "“Zoom” would like to access the microphone."},
+    {"asks_permission": True},
     {"url": "https://vault.bitwarden.com/#/vault"},
 ]
 ROUTES = [click(2), call("type", id=1, text="x", submit=True), call("press_keys", keys="return"),

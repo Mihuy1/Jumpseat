@@ -97,7 +97,7 @@ def blocked_place(obs: Observation, never: Never = NO_LIST) -> str:
             return why
     if any(map(PASSWORD_PAGES.match, obs.addresses)):
         return "I don’t touch password managers."
-    if SYSTEM_PROMPT_TEXT.search(obs.dialog):
+    if obs.asks_permission or SYSTEM_PROMPT_TEXT.search(obs.dialog):
         return "This looks like a permission or password prompt. That is yours to answer."
     settings = SETTINGS_APP.search(obs.app_id) or SETTINGS_APP.search(obs.app)
     if settings and SECURITY_SETTINGS.search(obs.window):
