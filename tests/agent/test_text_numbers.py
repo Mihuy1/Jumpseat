@@ -104,3 +104,15 @@ def test_a_text_that_belongs_to_a_control_has_no_number_of_its_own():
     assert (shown.ids, shown.texts) == ({1, 3, 6}, {2})
     assert '\n  2 text "Weight"' in shown.text and '\n    text "2 kg"' in shown.text
     assert not listing.describe(obs).texts
+
+
+def test_an_option_called_the_same_as_the_button_that_unfolds_it_can_be_clicked():
+    option = el(2, "text", "On sale")
+    obs = screen(el(1, "button", "On sale", open_state=True), option)
+    shown = listing.describe(obs, more=100)
+    assert shown.texts == {2}
+    assert '1 button "On sale", open, click to collapse\n2 text "On sale"' in shown.text
+    desktop = FakeDesktop(obs)
+    desktop.under = option
+    r = run(desktop, click(2, "On sale"), finish(), host=CLOUD)
+    assert r.sent == [("click_at", 60, 70)] and desktop.captures == 0

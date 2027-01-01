@@ -77,7 +77,12 @@ For cloud models a text in view has a number too (`Listing.texts`), only for cli
 pressed. These texts have none, as a control stands for them:
 
 - a text inside a control with a number. A row doesn't count, as it can hold several things;
-- a text called the same as a control with a number directly beside it, apart from a colon or star at the end: it is the label.
+- a text with the same name as a numbered field, dropdown, slider, checkbox or radio button under the same parent in the
+  Screen list. Jumpseat treats it as a label, ignoring a trailing colon or star.
+
+A button or link with the same name under the same parent doesn't take away the text's number. For example, a section
+header and an option below it can share a name. If the page hides the checkbox, its text may be the only way to click
+the option in the Screen list.
 
 What a click on such a number does is under [Actions](agent.md#actions).
 
@@ -91,6 +96,8 @@ A slider shows its value and, if known, its range and how the app words the valu
 A control of a web page that folds something away says `open` or `closed`, for every model:
 
     27 button "Toggle History subsection", closed
+
+For a cloud model an open, numbered button also says `click to collapse` to distinguish it from the options below it.
 
 What is in a closed section is often not in the accessibility tree at all, so neither scrolling nor `read_page` finds it. This goes for buttons,
 links, rows, checkboxes and `<summary>`. Not for dropdowns, which on Chrome include menu buttons and search fields with suggestions: `closed` could
