@@ -24,17 +24,8 @@ PAGE_PATIENCE = 5.0  # seconds a page gets to tell its address; GitHub took 1.5
 log = logging.getLogger(__name__)
 
 
-class Desktop(Protocol):
-    """Rules for every implementation:
-
-    - Input methods call `stop.check()` before each event they post, and release any key or mouse
-      button they hold if interrupted.
-    - Input methods re-check their target right before acting: same window in front, element still
-      there, enabled, roughly where it was. If not, raise StaleTarget having sent nothing.
-    - `stop.check()` raises Stopped or Paused. Let both through; never turn them into another error.
-    - Raise DesktopError when nothing was sent, Uncertain when something may have been.
-    - Never type while a password field has focus or secure input is on: raise DesktopError.
-    """
+class DesktopView(Protocol):
+    """What can be read. The agent gets only this part, except in its gate."""
 
     stop: StopToken
 
@@ -66,10 +57,6 @@ class Desktop(Protocol):
         """The column of the page that an element is in, with the text around it, the nearest first when time runs out.
         Nothing from beside it, and nothing from fields. None outside web pages."""
 
-    def reveal(self, element: Element) -> None:
-        """Scrolls until an element is in view, without the mouse. Where it ends up is up to the app. DesktopError when
-        the app can't do that."""
-
     def covered(self, element: Element, x: float, y: float) -> bool:
         """Whether something fixed over the page, such as a bar, hides the element at this point."""
 
@@ -88,6 +75,44 @@ class Desktop(Protocol):
 
     def control_state(self, element: Element) -> bool | None:
         """Read a toggle or tab by its handle while its name and location still agree. None if uncertain."""
+
+    def position(self, element: Element, main: bool = True) -> Position | None:
+        """How far the part that `element` is in is scrolled, read from that part itself. `main`: the element stands for the
+        main part, so a small box around it, such as a box of code, doesn't count: then it is the whole page. None when it
+        can't be told; never a guess. A native window: the scroll area around `element`, by its scroll bar, in a dialog the
+        dialog's main one when `element` is in none; for the main part the largest of the window or of the dialog in front,
+        and when two are about as large the one around `element`, else None. Cheap enough to be read before every question to the model, and quick to give up on an app that is slow."""
+
+    def resolve_app(self, name: str) -> AppRef:
+        """The running or installed app with exactly this name, running ones first. DesktopError when
+        there is none; never a similar one. "default browser" is the user's own. Opens nothing.
+        The approvals judge the result, not the name that was asked for."""
+
+    def running(self, app: AppRef) -> int:
+        """How many instances of an app from `resolve_app` run now. Cheap: asked again and again while one closes."""
+
+    def menu_items(self) -> list[tuple[str, ...]]:
+        """Paths of enabled menu bar items, e.g. ("File", "New Window"). [] if none."""
+
+    def permissions(self) -> dict[str, bool]:
+        """e.g. {"accessibility": True, "screen": True, "microphone": False}"""
+
+
+class Desktop(DesktopView, Protocol):
+    """With the input methods. A new method goes here unless it only reads. Rules for every implementation:
+
+    - Input methods call `stop.check()` before each event they post, and release any key or mouse
+      button they hold if interrupted.
+    - Input methods re-check their target right before acting: same window in front, element still
+      there, enabled, roughly where it was. If not, raise StaleTarget having sent nothing.
+    - `stop.check()` raises Stopped or Paused. Let both through; never turn them into another error.
+    - Raise DesktopError when nothing was sent, Uncertain when something may have been.
+    - Never type while a password field has focus or secure input is on: raise DesktopError.
+    """
+
+    def reveal(self, element: Element) -> None:
+        """Scrolls until an element is in view, without the mouse. Where it ends up is up to the app. DesktopError when
+        the app can't do that."""
 
     def click(self, element: Element, count: int = 1) -> None:
         """Prefer the OS's own press action; fall back to a mouse click at the centre."""
@@ -121,13 +146,6 @@ class Desktop(Protocol):
         bar where it has one, so that the pointer stays; else with the wheel. Without `element` in a native window, the
         main part, as for `position`."""
 
-    def position(self, element: Element, main: bool = True) -> Position | None:
-        """How far the part that `element` is in is scrolled, read from that part itself. `main`: the element stands for the
-        main part, so a small box around it, such as a box of code, doesn't count: then it is the whole page. None when it
-        can't be told; never a guess. A native window: the scroll area around `element`, by its scroll bar, in a dialog the
-        dialog's main one when `element` is in none; for the main part the largest of the window or of the dialog in front,
-        and when two are about as large the one around `element`, else None. Cheap enough to be read before every question to the model, and quick to give up on an app that is slow."""
-
     def move(self, element: Element, far: float, main: bool = True, wheel: bool = False) -> str:
         """Moves the same part once by about `far` points, down when positive; as far as an end or past it means to that end.
         Without the mouse where it can: a native window's scroll bar is set; a page is asked to show the text nearest to
@@ -137,30 +155,16 @@ class Desktop(Protocol):
         a moment: read the position again until it stands still. Checks the window as other input does. DesktopError when
         nothing was sent."""
 
-    def resolve_app(self, name: str) -> AppRef:
-        """The running or installed app with exactly this name, running ones first. DesktopError when
-        there is none; never a similar one. "default browser" is the user's own. Opens nothing.
-        The approvals judge the result, not the name that was asked for."""
-
     def open(self, target: AppRef | str, browser: AppRef | None = None) -> None:
         """An app from `resolve_app`, or an http(s) URL. Nothing else: no files, no other schemes.
         `browser`: where the URL opens; None is the default one."""
-
-    def running(self, app: AppRef) -> int:
-        """How many instances of an app from `resolve_app` run now. Cheap: asked again and again while one closes."""
 
     def quit(self, app: AppRef) -> None:
         """Asks an app from `resolve_app` to quit, also one in the background, without bringing it to the front or
         pressing keys. Never by force: the app itself asks about unsaved work, and may stay open. DesktopError when
         not exactly one instance runs or it can't be asked."""
 
-    def menu_items(self) -> list[tuple[str, ...]]:
-        """Paths of enabled menu bar items, e.g. ("File", "New Window"). [] if none."""
-
     def menu(self, path: tuple[str, ...]) -> None: ...
-
-    def permissions(self) -> dict[str, bool]:
-        """e.g. {"accessibility": True, "screen": True, "microphone": False}"""
 
     def close(self) -> None:
         """Undo anything changed in other apps or started for this session. Safe to call twice."""
@@ -176,7 +180,7 @@ def ask_after_request(desktop: Desktop) -> Thread | None:
     return None
 
 
-def observe_page(desktop: Desktop, seen: Observation | None = None) -> Observation:
+def observe_page(desktop: DesktopView, seen: Observation | None = None) -> Observation:
     """`observe`, but a page that doesn't tell its address may still be loading, so it gets a moment."""
     seen = seen or desktop.observe()
     end = time.monotonic() + PAGE_PATIENCE

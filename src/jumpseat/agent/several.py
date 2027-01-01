@@ -8,7 +8,7 @@ import re
 from collections.abc import Callable
 from dataclasses import replace
 
-from ..desktop.base import Desktop
+from ..desktop.base import DesktopView
 from ..types import Element, Observation
 from .addresses import plain
 from .approval import CONTENT
@@ -124,7 +124,7 @@ def _alike(a: Element, before: Surroundings, b: Element, now: Surroundings) -> b
     return a.secure == b.secure and (a.name == b.name or len(x & y) * 2 > min(len(x), len(y)))
 
 
-def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
+def find(desktop: DesktopView, e: Element, before: Observation, now: Observation, *,
          only: Callable[[Element], bool] | None = None) -> Element | None:
     """`e` of `before` as it is in `now`, wherever it has moved. None when it is gone, or when it could be one of
     two: then nothing may be clicked. One that is listed twice is still one."""
@@ -141,7 +141,7 @@ def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
     return found[0] if len(was) == 1 and len(found) == 1 else None
 
 
-def on_list(desktop: Desktop, hit: Element | None, obs: Observation) -> Element | None:
+def on_list(desktop: DesktopView, hit: Element | None, obs: Observation) -> Element | None:
     """What is at a point, with the number of the one thing on the list that it is, which tells what is around it. All else
     about it stays as it was found there."""
     if hit is None:
@@ -151,7 +151,7 @@ def on_list(desktop: Desktop, hit: Element | None, obs: Observation) -> Element 
     return replace(hit, id=fits[0].id) if len(fits) == 1 else hit
 
 
-def still_there(desktop: Desktop, e: Element, before: Observation, now: Observation, clicked: list[Element]) -> bool:
+def still_there(desktop: DesktopView, e: Element, before: Observation, now: Observation, clicked: list[Element]) -> bool:
     """Whether a thing that was to disappear is still on screen. `clicked`: all that were so far, `e` among them."""
     old, new = Surroundings(before), Surroundings(now)
     if any(desktop.same(e, o) and _alike(e, old, o, new) for o in now.elements):

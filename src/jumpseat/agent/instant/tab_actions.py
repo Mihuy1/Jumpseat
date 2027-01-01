@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from ...desktop.base import Desktop
+from ...desktop.base import DesktopView
 from ...types import Action, Address, DesktopError, Element, Kind, Observation
 from ..several import is_tab
 from .text import bare, pattern
@@ -44,7 +44,7 @@ def intent(text: str) -> str:
     return found.pop() if len(found) == 1 else ""
 
 
-def recognize(text: str, obs: Observation, desktop: Desktop) -> Action | None:
+def recognize(text: str, obs: Observation, desktop: DesktopView) -> Action | None:
     kind = intent(text)
     if not kind or not _sure(obs) or not _in_browser(obs, desktop):
         return None
@@ -59,7 +59,7 @@ def recognize(text: str, obs: Observation, desktop: Desktop) -> Action | None:
     return CloseTab(Kind.KEY, text="cmd+w", last=True, tab=tab)
 
 
-def added(before: Observation, after: Observation, desktop: Desktop) -> bool:
+def added(before: Observation, after: Observation, desktop: DesktopView) -> bool:
     """Whether the window has one tab more, and a new one is in front. A browser may show no tabs while there
     is only one, and two after this."""
     if (before.window_key, before.app_id) != (after.window_key, after.app_id) or not _sure(after):
@@ -82,7 +82,7 @@ def _sure(obs: Observation) -> bool:
                 or obs.tabs is None or obs.hidden != ())
 
 
-def _in_browser(obs: Observation, desktop: Desktop) -> bool:
+def _in_browser(obs: Observation, desktop: DesktopView) -> bool:
     """Other apps show pages too, and cmd+t means something else in some of them."""
     if obs.address in (Address.NONE, Address.UNREADABLE):
         return False

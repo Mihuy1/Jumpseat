@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-from ...desktop.base import Desktop
+from ...desktop.base import DesktopView
 from ...types import Address, Observation
 from .. import addresses
 from ..several import is_tab
@@ -87,7 +87,7 @@ def named(target: str) -> Site | None:
     return None
 
 
-def arrived(goal: str, before: Observation, now: Observation, desktop: Desktop) -> bool:
+def arrived(goal: str, before: Observation, now: Observation, desktop: DesktopView) -> bool:
     """Whether an Instant website Action landed on `goal`. Allows redirects to any path on the same
     https host (ignoring "www."), provided the window, address or front tab changed — or the exact
     home page is already in front."""
@@ -106,7 +106,7 @@ def arrived(goal: str, before: Observation, now: Observation, desktop: Desktop) 
     return _tab_changed(before, now, desktop)
 
 
-def _tab_changed(before: Observation, now: Observation, desktop: Desktop) -> bool:
+def _tab_changed(before: Observation, now: Observation, desktop: DesktopView) -> bool:
     """Whether a new or different tab is in front in the same window."""
     if now.tabs is None or now.hidden is None:
         return False

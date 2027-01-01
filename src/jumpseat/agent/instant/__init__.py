@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import NamedTuple
 
-from ...desktop.base import Desktop
+from ...desktop.base import DesktopView
 from ...types import Action, Address, Kind, Observation
 from ..memory import Repeat
 from . import apps, navigation, quit_app, repeat, scroll, tab_actions, text
@@ -21,7 +21,7 @@ class Found(NamedTuple):
     phrase: str  # what it was recognized from, to check the window once more for "again"
 
 
-def find(request: str, obs: Observation, desktop: Desktop, last: Repeat | None = None) -> Found | None:
+def find(request: str, obs: Observation, desktop: DesktopView, last: Repeat | None = None) -> Found | None:
     """None: the planning model has to look at it. `last`: what may be done once more."""
     for phrase in text.variants(request):
         found = _ordinary(phrase, obs, desktop)
@@ -43,7 +43,7 @@ def place(obs: Observation) -> tuple | None:
     return (obs.window_key, obs.app_id, obs.address, page, obs.dialog) if page else None
 
 
-def _ordinary(phrase: str, obs: Observation, desktop: Desktop) -> list[Action]:
+def _ordinary(phrase: str, obs: Observation, desktop: DesktopView) -> list[Action]:
     """What the categories make of it, each result once."""
     results = (scroll.recognize(phrase, obs), navigation.recognize(phrase, obs),
                tab_actions.recognize(phrase, obs, desktop), apps.recognize(phrase, obs, desktop=desktop),
@@ -64,7 +64,7 @@ def _whole_name(action: Action, request: str) -> bool:
             or (getattr(action, "said", "") or action.text) in text.marked(request))
 
 
-def _again(kind: str, obs: Observation, desktop: Desktop, last: Repeat | None) -> Found | None:
+def _again(kind: str, obs: Observation, desktop: DesktopView, last: Repeat | None) -> Found | None:
     if last is None or place(obs) != last.place:
         return None
     action = last.action

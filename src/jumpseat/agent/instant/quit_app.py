@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from ...desktop.base import Desktop
+from ...desktop.base import DesktopView
 from ...desktop.macos_apps import whole_name
 from ...types import Action, AppRef, DesktopError, Kind, Observation, SeveralApps
 from . import apps, tab_actions, websites
@@ -37,7 +37,7 @@ def _grammar() -> tuple[dict[str, tuple[re.Pattern[str], ...]], frozenset[str]]:
     return patterns, frozenset(data["not_names"]) | apps._vocab().reserved_targets
 
 
-def recognize(text: str, obs: Observation, desktop: Desktop) -> Action | None:
+def recognize(text: str, obs: Observation, desktop: DesktopView) -> Action | None:
     """Expects the cleaned text that the other categories get."""
     vocab = apps._vocab()
     body = apps._TRAILING_PUNCT.sub("", text).strip()
@@ -59,7 +59,7 @@ def recognize(text: str, obs: Observation, desktop: Desktop) -> Action | None:
     return QuitApp(Kind.QUIT, text=app.name, last=True, app=app, said=said)
 
 
-def _front(obs: Observation, desktop: Desktop, *, browser: bool) -> AppRef | None:
+def _front(obs: Observation, desktop: DesktopView, *, browser: bool) -> AppRef | None:
     try:
         app = desktop.resolve_app(obs.app)
     except DesktopError:
@@ -67,7 +67,7 @@ def _front(obs: Observation, desktop: Desktop, *, browser: bool) -> AppRef | Non
     return app if app.app_id == obs.app_id and (app.browser or not browser) else None
 
 
-def _named(target: str, obs: Observation, desktop: Desktop, *, finnish: bool) -> tuple[AppRef | None, str]:
+def _named(target: str, obs: Observation, desktop: DesktopView, *, finnish: bool) -> tuple[AppRef | None, str]:
     """The app that `target` names, and the words that name it. Also without "app" next to it, and in Finnish
     without a genitive ending ("sulje Slackin") when the name as said is no app's."""
     names = [target]
@@ -119,7 +119,7 @@ def _tabbed(name: str, obs: Observation) -> bool:
     return any(apps._tab_match(n, obs, behind_dialog=True).state != "missing" for n in names)
 
 
-def _runs_once(app: AppRef, desktop: Desktop) -> bool:
+def _runs_once(app: AppRef, desktop: DesktopView) -> bool:
     try:
         return desktop.running(app) == 1
     except DesktopError:

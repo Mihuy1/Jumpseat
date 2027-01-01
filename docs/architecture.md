@@ -40,7 +40,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
 | `model/` | Sends prompts to the cloud or local model, returns text or a point; keeps the key; starts `llama-server` for the local one | the model |
 | `listing.py` | Writes the Screen list from the outline that `desktop/plain.py` reads | `types.py` |
 | `agent/instant/` | Recognizes a whole Request as one Action from JSON word lists and patterns; nothing is sent from here | `types.py`, `desktop.resolve_app` |
-| `agent/` | The loop, the prompt, where "open" goes, approvals, the log | `Desktop` and `model` interfaces only |
+| `agent/` | The loop, the prompt, where "open" goes, approvals, the gate that checks them right before input, the log | `model` and `DesktopView`, the part of `Desktop` that only reads. Only the gate (`agent/gate.py`) sends input |
 | `voice/` | Microphone to text: trims silence, then runs the chosen local Speech model or asks Gemini; the catalog, languages and downloads. The microphone itself is in a helper process | audio, the `[speech]` settings |
 | `ui/` | Onboarding, Settings, floating panel, menu bar icon, Assistant pointer, drawings, hotkeys | events from the agent |
 | `evals/` | Pointing and full-task tests in a sandboxed browser | everything |

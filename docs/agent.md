@@ -19,7 +19,7 @@ goes directly to planning even if the Current window changed while waiting.
    schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
-4. **Do it**, after showing the outline.
+4. **Do it**, after showing the outline. All input goes through [the gate](#the-gate-gatepy).
 5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
@@ -343,10 +343,12 @@ Cloud models can set checkboxes and dropdowns when eligible controls have number
   A clipped, incomplete, unassociated, or ambiguous list is left open without choosing an option. Editable comboboxes
   use the existing tools. Controls that do not report the resulting value stay unverified.
 
-Checkboxes and dropdowns use the same Approval mode and desktop checks as other clicks. Each press and each wait for its result is in the run
-log, and choosing from a dropdown counts as one Action. If a press may have gone through but its result can't be seen, code never sends
-it again. When it was the last Action, the Request ends as `unverified`. Otherwise the model is told what could not be confirmed and decides
-from the new screen. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a press ends the Request.
+Checkboxes and dropdowns follow the same rules as other clicks: what is Blocked, Approval mode and desktop checks. They also work while a
+password field elsewhere has the keyboard, and on a page whose address can't be read unless sites are Blocked. On such a page, a result
+only counts while the window title stays the same. Each press and each wait for its result is in the run log, and choosing from a dropdown
+counts as one Action. If a press may have gone through but its result can't be seen, code never sends it again. When it was the last
+Action, the Request ends as `unverified`. Otherwise the model is told what could not be confirmed and decides from the new screen. An
+ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a press ends the Request.
 
 For fixtures, use a stable accessible name and a separately readable current value for a dropdown. In the headless
 browser, put `aria-expanded` and `aria-controls` on the combobox and put the `option` or `menuitem` entries in the
@@ -751,10 +753,38 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     on the new screen, it isn't pressed. The model is told so and decides anew, and a serious action it then chooses asks as usual.
 - **"nothing"** never asks.
 - **In both modes** the Return after typing into a field isn't pressed when a new dialog opened and the keyboard is no longer in that field
-  (`Agent._return_is_for`). While the keyboard is still in the field, or a list of suggestions took it without a new dialog, Return is pressed.
+  (`Gate.return_after_typing`). While the keyboard is still in the field, or a list of suggestions took it without a new dialog, Return is pressed.
   - It is still the same field if the desktop says so, or if one with the same name or place holds the typed text. The name and role
     decide only if the text can't be read. Return isn't pressed in another field that came up in the same place.
   - A dialog whose text changed is still the same one while the field is in it and there are no more dialogs on the Screen list than before.
+
+### The gate (`gate.py`)
+
+`Gate` is the only way for the agent to send input. Everything else in `agent/` gets a `DesktopView`, which can only read: the input
+methods of `Desktop` are missing from it. `tests/test_lint.py` also fails when other agent code calls one. Right before each input, the
+gate checks that:
+
+1. the user hasn't stopped or paused the Request
+2. it isn't a dry run. Each kind of Action still says itself what it would have done
+3. what the input lands on isn't Blocked
+4. no question is needed, or only the one the user said yes to for this Action, by the Approval mode at that moment
+
+If not, it raises `Refused` and sends nothing. The model then looks again, and is told what the Action had already sent.
+
+The caller passes `Judged`: the Action, its latest reading of the screen, the target and the approved question. The gate doesn't read the
+screen, look for the target, ask or check the time limit. The rules stay in `approval.py`, and the checks of the backend come after it.
+
+A web search by address or address bar is judged as that search at every input: bringing the browser to the front, `Cmd+L`, the query and
+Return. In Google's own search field it is judged as typing with Return. A refused input never makes it try another route.
+
+Each thing in a group is judged when its turn comes, with the question asked for that one. A refusal ends the group and isn't tried
+again. Selecting a tab to close it is judged as closing it. So is its close button afterwards, and cmd+w as that key, both on the
+screen after selecting. Quitting is judged by the app that is closed.
+
+A checkbox is judged as a click on it. Opening a dropdown and choosing its option are two clicks, and the option is judged as a menu item.
+
+Scrolling and bringing things into view send many small moves and never ask, so only 1 to 3 are checked. Other checks
+while scrolling, such as of the time limit, stay outside the gate.
 
 ### Several that look the same
 
