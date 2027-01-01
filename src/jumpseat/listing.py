@@ -31,6 +31,7 @@ OUTLINE = 800  # characters kept for headings that are further away than what el
 CUT = {"edge": "partly out of view", "folded": "partly folded away"}
 BEYOND = {"above": "above, not on screen", "below": "below, not on screen", "folded": "folded, not on screen"}
 OPEN_IT = '(to show any of this, first click "show more", or use click_by_sight for "show more" if it is not in the list)'
+LABELLED = {"textfield", "textarea", "combobox", "slider", "checkbox", "radio"}  # often named by a text beside them
 NESTING = "A line indented under another is inside it, two spaces for each level."
 
 
@@ -75,8 +76,7 @@ def _label(e: Element) -> str:
 
 
 def _clicked_by_itself(e: Element, outer: _Row | None, controls: set[str]) -> bool:
-    """Not a text in a control with a number, unless that is a row, which can hold several things. Not a label either: that is
-    called the same as one of the `controls` beside it."""
+    """Skip likely labels and text inside numbered controls. A row can hold several separate targets."""
     if _label(e) in controls:
         return False
     while outer:
@@ -195,7 +195,7 @@ def _describe(obs: Observation, limit: int, more: int) -> Listing:
         return f"{e.id} {kind}" if e.id in texts else kind
 
     def controls_in(lines: tuple[Line, ...]) -> set[str]:
-        return {_label(e) for line in lines if (e := elements.get(line.element)) and _usable(e)}
+        return {_label(e) for line in lines if (e := elements.get(line.element)) and _usable(e) and e.role in LABELLED}
 
     def text_line(e: Element, kind: str, outer: _Row | None, controls: set[str]) -> str:
         if cloud and _clicked_by_itself(e, outer, controls):
@@ -227,6 +227,8 @@ def _describe(obs: Observation, limit: int, more: int) -> Listing:
                 return
             beside[e.id] = line.name
             said = text_line(e, "text", outer, controls) if e.role == "text" else _control(e, beside=line.name)
+            if cloud and e.role == "button" and e.open_state and _usable(e):
+                said += ", click to collapse"
         front = max(outer.front if outer else 0, FRONT.get(line.kind, 0), ranked.get(line.element, 0))
         row = _Row(indent, said, e, line.kind == PICTURE, outer, front, heading=heading, card=card)
         if outer:
