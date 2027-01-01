@@ -33,12 +33,33 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 
 1. The frontmost process comes from the window server. `NSWorkspace` only updates while a run loop turns,
    so on a worker thread it can name the wrong app.
-2. The walk is breadth first and fetches 14 attributes per element in one call. It stops after 0.6 s or 3000
-   elements and says so with `truncated`. Anything scrolled out of view is skipped with all its contents.
+2. The walk is breadth first and fetches 16 attributes per element in one call. It checks the 0.6 s and 3000-element
+   limits between elements and sets `truncated` if it stops early. It skips the contents of boxes entirely outside the
+   view, except in rows and boxes squeezed flat.
    What is in web pages is read last, so that a long page leaves time for the browser's own tabs and buttons.
-   In a page, what is inside something out of view waits until what is in view has been read. Chrome squeezes much of a
-   long page flat (a frame of height 0 or 1), and a flat box is not skipped, as it may hold something in view. Before other things out of view comes the rest of rows that are partly in view,
-   as a row is known again by its words.
+   In a page, the reader gives visible content priority, including visible rows in a flat table when the browser
+   reports them. Then it reads the rest of partly visible rows before other offscreen content. Chrome squeezes much of a long page flat (a frame of height 0
+   or 1, above the view a line at its top edge), and a flat box is not skipped outright, as it may hold something in view.
+   - **Asking the browser.** The browser is asked what is in view (`AXUIElementsForSearchPredicate` with `AXVisibleOnly`), once for
+     each page (`AXWebArea`): at the 50th deferred child, or when 400 things were found in boxes and rows in view that are not, or
+     not yet, seen to be in view themselves. For a table with more than ten columns, the reader can also estimate
+     that count from the number of rows and the width of a visible row.
+     Out of view, only what leads to something in view is then read. After that and the rest of partly visible rows come up to
+     three nearby sibling blocks per role and subrole (up to 60 extra nodes each). These help identify cards. A card can lose its `group` line
+     if too few similar siblings are read. Of the things in a box in view, also those already waiting, the ones that are or lead to something in view
+     are read, and 20 on each side. What is skipped this way does not set `truncated`.
+   - **Wide rows.** When filtering a row, the reader keeps the visible cells, one on each side and the first three.
+     Offscreen cells wait until the visible texts are read. The reader finishes those cells one row at a time.
+     The Screen list keeps the original cell order.
+     For web rows with more than ten children, a shortened name can hide a change in a later cell. Before an Action,
+     Jumpseat checks the text at every position it read, even when the browser was never asked what was visible.
+     An incomplete read of those cells or a recheck that runs out of time (0.3 s) prevents the Action.
+     Wide boxes deeper in a row are read whole.
+   - **No reliable answer.** If the browser doesn't answer, names nothing for a page in view, or a frame or the way up to the
+     page is missing, everything in that page is read as far as time allows.
+   - **Time.** The search and parent lookups have a deadline halfway through the time left. The reader checks it
+     between calls. A call in progress can run past it. If the check fails, the ordinary walk resumes.
+
    For each table, outline and list the app is also asked how many rows it has and how many are selected
    (`AXSelectedRows` or `AXSelectedChildren`), so that a selected row out of view still counts.
 3. Values are fetched separately, after the role is known, so a password field's value is never requested.
@@ -73,7 +94,8 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
    - Fields keep an empty name when nothing names them; a date above a note is not taken for its label.
 6. `list_infos` reports for every list the number selected, the number of rows out of view and whether it has the
    keyboard. A list that was not read completely is left out, and a number the app doesn't give is `None`. Lists are
-   told apart by an opaque id, because sidebars and content lists often have no name.
+   told apart by an opaque id, because sidebars and content lists often have no name. One limitation on web pages is
+   that the reader can skip a focused row outside the view and report the list as unfocused.
 
 The page's address is `AXURL` of its web area. An open menu or sheet is read alone, so for browsers the window behind it is then searched for
 its page only. A browser window without a page counts as unreadable. Safari's start page is recognized by its empty address field
@@ -132,7 +154,8 @@ so `MacDesktop.close()` (also run at exit) turns it off again.
 ## Acting
 
 Before anything is sent: the same window is in front, the element exists, is enabled, moved at most 12 points,
-and a row still shows the same text (tables reuse row objects). Before a mouse click, the spot must belong to that app.
+and a row still has the same name or matching text. In wide web rows every cell read must match.
+Before a mouse click, the spot must belong to that app.
 An element inside a web page must report a window through `AXWindow`. Chrome can still answer other
 attribute reads on a reference in a background tab. Native controls may omit `AXWindow`.
 Input that follows an observation without naming a window (`key`, `type_text`, `scroll`) requires the observed

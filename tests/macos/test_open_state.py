@@ -9,6 +9,8 @@ import pytest
 if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
+from fake_mac import DictRef
+
 from jumpseat import listing
 from jumpseat.desktop import macos_read, plain
 from jumpseat.types import Observation, Rect
@@ -26,7 +28,7 @@ PAGE = Rect(0, 0, 800, 600)
 def test_a_state_is_written_only_when_it_is_certain(monkeypatch, role, value, names, shown):
     """Also when reading the page took all the time there was."""
     def ref(role, *kids, **attrs):
-        return {"AXRole": role, "AXChildren": list(kids), "AXPosition": SPOT, "AXSize": SIZE, **attrs}
+        return DictRef({"AXRole": role, "AXChildren": list(kids), "AXPosition": SPOT, "AXSize": SIZE, **attrs})
 
     control = ref(role, AXTitle="History", AXExpanded=value, names=names)
     monkeypatch.setattr(macos_read, "ax", SimpleNamespace(

@@ -244,7 +244,8 @@ A backend must say what it didn't list; the agent never takes silence for "nothi
   nothing extra is waited for, except for up to 1 s when it said during the same wait that it was loading. False doesn't promise that the content is there.
 - `browser_loading`: the browser reports a busy tab while Accessibility reports a loaded page or nothing. It can extend the wait for a navigation
   that still shows the old page. Arrival checks use `loading`.
-- `texts`: pieces of text in the browser's page, as far as it was read, also out of view. `None`: not known.
+- `texts`: pieces of text in the browser's page, also out of view. The agent only needs to know whether there are at least
+  100 (`MANY_TEXTS`). On macOS a lower count can be incomplete if the browser doesn't answer or time runs out. `None`: not known.
 - `desktop.base.observe_page` looks again for up to 5 s while the address is `UNREADABLE`. The agent uses it before asking the model, also without blocked sites, but then
   only once for a window that stays unreadable.
 - `capture(alone=True)` leaves out all other windows, or raises `DesktopError`. The agent asks for that when the user has a list, and always for `inspect_screen`.
@@ -312,7 +313,7 @@ the rule and omit `details`.
 | `seconds` | How long the wait took |
 | `looks`, `looking` | How often the window was read, and the seconds that took |
 | `loading` | In how many looks the page said it was loading. `null`: the browser doesn't say |
-| `things`, `texts` | In the page at the end: things in view, and pieces of text in all of it |
+| `things`, `texts` | In the page at the end: things in view, and the page text count described above |
 | `rule` | What held the wait last: `first look` (waiting for confirmation), `enough` (nothing did, one look showed that the request can end), `changing`, `address` (unreadable page), `destination` (waiting for an open action), `no answer yet`, `loading, small`, `loading`, `small`, `keys` (the longer calm after keys without a field), `nothing new` |
 
 The specialized tools record `tool`, `seconds`, `looks`, and a `verdict` of `evidence`, `timeout`, or `interrupted`

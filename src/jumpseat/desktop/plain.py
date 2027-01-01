@@ -29,7 +29,6 @@ from .macos_tree import (
     _Builder,
     _from_id,
     _is_ignored,
-    _is_shown,
     _label_from_neighbours,
     _near,
     _unwrapped,
@@ -39,6 +38,7 @@ from .macos_tree import (
     in_reading_order,
     inner_text,
     intersect,
+    is_shown,
     is_text,
     name_of,
     only_links,
@@ -142,7 +142,7 @@ class _Reader(_Builder):
             self.omitted[node] = "window-control"
         elif role == "row" and _layout_row(node, path):
             self.omitted[node] = "layout-row"
-        elif role and _is_shown(node):
+        elif role and is_shown(node):
             name = _name(node, role)
             if role == "row" and not (name or node.focused or node.selected or node.unread or _row_contents(node)):
                 self.omitted[node] = "empty-row"
@@ -441,7 +441,7 @@ def _captions(node: Node) -> Iterator[str]:
     for kid in node.kids:
         if kid.secure or _is_ignored(kid) or _role(kid, node):
             continue
-        if _is_shown(kid) and (is_text(kid) or kid.role == "AXImage") and (name := own_text(kid, maxsize)):
+        if is_shown(kid) and (is_text(kid) or kid.role == "AXImage") and (name := own_text(kid, maxsize)):
             yield name
         else:
             yield from _captions(kid)
@@ -450,7 +450,7 @@ def _captions(node: Node) -> Iterator[str]:
 def _row_contents(node: Node) -> bool:
     for kid in node.kids:
         role = _role(kid, node)
-        if _is_shown(kid) and not _is_ignored(kid) and (role and role != "row" or kid.secure):
+        if is_shown(kid) and not _is_ignored(kid) and (role and role != "row" or kid.secure):
             return True
         if not kid.secure and _row_contents(kid):
             return True

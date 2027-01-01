@@ -20,6 +20,18 @@ class Ref:
         }
 
 
+class DictRef(dict):
+    """A pretend element that is only its attributes. Like a real one it can be in a set, and equals only itself."""
+
+    __hash__ = object.__hash__
+
+    def __eq__(self, other):
+        return self is other
+
+    def __ne__(self, other):
+        return self is not other
+
+
 class World:
     """Stands in for both `macos_ax` and `macos_input`. `sent` lists the input that went out, and
     `after[what]` runs right after that input or attribute change."""

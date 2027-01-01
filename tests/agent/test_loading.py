@@ -11,7 +11,6 @@ from jumpseat.agent.loop import (
     FILLING,
     LOADING,
     PART,
-    TEXTS,
     THIN,
     Agent,
     _moved,
@@ -22,7 +21,7 @@ from jumpseat.agent.trace import Trace
 from jumpseat.desktop import macos_read
 from jumpseat.desktop.macos_tree import Node
 from jumpseat.never import Never
-from jumpseat.types import Address, Area, Paused, Rect, Stopped
+from jumpseat.types import MANY_TEXTS, Address, Area, Paused, Rect, Stopped
 
 pytestmark = pytest.mark.real_wait
 NEW = "https://site.test/results"
@@ -120,10 +119,10 @@ def test_a_script_that_fills_an_almost_empty_page():
 
 
 def test_a_small_page_with_a_lot_of_text_goes_ahead():
-    assert settled((0, page(5, texts=TEXTS)))[1] < 0.8
+    assert settled((0, page(5, texts=MANY_TEXTS)))[1] < 0.8
 
 
-@pytest.mark.parametrize("things, texts", [(14, TEXTS - 1), (5, None)])
+@pytest.mark.parametrize("things, texts", [(14, MANY_TEXTS - 1), (5, None)])
 def test_one_with_little_text_waits_as_before(things, texts):
     assert FILLING <= settled((0, page(things, texts=texts)))[1] < FILLING + 0.8
 

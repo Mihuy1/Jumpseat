@@ -4,16 +4,17 @@ from __future__ import annotations
 import os
 import re
 import time
-from collections import deque
-from collections.abc import Callable
+from collections import defaultdict, deque
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 from typing import Any
 
 import Quartz
 from AppKit import NSRunningApplication
 
-from ..types import Rect
+from ..types import MANY_TEXTS, Rect
 from . import macos_ax as ax
 from .macos_tree import (
     FOLDING_ROLES,
@@ -21,6 +22,8 @@ from .macos_tree import (
     TEXT_ROLES,
     Node,
     intersect,
+    is_shown,
+    is_shown_rect,
     role_of,
     without_copies,
 )
@@ -45,7 +48,17 @@ VALUE_ROLES = TEXT_ROLES | {
 EDITABLE_ROLES = {"AXTextField", "AXTextArea", "AXComboBox", "AXDateTimeArea"}
 MAY_BE_PRESSABLE = {"AXGroup", "AXImage", "AXStaticText", "AXGenericElement"}
 LONG_TEXT = 5000
+ENOUGH_UNSEEN = 50  # things out of view read in one page before the browser is asked what is in view, which takes 2 to 80 ms
+MUCH_UNSURE = 400  # found in one page's boxes and rows in view and not, or not yet, seen to be in view: then it is asked too. Hacker News has up to 363
+WIDE_ROW = 10  # with more cells, a row can be thinned, its table's size is estimated, and each cell read is checked when acting
+BESIDE = 20  # things read on each side of one in view in a box with very many, as several kinds can take turns in it
+NEIGHBOURS = 3  # blocks out of view read for each kind in view: as many alike make them cards, see `plain._repeated_cards`
+NEIGHBOUR_NODES = 60  # per block
 MOST_ASKED_IF_CLOSED = 300  # controls of one walk, about 0.07 ms each
+IN_VIEW = {"AXSearchKey": "AXAnyTypeSearchKey", "AXDirection": "AXDirectionNext", "AXResultsLimit": -1, "AXVisibleOnly": True}
+TEXTS = {"AXSearchKey": "AXStaticTextSearchKey", "AXDirection": "AXDirectionNext", "AXResultsLimit": MANY_TEXTS,
+         "AXVisibleOnly": False}
+_Item = tuple[Any, Node | None, Rect | None, int, Node | None]  # waiting to be read: element, parent, clip, depth, the row it is in
 
 
 @dataclass(slots=True)
@@ -315,41 +328,66 @@ def _children(ref: Any, role: str, attrs: dict[str, Any]) -> list[Any]:
 
 
 def walk(
-    ref: Any, clip: Rect | None, *, deadline: float, max_nodes: int = MAX_NODES, web: bool = False
+    ref: Any, clip: Rect | None, *, deadline: float, max_nodes: int = MAX_NODES, web: bool = False,
+    only: Collection[int] = (),
 ) -> tuple[Node | None, bool]:
     """Breadth first, so that when time runs out the whole window is known coarsely rather than
     one corner of it in detail. What is in web pages comes last: a long one would leave no time for
     the browser's own tabs and buttons. In a page, what is inside something out of view waits for
-    what is in view. Returns the root and whether anything was cut off."""
+    what is in view. `only`: when `ref` is a wide row, the places of the cells to read. Returns the root
+    and whether anything was cut off."""
     root: Node | None = None
-    # (element, parent, clip, depth, the row it is in)
-    queue: deque[tuple[Any, Node | None, Rect | None, int, Node | None]]
-    queue = deque([(ref, None, clip, 0, None)])
-    in_pages: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
+    queue: deque[_Item] = deque([(ref, None, clip, 0, None)])
+    in_pages: deque[_Item] = deque()
     # The rest of rows that are partly in view: a click on a row that lost some of its words is refused, see below.
-    rest_of_rows: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
+    rest_of_rows: deque[_Item] = deque()
     # A long page has thousands of boxes squeezed flat out of view. They can't be skipped, as one may hold something in
-    # view, but read in their turn they would use up the budget before the links that are seen.
-    later: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
+    # view, but read in their turn they would use up the budget before the links that are seen. Each page, also one in a
+    # frame, has its own such queue in `pages`: one that wasn't asked about must not hold up another. This is for the rest.
+    later: deque[_Item] = deque()
     # The headers of web tables come after everything else: only what no row gave is read from them, such as a header that
     # stays in view while its row has scrolled away.
-    headers: deque[tuple[Any, Node | None, Rect | None, int, Node | None]] = deque()
-    cells: set[Any] = set()  # that a row gave
+    headers: deque[_Item] = deque()
+    reordered: set[Node] = set()  # rows whose offscreen cells wait until the visible texts are read
+    cells: set[Any] = set()  # cells that a row gave
     unopened: list[Node] = []  # of web pages, with AXExpanded False
     webui_nodes: set[int] = set()  # id(node) inside Chrome's non-web WebUIToolbarWebView
+    pages_of: dict[Node, _Page] = {}
+    pages: list[_Page] = []
+    read: set[Any] = set()
+    blocks: dict[Node, Node] = {}  # what is out of view in pages: the outermost thing out of view around it
     count = failures = 0
     cut = False
-    while queue or in_pages or rest_of_rows or later or headers:
+    while True:
+        source = queue or in_pages
+        if not source:
+            in_turn = sorted(pages, key=_Page.turn)
+            # Once the browser can tell, look through flat boxes (including spacers between visible rows)
+            # before reading the offscreen cells of the first row.
+            known = bool(in_turn) and in_turn[0].turn() == 0
+            source = (None if known else rest_of_rows) or next((q for p in in_turn if (q := p.waiting())), later) or headers
+        if not source:
+            break
         if count >= max_nodes or time.monotonic() > deadline or failures >= 2:
             cut = True
-            for _, parent, *_ in (*queue, *in_pages, *rest_of_rows, *later, *headers):
+            for _, parent, *_ in chain(queue, in_pages, rest_of_rows, later, headers, *(q for p in pages for q in (p.later, p.nearby()))):
                 if parent is not None:
                     parent.unread = True
             break
-        ref, parent, clip, depth, row = (queue or in_pages or rest_of_rows or later or headers).popleft()
+        item = source.popleft()
+        ref, parent, clip, depth, row = item
         if cells and ref in cells:
             continue
+        # A box can be thinned after its children were queued.
+        if source is not headers and parent is not None and parent.places is not None and ref not in parent.places:
+            continue
+        if parent in pages_of and source is pages_of[parent].later and pages_of[parent].set_aside(item, deadline):
+            continue
         if parent is not None and parent.web and parent.role == "AXRow":
+            if source is in_pages and parent.places is not None and parent in pages_of and pages_of[parent].in_view(ref) is False:
+                rest_of_rows.append(item)
+                reordered.add(parent)
+                continue
             cells.add(ref)
         err, attrs = ax.get_many(ref, ATTRIBUTES)
         if err:
@@ -358,6 +396,7 @@ def walk(
                 parent.unread = True
             continue
         count += 1
+        read.add(ref)
         node = make_node(ref, attrs, clip, web or bool(parent and parent.web), row is not None)
         if not node.web and parent is not None:
             in_webui = id(parent) in webui_nodes
@@ -390,18 +429,192 @@ def walk(
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
         if node.web:
             kids, header = without_copies(ax, ref, node.role, list(attrs.get("AXChildren") or []), node.row_count)
-            waiting = in_pages if node.visible is not None else rest_of_rows if row and row.visible is not None else later
-            waiting.extend((kid, node, inner, depth + 1, row) for kid in kids)
+            page = _Page(node, inner, read, blocks) if node.role == "AXWebArea" else pages_of.get(parent)
+            if page is not None:
+                pages_of[node] = page
+                if node.role == "AXWebArea":
+                    pages.append(page)
+            # Chrome squeezes what is above the view to a line at its top edge, which is not in view either.
+            in_view = is_shown(node)
+            if not in_view:
+                blocks[node] = blocks.get(parent, node)
+            out_of_view = page.later if page else later
+            waiting = in_pages if in_view else rest_of_rows if row and is_shown(row) else out_of_view
+            if only and node is root:
+                node.places = {kids[i]: i for i in only if i < len(kids)}
+            elif page is not None:
+                # In a row only its own cells may be left out, or it could not be known again.
+                # A flat table gives us one row at a time. Estimate its size before spending the budget on the first row.
+                rows = parent.row_count if row is node and parent and len(kids) > WIDE_ROW else None
+                # Things from `later` and the page itself were never counted as unsure.
+                seen = in_view and node.role != "AXWebArea" and (source is in_pages or source is rest_of_rows)
+                page.found(node, kids, seen, waiting is not out_of_view, in_view and row in (None, node), deadline, rows)
+            # Even without a search the shortened name can miss a change in a later cell.
+            if node.role == "AXRow" and len(kids) > WIDE_ROW and node.places is None:
+                node.places = {kid: i for i, kid in enumerate(kids)}
+            kept = kids if node.places is None else node.places
+            if source is rest_of_rows and waiting is rest_of_rows:
+                # Finish the cells of one row before the next. An incomplete row cannot be acted on.
+                waiting.extendleft((kid, node, inner, depth + 1, row) for kid in reversed(kept))
+            else:
+                waiting.extend((kid, node, inner, depth + 1, row) for kid in kept)
             if header is not None:
                 headers.append((header, node, inner, depth + 1, row))
         else:
             queue += [(kid, node, inner, depth + 1, row) for kid in _children(ref, node.role, attrs)]
+    for line in reordered:
+        line.kids.sort(key=lambda kid: line.places[kid.ref])
     if root is not None:
         _show_links(root)
         _find_pressable(root, deadline)
         if failures < 2:  # it takes a few ms, and long pages, which use up the time, are where it matters most
             _find_closed(unopened, max(deadline, time.monotonic() + 0.03))
     return root, cut
+
+
+class _Page:
+    """Which things are read in one web page. A flat box may hold something in view, but a long page has thousands of them,
+    and a table can have as many cells beside the view. So once much was read out of view, or much is waiting, the browser is
+    asked what is in view, and then only what leads to that is read. Without an answer that can be trusted, everything is."""
+
+    def __init__(self, node: Node, clip: Rect | None, read: set[Any], blocks: dict[Node, Node]) -> None:
+        self._node, self._clip, self._read, self._blocks = node, clip, read, blocks
+        self.later: deque[_Item] = deque()  # in what is out of view
+        self._aside: deque[_Item] = deque()  # from `later`, leading to nothing in view. Once `_left` is known, only what is to be read
+        self._unsure = 0  # things found, other than in `later`, without those seen to be in view
+        self._unseen = 0  # things read from `later`
+        self._asked = False
+        self._boxes: list[tuple[Node, list[Any]]] = []  # in view, found before the browser was asked
+        self._way: set[Any] | None = None  # to what is in view and was not read yet, from the last thing read. None: not known
+        self._left: dict[Node, int] | None = None  # blocks still read as neighbours, and how much of each
+
+    def found(
+        self, node: Node, kids: list[Any], seen: bool, soon: bool, may_thin: bool, deadline: float, rows: int | None,
+    ) -> None:
+        """`node` was read, and `kids` are in it. `seen`: it was counted as unsure, and is in view. `soon`: `kids` don't go
+        to `later`."""
+        if self._asked:
+            if may_thin and self._way is not None:
+                self._thin(node, kids, self._way)
+            return
+        if may_thin:
+            self._boxes.append((node, kids))
+        self._unsure += len(kids) * soon - seen
+        if self._unsure >= MUCH_UNSURE or (may_thin and rows and rows * len(kids) >= MUCH_UNSURE):
+            self._ask(deadline)
+
+    def _thin(self, node: Node, kids: list[Any], way: set[Any]) -> None:
+        """Of the things in a box, leaves those that were read, that are or lead to something in view, and a few beside each.
+        In a row the first ones too: they often say what it is about."""
+        if node.role == "AXRow" and len(kids) <= WIDE_ROW:
+            return
+        # Every extra column can cost dozens of cells and their texts across the visible rows.
+        first, beside = (3, 1) if node.role == "AXRow" else (0, BESIDE)
+        read = {kid.ref: is_shown(kid) for kid in node.kids}
+        keep = {i + by for i, kid in enumerate(kids) if kid in way or read.get(kid) for by in range(-beside, beside + 1)}
+        keep.update(range(first))
+        if not keep.issuperset(range(len(kids))):
+            node.places = {kid: i for i, kid in enumerate(kids) if i in keep or kid in read}
+
+    def turn(self) -> int:
+        """Which page is read first: what may lead to something in view, then pages that can still be asked about, then
+        neighbours, and last pages without an answer, which can take all the time there is."""
+        if self._way is None:
+            return 3 if self._asked else 1
+        return 0 if self.later else 2
+
+    def waiting(self) -> deque[_Item]:
+        return self.later or self.nearby()
+
+    def nearby(self) -> deque[_Item]:
+        """What is read of the neighbours. They are chosen at the first call, so only once what is in view was read."""
+        if self._left is None and self._aside:
+            self._left = dict.fromkeys(self._neighbours(), NEIGHBOUR_NODES)
+            self._aside = deque(item for item in self._aside if self._take(item))
+        return self._aside
+
+    def in_view(self, ref: Any) -> bool | None:
+        """Whether this leads to something visible. Unknown without a reliable answer."""
+        return None if self._way is None else ref in self._way
+
+    def set_aside(self, item: _Item, deadline: float) -> bool:
+        """Whether this thing from `later` leads to nothing in view. Then it is read after the rest, if it is in a neighbour."""
+        self._unseen += 1
+        if self._unseen >= ENOUGH_UNSEEN:
+            self._ask(deadline)
+        if self.in_view(item[0]) is not False:
+            return False
+        if self._left is None or self._take(item):
+            self._aside.append(item)
+        return True
+
+    def _take(self, item: _Item) -> bool:
+        """Whether this is in a neighbour of which not enough was taken yet."""
+        block = self._blocks[item[1]]
+        if not self._left.get(block):
+            return False
+        self._left[block] -= 1
+        return True
+
+    def _ask(self, deadline: float) -> None:
+        if not self._asked:
+            now = time.monotonic()
+            # The other half of the time is for reading what is found.
+            self._asked, self._way = True, self._find_way(now + (deadline - now) / 2)
+            if self._way is not None:
+                for box in self._boxes:
+                    self._thin(*box, self._way)
+            self._boxes.clear()
+
+    def _find_way(self, deadline: float) -> set[Any] | None:
+        if time.monotonic() > deadline:
+            return None
+        found = ax.get_param(self._node.ref, "AXUIElementsForSearchPredicate", IN_VIEW)
+        if found is None or (not found and is_shown(self._node)):
+            return None
+        way: set[Any] = set()
+        for ref in set(found) - self._read:
+            if time.monotonic() > deadline:
+                return None
+            _, attrs = ax.get_many(ref, ["AXPosition", "AXSize", "AXParent"])
+            rect = ax.rect_from(attrs)
+            if rect is None:
+                return None
+            # The browser also names boxes that are flat.
+            if not is_shown_rect(intersect(rect, self._clip) if self._clip else rect):
+                continue
+            way.add(ref)
+            ref = attrs.get("AXParent")
+            for _ in range(MAX_DEPTH):
+                if ref in way:
+                    break
+                if ref is None or time.monotonic() > deadline:
+                    return None
+                way.add(ref)
+                if ref in self._read:
+                    break
+                ref = ax.get(ref, "AXParent")
+            else:
+                return None
+        return way
+
+    def _neighbours(self) -> set[Node]:
+        """The blocks out of view that are nearest to one in view, with the same parent and of the same kind."""
+        found: set[Node] = set()
+        for parent in self._node.walk():
+            if parent in self._blocks:
+                continue
+            alike: dict[tuple[str, str], list[int]] = defaultdict(list)
+            for i, kid in enumerate(parent.kids):
+                if not role_of(kid, parent):
+                    alike[kid.role, kid.subrole].append(i)
+            for places in alike.values():
+                shown = [i for i in places if is_shown(parent.kids[i])]
+                hidden = [i for i in places if parent.kids[i] in self._blocks]
+                if shown:
+                    hidden.sort(key=lambda i: min(abs(i - s) for s in (shown[0], shown[-1])))
+                    found.update(parent.kids[i] for i in hidden[:NEIGHBOURS])
+        return found
 
 
 def _show_links(root: Node) -> None:
@@ -569,10 +782,16 @@ def _main_page(roots: list[Node]) -> Node | None:
     return max(found, key=lambda n: n.visible.w * n.visible.h, default=None)
 
 
-def texts(roots: list[Node]) -> int | None:
-    """Pieces of text in the page, also out of view: how much of it there is. Their words out of view were not read."""
+def texts(roots: list[Node], deadline: float) -> int | None:
+    """Pieces of text in the page, also out of view: how much of it there is. Exact only below `MANY_TEXTS`,
+    and when there was time to ask the browser."""
     page = _main_page(roots)
-    return sum(n.role == "AXStaticText" for n in page.walk()) if page else None
+    if page is None:
+        return None
+    count = sum(n.role == "AXStaticText" for n in page.walk())
+    if count >= MANY_TEXTS or time.monotonic() > deadline:
+        return count
+    return max(count, len(ax.get_param(page.ref, "AXUIElementsForSearchPredicate", TEXTS) or []))
 
 
 def _dom_classes(value: Any) -> tuple[str, ...]:

@@ -94,6 +94,7 @@ class Node:
     tab_list: bool = False  # in the browser's own list of tabs, which is made like a web page
     selected_count: int | None = None  # lists: selected rows in all, None when the app won't say
     row_count: int | None = None  # lists: rows in all
+    places: dict[Any, int] | None = None  # children retained when thinning, or all cells of a wide row, see `row_cells`
     unread: bool = False  # something inside could not be read
     kids: list[Node] = field(default_factory=list)
     ref: Any = field(default=None, repr=False)
@@ -124,6 +125,7 @@ class Handle:
     row_ref: Any = None
     row_name: str = ""
     row_text: str = ""  # of the row it is or is in, see `row_text`
+    wide_rows: dict[Any, tuple[tuple[int, str], ...]] = field(default_factory=dict)  # web rows checked cell by cell, see `row_cells`
     window_key: str = ""
     text_refs: tuple[Any, ...] = ()  # source fragments of a joined text
 
@@ -191,6 +193,11 @@ def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
     """Text shown inside a node, without repeats. `skip_controls` leaves out the buttons in a row,
     whose captions are not part of what the row is about. `pressable`: groups and texts with a press
     action are buttons too."""
+    return separator.join(_texts_of(node.kids, skip_controls, pressable, limit))
+
+
+def _texts_of(nodes: list[Node], skip_controls: bool, pressable: bool, limit: int = 300) -> list[str]:
+    """See `inner_text`."""
     parts: list[str] = []
 
     def visit(n: Node) -> None:
@@ -212,9 +219,9 @@ def inner_text(node: Node, separator: str = " ", skip_controls: bool = False,
         for kid in n.kids:
             visit(kid)
 
-    for kid in node.kids:
-        visit(kid)
-    return separator.join(parts)
+    for node in nodes:
+        visit(node)
+    return parts
 
 
 def name_of(node: Node, role: str) -> str:
@@ -234,6 +241,14 @@ def row_text(row: Node) -> str:
     """To know a row again. Its name can't do that alone: only so many things on a screen are asked
     whether they can be pressed, so the same text may count as a button now and as the name later."""
     return clean(inner_text(row, ", ", skip_controls=True, pressable=False))
+
+
+def row_cells(row: Node) -> tuple[tuple[int, str], ...]:
+    """To know a wide row again: where each cell read is, and its text, chosen as in
+    `row_text` but not shortened as a whole. Nothing if any of it is missing."""
+    if not row.places or len(row.kids) != len(row.places) or any(n.unread for n in row.walk()):
+        return ()
+    return tuple((row.places[kid.ref], " ".join(_texts_of([kid], skip_controls=True, pressable=False))) for kid in row.kids)
 
 
 def _from_id(node: Node, role: str) -> str:
@@ -301,8 +316,12 @@ def container_name(node: Node, context: str) -> str:
     return CONTAINER_NAMES.get(node.role, context)
 
 
-def _is_shown(node: Node) -> bool:
-    return node.visible is not None and node.visible.w >= 4 and node.visible.h >= 4
+def is_shown_rect(visible: Rect | None) -> bool:
+    return visible is not None and visible.w >= 4 and visible.h >= 4
+
+
+def is_shown(node: Node) -> bool:
+    return is_shown_rect(node.visible)
 
 
 def _is_ignored(node: Node) -> bool:
@@ -317,6 +336,7 @@ class _Builder:
         self.elements: list[Element] = []
         self.paths: dict[int, tuple[Node, ...]] = {}  # id(element) -> ancestors, outermost first
         self.nodes: dict[int, Node] = {}  # id(element) -> the node it was made from
+        self._row_cells: dict[Node, tuple[tuple[int, str], ...]] = {}
 
     def repeats_title(self, node: Node, name: str) -> bool:
         """Browsers repeat the page title on several containers around and in the page. A smaller
@@ -357,11 +377,18 @@ class _Builder:
             whole = own_text(node, MAX_FULL) if node.role in TEXT_ROLES else clean(
                 inner_text(node, limit=MAX_FULL), MAX_FULL)
             element.full = whole if len(whole) > len(element.name) else ""
+        wide_rows = {}
+        for r in (node if role == "row" else None, row):
+            if r and r.places is not None:
+                if r not in self._row_cells:
+                    self._row_cells[r] = row_cells(r)
+                wide_rows[r.ref] = self._row_cells[r]
         element.handle = Handle(
             ref=node.ref, rect=node.rect or seen, point=click_point(node, role), name=element.name,
             web=node.web, press=role not in ("row", "textfield", "textarea", "text"),
             row_ref=row.ref if row else None, row_name=name_of(row, "row") if row else "",
             row_text=row_text(node if role == "row" else row) if role == "row" or row else "",
+            wide_rows=wide_rows,
         )
         # Not on a page: there the frame can be the headline only, or go around lines that wrap.
         element.cut = element.handle.press and not node.web and not seen.contains(*element.handle.rect.center)
@@ -590,7 +617,7 @@ def _named_inside(node: Node) -> bool:
     if node.role in IGNORED_ROLES or node.subrole in IGNORED_SUBROLES:
         return False
     role = role_of(node)
-    if (role or is_text(node)) and _is_shown(node) and name_of(node, role):
+    if (role or is_text(node)) and is_shown(node) and name_of(node, role):
         return True
     return any(map(_named_inside, node.kids))
 
