@@ -19,6 +19,7 @@ from .serious import (
     plain,
     serious,
     told_to,
+    undecorated,
     verb,
 )
 from .words import (
@@ -26,6 +27,7 @@ from .words import (
     name_of,
     named_around,
     nested_captions,
+    part_named,
     phrase,
     quote,
     surround_of,
@@ -284,19 +286,25 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
         for caption in nested_captions(e, obs):
             if found := serious(caption):
                 return f"The control contains {quote(caption)}. This may {verb(found)}."
-    label = plain((e.name if e else "").strip() or looked_for)
-    words = label.split()
-    if e and e.role in CONTENT and not obs.dialog:
+    if e and e.role in CONTENT and e.role != "text" and not obs.dialog:
         return ""  # opening a thing, whatever its title says
-    link = e is not None and e.role == "link"
-    long = len(words) > 4 and bool(e and e.name.strip())
-    said = label if not long else "" if link else " ".join(words[:2])
-    found = serious(said)
-    if found and not obs.dialog and (HEADLINE if long else INSTRUCTION).match(label):
-        found = None
-    if found := found or long and told_to(SERIOUS, label, link=link, needs_object=True):
+    labels = [(e.name if e else "").strip() or looked_for]
+    if e and e.role == "text":  # one text may hold several things to press
+        labels.append(part_named(looked_for, e.full or e.name))
+    return next(filter(None, (_by_label(plain(label), e, obs) for label in labels)), "")
+
+
+def _by_label(label: str, e: Element | None, obs: Observation) -> str:
+    may_only_mention = e is not None and e.role == "text" and not obs.dialog
+    if may_only_mention:
+        label = undecorated(label)
+        found = told_to(SERIOUS, label, strict=True, needs_object=len(label.split()) > 4)
+        answers = ANSWERS.fullmatch(label)
+    else:
+        found, answers = _control_says(label, e, obs)
+    if found:
         return f"This may {verb(found)}."
-    if (ANSWERS.match(said) or long and told_to(ANSWERS, label, link=link)) and any(
+    if answers and any(
         x.role == "textarea" and x.editable and (x.value or "").strip() for x in obs.elements
     ):
         return "This may send what is written there."
@@ -310,14 +318,25 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
     return ""
 
 
+def _control_says(label: str, e: Element | None, obs: Observation) -> tuple[re.Match[str] | None, re.Match[str] | None]:
+    """The serious word in the name of a control, and the one that would send an answer."""
+    words, link = label.split(), e is not None and e.role == "link"
+    if len(words) <= 4 or not (e and e.name.strip()):
+        explains = not obs.dialog and INSTRUCTION.match(label)
+        return None if explains else serious(label), ANSWERS.match(label)
+    start = "" if link else " ".join(words[:2])
+    explains = not obs.dialog and HEADLINE.match(label)
+    return (None if explains else serious(start) or told_to(SERIOUS, label, strict=link, needs_object=True),
+            ANSWERS.match(start) or told_to(ANSWERS, label, strict=link))
+
+
 def _double_click(action: Action, e: Element, obs: Observation) -> str:
     """Two presses are reserved for named things and controls that can take both safely."""
     if (not e.name.strip() or not e.enabled or e.editable or e.checked is not None or e.expanded is not None
             or e.closes or e.unshown or e.role not in {"row", "button", "link", "text"}
             or obs.dialog and e.role in {"button", "link"}):
         return "I can only double-click a named item or a control that can safely take two presses."
-    single_press = any(
-        serious(said) or ANSWERS.match(plain(said)) or SINGLE_PRESS.match(said) for said in (e.name, action.text))
+    single_press = any(ANSWERS.match(said) or SINGLE_PRESS.match(said) for said in map(undecorated, (e.name, action.text)))
     if single_press or _by_click(e, obs, action.text):
         return "That control calls for a single click, with approval when required."
     return ""

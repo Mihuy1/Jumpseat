@@ -6,14 +6,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 
 from ..desktop.base import Desktop
 from ..types import Element, Observation
 from .addresses import plain
 from .approval import CONTENT
-from .words import Surroundings, name_of, quote, surround_of
+from .words import NOT_NAMES, Surroundings, name_of, quote, surround_of
 
-NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
 ASIDE = {"close", "tab", "tabs"}  # they say what is done, not which one it is
 NAME = 60  # characters of a name that the user is told
 
@@ -139,6 +139,16 @@ def find(desktop: Desktop, e: Element, before: Observation, now: Observation, *,
     key = _key(e, old)
     was, found = ([o for o in seen.obs.elements if keep(o) and _key(o, seen) == key] for seen in (old, new))
     return found[0] if len(was) == 1 and len(found) == 1 else None
+
+
+def on_list(desktop: Desktop, hit: Element | None, obs: Observation) -> Element | None:
+    """What is at a point, with the number of the one thing on the list that it is, which tells what is around it. All else
+    about it stays as it was found there."""
+    if hit is None:
+        return None
+    fits = [e for e in obs.elements if desktop.same(hit, e)] or [
+        e for e in obs.elements if (e.role, e.name, e.rect) == (hit.role, hit.name, hit.rect)]
+    return replace(hit, id=fits[0].id) if len(fits) == 1 else hit
 
 
 def still_there(desktop: Desktop, e: Element, before: Observation, now: Observation, clicked: list[Element]) -> bool:

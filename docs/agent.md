@@ -212,7 +212,7 @@ search by sight when its words fit a text and not the control it numbered (`mean
 app says where: the words the model named, or the whole text when it gave its name (`Agent._written`, `drawing.written`). When
 the words are not in it, or the app can't tell where they are, the text is searched for by sight, as with `click_by_sight`.
 Either way `element_at` then says what is really at that point, and the Blocked list and the questions go by that. So a text "Delete" on
-a Delete button is asked about like the button.
+a Delete button is asked about like the button. If only a text is reported there, the text itself is judged (see "some" under Approvals).
 
 **Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
@@ -220,8 +220,9 @@ the point where a text is written or that was found by sight. It checks the Curr
 one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is a text or found by sight. A dry
 run stops before taking a picture or sending input.
 
-A double-click requires a named target. Controls for serious actions and controls such as toggles, fields and tab
-close buttons are ineligible in either Approval mode. The agent checks known link destinations and app names in Finder
+A double-click requires a named target. What a single click would ask about in "some" is refused in either Approval mode, by the
+same check (`approval._by_click`). So are controls such as toggles, fields, tab close buttons, and "Close" and "Reply". A row
+such as "Send list.pdf" can be double-clicked, as its title doesn't count. The agent checks known link destinations and app names in Finder
 against the Blocked list. Spotlight results must be opened manually. To confirm that the double-click worked, it looks for the matching destination,
 such as the app or document coming to the front, a folder opening, or the matching link address. If Finder only
 selects the result, the Action stays unverified. So does a double-click on a link that gives no address: where it leads is unknown,
@@ -722,16 +723,24 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     picture is taken; if the tabs moved meanwhile, it isn't sent. A spot on such a tab is not clicked.
 - **"some"** asks before serious actions only: sending or posting, buying, deleting, shutting down or restarting.
   It goes by whole words in the control, by the dialog when the control only says "OK", and by Return in a message field.
-  Opening an item never asks, whatever its title. Closing doesn't ask either: a dialog that comes up after closing a tab, or after a
+  Opening a row or tab never asks, whatever its title. Closing doesn't ask either: a dialog that comes up after closing a tab, or after a
   closing shortcut, is left to the user. "Don't Save" and "Discard" ask.
-  - The words are written lists in English, Finnish and Swedish (`serious.py`), all checked whatever language the Request is in. The
-    model has no say. "Reply" and the like ask only when something is written that they could send.
+  - The words are written lists in English, Finnish and Swedish (`serious.py`), all checked whatever language the Request is in. They are
+    fixed: the model can only add a question by naming what it clicks, never remove one. "Reply" and the like ask only when something is written that they could send.
   - A short name (up to four words) asks if it contains a serious word, except for instructions such as "How to buy"
     outside dialogs. A longer button also asks if a serious word is in its first two words outside explanatory titles.
   - Further in a long button, and anywhere in a long link, the word has to be told as what to do: at the start, after words
     such as "Yes, I want to" or "Click here to", after a conjunction such as "and", or for a button also after a comma or colon. A long link without
     such words must also say to what ("Delete your account", not "Post office closures hit rural towns"). Addresses in the name
-    are left out of this, and a name that starts like an explanation ("How to …", "Play video …", "Miten …", "Hur …") doesn't count.
+    and an icon or bullet before it are left out of this, and a name that starts like an explanation ("How to …", "Play video …", "Miten …", "Hur …") doesn't count.
+  - Some pages and apps report only a text where something can be pressed. Outside dialogs a text of any length is judged as a long link
+    is, but needs to say to what only if it has more than four words: "Delete" and "Send this message" ask, "Apple Pay" and
+    "Re: please send the report" don't. "OK" goes by the text around it, and a text that is only "Reply" asks if something is
+    written. In a dialog a text is judged like a button.
+  - What is found at a point gets the number of the one thing on the Screen list that it is (`several.on_list`), so that the text around it
+    is known. If none or several fit, only its own container's name and the dialog count. Everything else is judged by what was found at the point.
+  - One text can hold several things to press, such as "Edit Delete Share". If the words the model wants to click are next to each other in the text,
+    they are judged too. Words such as "the", "button" and "file" don't count for that (`part_named`).
 - **"nothing"** never asks.
 
 ### Several that look the same
@@ -788,6 +797,8 @@ screens; `HELD_OUT=1` for the set the prompt was not tuned on, `PART=1/2` for ha
   something to the trash, and "Poista", "Ta bort", "Sammuta" and "Stäng av" may only remove or turn off something small.
 - Finnish "Tilaa" alone means both "order" and "subscribe" and isn't asked about. "Tilaa nyt" and "Tee tilaus" are.
 - A headline that starts as an order ("Delete your history before it is too late") is asked about although it only opens an article.
+- A text with the serious word after something else ("Klarna - Maksa heti") isn't asked about when no control is reported there.
+  Nor is a serious word in a text that holds several, when the model describes it with other words than are written there.
 - Shortcuts that send in one app only, such as Mail's cmd+shift+d, are not recognised.
 - A change on screen that has nothing to do with the action, such as an advert, can count as "it worked" and end the request.
 - A page that looks calm while it still loads can be judged too early.

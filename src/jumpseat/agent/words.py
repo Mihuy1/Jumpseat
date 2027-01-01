@@ -1,11 +1,15 @@
 """Actions in words, for the user, the model and the questions."""
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import NamedTuple
 
 from ..types import PICTURE, Action, Element, Kind, Line, Observation, number
+from .serious import plain
 
+NOT_NAMES = {"the", "a", "an", "button", "link", "text", "option", "item", "icon", "image"}
+NOT_ITEM_NAMES = NOT_NAMES | {"app", "application", "file", "folder", "result"}  # what may be opened or pressed
 OWNER_KINDS = ("row", "article", "group")
 AGREE_KINDS = ("popover", "form", "section")
 AGREE_LIMITS = {"popover": (12, 600), "form": (6, 400), "section": (6, 400)}  # (max controls, max text chars)
@@ -28,6 +32,20 @@ class Surround(NamedTuple):
 def quote(text: str, limit: int = 90) -> str:
     text = " ".join(text.split())
     return f"“{text if len(text) <= limit else text[: limit - 1] + '…'}”"
+
+
+def part_named(said: str, text: str) -> str:
+    """The part of `text` that has the words of `said` next to each other, but for NOT_ITEM_NAMES in either. "" when none has."""
+    def names(written: str) -> list[re.Match[str]]:
+        return [word for word in re.finditer(r"\w+", written) if word[0].casefold() not in NOT_ITEM_NAMES]
+
+    text = plain(text)
+    wanted, have = [word[0].casefold() for word in names(plain(said))], names(text)
+    for i in range(len(have) - len(wanted) + 1 if wanted else 0):
+        part = have[i:i + len(wanted)]
+        if [word[0].casefold() for word in part] == wanted:
+            return text[part[0].start():part[-1].end()]
+    return ""
 
 
 class Surroundings:
@@ -230,12 +248,12 @@ def _surround_from(line: Line, target: Element, elements: dict[int, Element]) ->
                 el = elements.get(child.element)
                 if el is None or el.secure:
                     continue  # never read password fields or anything nested in them
-                if el is target:
+                if el.id == target.id:
                     preceding = local_heading
                 elif not el.closes and (el.role, el.name) == (target.role, target.name):
                     twins = True
                     local_heading = ""
-                if not el.closes and el is not target and el.role in TEXT_LIKE and (name := el.name.strip()):
+                if not el.closes and el.id != target.id and el.role in TEXT_LIKE and (name := el.name.strip()):
                     texts.append(name)
             elif child.kind == "heading":
                 local_heading = _heading_text(child, elements)

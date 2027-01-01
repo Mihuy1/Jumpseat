@@ -77,12 +77,18 @@ _OBJECT = re.compile(
     r"|pengar)\b",
     re.IGNORECASE,
 )
+# Such as an icon or a bullet. A quotation mark, "#" or "@" says something about the words after it.
+_DECORATION = re.compile(r"""^[^\w"'“”„‘’«»#@]+""")
 _URL = re.compile(r"\b(?:https?://|www\.)\S+", re.IGNORECASE)
 
 
 def plain(text: str) -> str:
     """With letters such as “ä” as one character each and single spaces, as the rules are written."""
     return " ".join(unicodedata.normalize("NFC", text).split())
+
+
+def undecorated(text: str) -> str:
+    return _DECORATION.sub("", plain(text))
 
 
 def serious(text: str) -> re.Match[str] | None:
@@ -100,22 +106,22 @@ def verb(found: re.Match[str]) -> str:
             "restart": "restart it"}.get(word, word if " " in word else f"{word} something")
 
 
-def told_to(words: re.Pattern[str], label: str, *, link: bool, needs_object: bool = False) -> re.Match[str] | None:
+def told_to(words: re.Pattern[str], label: str, *, strict: bool, needs_object: bool = False) -> re.Match[str] | None:
     """Where a long name says that pressing it does one of `words`: at its start, after a conjunction,
-    or after words such as “Yes,” or “Click here to”. `needs_object`: a long link without such words must
-    also say to what."""
-    text = plain(_URL.sub(" ", label))
+    or after words such as “Yes,” or “Click here to”. `strict`, for what may be a headline: not after a comma or colon.
+    `needs_object`, only when strict: without such words it must also say to what."""
+    text = undecorated(_URL.sub(" ", label))
     if HEADLINE.match(text):
         return None
     for found in words.finditer(text):
         before, led = text[:found.start()].rstrip(), False
-        while before and not _JOIN.search(before) and (link or not _PART.search(before)):
+        while before and not _JOIN.search(before) and (strict or not _PART.search(before)):
             if not (lead := _LEAD.search(before)):
                 break
             before, led = before[:lead.start()].rstrip(), True
-        if before and not _JOIN.search(before) and (link or not _PART.search(before)):
+        if before and not _JOIN.search(before) and (strict or not _PART.search(before)):
             continue
-        if (not (link and needs_object) or led or " " in found[0] or found.lastgroup == "forever"
+        if (not (strict and needs_object) or led or " " in found[0] or found.lastgroup == "forever"
                 or found[0].casefold() == "permanently" or _OBJECT.match(text, found.end())):
             return found
     return None

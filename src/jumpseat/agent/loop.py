@@ -53,10 +53,19 @@ from .addresses import app_name, host, open_tab, open_target, plain, website
 from .memory import Last, Memory, Repeat, background, backgrounds
 from .pages import Page, keep
 from .prompt import LONGEST_ANSWER, last_note, messages, not_complete, observation, parse, schema
-from .several import NOT_NAMES
 from .tabs import hide
 from .trace import SECRET, Trace, runs_dir
-from .words import Phrase, Surroundings, name_of, named_around, phrase, quote, surround_of
+from .words import (
+    NOT_ITEM_NAMES,
+    NOT_NAMES,
+    Phrase,
+    Surroundings,
+    name_of,
+    named_around,
+    phrase,
+    quote,
+    surround_of,
+)
 
 CLOSING = {"cmd+w", "cmd+q", "cmd+shift+w", "cmd+alt+w", "ctrl+w", "alt+f4"}
 SAME_SPOT = 12  # points a target may drift while a question is open
@@ -1043,6 +1052,7 @@ class Agent:
                     self._note(CHANGED)
                     return None
                 element = self._no_tab(element, point, seen)
+            element = several.on_list(self.desktop, element, obs)
             if element and element.secure:
                 self._trace.conceal()
             if side := _out_of_view(action.text, element, obs):
@@ -2314,6 +2324,7 @@ class Agent:
         found = self.desktop.element_at(*place.center)
         if self.never:
             found = self._no_tab(found, place.center, now)
+        found = several.on_list(self.desktop, found, now)
         return Action(Kind.LOOK, id=element.id, text=element.name), place.center, found
 
     def _gone(self, target: Element, start: Observation, before: Observation, after: Observation,
@@ -2560,7 +2571,7 @@ class Agent:
                 self._revalidation_failed("point_lookup_failed", obs, fresh)
                 raise
             try:
-                now = self._no_tab(hit, point, fresh)
+                now = several.on_list(self.desktop, self._no_tab(hit, point, fresh), fresh)
             except DesktopError:
                 self._revalidation_failed("point_blocked", obs, fresh)
                 raise
@@ -3628,7 +3639,7 @@ def _double_click_name(element: Element) -> str:
 def _matches_double_click(action: Action, element: Element) -> bool:
     """Use its own name, never the name of a nearby control or container."""
     said = _words(action.text)
-    wanted = said - NOT_NAMES - {"app", "application", "file", "folder", "result"} or said
+    wanted = said - NOT_ITEM_NAMES or said
     return bool(wanted) and any(wanted <= _words(name) for name in (element.name, _double_click_name(element)))
 
 
