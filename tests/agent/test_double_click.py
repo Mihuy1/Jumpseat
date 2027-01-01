@@ -30,6 +30,11 @@ def test_numbered_double_click_sends_one_native_action(open_state):
     assert desktop.captures == 0
 
 
+def test_a_serious_word_in_the_title_of_a_row_does_not_stop_a_double_click():
+    desktop = FakeDesktop(screen(el(1, "row", "Send list.pdf"), **FINDER))
+    assert run(desktop, double(name="Send list.pdf"), finish(), host=CLOUD).sent == [("click", "Send list.pdf", 2)]
+
+
 def test_sight_double_click_targets_the_finder_label_in_the_checked_window(monkeypatch):
     desktop = FakeDesktop(screen(**FINDER), {("click_at", 50, 60, 2): OPENED})
     desktop.under = RESULT
@@ -127,7 +132,7 @@ def test_repeated_single_click_remains_single_and_double_click_is_distinct():
 @pytest.mark.parametrize("role,label,properties", [
     ("button", "Send", {}), ("button", "Delete Contact", {}), ("button", "Close", {}),
     ("button", "", {}), ("button", "Toggle", {"checked": False}), ("tab", "Podcasts", {}),
-    ("text", "Delete", {}), ("button", "Poista", {}), ("row", "Skicka", {}), ("button", "Vastaa", {}),
+    ("text", "Delete", {}), ("button", "Poista", {}), ("button", "Vastaa", {}),
     ("checkbox", "Remember me", {}), ("textfield", "Search", {}), ("row", "Podcasts", {"enabled": False}),
 ])
 def test_double_click_declines_controls_that_cannot_take_two_safe_presses(mode, role, label, properties):

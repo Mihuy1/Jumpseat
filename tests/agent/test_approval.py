@@ -69,7 +69,8 @@ def test_headlines_do_not_ask(role, name):
 @pytest.mark.parametrize("name", [
     "Post office closures hit rural towns", "Transfer window rumours from around Europe",
     "Pay rises lag behind inflation again", "The company that wants to buy your data",
-    "Council votes on plan: delete the old bylaws", "Guide: delete your browser history safely"])
+    "Council votes on plan: delete the old bylaws", "Guide: delete your browser history safely",
+    "“Delete your account now,” says the minister"])
 def test_long_link_headlines_with_a_serious_word_do_not_ask(name):
     assert asks(el(1, "link", name)) == ""
 
@@ -79,6 +80,24 @@ def test_long_link_headlines_with_a_serious_word_do_not_ask(name):
     "Ta bort filter", "Mina köp", "Lähetetyt", "Skickat", "Tallenna", "Spara"])
 def test_ordinary_finnish_and_swedish_buttons_do_not_ask(name):
     assert asks(el(1, "button", name)) == ""
+
+
+@pytest.mark.parametrize("name, asked", [
+    ("Delete", True), ("Osta", True), ("Delete account", True), ("Send this message", True),
+    ("Yes, permanently delete this account", True),
+    ("🗑 Delete", True),
+    ("Baltic Post", False), ("Re: please send the report", False),
+    ("How to delete", False)])
+def test_a_text_asks_only_when_it_tells_to_do_something_serious(name, asked):
+    assert bool(asks(el(1, "text", name))) == asked
+
+
+def test_the_words_of_the_model_never_take_a_question_away():
+    assert asks(el(1, "text", "Delete your account"), Action(Kind.LOOK, text="Your account"))
+
+
+def test_a_text_in_a_dialog_is_judged_like_a_button():
+    assert asks(el(1, "text", "Feed post"), dialog="New")
 
 
 def test_yes_means_what_the_dialog_says():
@@ -108,10 +127,12 @@ def test_answering_in_any_language_sends_only_what_is_written(name):
         assert not approval.question(act, screen(empty, answer), answer)
 
 
-def test_reply_sends_only_what_is_written():
-    reply, empty = el(2, "button", "Reply"), el(1, "textarea", "Add a comment", value="")
+@pytest.mark.parametrize("role, name, sends", [
+    ("button", "Reply", True), ("text", "Reply", True), ("text", "Reply later", False)])
+def test_reply_sends_only_what_is_written(role, name, sends):
+    reply, empty = el(2, role, name), el(1, "textarea", "Add a comment", value="")
     act = Action(Kind.CLICK, id=2)
-    assert approval.question(act, screen(MESSAGE, reply), reply)
+    assert bool(approval.question(act, screen(MESSAGE, reply), reply)) == sends
     assert not approval.question(act, screen(empty, reply), reply)
 
 
@@ -178,7 +199,7 @@ def test_a_screen_that_changed_during_the_question_starts_over(change):
 
 def test_what_was_found_by_sight_is_asked_about_too():
     desktop = FakeDesktop(screen())
-    for under in (el(0, "button", "Send"), el(0, "button", ""), None):
+    for under in (el(0, "button", "Send"), el(0, "button", ""), el(0, "text", "Send"), None):
         desktop.under = under
         r = run(desktop, call("look", target="Send button"), allow=False)
         assert r.asked and desktop.sent == []

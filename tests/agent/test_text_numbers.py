@@ -1,4 +1,6 @@
 """Texts have a number for a cloud model. A click on one goes to its words, and what is there is judged as ever."""
+from dataclasses import replace
+
 import pytest
 from fake import FakeDesktop, call, el, finish, last, run, screen
 
@@ -38,13 +40,41 @@ def test_a_clock_that_ticks_does_not_confirm_a_click_on_a_text():
     assert run(desktop, click(3, "Travel"), finish(), host=CLOUD).outcome.status == "unverified"
 
 
-@pytest.mark.parametrize("tool", ["click", "double_click", "click_all"])
-def test_a_serious_control_under_a_text_is_not_pressed_unasked(tool):
-    texts = [el(1, "text", "Now"), el(2, "text", "Later")]
+@pytest.mark.parametrize("tool, name, under", [
+    ("click", "Now", el(0, "button", "Send")), ("double_click", "Now", el(0, "button", "Send")),
+    ("click_all", "Now", el(0, "button", "Send")),
+    ("click", "Delete", el(0, "text", "Delete")), ("click_all", "Delete", el(0, "text", "Delete"))])
+def test_a_serious_control_or_text_is_not_pressed_unasked(tool, name, under):
+    texts = [el(1, "text", name), el(2, "text", "Later")]
     desktop = FakeDesktop(screen(*texts))
-    desktop.under = el(0, "button", "Send")
-    r = run(desktop, group(*texts) if tool == "click_all" else call(tool, element="Now", id=1), finish(), host=CLOUD, allow=False)
+    desktop.under = under
+    r = run(desktop, group(*texts) if tool == "click_all" else call(tool, element=name, id=1), finish(), host=CLOUD, allow=False)
     assert r.sent == [] and len(r.asked) == (tool != "double_click")
+
+
+@pytest.mark.parametrize("tool, words, text, asked, sent", [
+    ("click", "Delete", "Edit Delete Share", 1, 0), ("click", "Share", "Edit Delete Share", 0, 1),
+    ("click", "Delete", "Edit Share", 0, 1), ("double_click", "Delete button", "Edit Delete Share", 0, 0),
+    ("double_click", "Delete file", "Edit Delete Share", 0, 0)])
+def test_the_words_that_are_clicked_in_a_longer_text_are_judged_too(tool, words, text, asked, sent):
+    listed = el(2, "text", text)
+    desktop = FakeDesktop(screen(listed))
+    desktop.under = replace(listed, id=0)
+    r = run(desktop, call(tool, element=words, id=2), finish(), host=CLOUD, allow=False)
+    assert (len(r.asked), len(r.sent)) == (asked, sent)
+
+
+@pytest.mark.parametrize("tool", ["click_by_sight", "click_all"])
+@pytest.mark.parametrize("beside, asked", [("Delete this photo?", True), ("Update finished", False)])
+def test_ok_found_at_a_point_means_what_is_written_around_it(tool, beside, asked):
+    """Also on the look right before the click."""
+    ok, other = el(2, "text", "OK"), el(3, "text", "Shops")
+    desktop = FakeDesktop(screen(el(1, "text", beside), ok, other, outline=(
+        Line(kind="group", lines=(Line(1), Line(2))), Line(3))))
+    desktop.under = replace(ok, id=0)
+    answer = group(ok, other) if tool == "click_all" else call(tool, target="OK")
+    r = run(desktop, answer, finish(), host=CLOUD)
+    assert bool(r.asked) == asked and r.sent
 
 
 def test_several_texts_are_clicked_where_each_is_written():
