@@ -215,13 +215,14 @@ PLACES = [
     {"app": "System Settings", "app_id": "com.apple.systempreferences", "window": "Privacy & Security"},
     {"app": "Jumpseat", "app_id": "x.jumpseat"},
     {"dialog": "“Zoom” would like to access the microphone."},
+    {"asks_permission": True},
     {"url": "https://vault.bitwarden.com/#/vault"},
 ]
 ROUTES = [click(2), call("type", id=1, text="x", submit=True), call("press_keys", keys="return"),
           call("scroll", direction="down"), call("look", target="Go")]
 
 
-@pytest.mark.parametrize("place", [PLACES[i] for i in (0, 2, 3, 5, 6)], ids=lambda p: next(iter(p.values())))
+@pytest.mark.parametrize("place", [PLACES[i] for i in (0, 2, 3, 5, 6, 7)], ids=lambda p: next(iter(p.values())))
 @pytest.mark.parametrize("route", ROUTES, ids=lambda r: r["tool_name"])
 def test_blocked_places_by_every_route(place, route):
     """Also when the model answers something the schema didn't offer."""

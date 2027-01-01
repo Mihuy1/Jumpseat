@@ -706,7 +706,8 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 ## Approvals (`approval.py`)
 
 - **Blocked in both modes, by every route:** password fields and password managers, permission and login prompts, security
-  settings, terminals, our own window, addresses other than http(s). The model doesn't see what is in a blocked window. It
+  settings, terminals, our own window, addresses other than http(s). Prompts include a browser's question whether a site may know the
+  location or use the camera (`Observation.asks_permission`). All are recognised by their English words only. The model doesn't see what is in a blocked window. It
   can still open something else from there.
 - **The user's own list** (`[never]` in the settings, `never.py`) is blocked the same way, on top of that. Apps match by whole name
   or id, sites by host and everything under it. The model isn't told which app or site it is, only that the window is blocked. The user is told

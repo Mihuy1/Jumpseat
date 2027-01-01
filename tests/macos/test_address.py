@@ -12,8 +12,10 @@ if sys.platform != "darwin":
 
 from fake_mac import DictRef
 
+from jumpseat.agent.approval import blocked_place
 from jumpseat.desktop import macos, macos_apps, macos_read, macos_screen, plain
 from jumpseat.desktop.macos_tree import Node
+from jumpseat.never import Never
 from jumpseat.types import Address, DesktopError, Rect
 
 BOX = SimpleNamespace(x=0, y=0), SimpleNamespace(width=800, height=600)
@@ -121,6 +123,63 @@ def test_a_browser_window_without_a_page(desktop, typed, expected):
     field = ref("AXTextField", AXIdentifier=macos_read.SAFARI_ADDRESS, AXValue=typed)
     front = ref("AXWindow", ref("AXToolbar", field)) if typed is not None else ref("AXWindow")
     assert state(desktop, [window()], of=front)[1] is expected
+
+
+ASKS = "a.example wants to: Know your location"
+
+
+def alert(title, web=False):
+    return Node("AXGroup", HALF, HALF, subrole="AXApplicationAlertDialog", title=title, web=web)
+
+
+@pytest.mark.parametrize("title, expected", [
+    (ASKS, ("https://a.example/", Address.WEBSITE)),
+    ("Save password?", ("", Address.UNREADABLE)),  # the main window may show another website
+])
+def test_only_behind_a_permission_question_is_the_main_window_asked(desktop, title, expected):
+    main = ref("AXWindow", ref("AXWebArea", AXURL="https://a.example/"))
+    front = macos_read.Front(1, {"AXMainWindow": main}, ref("AXWindow"), 2)
+    asking = Node("AXWindow", HALF, HALF, title=title, kids=[alert(title)], ref=front.window)
+    assert desktop._address(front, [asking], Path("/Browser.app"))[:2] == expected
+
+
+@pytest.mark.parametrize("focused", [True, False])
+def test_a_question_in_another_window_still_blocks_but_does_not_supply_the_address(desktop, monkeypatch, focused):
+    main = ref("AXWindow", ref("AXWebArea", AXURL="https://a.example/"))
+    asking = Node("AXWindow", HALF, HALF, title=ASKS, kids=[alert(ASKS)], ref=ref("AXWindow", AXTitle=ASKS))
+    other = Node("AXWindow", WHOLE, WHOLE, ref=ref("AXWindow"))
+    front = macos_read.Front(1, {"AXMainWindow": main}, asking.ref if focused else other.ref, 2)
+    roots = [asking] if focused else [asking, other]
+    app = SimpleNamespace(bundleURL=lambda: SimpleNamespace(path=lambda: "/Browser.app"),
+                          localizedName=lambda: "Browser", bundleIdentifier=lambda: "browser")
+    monkeypatch.setattr(macos, "NSRunningApplication", SimpleNamespace(
+        runningApplicationWithProcessIdentifier_=lambda pid: app))
+    monkeypatch.setattr(macos_apps, "names", lambda bundle: ())
+    monkeypatch.setattr(macos_read, "surfaces", list)
+    monkeypatch.setattr(macos_screen, "usable", lambda window: WHOLE)
+    desktop._web = SimpleNamespace(enable=lambda pid, app: False)
+    desktop._front = lambda: front
+    desktop._read = lambda front, deadline: (roots, False)
+    desktop._window_rect = lambda front: WHOLE
+    monkeypatch.setattr(macos.ax, "secure_input", lambda: False, raising=False)
+
+    seen = desktop.observe()
+    assert seen.dialog == ASKS and seen.asks_permission
+    assert seen.address is (Address.WEBSITE if focused else Address.UNREADABLE)
+    assert seen.addresses == (("https://a.example/",) if focused else ())
+    for never in (Never(), Never(sites=("blocked.example",))):
+        assert "permission" in blocked_place(seen, never)
+
+
+@pytest.mark.parametrize("kid, asks", [
+    (alert(ASKS), True),
+    (Node("AXGroup", HALF, HALF, kids=[alert(ASKS)]), True),  # the copy in the window with the page
+    (alert(f"{'a' * 200}.example wants to: Know your location"), True),
+    (alert("Save password?"), False),
+    (alert("Choose what your team wants to: review or share", web=True), False),
+])
+def test_a_permission_question_is_the_browsers_own(kid, asks):
+    assert bool(macos.permission_question(window(kid))) is asks
 
 
 def test_a_picture_of_the_window_alone(monkeypatch, desktop):
