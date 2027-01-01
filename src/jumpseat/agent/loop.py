@@ -26,6 +26,7 @@ from ..model.client import (
 )
 from ..never import Never
 from ..types import (
+    MANY_TEXTS,
     Action,
     Address,
     AppRef,
@@ -79,7 +80,6 @@ PART = 1.5  # seconds without a change after which a page that is still loading 
 FILLING = 1.0  # the same for one that says it is loaded and shows hardly anything; X was empty for 0.9. Also the longest wait for
 # the main content of a new page while it is empty or still the old one; YouTube's results came 0.4 to 0.6 after the address
 THIN = 15  # things in view on a page; with fewer it may be only its header. Google's had 10
-TEXTS = 100  # pieces of text in all of a loaded page; with as many it isn't only a header. Unfinished ones had up to 62, long ones 127
 BESIDE = ("top bar", "sidebar", "footer")
 
 
@@ -3899,7 +3899,7 @@ def _coming(before: Observation, last: Observation, now: Observation, calm: floa
                     return ""
             return "no answer yet"
         return "loading, small" if small else "loading" if calm < PART else ""
-    small = small and (now.texts is None or now.texts < TEXTS)  # only now: while it loads, a long menu may be all there is
+    small = small and (now.texts is None or now.texts < MANY_TEXTS)  # only now: while it loads, a long menu may be all there is
     return "small" if new and small and calm < FILLING and not _was_open(before, now) else ""
 
 
@@ -3920,7 +3920,7 @@ def _unfilled(before: Observation, now: Observation) -> bool:
         return False
     was, things = ([t for t in found if t[0] != "text"] for found in (old, new))
     if not things:
-        return (now.texts or 0) < TEXTS
+        return (now.texts or 0) < MANY_TEXTS
     it = iter(was)
     return all(t in it for t in things)
 

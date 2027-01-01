@@ -47,7 +47,7 @@ SEARCHED = ("<!doctype html><html lang=en><title>Videos</title><header><a href='
             "document.title='zen - Videos';for(let i=0;i<12;i++)bar.innerHTML+=`<a href='/s${i}'>zen idea ${i}</a> `},140);%s"
             "setTimeout(()=>{%s},%d)}</script>")
 HOME = "".join(f"<h3><a href='/v{i}'>Video {i}</a></h3><p>{i} views</p>" for i in range(1, 9))
-OLD = HOME + "".join(f"<p>What video {i} says</p>" for i in range(120))  # results of the search before, more than TEXTS
+OLD = HOME + "".join(f"<p>What video {i} says</p>" for i in range(120))  # results of the search before, more than MANY_TEXTS
 ITEMS = "".join(f"<h3><a href='/r{i}'>Result {i} about zen</a></h3>" for i in range(1, 9))
 SORTED = ITEMS.replace("<h3>", "", 1).split("<h3>")
 AFTER = {"sorted": "<main id=c>" + "".join(f"<h3>{x}" for x in SORTED[::-1]) + "</main>",
@@ -213,7 +213,7 @@ def signals(mac: LoadingMac, name: str, url: str, seconds: float) -> None:
 
 def waits(mac: LoadingMac, pages: list, times: int, texts: bool) -> None:
     """Each page without and with the wait for a new page, or only the look at its texts, taking turns."""
-    coming, unfilled, enough = loop._coming, loop._unfilled, loop.TEXTS
+    coming, unfilled, enough = loop._coming, loop._unfilled, loop.MANY_TEXTS
     for name, url, _ in pages:
         real = url.startswith("https:")
         took, had = {False: [], True: []}, {False: [], True: []}
@@ -221,7 +221,7 @@ def waits(mac: LoadingMac, pages: list, times: int, texts: bool) -> None:
             new = i % 4 in (1, 2)
             loop._coming = coming if new or texts else lambda *_: ""
             loop._unfilled = unfilled if new or texts else lambda *_: False
-            loop.TEXTS = enough if new else math.inf
+            loop.MANY_TEXTS = enough if new else math.inf
             mac.reset((url if url.startswith(mac.base + "/search?") else mac.base + "/start?" + urlencode({"to": url}),), "Safari")
             mac.stop = StopToken()
             agent = loop.Agent(mac, SimpleNamespace(), on_event=lambda e: None, confirm=lambda q: False)

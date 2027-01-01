@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+from fake_mac import DictRef
+
 from jumpseat.desktop import macos_read, plain
 from jumpseat.desktop.macos_tree import Node
 from jumpseat.types import Rect
@@ -110,7 +112,8 @@ def test_tab_close_prefers_subrole_then_class_over_name():
     subrole_button = _node("AXButton", 80, 0, 16, 16, subrole="AXCloseButton", title="Sulje", ref="subrole")
     strip = _node("AXTabGroup", 0, 0, 800, 40, tab("One", 0, subrole_button), tab("Two", 120))
     read = plain.read([_node("AXWindow", 0, 0, 800, 600, strip)], browser=True)
-    assert [(e.context, e.handle.ref) for e in read.elements if e.closes] == [
+    names = {e.id: e.name for e in read.elements}
+    assert [(names[e.closes], e.handle.ref) for e in read.elements if e.closes] == [
         ("One", "subrole"), ("Two", "Two-class"),
     ]
 
@@ -144,7 +147,7 @@ def test_walk_reads_dom_attributes_only_in_native_browser_controls(monkeypatch):
     size = SimpleNamespace(width=100, height=40)
 
     def ref(role, *kids, web=False, **attrs):
-        return {"AXRole": role, "AXChildren": kids, "AXPosition": position, "AXSize": size, "web": web, **attrs}
+        return DictRef({"AXRole": role, "AXChildren": kids, "AXPosition": position, "AXSize": size, "web": web, **attrs})
 
     close = ref("AXButton", AXTitle="Sulje", AXDOMClassList=["TabCloseButton"])
     mute = ref("AXButton", AXTitle="Mykistä välilehti")

@@ -72,6 +72,7 @@ from .macos_tree import (
     list_infos,
     name_of,
     role_of,
+    row_cells,
     row_text,
     tab_places,
     without_copies,
@@ -211,7 +212,7 @@ class MacDesktop:
             address=address,
             addresses=addresses,
             loading=macos_read.loading(roots) if browser else None,
-            texts=macos_read.texts(roots) if browser else None,
+            texts=macos_read.texts(roots, deadline) if browser else None,
             app_names=macos_apps.names(bundle) if bundle else (),
             areas=read.areas,
             outline=read.outline,
@@ -440,10 +441,9 @@ class MacDesktop:
         deadline = time.monotonic() + 0.4
         fallback: Element | None = None
         for i, candidate in enumerate(chain[:6]):
-            node, _ = macos_read.walk(
-                candidate, None, deadline=deadline, max_nodes=60,
-                web=i <= page,
-            )
+            # A row that is not read completely can't be known again, so a click on it would be refused.
+            nodes = macos_read.MAX_NODES if ax.get(candidate, "AXRole") == "AXRow" else 60
+            node, _ = macos_read.walk(candidate, None, deadline=deadline, max_nodes=nodes, web=i <= page)
             if node is None or node.role in ("AXWindow", "AXWebArea", "AXSheet"):
                 break
             parent_role = ax.get(chain[i + 1], "AXRole") if i + 1 < len(chain) else ""
@@ -517,9 +517,19 @@ class MacDesktop:
         return handle
 
     def _same_row(self, ref: Any, handle: Handle, name: str) -> bool:
-        node, _ = macos_read.walk(
-            ref, None, deadline=time.monotonic() + 0.3, max_nodes=200, web=handle.web
+        cells = handle.wide_rows.get(ref)
+        if cells == ():
+            return False  # not all of it was read, so nothing tells
+        node, cut = macos_read.walk(
+            ref, None, deadline=time.monotonic() + 0.3, web=handle.web, only=[place for place, _ in cells or ()]
         )
+        if cells:
+            if cut or node is None or row_cells(node) != cells:
+                return False
+            # A row of controls may have no cell text. Its own name still has to match.
+            return any(text for _, text in cells) or name_of(node, "row") == name
+        if cut and handle.web:
+            return False  # too wide to read in time, and two rows without the rest of their words look the same
         return (name_of(node, "row") if node else "") == name or bool(
             node and handle.row_text and row_text(node) == handle.row_text)
 

@@ -287,6 +287,9 @@ class Address(StrEnum):
     UNREADABLE = "can’t be read"  # browsers only: it may be any website
 
 
+MANY_TEXTS = 100  # pieces of text in all of a loaded page; with as many it isn't only a header. Unfinished ones had up to 62, long ones 127
+
+
 @dataclass(slots=True)
 class Observation:
     app: str
@@ -305,7 +308,7 @@ class Observation:
     # Whether a browser is still getting its page, or the next one while the old one still shows. None: it doesn't say.
     # "Loaded" is no promise: a script may bring the content later.
     loading: bool | None = None
-    texts: int | None = None  # pieces of text in the browser's page, as far as it was read, also out of view. None: not known
+    texts: int | None = None  # pieces of text in the browser's page, also out of view. Exact only below `MANY_TEXTS`. None: not known
     addresses: tuple[str, ...] = ()  # of every page in the window, also those that aren't websites
     app_names: tuple[str, ...] = ()  # what else the app is called: in the Dock, on disk
     areas: tuple[Area, ...] = ()  # which part of the window each element is in; () when a backend can't tell
