@@ -758,7 +758,7 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 
 ### The gate (`gate.py`)
 
-Clicks, double-clicks, typing, keys, sliders and opening send each input through `Gate`. Right before it, the gate checks that:
+Clicks, double-clicks, typing, keys, sliders, opening and web search send each input through `Gate`. Right before it, the gate checks that:
 
 1. the user hasn't stopped or paused the Request
 2. it isn't a dry run. Each kind of Action still says itself what it would have done
@@ -770,8 +770,11 @@ If not, it raises `Refused` and sends nothing. The model then looks again, and i
 The caller passes `Judged`: the Action, its latest reading of the screen, the target and the approved question. The gate doesn't read the
 screen, look for the target, ask or check the time limit. The rules stay in `approval.py`, and the checks of the backend come after it.
 
-Web search by address or address bar, checkboxes, dropdowns, `click_all`, closing a tab that shows no close button, quitting and scrolling
-still send input directly, with checks of their own.
+A web search by address or address bar is judged as that search at every input: bringing the browser to the front, `Cmd+L`, the query and
+Return. In Google's own search field it is judged as typing with Return. A refused input never makes it try another route.
+
+Checkboxes, dropdowns, `click_all`, closing a tab that shows no close button, quitting and scrolling still send input directly, with
+checks of their own.
 
 ### Several that look the same
 

@@ -1282,6 +1282,7 @@ class Agent:
         self._acted.append(action)
         self._after = obs
         final = action.last and not self._wants_more_than(f"{query} {engine} {words.did} search web google for")
+        judged = Judged(action, obs, goal=browser, approved=question)
         if engine == "google":
             if field is not None:
                 if self._has_unverified_edit(obs, field):
@@ -1300,8 +1301,8 @@ class Agent:
                     raise
                 except DesktopError:
                     pass  # nothing was sent; fall back to the explicit Google search URL
-            return self._search_google_url(action, obs, browser, words, final)
-        return self._search_address_bar(action, obs, browser, activate, words, final)
+            return self._search_google_url(judged, browser, words, final)
+        return self._search_address_bar(judged, browser, activate, words, final)
 
     def _search_google_field(self, action: Action, obs: Observation, field: Element,
                              words: Phrase, final: bool, question: str) -> Outcome | None:
@@ -1334,17 +1335,16 @@ class Agent:
             raise
         return self._verify_search(action, obs, obs, words, final, route="google_field")
 
-    def _search_google_url(self, action: Action, obs: Observation, browser: AppRef,
-                           words: Phrase, final: bool) -> Outcome | None:
+    def _search_google_url(self, judged: Judged, browser: AppRef, words: Phrase, final: bool) -> Outcome | None:
+        action, obs = judged.action, judged.obs
         url = search.google_url(action.text)
         if why := (approval.blocked(Action(Kind.OPEN), obs, target=url, never=self.never)
                    or approval.blocked_app(browser, self.never)):
             self._trace.write("blocked", action=words.ask, why=why)
             return self._told("refused", why)
         self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="google_url")
-        self.desktop.stop.check()
         try:
-            self.desktop.open(url, browser)
+            self._gate.open(judged, url, browser)
         except Paused:
             self._did.append(Did(action.kind, f"Tried to search Google for {quote(action.text)} (interrupted)", False))
             self._sure = False
@@ -1357,17 +1357,18 @@ class Agent:
             )
         return self._verify_search(action, obs, obs, words, final, route="google_url")
 
-    def _search_address_bar(self, action: Action, obs: Observation, browser: AppRef, activate: bool,
+    def _search_address_bar(self, judged: Judged, browser: AppRef, activate: bool,
                             words: Phrase, final: bool) -> Outcome | None:
+        """Each key is judged as the search it is part of, on the latest reading."""
+        action, obs = judged.action, judged.obs
         query = action.text
         cur = obs
         activated = False
         if activate:
             self._event("status", f"Opening {browser.name}")
             self._trace.write("action", action=f"Open {browser.name}", tool=action.kind, engine=action.engine)
-            self.desktop.stop.check()
             try:
-                self.desktop.open(browser)
+                self._gate.open(judged, browser)
             except Paused:
                 self._did.append(Did(action.kind, f"Tried to open {browser.name} (interrupted)", False))
                 self._sure = False
@@ -1414,7 +1415,6 @@ class Agent:
             cur = ready
             self._after = cur
 
-        self.desktop.stop.check()
         if why := approval.blocked(action, cur, target=browser, never=self.never):
             self._trace.write("blocked", action=words.ask, why=why)
             if activated:
@@ -1423,7 +1423,7 @@ class Agent:
             return self._told("refused", why)
         self._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="address_bar")
         try:
-            self.desktop.key("cmd+l")
+            self._gate.key(replace(judged, obs=cur), "cmd+l")
         except Paused:
             did = f"Tried to focus the browser address bar for {quote(query)} (interrupted)"
             if activated:
@@ -1490,9 +1490,8 @@ class Agent:
                 after=focused,
             )
 
-        self.desktop.stop.check()
         try:
-            self.desktop.type_text(query)
+            self._gate.type_text(replace(judged, obs=focused), query)
         except Paused:
             self._did.append(Did(action.kind, f"Tried to search the web for {quote(query)} (interrupted)", False))
             self._sure = False
@@ -1545,9 +1544,8 @@ class Agent:
                 after=typed,
             )
 
-        self.desktop.stop.check()
         try:
-            self.desktop.key("return")
+            self._gate.key(replace(judged, obs=typed), "return")
         except Paused:
             self._did.append(Did(action.kind, f"Typed {quote(query)} in the address bar (interrupted)", False))
             self._sure = False
