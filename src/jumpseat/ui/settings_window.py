@@ -1,7 +1,6 @@
 """The PySide6 Settings window with macOS top toolbar tabs."""
 from __future__ import annotations
 
-import logging
 import os
 from collections.abc import Callable
 from dataclasses import replace
@@ -37,7 +36,6 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
-from ..diagnostics import redacted
 from ..never import Never
 from ..voice.download import SpeechDownload
 from . import native, theme
@@ -48,8 +46,6 @@ from .permissions_tab import PermissionsTab
 from .setup_actions import SetupActions
 from .speech_form import SpeechSelector
 from .system_tab import SystemTab
-
-log = logging.getLogger(__name__)
 
 WIDTH = 620
 
@@ -204,7 +200,8 @@ class SettingsWindow(QMainWindow):
         self.model_stack.addWidget(self.local_form)
         page_layout.addWidget(self.model_stack)
 
-        self.memory_card = MemoryCard(save_memory=self.apply_memory)
+        self.memory_card = MemoryCard()
+        self.memory_card.changed.connect(self._sync_footer)
         page_layout.addWidget(self.memory_card)
 
         self.load_error = QLabel("")
@@ -395,20 +392,6 @@ class SettingsWindow(QMainWindow):
             self._on_never_changed()
         return True
 
-    def apply_memory(self, requests: int, minutes: int) -> bool:
-        current = settings.read_existing()
-        updated = replace(current, remember_requests=requests, remember_minutes=minutes)
-        settings.save(updated)
-        self._loaded_settings = replace(
-            self._loaded_settings,
-            remember_requests=requests,
-            remember_minutes=minutes,
-        )
-        self.load_error.hide()
-        if self._on_memory_changed is not None:
-            self._on_memory_changed()
-        return True
-
     def apply_approve(self, mode: str) -> bool:
         current = settings.read_existing()
         updated = replace(current, approve=mode)
@@ -445,6 +428,13 @@ class SettingsWindow(QMainWindow):
             return False
         if use == "local" and self.local_form.is_downloading():
             return False
+        use_dirty = use != self._loaded_settings.use
+        model_dirty = (
+            use_dirty
+            or self.model_form.is_dirty()
+            or self.model_form.current_host() in self._changed_hosts
+        ) if use == "cloud" else (use_dirty or self.local_form.is_dirty())
+        memory_dirty = use == "cloud" and self.memory_card.is_dirty()
         try:
             had_config = os.path.lexists(settings.path())
             current = settings.read_existing()
@@ -458,16 +448,21 @@ class SettingsWindow(QMainWindow):
             cloud_models = current.cloud_models
             cloud_thinking = current.cloud_thinking
             cloud_tiers = current.cloud_tiers
+            remember_requests = current.remember_requests
+            remember_minutes = current.remember_minutes
             if use == "cloud":
                 to_record = (current.cloud, next_cloud) if had_config else (next_cloud,)
                 cloud_models = settings.with_saved_cloud_model(cloud_models, *to_record)
                 cloud_thinking = settings.with_saved_cloud_thinking(cloud_thinking, *to_record)
                 cloud_tiers = settings.with_saved_cloud_tier(cloud_tiers, *to_record)
+                remember_requests, remember_minutes = self.memory_card.draft_memory()
             updated = replace(
                 current, use=use,
                 cloud=next_cloud,
                 local=self.local_form.draft_local() if use == "local" else current.local,
                 approve=approve_mode,
+                remember_requests=remember_requests,
+                remember_minutes=remember_minutes,
                 cloud_models=cloud_models,
                 cloud_thinking=cloud_thinking,
                 cloud_tiers=cloud_tiers,
@@ -496,13 +491,17 @@ class SettingsWindow(QMainWindow):
             saved_tiers=dict(updated.cloud_tiers),
         )
         self.local_form.mark_saved(updated.local)
+        self.memory_card.mark_saved(updated.remember_requests, updated.remember_minutes)
         self.speech_form.mark_saved(updated.speech)
         self.system_tab.set_mode(updated.use, updated.local.model, updated.speech)
         self._test_message = ""
         self._test_ok = True
         self._saved_message = "Applied"
         self._sync_footer()
-        if self._on_applied is not None:
+        if memory_dirty and not model_dirty:
+            if self._on_memory_changed is not None:
+                self._on_memory_changed()
+        elif self._on_applied is not None:
             self._on_applied()
         return True
 
@@ -706,6 +705,7 @@ class SettingsWindow(QMainWindow):
             return
         error = self.model_form.validation_error()
         dirty = (use_dirty or self.model_form.is_dirty()
+                 or self.memory_card.is_dirty()
                  or self.model_form.current_host() in self._changed_hosts)
         if dirty:
             self._saved_message = ""
@@ -742,24 +742,20 @@ class SettingsWindow(QMainWindow):
 
 
 class _StillSlider(QSlider):
-    """The wheel scrolls the tab over it. It would change and save the setting on the way."""
+    """The wheel scrolls the tab over it instead of nudging the slider."""
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         event.ignore()
 
 
 class MemoryCard(QFrame):
-    """Cloud Memory sliders on the Model tab. Saves immediately without reloading the model."""
+    """Cloud Memory sliders on the Model tab."""
 
-    def __init__(
-        self,
-        *,
-        save_memory: Callable[[int, int], bool] | None = None,
-        parent: QWidget | None = None,
-    ) -> None:
+    changed = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("memoryCard")
-        self._save_memory = save_memory
         self._requests = settings.Settings().remember_requests
         self._minutes = settings.Settings().remember_minutes
         self._build()
@@ -812,7 +808,6 @@ class MemoryCard(QFrame):
         )
         self.requests_label.setBuddy(self.requests_slider)
         self.requests_slider.valueChanged.connect(self._on_requests_changed)
-        self.requests_slider.sliderReleased.connect(self._commit)
         layout.addWidget(self.requests_slider)
 
         self._divider2 = self._make_divider()
@@ -842,15 +837,7 @@ class MemoryCard(QFrame):
         )
         self.minutes_label.setBuddy(self.minutes_slider)
         self.minutes_slider.valueChanged.connect(self._on_minutes_changed)
-        self.minutes_slider.sliderReleased.connect(self._commit)
         layout.addWidget(self.minutes_slider)
-
-        self.error_label = QLabel("")
-        self.error_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.error_label.setWordWrap(True)
-        self.error_label.setFont(theme.font(11.5))
-        self.error_label.hide()
-        layout.addWidget(self.error_label)
 
     @staticmethod
     def _make_divider() -> QFrame:
@@ -871,8 +858,15 @@ class MemoryCard(QFrame):
         self._requests = max(0, min(10, requests))
         self._minutes = max(1, min(60, minutes))
         self._sync_sliders()
-        self.error_label.clear()
-        self.error_label.hide()
+
+    def mark_saved(self, requests: int, minutes: int) -> None:
+        self.load_memory(requests, minutes)
+
+    def draft_memory(self) -> tuple[int, int]:
+        return self.requests_slider.value(), self.minutes_slider.value()
+
+    def is_dirty(self) -> bool:
+        return self.draft_memory() != (self._requests, self._minutes)
 
     def restyle(self, t: theme.Theme) -> None:
         c = semantic_colors(t)
@@ -896,7 +890,6 @@ class MemoryCard(QFrame):
         self.minutes_label.setStyleSheet(f"color: {theme.css(t.text)}")
         self.requests_value.setStyleSheet(f"color: {theme.css(t.muted)}")
         self.minutes_value.setStyleSheet(f"color: {theme.css(t.muted)}")
-        self.error_label.setStyleSheet(f"color: {theme.css(t.accent)}")
 
     def _sync_sliders(self) -> None:
         self.requests_slider.blockSignals(True)
@@ -910,39 +903,11 @@ class MemoryCard(QFrame):
 
     def _on_requests_changed(self, value: int) -> None:
         self.requests_value.setText(self._format_requests(value))
-        if not self.requests_slider.isSliderDown():
-            self._commit()
+        self.changed.emit()
 
     def _on_minutes_changed(self, value: int) -> None:
         self.minutes_value.setText(self._format_minutes(value))
-        if not self.minutes_slider.isSliderDown():
-            self._commit()
-
-    def _commit(self) -> None:
-        requests = self.requests_slider.value()
-        minutes = self.minutes_slider.value()
-        if requests == self._requests and minutes == self._minutes:
-            return
-        if self._save_memory is not None:
-            try:
-                ok = bool(self._save_memory(requests, minutes))
-            except Exception as error:
-                log.warning("Saving the Memory settings failed: %s", type(error).__name__,
-                            exc_info=redacted(error))
-                self._revert(str(error).strip().split("\n")[0])
-                return
-            if not ok:
-                self._revert("Could not save Memory settings to config.toml.")
-                return
-        self._requests = requests
-        self._minutes = minutes
-        self.error_label.clear()
-        self.error_label.hide()
-
-    def _revert(self, message: str) -> None:
-        self._sync_sliders()
-        self.error_label.setText(message)
-        self.error_label.show()
+        self.changed.emit()
 
 
 def _tab_icon(name: str, color: QColor) -> QIcon:

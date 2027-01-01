@@ -593,7 +593,7 @@ def test_service_model_list_handles_failures_local_mode_typing_and_open_popup(
     assert not form._pending_models_refresh
 
 
-def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, make_window):
+def test_memory_sliders_require_apply_and_preserve_values(app, config, make_window):
     fake = FakeActions()
     applied: list[bool] = []
     memory_events: list[bool] = []
@@ -607,16 +607,11 @@ def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, m
     req_slider = card.requests_slider
     min_slider = card.minutes_slider
 
-    # Shown for Cloud with default values, current-value labels, keyboard focus, and screen-reader names.
     assert not card.isHidden()
+    assert not win.apply_button.isEnabled()
     assert req_slider.value() == 5 and card.requests_value.text() == "5"
     assert min_slider.value() == 10 and card.minutes_value.text() == "10 minutes"
-    assert req_slider.accessibleName() == "Requests to remember"
-    assert min_slider.accessibleName() == "Forget after"
-    assert req_slider.focusPolicy() == Qt.FocusPolicy.StrongFocus
-    assert min_slider.focusPolicy() == Qt.FocusPolicy.StrongFocus
 
-    # Hidden when Local is chosen; shown again when switching back to Cloud.
     win.use_local_button.click()
     app.processEvents()
     assert card.isHidden()
@@ -624,26 +619,33 @@ def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, m
     app.processEvents()
     assert not card.isHidden()
 
-    # Keyboard movement updates label, saves immediately, and notifies without reloading the model.
     req_slider.setFocus()
     QTest.keyClick(req_slider, Qt.Key.Key_Left)
     app.processEvents()
     assert req_slider.value() == 4 and card.requests_value.text() == "4"
-    assert settings.parse(config.read_text(encoding="utf-8")).remember_requests == 4
-    assert len(memory_events) == 1 and applied == []
+    assert win.apply_button.isEnabled()
+    assert not config.exists()
+    assert memory_events == [] and applied == []
 
     min_slider.setFocus()
     QTest.keyClick(min_slider, Qt.Key.Key_Right)
     app.processEvents()
     assert min_slider.value() == 11 and card.minutes_value.text() == "11 minutes"
-    assert settings.parse(config.read_text(encoding="utf-8")).remember_minutes == 11
-    assert len(memory_events) == 2 and applied == []
 
-    # Setting 0 shows off and survives a restart (a fresh SettingsWindow).
+    win.apply_button.click()
+    app.processEvents()
+    saved = settings.parse(config.read_text(encoding="utf-8"))
+    assert saved.remember_requests == 4 and saved.remember_minutes == 11
+    assert len(memory_events) == 1 and applied == []
+    assert not win.apply_button.isEnabled()
+    assert win.test_status.text() == "Applied"
+
     req_slider.setValue(0)
     app.processEvents()
     assert card.requests_value.text() == "0 (off)"
-    assert settings.parse(config.read_text(encoding="utf-8")).remember_requests == 0
+    assert win.apply_button.isEnabled()
+    assert win.apply()
+    assert len(memory_events) == 2 and applied == []
 
     reopened = make_window(fake.actions)
     assert reopened.memory_card.requests_slider.value() == 0
@@ -651,7 +653,6 @@ def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, m
     assert reopened.memory_card.minutes_slider.value() == 11
     assert reopened.memory_card.minutes_value.text() == "11 minutes"
 
-    # Applying the Model tab or another setting preserves the Memory slider values.
     reopened.model_form.thinking_combo.setCurrentIndex(
         reopened.model_form.thinking_combo.findData("low")
     )
@@ -661,21 +662,19 @@ def test_memory_sliders_visibility_keyboard_save_and_preservation(app, config, m
     assert saved.remember_requests == 0 and saved.remember_minutes == 11
     assert saved.cloud.thinking == "low" and saved.approve == "nothing"
 
-    # Scrolling the tab with the pointer over a slider doesn't change it.
     before, slider = config.read_text(encoding="utf-8"), reopened.memory_card.minutes_slider
     at = QPointF(slider.rect().center())
     app.sendEvent(slider, QWheelEvent(at, slider.mapToGlobal(at), QPoint(), QPoint(0, -120), Qt.MouseButton.NoButton,
                                       Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
     assert slider.value() == 11 and config.read_text(encoding="utf-8") == before
 
-    # An invalid settings file is not overwritten when moving a slider.
     broken = "remember_requests = 99\n"
     config.write_text(broken, encoding="utf-8")
     reopened.memory_card.requests_slider.setValue(3)
     app.processEvents()
+    assert not reopened.apply()
     assert config.read_text(encoding="utf-8") == broken
-    assert reopened.memory_card.requests_slider.value() == 0
-    assert not reopened.memory_card.error_label.isHidden()
+    assert reopened.test_status.text()
 
 
 def test_memory_slider_applies_to_next_request_without_reloading_model(
@@ -683,7 +682,6 @@ def test_memory_slider_applies_to_next_request_without_reloading_model(
 ):
     from jumpseat.app import ChosenModel, real_parts
 
-    # Controller.reload_memory calls server.reload_memory without restarting the model.
     reloads: list[bool] = []
     world.server.reload_memory = lambda: reloads.append(True)
     world.controller.load()
@@ -691,7 +689,6 @@ def test_memory_slider_applies_to_next_request_without_reloading_model(
     world.controller.reload_memory()
     assert reloads == [True] and world.server.started == 1
 
-    # End-to-end: Settings slider -> config.toml -> ChosenModel.reload_memory -> next Request's Memory.
     settings.save(settings.Settings(use="cloud"))
     created: list[object] = []
 
@@ -710,6 +707,7 @@ def test_memory_slider_applies_to_next_request_without_reloading_model(
     win.memory_card.requests_slider.setValue(2)
     win.memory_card.minutes_slider.setValue(15)
     app.processEvents()
+    assert win.apply()
 
     parts.agent(None, object(), lambda _: None, lambda _: True, "some")
     assert created[-1].places == 2

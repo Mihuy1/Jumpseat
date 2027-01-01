@@ -60,8 +60,8 @@ so you do not need to restart Jumpseat:
   appear above **Untested models** when available. If a Request is running when you apply, the
   model swap waits until it finishes. Settings also includes **Custom (OpenAI-compatible)…** (not shown in Onboarding),
   which requires `https://` except on loopback addresses. When **Cloud** is chosen, the **Memory** sliders
-  **Requests to remember** (0–10, default 5) and **Forget after** (1–60 minutes, default 10) save at once and apply
-  from the next Request without reloading the model.
+  **Requests to remember** (0–10, default 5) and **Forget after** (1–60 minutes, default 10) save with **Apply** and
+  take effect from the next Request without reloading the model.
 - **Speech**: pick a Speech model, separately from the model above. **Local** recommends one of eight for the
   languages you speak, and shows download size, approximate Speed and Accuracy, and whether it fits your Mac. **Cloud** sends
   what you say to Google Gemini and uses your Gemini API key, with Gemini Transcribe 1 unless you pick another model;
