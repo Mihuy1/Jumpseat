@@ -50,7 +50,6 @@ def test_offered_only_for_cloud_with_multiple_eligible_checkboxes():
         (screen(el(1, "checkbox", "A", checked=False), el(2, "checkbox", "Disabled", checked=False, enabled=False)), HOST),
         (replace(two, truncated=True), HOST),
         (replace(two, app="Terminal"), HOST),
-        (replace(two, secure_input=True), HOST),
     ]:
         other = run(FakeDesktop(obs), finish(), host=host)
         assert "set_checked_many" not in tools(other)
@@ -272,11 +271,11 @@ def test_blocked_upfront_and_mid_batch(clock, monkeypatch):
     # Mid-batch during verification wait stops safely as unverified without touching the next checkbox.
     during_wait = FakeDesktop(boxes(("Email alerts", False), ("Push notifications", False)))
 
-    def click_into_secure(element, count=1):
+    def click_into_prompt(element, count=1):
         during_wait.sent.append(("click", element.name))
-        during_wait.now = replace(boxes(("Email alerts", True), ("Push notifications", False)), secure_input=True)
+        during_wait.now = replace(boxes(("Email alerts", True), ("Push notifications", False)), asks_permission=True)
 
-    during_wait.click = click_into_secure
+    during_wait.click = click_into_prompt
     wait_res = run(during_wait, batch([(1, "Email alerts"), (2, "Push notifications")], True), host=HOST)
     assert wait_res.outcome.status == "unverified"
     assert wait_res.sent == [("click", "Email alerts")]
@@ -284,7 +283,7 @@ def test_blocked_upfront_and_mid_batch(clock, monkeypatch):
     assert "Not set: “Push notifications”" in wait_res.outcome.message
 
     # Mid-batch after checkbox 1 verifies, before checkbox 2 clicks, refuses the remaining checkbox.
-    class SecureBeforeSecond(FakeDesktop):
+    class PromptBeforeSecond(FakeDesktop):
         verified_first = False
 
         def observe(self):
@@ -292,10 +291,10 @@ def test_blocked_upfront_and_mid_batch(clock, monkeypatch):
                 if not self.verified_first:
                     self.verified_first = True
                     return boxes(("Email alerts", True), ("Push notifications", False))
-                return replace(boxes(("Email alerts", True), ("Push notifications", False)), secure_input=True)
+                return replace(boxes(("Email alerts", True), ("Push notifications", False)), asks_permission=True)
             return super().observe()
 
-    between = SecureBeforeSecond(boxes(("Email alerts", False), ("Push notifications", False)))
+    between = PromptBeforeSecond(boxes(("Email alerts", False), ("Push notifications", False)))
     orig_check = between.stop.check
 
     def stall_after_first():

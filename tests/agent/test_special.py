@@ -6,6 +6,7 @@ import pytest
 from fake import FakeDesktop, FakeModel, call, click, el, finish, last, run, screen
 
 from jumpseat.agent import loop, prompt
+from jumpseat.desktop import base
 from jumpseat.never import Never
 from jumpseat.types import Address, AppRef
 
@@ -375,6 +376,33 @@ def test_a_link_redirect_waits_for_content_before_the_next_decision(clock):
     assert "Offer 5" in result.model.prompts[1]
     assert "could not verify" not in result.model.prompts[1]
     assert clock.now < 1.6
+
+
+@pytest.mark.parametrize(("focused", "more"), [
+    (True, {}), (False, {"secure_input": True}), (False, {"address": Address.UNREADABLE}),
+])
+def test_checkboxes_and_dropdowns_work_wherever_a_click_is_allowed(focused, more, clock, monkeypatch):
+    monkeypatch.setattr(base, "time", clock)
+    password = el(8, "textfield", "Password", secure=True, focused=focused)
+    second = el(2, "checkbox", "Send alerts", checked=False)
+    dropdown = replace(DROPDOWN, id=3, popup="languages", expanded=False)
+
+    def page(box=BOX, other=second, language=dropdown, *options):
+        return screen(box, other, language, *options, password, **more)
+
+    on, other_on = replace(BOX, checked=True), replace(second, checked=True)
+    opened = replace(dropdown, expanded=True, option_count=1)
+    d = FakeDesktop(page(), {
+        ("click", BOX.name): page(on),
+        ("click", second.name): page(on, other_on),
+        ("click", "Language"): page(on, other_on, opened, el(4, "row", "Deutsch", popup="languages")),
+        ("click", "Deutsch"): page(on, other_on, replace(dropdown, value="Deutsch")),
+    })
+    both = [{"id": 1, "title": BOX.name}, {"id": 2, "title": second.name}]
+    r = run(d, call("set_checked", id=1, checked=True), call("set_checked_many", targets=both, checked=True),
+            action("select_option", "Deutsch", id=3), host=HOST)
+    assert r.outcome.status == "done"
+    assert r.sent == [("click", name) for name in (BOX.name, second.name, "Language", "Deutsch")]
 
 
 def test_select_option_works_in_a_dialog_that_a_native_menu_hides():

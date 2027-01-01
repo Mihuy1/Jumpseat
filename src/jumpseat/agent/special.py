@@ -15,7 +15,7 @@ FIELDS = ("textfield", "textarea", "combobox")  # what a backend types into
 
 def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int]]:
     elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure and not e.closes]
-    if obs.truncated or obs.secure_input or (obs.focused and obs.focused.secure) or obs.address is Address.UNREADABLE:
+    if obs.truncated:
         return {}
     checked = frozenset(e.id for e in elements if e.role == "checkbox" and e.checked is not None)
     return {

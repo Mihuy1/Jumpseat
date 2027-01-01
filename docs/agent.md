@@ -343,10 +343,12 @@ Cloud models can set checkboxes and dropdowns when eligible controls have number
   A clipped, incomplete, unassociated, or ambiguous list is left open without choosing an option. Editable comboboxes
   use the existing tools. Controls that do not report the resulting value stay unverified.
 
-Checkboxes and dropdowns use the same Approval mode and desktop checks as other clicks. Each press and each wait for its result is in the run
-log, and choosing from a dropdown counts as one Action. If a press may have gone through but its result can't be seen, code never sends
-it again. When it was the last Action, the Request ends as `unverified`. Otherwise the model is told what could not be confirmed and decides
-from the new screen. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a press ends the Request.
+Checkboxes and dropdowns follow the same rules as other clicks: what is Blocked, Approval mode and desktop checks. They also work while a
+password field elsewhere has the keyboard, and on a page whose address can't be read unless sites are Blocked. Each press and each wait
+for its result is in the run log, and choosing from a dropdown counts as one Action. If a press may have gone through but its result can't
+be seen, code never sends it again. When it was the last Action, the Request ends as `unverified`. Otherwise the model is told what could
+not be confirmed and decides from the new screen. An ambiguous or disabled option, a new dialog, a Blocked window, or a Pause after a
+press ends the Request.
 
 For fixtures, use a stable accessible name and a separately readable current value for a dropdown. In the headless
 browser, put `aria-expanded` and `aria-controls` on the combobox and put the `option` or `menuitem` entries in the

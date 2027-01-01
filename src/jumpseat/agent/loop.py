@@ -1685,7 +1685,7 @@ class Agent:
         words = phrase(action, obs, target)
         step = len(self._did)
         try:
-            self._special_safe(action, obs, target)
+            self._special_safe(obs, target)
             if self.dry_run:
                 return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
             needs_click = not (
@@ -1699,7 +1699,7 @@ class Agent:
                     raise DesktopError(f"{CHANGED} on this step")
                 obs, target = found
                 action = replace(action, id=target.id)
-            before, current = self._special_fresh(action, obs, target)
+            before, current = self._special_fresh(obs, target)
             if action.kind == Kind.SET_CHECKED:
                 after, did, model_did = self._set_checked(action, before, current, words, step)
             else:
@@ -1733,16 +1733,11 @@ class Agent:
             return self._ended("done")
         return None
 
-    def _special_safe(self, action: Action, obs: Observation, element: Element) -> None:
-        why = approval.blocked(action, obs, element, never=self.never)
-        if not why and (obs.secure_input or (obs.focused and obs.focused.secure)):
-            why = "A password is being entered, so I’m keeping my hands off."
-        if not why and obs.address is Address.UNREADABLE:
-            why = "I can’t tell which page is in front."
-        if why:
+    def _special_safe(self, obs: Observation, element: Element) -> None:
+        if why := self._blocked(Action(Kind.CLICK), obs, element):
             raise Halt("refused", why)
 
-    def _special_fresh(self, action: Action, before: Observation, element: Element) -> tuple[Observation, Element]:
+    def _special_fresh(self, before: Observation, element: Element) -> tuple[Observation, Element]:
         try:
             now = self._observe(patient=False)
         except (DesktopError, Uncertain) as error:
@@ -1753,7 +1748,7 @@ class Agent:
                 or found is None or not _near(found, element) or not _valid_rect(found.rect)):
             self._revalidation_failed("special_target_changed", before, now)
             raise DesktopError(f"{CHANGED} on this step")
-        self._special_safe(action, now, found)
+        self._special_safe(now, found)
         return now, found
 
     def _special_click(self, action: Action, obs: Observation, element: Element, step: int, *,
@@ -1832,7 +1827,7 @@ class Agent:
                 # An unreadable intermediate browser address is common during navigation. Its
                 # content is never used, but the next read may reveal an allowed destination.
                 known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
-                if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
+                if self._blocked_place(known):
                     raise Halt("unverified", "A window that is off limits came to the front.")
                 if now.dialog and now.dialog != before.dialog:
                     raise Halt("unverified", _asks(now.dialog))
@@ -1841,7 +1836,7 @@ class Agent:
                 if _place_of(here) != _place_of(before):
                     raise Unseen("The window or page changed while I was checking the result.")
                 self.desktop.stop.check()
-                if now.address is not Address.UNREADABLE and ready(now):
+                if (now.address is not Address.UNREADABLE or before.address is Address.UNREADABLE) and ready(now):
                     verdict = "evidence"
                     return now
             verdict = "timeout"
@@ -1859,7 +1854,7 @@ class Agent:
             return element.checked is action.checked
 
         before, target, clicked = self._special_click(action, obs, target, step,
-                                                      refresh=lambda: self._special_fresh(action, obs, target),
+                                                      refresh=lambda: self._special_fresh(obs, target),
                                                       skip=ready)
         if not clicked:
             return before, False
@@ -1898,7 +1893,7 @@ class Agent:
                 except (DesktopError, Uncertain):
                     continue
                 known = replace(now, address=Address.NONE) if now.address is Address.UNREADABLE else now
-                if self._blocked_place(known) or now.secure_input or (now.focused and now.focused.secure):
+                if self._blocked_place(known):
                     if setting:
                         raise Halt("unverified", "A window that is off limits came to the front.")
                     break
@@ -1962,7 +1957,7 @@ class Agent:
         words = phrase(action, obs)
         try:
             for e in targets:
-                self._special_safe(Action(Kind.SET_CHECKED, id=e.id, checked=desired), obs, e)
+                self._special_safe(obs, e)
         except Halt as halt:
             if halt.status == "refused":
                 self._trace.write("blocked", action=words.ask, why=halt.why)
@@ -1998,7 +1993,6 @@ class Agent:
                 if time.monotonic() > self._deadline:
                     raise Halt("unverified", "I stopped here because it took too long.")
                 self.desktop.stop.check()
-                single = Action(Kind.SET_CHECKED, id=current.id, checked=desired)
                 now = self._observe(patient=False) if after is None else after
                 if now.dialog and now.dialog != obs.dialog:
                     raise Halt("unverified", _asks(now.dialog))
@@ -2009,7 +2003,7 @@ class Agent:
                 found = special.same_control(self.desktop, current, obs, now)
                 if found is None or not _valid_rect(found.rect):
                     raise Halt("unverified", f"I could not tell for sure where {names[current.id]} is now.")
-                self._special_safe(single, now, found)
+                self._special_safe(now, found)
                 if found.checked is None:
                     raise Halt("unverified", f"The state of {names[current.id]} is unknown.")
                 if found.checked is desired:
@@ -2024,7 +2018,7 @@ class Agent:
                         raise Halt("unverified", _asks(now.dialog))
                     if _place_of(now) != _place_of(obs) or now.window != obs.window or now.truncated:
                         raise Halt("unverified", f"{CHANGED}.")
-                    self._special_safe(single, now, found)
+                    self._special_safe(now, found)
                     if found.checked is None:
                         raise Halt("unverified", f"The state of {names[current.id]} is unknown.")
                     if found.checked is desired:
@@ -2096,7 +2090,7 @@ class Agent:
             return element.expanded is True or special.label(element.value) == wanted
 
         before, target, clicked = self._special_click(action, obs, target, step,
-                                                      refresh=lambda: self._special_fresh(action, obs, target), skip=no_open)
+                                                      refresh=lambda: self._special_fresh(obs, target), skip=no_open)
         if not clicked and special.label(target.value) == wanted:
             return before, f"{quote(action.text)} was already selected in {name_of(target, before)}", ""
 
@@ -2121,7 +2115,7 @@ class Agent:
         option = match(opened)
 
         def refresh_option() -> tuple[Observation, Element]:
-            now, current = self._special_fresh(Action(Kind.CLICK), opened, option)
+            now, current = self._special_fresh(opened, option)
             if match(now).id != current.id:
                 raise DesktopError("the dropdown options changed")
             return now, current
@@ -3136,7 +3130,8 @@ class Agent:
         if _place_of(before) != _place_of(now):
             return False
         if element.role == "checkbox":
-            if now.address is Address.UNREADABLE or now.window != before.window:
+            if (now.address is Address.UNREADABLE and before.address is not Address.UNREADABLE
+                    or now.window != before.window):
                 return False
             wanted = not element.checked
             found = next((e for e in now.elements if not e.closes and self.desktop.same(element, e)), None)
