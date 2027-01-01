@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 from .. import listing, spans
 from ..desktop.areas import main_text
-from ..desktop.base import PAGE_PATIENCE, Desktop, observe_page
+from ..desktop.base import PAGE_PATIENCE, Desktop, DesktopView, observe_page
 from ..model.client import (
     CUT_OFF_RETRY_TOKENS,
     CutOff,
@@ -51,7 +51,7 @@ from ..types import (
 from ..ui.panel_text import clean
 from . import addresses, approval, drawing, instant, reveal, scrolling, search, several, special
 from .addresses import app_name, host, open_tab, open_target, plain, website
-from .gate import Gate, Judged, Refused
+from .gate import Gate, Judged, Refused, read_only
 from .memory import Last, Memory, Repeat, background, backgrounds
 from .pages import Page, keep
 from .prompt import LONGEST_ANSWER, last_note, messages, not_complete, observation, parse, schema
@@ -149,7 +149,7 @@ class Agent:
                  runs: Path | None = None, never: Never = approval.NO_LIST,
                  memory: Memory | None = None, draws: bool = False, host: str | None = None) -> None:
         """`model`: None when there is no planning model, and then only Instant Actions are done."""
-        self.desktop, self.model, self.host = desktop, model, host  # `host`: of the service, when there is no model
+        self.desktop, self.model, self.host = read_only(desktop), model, host  # `host`: of the service, when there is no model
         self.on_event, self.confirm, self.dry_run = on_event, confirm, dry_run
         self.mode = mode  # may be changed while a request runs
         self.max_actions, self.max_seconds = max_actions, max_seconds
@@ -784,7 +784,7 @@ class Agent:
             if stone is None and ready or not left or not self._may_scroll(now):
                 self._part_of_it(together, column)
                 break
-            moved = self._move(together[0], stone and stone[0], far, wheel)
+            moved = self._move(now, together[0], stone and stone[0], far, wheel)
             if abs(moved) < 3:
                 if wheel:
                     self._part_of_it(together, column)
@@ -817,7 +817,7 @@ class Agent:
                 break
             self._trace.write("action", action="Scroll the folded text back to its start")
             with suppress(DesktopError):
-                self.desktop.reveal(top)
+                self._gate.reveal(Judged(Action(Kind.SCROLL), now), top)
             self.desktop.stop.wait(0.3)
             fresh = self._same_place(now, scrolled=True)
             if fresh is None:
@@ -843,9 +843,9 @@ class Agent:
         return not (len(self._did) >= self.max_actions or time.monotonic() > self._deadline
                     or approval.blocked(Action(Kind.SCROLL), now, never=self.never))
 
-    def _move(self, target: drawing.Found, stone: Element | None, far: float, wheel: bool) -> float:
+    def _move(self, obs: Observation, target: drawing.Found, stone: Element | None, far: float, wheel: bool) -> float:
         """Scrolls once, and returns by how much the target moved up. The mouse is only used when nothing else helps."""
-        part = target.places[0].parts[0]
+        part, judged = target.places[0].parts[0], Judged(Action(Kind.SCROLL), obs)
         words = "Scroll to it", "Scrolling to it", "Scrolled to it"
         self._event("action", words[1])
         self._trace.write("action", action=words[0], by=round(far), wheel=wheel)
@@ -853,9 +853,9 @@ class Agent:
         old = target.places[0].lines[0].y
         try:
             if wheel:
-                self.desktop.scroll("down" if far > 0 else "up", part.element, by=abs(far))
+                self._gate.scroll(judged, "down" if far > 0 else "up", part.element, abs(far))
             else:
-                self.desktop.reveal(stone or part.element)
+                self._gate.reveal(judged, stone or part.element)
             now = self._come_to_rest(part, old)
         except Paused:
             self._did.append(Did(Kind.SCROLL, f"{words[2]} (interrupted)", False))
@@ -1658,7 +1658,7 @@ class Agent:
             if (look := self.desktop.look_at(element)) is None:
                 return obs, element
             old = last = look[0]
-            self.desktop.reveal(element)
+            self._gate.reveal(Judged(Action(Kind.SCROLL), obs), element)
         except DesktopError:
             return obs, element
         start = time.monotonic()
@@ -2420,7 +2420,7 @@ class Agent:
         self._event("action", f"Scrolling to {quote(what)}")
         self.desktop.stop.check()
         self._sent = time.monotonic()
-        self.desktop.reveal(element)
+        self._gate.reveal(Judged(Action(Kind.SCROLL), obs), element)
         self._trace.write("action", action=f"Scroll to {quote(what)}")
         self._did.append(Did(Kind.SCROLL, did))
         self._screen = self._settle(obs, False)
@@ -2915,7 +2915,7 @@ class Agent:
                 if (self._cloud and not unclear and element is not None and not element.secure
                         and (old := _old_value(element.value))):
                     model_did = f"{did} from {old}"
-            elif action.kind == Kind.SCROLL and (went := self._scroll(action, obs, element)) is not None:
+            elif action.kind == Kind.SCROLL and (went := self._scroll(judged)) is not None:
                 said = scrolling.told_by if isinstance(went, scrolling.Moved) else scrolling.told
                 did, unclear = said(went, element, scrolling.in_dialog(obs))
                 words = words._replace(did=did)
@@ -3221,16 +3221,17 @@ class Agent:
                 gate.key(judged, action.text)
             case Kind.SCROLL:
                 by = scrolling.distance(self.desktop, obs, element, action.screens)
-                self.desktop.scroll(action.direction, element or main_text(obs), by=by)
+                gate.scroll(judged, action.direction, element or main_text(obs), by)
             case Kind.TYPE if element is None:
                 self._press_letters(judged)
             case Kind.TYPE:
                 self._type(judged)
 
-    def _scroll(self, action: Action, obs: Observation, element: Element | None) -> scrolling.Went | None:
+    def _scroll(self, judged: Judged) -> scrolling.Went | None:
         """To a place, or by a distance, in the part that `element` is in, or in the main part: the dialog when one is in
         front. None, with nothing sent, for a distance where it can't be read how far the part is scrolled: then it goes
         by the wheel as before, in `_send`."""
+        action, obs, element = judged.action, judged.obs, judged.element
         part = element or scrolling.anchor(obs)
         if part is None and action.percent is None:
             return None
@@ -3241,9 +3242,12 @@ class Agent:
         def may() -> bool:
             return self.desktop.window_key() == obs.window_key and self._may_scroll(obs)
 
+        move = partial(self._gate.move, judged)
+
         if action.percent is not None:
-            went = scrolling.go_to(self.desktop, part, action.percent / 100, main, may)
-        elif (went := scrolling.go_by(self.desktop, part, action.screens, action.direction == "down", main, may)) is None:
+            went = scrolling.go_to(self.desktop, move, part, action.percent / 100, main, may)
+        elif (went := scrolling.go_by(self.desktop, move, part, action.screens, action.direction == "down", main,
+                                       may)) is None:
             return None
         goal = action.percent if action.percent is not None else f"{action.direction} {action.screens or 'usual'}"
         self._trace.write("scroll", goal=goal, ways=went.ways, seconds=round(went.seconds, 2),
@@ -4157,7 +4161,7 @@ def _old_value(value: str | None) -> str:
     return cleaned if len(cleaned) <= 90 else cleaned[:89] + "…"
 
 
-def _clicked_change(element: Element, obs: Observation, desktop: Desktop, after: Observation | None = None) -> str:
+def _clicked_change(element: Element, obs: Observation, desktop: DesktopView, after: Observation | None = None) -> str:
     """For a cloud model: the old value of a confirmed toggle, option button or popup dropdown change. `after`: None when
     the control itself was read and has changed."""
     if element.secure or after is not None and _place_of(obs) != _place_of(after):

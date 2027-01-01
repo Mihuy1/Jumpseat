@@ -1,7 +1,7 @@
 """Scrolling a part of the window to a place, and telling where it got. The model only says where to; code moves, reads the
 position again and says the truth, as for sliders. Measured in docs/research/scrolling.md; decision 48.
 
-The way to a place: up to MOVES moves, each by `Desktop.move` (which picks how), each followed by waiting until the part
+The way to a place: up to MOVES moves, each by `Gate.move` (the desktop picks how), each followed by waiting until the part
 stands still. Before every move the agent checks the stop key, the window and its limits (`may`)."""
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from ..desktop.areas import main_text
-from ..desktop.base import Desktop
+from ..desktop.base import DesktopView
 from ..types import END, DesktopError, Element, Observation, Position, StaleTarget, Uncertain
 from . import feeds
 from .words import part_with, screens_of, to_place
@@ -83,7 +83,7 @@ def anchor(obs: Observation, main: Element | None = None) -> Element | None:
     return next((e for e in obs.elements if e.id in front and not e.secure), None)
 
 
-def where(desktop: Desktop, obs: Observation, main: Element | None = None) -> Position | None:
+def where(desktop: DesktopView, obs: Observation, main: Element | None = None) -> Position | None:
     """Of the main part, for the line the model sees."""
     part = anchor(obs, main)
     try:
@@ -114,7 +114,7 @@ def percent(now: Position) -> str:
     return "the top" if now.top else "the bottom" if now.bottom else f"{min(99, max(1, round(now.share * 100)))}%"
 
 
-def distance(desktop: Desktop, obs: Observation, element: Element | None, count: float | None) -> float | None:
+def distance(desktop: DesktopView, obs: Observation, element: Element | None, count: float | None) -> float | None:
     """Points for a number of screens, by what the part shows. None: the usual amount."""
     if count is None:
         return None
@@ -127,7 +127,8 @@ def distance(desktop: Desktop, obs: Observation, element: Element | None, count:
     return count * height if height else None
 
 
-def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Callable[[], bool]) -> Went:
+def go_to(desktop: DesktopView, move: feeds.Move, element: Element, goal: float, main: bool,
+          may: Callable[[], bool]) -> Went:
     """Moves the part that `element` is in to `goal`, 0 to 1 of its length. `main`: it stands for the main part. `may`: whether
     another move may be made; it raises Stopped or Paused itself. DesktopError when nothing was sent."""
     began = time.monotonic()
@@ -138,7 +139,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
     if before.fits:
         if 0 < goal < 1:
             raise DesktopError("nothing further up or down could be found here, so there is nothing to scroll")
-        return _probe(desktop, element, main, may, went)
+        return _probe(desktop, move, element, main, may, went)
     if before.doubt and 0 < goal < 1:
         raise DesktopError("how long this part is can't be told here. Use scroll instead, or go to the top or the bottom")
     for _ in range(MOVES):
@@ -153,7 +154,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
             raise StaleTarget("the window changed before it could be scrolled")
         wheel = went.ways[-1:] == ["text"]  # else a text is asked for; after one, the rest is too near for another
         try:
-            went.ways.append(desktop.move(element, far, main, wheel))
+            went.ways.append(move(element, far, main, wheel))
         except DesktopError:
             if not went.ways:
                 raise
@@ -165,7 +166,7 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
         now = moved
     if goal >= 1 and now is not None and element.page:  # a native window's bar says where its end is: no wait for more
         try:
-            now, went.rounds, went.grows = feeds.more(desktop, element, main, may, before, now, began, _still, went.ways)
+            now, went.rounds, went.grows = feeds.more(desktop, move, element, main, may, before, now, began, _still, went.ways)
         except DesktopError as error:
             if not went.ways:
                 raise
@@ -176,12 +177,13 @@ def go_to(desktop: Desktop, element: Element, goal: float, main: bool, may: Call
     return went
 
 
-def _probe(desktop: Desktop, element: Element, main: bool, may: Callable[[], bool], went: Went) -> Went:
+def _probe(desktop: DesktopView, move: feeds.Move, element: Element, main: bool, may: Callable[[], bool],
+           went: Went) -> Went:
     """Nothing could be found further on, which may be all there is. It is at that end only if the wheel moves nothing."""
     if not may():
         raise StaleTarget("the window changed before it could be scrolled")
     began = time.monotonic()
-    went.ways.append(desktop.move(element, went.before.view.h * (1 if went.goal else -1), main, wheel=True))
+    went.ways.append(move(element, went.before.view.h * (1 if went.goal else -1), main, True))
     moved = _still(desktop, element, main, went.before)
     went.after = moved if moved is not None and _same(moved, went.before) else None
     went.seconds = time.monotonic() - began
@@ -223,7 +225,7 @@ def times(count: int) -> str:
     return "once" if count == 1 else f"{count} times"
 
 
-def _still(desktop: Desktop, element: Element, main: bool, before: Position, until: float = math.inf,
+def _still(desktop: DesktopView, element: Element, main: bool, before: Position, until: float = math.inf,
            far: float | None = None) -> Position | None:
     """The position once the part has begun to move and then stands still, or when nothing seems to come. `far`: points the
     wheel was turned by. Once it has gone about that far, no long wait is needed. Short of that it may still be on its way,
@@ -299,7 +301,7 @@ class Moved(Went):
         return self.after is not None and (self.about or self.end and self.moved * self.far > 0 and abs(self.moved) >= 1)
 
 
-def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, main: bool,
+def go_by(desktop: DesktopView, move: feeds.Move, element: Element, count: float | None, down: bool, main: bool,
           may: Callable[[], bool]) -> Moved | None:
     """Moves the part that `element` is in by `count` heights of what it shows. Small distances by the wheel, which is exact,
     bigger ones as to a place. None, with nothing sent, when where it is can't be read, or nothing could be found further on:
@@ -328,7 +330,7 @@ def go_by(desktop: Desktop, element: Element, count: float | None, down: bool, m
             raise StaleTarget("the window changed before it could be scrolled")
         wheel = probe or abs(rest) <= SMALL * now.view.h or went.ways[-1:] == ["text"]
         try:
-            went.ways.append(desktop.move(element, rest, main, wheel))
+            went.ways.append(move(element, rest, main, wheel))
         except DesktopError:
             if not went.ways:
                 raise

@@ -74,17 +74,17 @@ def test_a_title_far_above_pictures_is_not_taken_for_one_out_of_reach(monkeypatc
     page = Pictures(monkeypatch, at=5400)
     assert scrolling.line(page.position(None)) == ""
     with pytest.raises(DesktopError):
-        scrolling.go_to(page, LINE, 0.5, True, lambda *_: True)
-    assert scrolling.go_to(page, LINE, 0, True, lambda *_: True).reached and page.at == 0
+        scrolling.go_to(page, page.move, LINE, 0.5, True, lambda *_: True)
+    assert scrolling.go_to(page, page.move, LINE, 0, True, lambda *_: True).reached and page.at == 0
 
 
 def test_a_stuck_page_in_doubt_says_nothing_moved_and_never_claims_the_top(monkeypatch):
     page = Pictures(monkeypatch, at=5400, stuck=True)
-    went = scrolling.go_to(page, LINE, 0, True, lambda *_: True)
+    went = scrolling.go_to(page, page.move, LINE, 0, True, lambda *_: True)
     assert not went.reached and "nothing moved" in scrolling.told(went, None)[0]
     assert scrolling.line(page.position(None)) == ""
     page.stuck = False
-    assert scrolling.go_to(page, LINE, 0, True, lambda *_: True).reached and page.at == 0
+    assert scrolling.go_to(page, page.move, LINE, 0, True, lambda *_: True).reached and page.at == 0
 
 
 def test_a_gap_with_several_stray_texts_is_in_doubt_while_even_texts_are_not():

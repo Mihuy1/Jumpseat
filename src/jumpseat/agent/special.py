@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
-from ..desktop.base import Desktop
+from ..desktop.base import DesktopView
 from ..types import Address, Element, Kind, Observation
 from . import addresses, several
 from .approval import CONTENT
@@ -58,7 +58,7 @@ def warning_address(link: Element) -> str:
         return ""
 
 
-def same_control(desktop: Desktop, target: Element, before: Observation, now: Observation) -> Element | None:
+def same_control(desktop: DesktopView, target: Element, before: Observation, now: Observation) -> Element | None:
     if target.closes:
         found = several.find(desktop, target, before, now)
     else:
@@ -77,7 +77,7 @@ def same_control(desktop: Desktop, target: Element, before: Observation, now: Ob
     return found
 
 
-def stable_checkbox_peers(desktop: Desktop, target: Element, before: Observation, now: Observation) -> bool:
+def stable_checkbox_peers(desktop: DesktopView, target: Element, before: Observation, now: Observation) -> bool:
     """A renamed checkbox can be the first visible sign that a list reused its controls."""
     peers = [e for e in before.elements if e.role == "checkbox" and not desktop.same(target, e)]
     compared = False
@@ -96,7 +96,7 @@ def stable_checkbox_peers(desktop: Desktop, target: Element, before: Observation
     return compared
 
 
-def link_arrived(desktop: Desktop, link: Element, before: Observation, now: Observation, href: str) -> bool:
+def link_arrived(desktop: DesktopView, link: Element, before: Observation, now: Observation, href: str) -> bool:
     if now.loading or now.address is Address.UNREADABLE:
         return False
     surface_changed = (now.app_id, now.app, now.window_key) != (before.app_id, before.app, before.window_key)
@@ -127,7 +127,7 @@ def link_arrived(desktop: Desktop, link: Element, before: Observation, now: Obse
                for title in titles)
 
 
-def _new_tab_matches(desktop: Desktop, href: str, before: Observation, now: Observation) -> bool:
+def _new_tab_matches(desktop: DesktopView, href: str, before: Observation, now: Observation) -> bool:
     if before.tabs is None or now.tabs is None or now.truncated:
         return False
     old, tabs = before.elements, now.elements
@@ -138,7 +138,7 @@ def _new_tab_matches(desktop: Desktop, href: str, before: Observation, now: Obse
         not tab.selected and tab.id not in known and addresses.same_web_address(href, tab.href) for tab in tabs)
 
 
-def options(desktop: Desktop, dropdown: Element, before: Observation, now: Observation) -> list[Element] | None:
+def options(desktop: DesktopView, dropdown: Element, before: Observation, now: Observation) -> list[Element] | None:
     """The complete options of the open dropdown, or None without a complete, attributable list."""
     if now.truncated or now.shortened:
         return None

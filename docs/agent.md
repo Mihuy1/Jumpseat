@@ -19,7 +19,7 @@ goes directly to planning even if the Current window changed while waiting.
    schema. Cloud requests send the action schema through the API. Holo also gets a generic copy in the system prompt. Only ids on the list can be answered.
 3. **Check** (`approval.py`): blocked, or ask first, or go on. After a yes the screen is read again. If the target, the
    window or the text in a field changed, nothing is sent and the model decides anew.
-4. **Do it**, after showing the outline. Ordinary Actions send their input through [the gate](#the-gate-gatepy).
+4. **Do it**, after showing the outline. All input goes through [the gate](#the-gate-gatepy).
 5. **Verify** the result. When a control can confirm the final action directly, the request can end here. Otherwise the agent
    reads the window again. It normally waits for two readings to agree, up to 4 s or 10 s after opening something. A new page
    also gets time to load, as described below.
@@ -760,8 +760,9 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 
 ### The gate (`gate.py`)
 
-Clicks, double-clicks, typing, keys, sliders, opening, web search, groups (`click_all`, `close_tabs`), checkboxes, dropdowns, closing a
-tab and quitting an app send each input through `Gate`. Right before it, the gate checks that:
+`Gate` is the only way for the agent to send input. Everything else in `agent/` gets a `DesktopView`, which can only read: the input
+methods of `Desktop` are missing from it. `tests/test_lint.py` also fails when other agent code calls one. Right before each input, the
+gate checks that:
 
 1. the user hasn't stopped or paused the Request
 2. it isn't a dry run. Each kind of Action still says itself what it would have done
@@ -782,7 +783,8 @@ screen after selecting. Quitting is judged by the app that is closed.
 
 A checkbox is judged as a click on it. Opening a dropdown and choosing its option are two clicks, and the option is judged as a menu item.
 
-Scrolling still sends input directly, with checks of its own.
+Scrolling and bringing things into view send many small moves and never ask, so only 1 to 3 are checked. Other checks
+while scrolling, such as of the time limit, stay outside the gate.
 
 ### Several that look the same
 

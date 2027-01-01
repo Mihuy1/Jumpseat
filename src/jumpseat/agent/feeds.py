@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
-from ..desktop.base import Desktop
+from ..desktop.base import DesktopView
 from ..types import Element, Position
 
 ROUNDS = 5  # moves at most to the end, those before the first wait too
@@ -20,11 +20,12 @@ LOOK = 0.1  # seconds between readings while waiting
 MORE = 0.25  # of a screen that the length has to grow by to count as more: a long page read at its top and at its bottom
 # differed by 68 points, as other texts are furthest out there. A feed adds a post or more at a time.
 
-Settle = Callable[[Desktop, Element, bool, Position, float], Position | None]
+Move = Callable[[Element, float, bool, bool], str]  # `Gate.move`
+Settle = Callable[[DesktopView, Element, bool, Position, float], Position | None]
 
 
-def more(desktop: Desktop, element: Element, main: bool, may: Callable[[], bool], before: Position, now: Position,
-         began: float, settle: Settle, ways: list[str]) -> tuple[Position | None, int, bool]:
+def more(desktop: DesktopView, move: Move, element: Element, main: bool, may: Callable[[], bool], before: Position,
+         now: Position, began: float, settle: Settle, ways: list[str]) -> tuple[Position | None, int, bool]:
     """From the end of the part, or where more has come below it: waits for more and goes to the end again while it grows.
     `before`: where the part was before the first move; `ways`: the moves so far, to which those made here are added.
     Returns the position afterwards (None: it can't be read now), the moves to the end in all when more loaded (0 when
@@ -52,14 +53,14 @@ def more(desktop: Desktop, element: Element, main: bool, may: Callable[[], bool]
             return ended(now, True)
         if not may():
             return ended(now)
-        ways.append(desktop.move(element, now.below + now.view.h, main))
+        ways.append(move(element, now.below + now.view.h, main, False))
         moved = settle(desktop, element, main, now, deadline)
         if moved is None:
             return ended(None)
         now = moved
 
 
-def _wait(desktop: Desktop, element: Element, main: bool, now: Position, room: float, until: float) -> Position | None:
+def _wait(desktop: DesktopView, element: Element, main: bool, now: Position, room: float, until: float) -> Position | None:
     """The position once the part has grown beyond `room`, or the last one at `until`."""
     while time.monotonic() < until:
         desktop.stop.wait(min(LOOK, max(0.0, until - time.monotonic())))

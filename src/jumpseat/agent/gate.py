@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Any, cast
 
-from ..desktop.base import Desktop
+from ..desktop.base import Desktop, DesktopView
 from ..types import Action, AppRef, DesktopError, Element, Kind, Observation
 from .words import dialogs
 
@@ -24,6 +25,24 @@ class Judged:
     goal: AppRef | str = ""  # where an open action goes, or the app that is closed
     browser: AppRef | None = None  # where a website opens; None is the default one
     approved: str = ""  # the question the user said yes to
+
+
+_READS = {*vars(DesktopView), *DesktopView.__annotations__}
+
+
+class _ReadOnly:
+    def __init__(self, desktop: Desktop) -> None:
+        self._desktop = desktop
+
+    def __getattr__(self, name: str) -> Any:
+        if name not in _READS:
+            raise AttributeError(f"{name} can't be used outside the gate")
+        return getattr(self._desktop, name)
+
+
+def read_only(desktop: Desktop) -> DesktopView:
+    """The desktop for the rest of the agent: input methods are missing from it."""
+    return cast(DesktopView, _ReadOnly(desktop))
 
 
 class Gate:
@@ -79,6 +98,19 @@ class Gate:
     def set_slider(self, judged: Judged, element: Element, to: float, share: bool) -> float | None:
         self._check(judged)
         return self._desktop.set_slider(element, to, share)
+
+    def scroll(self, judged: Judged, direction: str, element: Element | None, by: float | None) -> None:
+        """Scrolling, here and in the next two, never needs a question."""
+        self._check_blocked(judged)
+        self._desktop.scroll(direction, element, by=by)
+
+    def reveal(self, judged: Judged, element: Element) -> None:
+        self._check_blocked(judged)
+        self._desktop.reveal(element)
+
+    def move(self, judged: Judged, element: Element, far: float, main: bool, wheel: bool) -> str:
+        self._check_blocked(judged)
+        return self._desktop.move(element, far, main, wheel)
 
     def return_after_typing(self, typed: Judged, now: Observation, fields: list[Element]) -> None:
         """The yes to typing covers Return in that field only. `now`: the screen after typing. `fields`: what on it may be

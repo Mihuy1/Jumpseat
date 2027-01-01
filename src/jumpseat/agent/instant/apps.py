@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import NamedTuple
 
-from ...desktop.base import Desktop
+from ...desktop.base import DesktopView
 from ...desktop.macos_apps import looks_like_path_or_scheme, whole_name
 from ...types import Action, AppRef, DesktopError, Kind, Observation, SeveralApps
 from .. import approval, words
@@ -94,7 +94,7 @@ def recognize(
     text: str,
     obs: Observation,
     *,
-    desktop: Desktop | None = None,
+    desktop: DesktopView | None = None,
     resolve_app: Callable[[str], AppRef] | None = None,
 ) -> Action | None:
     """Match a whole open/switch Request for an app, tab or website against Open precedence rules.

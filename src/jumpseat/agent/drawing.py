@@ -10,7 +10,7 @@ from itertools import pairwise
 from typing import Any
 
 from .. import spans
-from ..desktop.base import Desktop
+from ..desktop.base import DesktopView
 from ..desktop.macos_tree import intersect
 from ..listing import BEYOND
 from ..types import (
@@ -95,7 +95,7 @@ class Found:
 
 
 def find(marks: tuple[dict[str, Any], ...], ids: frozenset[int], seen: Observation, now: Observation,
-         desktop: Desktop) -> tuple[list[Found], int]:
+         desktop: DesktopView) -> tuple[list[Found], int]:
     """The marks with a place on the page as it is `now`, and how many have none. `ids` are the ones the model was shown, in
     `seen`."""
     places, found, lost = _Places(seen, now, ids, desktop), [], 0
@@ -128,12 +128,12 @@ def find(marks: tuple[dict[str, Any], ...], ids: frozenset[int], seen: Observati
     return found, lost
 
 
-def again(id: int, ids: frozenset[int], seen: Observation, now: Observation, desktop: Desktop) -> Element | None:
+def again(id: int, ids: frozenset[int], seen: Observation, now: Observation, desktop: DesktopView) -> Element | None:
     """The thing with that number in `seen`, as it is `now`."""
     return _Places(seen, now, ids, desktop)._again(id)
 
 
-def written(text: Element, words: str, desktop: Desktop) -> Rect | None:
+def written(text: Element, words: str, desktop: DesktopView) -> Rect | None:
     """Where these words are in a text, or all of it when they name it (or a picture). None when they aren't in it, or it
     can't be told exactly."""
     if text.role == PICTURE:
@@ -171,7 +171,7 @@ def _reuse_anchor(hit: tuple[Place, Element | None] | None, on: dict[str, Any], 
     return place
 
 
-def draw(found: list[Found], now: Observation, desktop: Desktop) -> Drawing | None:
+def draw(found: list[Found], now: Observation, desktop: DesktopView) -> Drawing | None:
     """What to put on the screen. None when another window is in front."""
     window = desktop.look_at_window()
     if window is None or window[0] != now.window_key:
@@ -190,7 +190,7 @@ def draw(found: list[Found], now: Observation, desktop: Desktop) -> Drawing | No
     return Drawing(marks, now.elements, window, held, tuple(owners))
 
 
-def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
+def measure(place: Place, desktop: DesktopView, column: Column | None) -> bool:
     """Where it is now. False when it is gone, or can't be told exactly."""
     lines, shown, held = [], True, []
     keep = _sampled(place.parts)
@@ -229,7 +229,7 @@ def measure(place: Place, desktop: Desktop, column: Column | None) -> bool:
     return True
 
 
-def settle(found: list[Found], desktop: Desktop,
+def settle(found: list[Found], desktop: DesktopView,
            column: Column | Callable[[Found], Column | None] | None = None,
            *, retries: int = 3,
            trim: Callable[[Place, Column], None] | None = None) -> tuple[list[Found], list[Found]]:
@@ -264,7 +264,7 @@ def settle(found: list[Found], desktop: Desktop,
     return [f for i, f in enumerate(active) if i not in unstable], dropped
 
 
-def _measure_one(place: Place, desktop: Desktop, column: Column | None,
+def _measure_one(place: Place, desktop: DesktopView, column: Column | None,
                  trim: Callable[[Place, Column], None] | None) -> bool:
     if not measure(place, desktop, column):
         return False
@@ -293,7 +293,7 @@ def written_in(passage: Passage, element: Element) -> bool:
     return same or not passage.where and element.page and element.rect.contains(*passage.element.rect.center)
 
 
-def _held(things: list[Element], desktop: Desktop) -> list[tuple[Element, Look]]:
+def _held(things: list[Element], desktop: DesktopView) -> list[tuple[Element, Look]]:
     """What shows later whether a marked place is still the same: all that is in it, or some of very much."""
     things = [e for e in things if e.handle is not None and not e.secure]
     out = []
@@ -307,7 +307,7 @@ def _held(things: list[Element], desktop: Desktop) -> list[tuple[Element, Look]]
 
 
 class _Places:
-    def __init__(self, seen: Observation, now: Observation, ids: frozenset[int], desktop: Desktop) -> None:
+    def __init__(self, seen: Observation, now: Observation, ids: frozenset[int], desktop: DesktopView) -> None:
         self.seen, self.now, self.ids, self.desktop = seen, now, ids, desktop
         self.sure: list[Rect] | None = None  # None while finding unambiguous anchors
         # Marks that have their place, as shape, words and thing. The same again means another place that says so.
