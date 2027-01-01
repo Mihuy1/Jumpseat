@@ -747,7 +747,11 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     is known. If none or several fit, only its own container's name and the dialog count. Everything else is judged by what was found at the point.
   - One text can hold several things to press, such as "Edit Delete Share". If the words the model wants to click are next to each other in the text,
     they are judged too. Words such as "the", "button" and "file" don't count for that (`part_named`).
+  - A yes to typing with Return covers Return in that field only. If the keyboard has left the field by then and Return would ask
+    on the new screen, it isn't pressed. The model is told so and decides anew, and a serious action it then chooses asks as usual.
 - **"nothing"** never asks.
+- **In both modes** the Return after typing into a field isn't pressed when a new dialog opened and the keyboard is no longer in that field
+  (`Agent._return_is_for`). While the keyboard is still in the field, or a list of suggestions took it without a dialog, Return is pressed.
 
 ### Several that look the same
 

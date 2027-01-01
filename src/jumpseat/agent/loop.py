@@ -3292,7 +3292,7 @@ class Agent:
                 raise
         if action.submit:
             try:
-                self._has_keyboard(element, obs)
+                self._return_is_for(element, obs)
                 self.desktop.key("return")
             except (DesktopError, Uncertain) as error:
                 raise NoReturn(str(error)) from error
@@ -3311,7 +3311,7 @@ class Agent:
         return any(p == place and self._same_edit_field(old, element)
                    for p, old in self._unverified_edits)
 
-    def _has_keyboard(self, element: Element, obs: Observation) -> None:
+    def _has_keyboard(self, element: Element, obs: Observation) -> Observation:
         """Uncertain unless keys go to that field: a click or typing may have opened something else. A
         list of suggestions that took the focus is fine."""
         now = self._observe()
@@ -3320,6 +3320,19 @@ class Agent:
                 or any(e.secure for e in now.elements if e.focused)
                 or fields and not any(_same_field(e, element) for e in fields)):
             raise Uncertain("something else has the keyboard now")
+        return now
+
+    def _return_is_for(self, element: Element, obs: Observation) -> None:
+        """Uncertain if Return would now answer a new dialog or do something serious outside that field. The
+        approval was for Return in the field only."""
+        now = self._has_keyboard(element, obs)
+        # Some dropdowns take text but aren't reported as editable.
+        if any(e.focused and (e.editable or e.role == element.role) and _same_field(e, element) for e in now.elements):
+            return
+        if now.dialog and now.dialog != obs.dialog:
+            raise Uncertain("a dialog opened and the field no longer has the keyboard")
+        if self._question(Action(Kind.KEY, text="return"), now, None):
+            raise Uncertain("the field no longer has the keyboard, and Return may do something serious there")
 
     def _watch(self, before: Observation, now: Observation) -> None:
         """Nothing was done between these two looks, so what differs changes by itself."""

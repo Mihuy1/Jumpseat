@@ -306,6 +306,25 @@ def test_no_return_in_another_window():
     assert "Typed “x” into “Search”, but did not press Return" in r.outcome.message
 
 
+@pytest.mark.parametrize("mode, dialog", [("some", "Delete everything?"), ("nothing", "Delete everything?"), ("some", "")])
+def test_no_return_on_a_button_that_took_the_keyboard_while_typing(mode, dialog):
+    opened = screen(el(1, "textfield", "Name"), el(2, "button", "Delete", focused=True), dialog=dialog)
+    r = run(FakeDesktop(screen(el(1, "textfield", "Name", focused=True)), {("set_text", "Name", "x"): opened}),
+            call("type", id=1, text="x", submit=True), finish(), mode=mode)
+    assert r.sent == [("set_text", "Name", "x")] and r.asked == []
+    assert "did not press Return" in r.model.prompts[1] and r.outcome.status != "done"
+
+
+@pytest.mark.parametrize("now", [
+    screen(el(1, "textfield", "Search"), el(2, "listitem", "cats and dogs", focused=True)),
+    screen(el(1, "textfield", "Search", focused=True), el(2, "button", "Delete"), dialog="Delete everything?"),
+], ids=["suggestions", "still in the field"])
+def test_return_while_suggestions_or_the_field_in_a_new_dialog_have_the_keyboard(now):
+    r = run(FakeDesktop(screen(el(1, "textfield", "Search", focused=True)), {("set_text", "Search", "cats"): now}),
+            call("type", id=1, text="cats", submit=True), finish())
+    assert r.sent == [("set_text", "Search", "cats"), ("key", "return")]
+
+
 # Where "open" goes
 
 MAIL = AppRef("Mail", "com.apple.mail")
