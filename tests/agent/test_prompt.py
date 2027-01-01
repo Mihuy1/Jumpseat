@@ -96,6 +96,15 @@ def test_cloud_finish_and_answer_schema(draws, blocked):
     assert answer == {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
     assert finish == {"type": "object", "properties": {"tool_name": {"const": "finish"}},
                       "required": ["tool_name"], "additionalProperties": False}
+    without_finish = tool_names(prompt.schema(draws=draws, blocked=blocked, cloud=True, can_finish=False))
+    assert "finish" not in without_finish and {"answer", "ask"} <= without_finish
+
+
+def test_a_blocked_window_on_the_first_decision_offers_no_finish():
+    shape = prompt.schema(frozenset(), blocked=True, cloud=True, can_finish=False)
+    assert tool_names(shape) == {"open", "ask", "answer"}
+    first = prompt.messages("request", [], "screen", cloud=True, listed=False, can_finish=False)
+    assert first[-1]["content"] == "<observation>\nscreen\n</observation>"  # no reminder before there is a tool output
 
 
 def test_local_completion_keeps_legacy_answer():

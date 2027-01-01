@@ -75,6 +75,50 @@ def test_cloud_finish_cannot_claim_work_or_draw_anything():
     assert (o.status, o.message, o.answer, o.drawing, r.sent) == ("unverified", "I didn’t do anything.", "", None, [])
 
 
+def finish_offered(model):
+    """For every Decision, whether `finish` was in the schema. The reminder, if there is one, has to say the same."""
+    out = []
+    for shape, messages in zip(model.schemas, model.all_messages, strict=True):
+        tools = {t["properties"]["tool_name"]["const"] for t in shape["properties"]["tool_call"]["anyOf"]}
+        last = messages[-1]["content"]
+        text = last if isinstance(last, str) else last[-1]["text"]
+        reminder = text.split("</observation>")[1]
+        assert "answer" in tools and bool(reminder) is (len(messages) > 3)
+        assert ("use finish" in reminder) is ("finish" in tools and bool(reminder))
+        out.append("finish" in tools)
+    return out
+
+
+def gone():
+    raise DesktopError("the control moved")
+
+
+@pytest.mark.parametrize("first, then", [
+    (call("inspect_screen"), {}), (call("read_page"), {}), (click(2), {("click", "Like"): gone}),
+], ids=["inspect_screen", "read_page", "failed"])
+def test_cloud_finish_is_not_offered_before_an_action_has_run(first, then):
+    desktop = FakeDesktop(LIST, {("click", "Mail from Tom"): MAIL, **then})
+    r = run(desktop, first, click(1), last(finish()), host="model.test", request="Open the mail")
+    assert finish_offered(r.model) == [False, False, True]
+    assert r.outcome.message == "Clicked “Mail from Tom”."
+
+
+def test_cloud_finish_is_offered_after_an_interrupted_action():
+    def interrupted():
+        desktop.stop.pause(0.03)
+        desktop.stop.check()
+
+    desktop = FakeDesktop(LIST, {("click", "Like"): interrupted})
+    r = run(desktop, click(2), last(finish()), host="model.test", request="Click Like")
+    assert finish_offered(r.model) == [False, True]
+    assert r.outcome.status == "unverified" and "(interrupted)" in r.outcome.message
+
+
+def test_cloud_answer_says_that_nothing_is_needed():
+    r = run(FakeDesktop(LIST), last(call("answer", content="Mail is already open.")), host="model.test", request="Open Mail")
+    assert (r.outcome.status, r.outcome.answer, r.sent) == ("done", "Mail is already open.", [])
+
+
 def test_cloud_finish_cannot_override_a_failed_action():
     r = run(FakeDesktop(LIST), last(click(2)), last(finish()), host="model.test", request="Click Like")
     assert r.sent == [("click", "Like")] and len(r.model.prompts) == 2

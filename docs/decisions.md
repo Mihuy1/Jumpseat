@@ -89,8 +89,10 @@ field, Safari's sidebar, and browsers that don't mark their tabs as tabs.
 ## 30. Answers are shown, and the last request is remembered
 2026-12-22. How it works now: "Answers" and "Earlier Requests" in [agent.md](agent.md). How much a cloud model remembers was changed in entry 72.
 
-- **The model's words are shown only as an answer to a question.** What was done is told by code, because a model also claims things it
-  didn't do. A cloud model has `answer` for the first and `finish` for the second; Holo has one tool, and says which it is in `asked_to_know`.
+- **The model's words are shown only as an answer to a question, or to say that no Action is needed.** What was done is told by code,
+  because a model also claims things it didn't do. A cloud model has `answer` for the first and `finish` for the second, which it gets
+  only once an Action has run. So `answer` also says that what was asked for is already in place, if the Screen list shows it. Holo has
+  one tool, and says which it is in `asked_to_know`.
 - **Memory is tied to the service and the Blocked list it was made with.** So nothing said to the local model goes to the cloud later.
 - **A Request that names something Blocked is not remembered.** A stopped, denied or failed one is: that is when "the other one" is said.
 
