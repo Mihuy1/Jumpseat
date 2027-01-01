@@ -758,8 +758,8 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
 
 ### The gate (`gate.py`)
 
-Clicks, double-clicks, typing, keys, sliders, opening, web search, groups (`click_all`, `close_tabs`), closing a tab and quitting an app
-send each input through `Gate`. Right before it, the gate checks that:
+Clicks, double-clicks, typing, keys, sliders, opening, web search, groups (`click_all`, `close_tabs`), checkboxes, dropdowns, closing a
+tab and quitting an app send each input through `Gate`. Right before it, the gate checks that:
 
 1. the user hasn't stopped or paused the Request
 2. it isn't a dry run. Each kind of Action still says itself what it would have done
@@ -778,7 +778,9 @@ Each thing in a group is judged when its turn comes, with the question asked for
 again. Selecting a tab to close it is judged as closing it. So is its close button afterwards, and cmd+w as that key, both on the
 screen after selecting. Quitting is judged by the app that is closed.
 
-Checkboxes, dropdowns and scrolling still send input directly, with checks of their own.
+A checkbox is judged as a click on it. Opening a dropdown and choosing its option are two clicks, and the option is judged as a menu item.
+
+Scrolling still sends input directly, with checks of its own.
 
 ### Several that look the same
 

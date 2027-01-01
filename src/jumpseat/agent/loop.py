@@ -1764,15 +1764,15 @@ class Agent:
         click = Action(Kind.CLICK, text=element.name)
         words = phrase(click, obs, element)
 
-        def question(point: Element, at: Observation) -> str:
-            return self._question(click, at, replace(point, role="menuitem") if option else point)
+        def judged(target: Element) -> Element:
+            return replace(target, role="menuitem") if option else target
 
         if skip and skip(element):
             return obs, element, False
         if not element.enabled:
             raise DesktopError("the control is disabled")
         self._event("action", words.doing)
-        granted = question(element, obs)
+        granted = self._question(click, obs, judged(element))
         if granted and not self._allowed(granted):
             self._denied = words.ask
             raise Halt("stopped", f"You didn’t allow it: {words.ask}")
@@ -1785,7 +1785,7 @@ class Agent:
                         and time.monotonic() - self._last_observed[1] < FRESH_LOOK)
         if not fresh_enough:
             obs, element = refresh()
-        if question(element, obs) != granted or (granted and _fields(obs) != _fields(old)):
+        if self._question(click, obs, judged(element)) != granted or (granted and _fields(obs) != _fields(old)):
             self._revalidation_failed("special_approval_changed", old, obs)
             raise DesktopError(f"{CHANGED} on this step")
         if skip and skip(element):
@@ -1799,7 +1799,7 @@ class Agent:
         self._trace.write("action", action=words.ask, tool=action.kind)
         did, paused = words.did, None
         try:
-            self.desktop.click(element)
+            self._gate.click(Judged(click, obs, judged(element), approved=granted), element)
         except (Uncertain, Paused) as error:
             did = f"Tried to click {name_of(element, obs)}"
             if isinstance(error, Paused):
