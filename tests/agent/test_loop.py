@@ -11,6 +11,7 @@ from jumpseat.types import (
     Area,
     Column,
     DesktopError,
+    Line,
     Passage,
     Rect,
     Uncertain,
@@ -304,6 +305,53 @@ def test_no_return_in_another_window():
     assert r.sent == [("set_text", "Search", "x")]
     assert r.outcome.status == "unverified"
     assert "Typed “x” into “Search”, but did not press Return" in r.outcome.message
+
+
+@pytest.mark.parametrize("mode, dialog", [("some", "Delete everything?"), ("nothing", "Delete everything?"), ("some", "")])
+def test_no_return_on_a_button_that_took_the_keyboard_while_typing(mode, dialog):
+    opened = screen(el(1, "textfield", "Name"), el(2, "button", "Delete", focused=True), dialog=dialog)
+    r = run(FakeDesktop(screen(el(1, "textfield", "Name", focused=True)), {("set_text", "Name", "x"): opened}),
+            call("type", id=1, text="x", submit=True), finish(), mode=mode)
+    assert r.sent == [("set_text", "Name", "x")] and r.asked == []
+    assert "did not press Return" in r.model.prompts[1] and r.outcome.status != "done"
+
+
+IN_DIALOG = Area("dialog", (1, 2))
+
+
+@pytest.mark.parametrize("now", [
+    screen(el(1, "textarea", "Message", focused=True), dialog="New message"),
+    screen(el(1, "textfield", "Search", value="cats"), el(2, "text", "0 results"), el(3, "button", "Delete", focused=True),
+           dialog="Search 0 results",
+           outline=(Line(kind="dialog", lines=(Line(1), Line(2), Line(kind="dialog", lines=(Line(3),)))),)),
+], ids=["another field in the same place", "a dialog on top of the old one"])
+def test_no_return_in_what_came_up_while_typing_in_a_dialog(now):
+    start = screen(el(1, "textfield", "Search", focused=True), el(2, "text", "0 results"), dialog="Search 0 results",
+                   areas=(IN_DIALOG,))
+    r = run(FakeDesktop(start, {("set_text", "Search", "cats"): now}), call("type", id=1, text="cats", submit=True), finish(),
+            mode="nothing")
+    assert r.sent == [("set_text", "Search", "cats")] and r.outcome.status != "done"
+
+
+@pytest.mark.parametrize("focused", [True, False])
+def test_return_when_only_the_text_of_the_dialog_changed_while_typing(focused):
+    start = screen(el(1, "textfield", "Search", focused=True), el(2, "text", "0 results"), dialog="Search 0 results",
+                   areas=(IN_DIALOG,))
+    now = screen(el(1, "textfield", "Search", value="cats"), el(2, "listitem", "cats and dogs", focused=focused),
+                 dialog="Search 5 results", areas=(IN_DIALOG,))
+    r = run(FakeDesktop(start, {("set_text", "Search", "cats"): now}), call("type", id=1, text="cats", submit=True), finish())
+    assert r.sent == [("set_text", "Search", "cats"), ("key", "return")]
+
+
+@pytest.mark.parametrize("now", [
+    screen(el(1, "textfield", "Search"), el(2, "listitem", "cats and dogs", focused=True)),
+    screen(el(1, "textfield", "Search", focused=True), el(2, "button", "Delete"), dialog="Delete everything?"),
+    screen(el(1, "textfield", "Clear search", value="cats", focused=True)),
+], ids=["suggestions", "still in the field", "a field with a new name"])
+def test_return_while_suggestions_or_the_field_in_a_new_dialog_have_the_keyboard(now):
+    r = run(FakeDesktop(screen(el(1, "textfield", "Search", focused=True)), {("set_text", "Search", "cats"): now}),
+            call("type", id=1, text="cats", submit=True), finish())
+    assert r.sent == [("set_text", "Search", "cats"), ("key", "return")]
 
 
 # Where "open" goes

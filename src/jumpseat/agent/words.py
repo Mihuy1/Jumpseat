@@ -171,6 +171,25 @@ def agree_around(element: Element, obs: Observation) -> str:
     return ""
 
 
+def dialogs(obs: Observation) -> list[set[int]]:
+    """The ids of what is in each dialog on the Screen list, also in one that is inside another."""
+    found: list[set[int]] = []
+
+    def visit(lines: tuple[Line, ...], around: tuple[set[int], ...]) -> None:
+        for line in lines:
+            here = around
+            if line.element is None and line.kind == "dialog":
+                found.append(set())
+                here = (*around, found[-1])
+            elif line.element is not None:
+                for ids in around:
+                    ids.add(line.element)
+            visit(line.lines, here)
+
+    visit(obs.outline, ())
+    return found
+
+
 def _path_to(lines: tuple[Line, ...], target_id: int) -> tuple[Line, ...] | None:
     for line in lines:
         if line.element == target_id:

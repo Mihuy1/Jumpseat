@@ -419,6 +419,18 @@ def test_google_search_does_not_fallback_on_uncertain_typing():
     assert "uncertain" in r.model.prompts[1]
 
 
+def test_google_search_says_that_it_typed_when_a_dialog_holds_return_back():
+    google = {"app": "Safari", "app_id": "com.apple.Safari", "window": "Google",
+              "url": "https://www.google.com/", "address": Address.WEBSITE}
+    field = el(1, "combobox", "Search", search=True, page=True, editable=True)
+    opened = screen(field, el(2, "button", "Delete", focused=True), dialog="Delete everything?", **google)
+    r = run(FakeDesktop(screen(field, **google), {("set_text", "Search", "cats"): opened}, apps=APPS),
+            web_search("cats", engine="google"), finish(), request="google cats", host="api.example")
+    assert r.sent == [("set_text", "Search", "cats")] and r.outcome.status == "unverified"
+    for told in (r.outcome.message, r.model.prompts[1]):
+        assert "Typed “cats” into the Google search field, but did not press Return" in told and "uncertain" not in told
+
+
 # --- Dry run, confirmation, approval mode, pause, stop ------------------------------------------
 
 
