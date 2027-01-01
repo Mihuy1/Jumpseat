@@ -61,6 +61,7 @@ from .words import (
     NOT_NAMES,
     Phrase,
     Surroundings,
+    dialogs,
     name_of,
     named_around,
     phrase,
@@ -1305,14 +1306,13 @@ class Agent:
         except NoReturn as error:
             if not error.verified:
                 self._record_unverified_edit(obs, field)
-            if not error.verified or isinstance(error.__cause__, Uncertain):
                 return self._finish_search_failure(
                     action, f"Tried to search Google for {quote(query)}, but typing was uncertain",
                     f"Typing into the Google search field was uncertain ({error}), so I did not press Return",
                 )
             return self._finish_search_failure(
-                action, f"Tried to search Google for {quote(query)}, but did not press Return",
-                f"Tried to search Google for {quote(query)}, but did not press Return: {error}",
+                action, f"Typed {quote(query)} into the Google search field, but did not press Return",
+                f"Typed {quote(query)} into the Google search field, but did not press Return: {error}",
             )
         except Uncertain as error:
             self._record_unverified_edit(obs, field)
@@ -3273,7 +3273,9 @@ class Agent:
             raise NoReturn(str(error)) from error
 
     def _type(self, action: Action, obs: Observation, element: Element) -> None:
+        written = action.text
         if not approval.replaces(action, element):
+            written = (element.value or "") + action.text
             if not element.focused:
                 self.desktop.click(element)
                 self._has_keyboard(element, obs)
@@ -3292,7 +3294,7 @@ class Agent:
                 raise
         if action.submit:
             try:
-                self._return_is_for(element, obs)
+                self._return_is_for(element, obs, written)
                 self.desktop.key("return")
             except (DesktopError, Uncertain) as error:
                 raise NoReturn(str(error)) from error
@@ -3311,25 +3313,42 @@ class Agent:
         return any(p == place and self._same_edit_field(old, element)
                    for p, old in self._unverified_edits)
 
-    def _has_keyboard(self, element: Element, obs: Observation) -> Observation:
+    def _has_keyboard(self, element: Element, obs: Observation, written: str | None = None) -> Observation:
         """Uncertain unless keys go to that field: a click or typing may have opened something else. A
-        list of suggestions that took the focus is fine."""
+        list of suggestions that took the focus is fine. `written`: what the field holds after typing."""
         now = self._observe()
         fields = [e for e in now.elements if e.focused and e.editable]
         if (now.window_key != obs.window_key or self._blocked_place(now)
                 or any(e.secure for e in now.elements if e.focused)
-                or fields and not any(_same_field(e, element) for e in fields)):
+                or fields and not any(_same_field(e, element) if written is None else self._is_filled(element, e, written)
+                                      for e in fields)):
             raise Uncertain("something else has the keyboard now")
         return now
 
-    def _return_is_for(self, element: Element, obs: Observation) -> None:
+    def _is_filled(self, element: Element, now: Element, written: str) -> bool:
+        """Whether `now` is the field that was typed into. Another one can come up in the same place, and the name of the
+        same one can change, so what it holds decides. Its name does only when that can't be read."""
+        if self.desktop.same(element, now):
+            return True
+        if not _same_field(element, now):
+            return False
+        if now.value is None:
+            return _name(element) == _name(now)
+        text = " ".join(written.split())
+        return bool(text) and " ".join(now.value.split()).startswith(text)
+
+    def _return_is_for(self, element: Element, obs: Observation, written: str) -> None:
         """Uncertain if Return would now answer a new dialog or do something serious outside that field. The
         approval was for Return in the field only."""
-        now = self._has_keyboard(element, obs)
+        now = self._has_keyboard(element, obs, written)
+        filled = [e for e in now.elements if self._is_filled(element, e, written)]
         # Some dropdowns take text but aren't reported as editable.
-        if any(e.focused and (e.editable or e.role == element.role) and _same_field(e, element) for e in now.elements):
+        if any(e.focused and (e.editable or e.role == element.role) for e in filled):
             return
-        if now.dialog and now.dialog != obs.dialog:
+        # The text of a dialog changes with what is found in it. It is the same one while the field is still in it.
+        inside = dialogs(now)
+        stayed = now.dialog == obs.dialog or any(e.id in ids for e in filled for ids in inside)
+        if len(inside) > len(dialogs(obs)) or now.dialog and not stayed or now.asks_permission and not obs.asks_permission:
             raise Uncertain("a dialog opened and the field no longer has the keyboard")
         if self._question(Action(Kind.KEY, text="return"), now, None):
             raise Uncertain("the field no longer has the keyboard, and Return may do something serious there")

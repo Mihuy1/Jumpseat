@@ -751,7 +751,10 @@ Saying in words what is left to do, instead of yes or no, was much worse: too ea
     on the new screen, it isn't pressed. The model is told so and decides anew, and a serious action it then chooses asks as usual.
 - **"nothing"** never asks.
 - **In both modes** the Return after typing into a field isn't pressed when a new dialog opened and the keyboard is no longer in that field
-  (`Agent._return_is_for`). While the keyboard is still in the field, or a list of suggestions took it without a dialog, Return is pressed.
+  (`Agent._return_is_for`). While the keyboard is still in the field, or a list of suggestions took it without a new dialog, Return is pressed.
+  - It is still the same field if the desktop says so, or if one with the same name or place holds the typed text. The name and role
+    decide only if the text can't be read. Return isn't pressed in another field that came up in the same place.
+  - A dialog whose text changed is still the same one while the field is in it and there are no more dialogs on the Screen list than before.
 
 ### Several that look the same
 
