@@ -152,18 +152,18 @@ class InputWatcher:
 - `Element.href` holds a link or tab address when the backend provides one. The agent uses it for verification and
   blocked-site checks. The cloud list can include a quoted HTTP(S) host, port and path. It leaves out credentials,
   queries and fragments. The full destination stays local for verification.
-- `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control or, for cloud models, text. A link uses
+- `click` takes `element` (the name, stored in `Action.text`) and `id` for any numbered control or, for cloud models, text or named picture. A link uses
   the ordinary click target checks, plus the check for a Blocked destination. `prompt.parse` reads an old cloud
   Decision using `open_link` as `Kind.CLICK`.
-- A `click` on a text's number becomes `Kind.LOOK` that keeps its `id`. When the text's place is known, `_act` clicks there and checks the
-  result as for a click on the control at that point. Otherwise the `id` is dropped and the text is found by sight, so the screen is
+- A `click` on a text's or picture's number becomes `Kind.LOOK` that keeps its `id`. When its place is known, `_act` clicks there and checks the
+  result as for a click on the control at that point. Otherwise the `id` is dropped and it is found by sight, so the screen is
   looked at once more before the Request ends as done.
-- `Listing.ids` are the numbered controls and `Listing.texts` the numbered texts. `schema(ids, texts=…)` allows texts only for
+- `Listing.ids` are the numbered controls and `Listing.texts` the numbered texts and pictures. `schema(ids, texts=…)` allows `texts` only for
   `click`, `double_click` and `click_all`. A place to mark can name either.
 - `Element.nameless` marks a button or link without a name. The Screen list includes them for both models.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
-- `Observation.outline` is what the Screen list is written from: a tree of `Line`s, each writing one element, naming a container
-  (`kind`, `name`) or describing a picture (`kind` is `types.PICTURE`, no element). For a control without a name, `Line.name` is
+- `Observation.outline` is what the Screen list is written from: a tree of `Line`s, each writing one element (including named pictures,
+  with `role == types.PICTURE`) or naming a container (`kind`, `name`). For a control without a name, `Line.name` is
   the text beside it. An element without a line isn't listed, so every backend has to give an outline. `Area.entries` holds
   element IDs and excludes tab close buttons.
 - `listing.describe(obs, limit, more)`: `limit` is 30,000 unless given. The agent gives `LOCAL_LIMIT` (12,000) for a local

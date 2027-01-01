@@ -11,6 +11,7 @@ from typing import Any
 
 from .. import spans
 from ..desktop.base import Desktop
+from ..desktop.macos_tree import intersect
 from ..listing import BEYOND
 from ..types import (
     PICTURE,
@@ -26,6 +27,8 @@ from ..types import (
     Passage,
     Rect,
 )
+from .serious import plain
+from .words import NOT_ITEM_NAMES
 
 SHAPES = ("circle", "box", "underline", "arrow")
 MOST = 12  # marks
@@ -131,11 +134,28 @@ def again(id: int, ids: frozenset[int], seen: Observation, now: Observation, des
 
 
 def written(text: Element, words: str, desktop: Desktop) -> Rect | None:
-    """Where these words are in a text, or all of it when they name it. None when they aren't in it, or it can't be told
-    exactly."""
+    """Where these words are in a text, or all of it when they name it (or a picture). None when they aren't in it, or it
+    can't be told exactly."""
+    if text.role == PICTURE:
+        if words and not _picture_matches(words, text.name):
+            return None
+        place = Place([Part(text)])
+        if not (measure(place, desktop, None) and place.shown):
+            return None
+        # Clip a partly visible native picture to its visible part so we never click outside it.
+        seen = intersect(place.lines[0], text.rect)
+        return seen if seen and seen.w >= 4 and seen.h >= 4 else None
     named = any(h.whole for h in spans.find([words], text.full or text.name))
     place = Place([Part(text, "" if named else words)])
     return place.lines[0] if measure(place, desktop, None) and place.shown else None
+
+
+def _picture_matches(words: str, name: str) -> bool:
+    if any(h.whole for h in spans.find([words], name)):
+        return True
+    said = set(plain(words).split())
+    wanted = said - NOT_ITEM_NAMES or said
+    return bool(wanted) and wanted <= set(plain(name).split())
 
 
 def _reuse_anchor(hit: tuple[Place, Element | None] | None, on: dict[str, Any], places: _Places) -> Place | None:
@@ -391,6 +411,9 @@ class _Places:
                 if not e.secure and not e.unshown}
         whole = any(h.whole for found in hits.values() for h in found)
         found = [e for e in self.now.elements if any(h.whole or not whole for h in hits.get(id(e), ()))]
+        non_pic = [e for e in found if e.role != PICTURE]
+        if non_pic and (near is None or near.role != PICTURE):
+            found = non_pic
         if not any(_letters(e.full or e.name) == _letters(words) for e in found) and (heading := self._heading(words)):
             return heading  # called just this, while what is in view only mentions it
         if not found:

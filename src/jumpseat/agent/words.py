@@ -148,7 +148,7 @@ def agree_around(element: Element, obs: Observation) -> str:
                 continue
             if line.element is not None:
                 el = elements.get(line.element)
-                if el is None or el.secure:
+                if el is None or el.secure or el.role == PICTURE:
                     continue
                 if el.role != "text":
                     controls += 1
@@ -313,7 +313,7 @@ def phrase(action: Action, obs: Observation, element: Element | None = None,
         case Kind.CLICK | Kind.LOOK:
             what = name_of(element, obs)
             by_number = action.id is not None and element
-            if action.kind == Kind.LOOK and not by_number and not (element and element.name and element.role != "text"):
+            if action.kind == Kind.LOOK and not by_number and not (element and element.name and element.role not in ("text", PICTURE)):
                 what = f"what looks like {quote(action.text)}"
             return Phrase(f"Click {what}", f"Clicking {what}", f"Clicked {what}")
         case Kind.TYPE:

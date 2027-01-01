@@ -80,8 +80,9 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
     for root in roots:
         reader.visit(root, (), "", None)
     reader.merge_texts()
+    reader.add_pictures(_new_pictures(reader))
     closers = reader.close_tabs(browser)
-    ordinary = [e for e in reader.elements if not e.closes]
+    ordinary = sorted((e for e in reader.elements if not e.closes), key=lambda e: reader.met[id(e)])
     # Reserve the late numbers for tab close buttons regardless of whether the browser shows them.
     elements = [*ordinary, *closers]
     tabs = {e.id: i for i, e in enumerate(ordinary, 1) if e.role == "tab"}
@@ -90,24 +91,27 @@ def read(roots: list[Node], usable: Rect | None = None, *, browser: bool) -> Rea
         if e.closes:
             e.closes = tabs[e.closes]
     where = {e.id: (reader.paths[id(e)], reader.nodes[id(e)]) for e in reader.elements}
-    controls = {where[e.id][1] for e in reader.elements if e.role not in ("row", "text")}
-    _label_from_neighbours([e for e in reader.elements if e.role != "text" or controls.isdisjoint(where[e.id][0])])
+    controls = {where[e.id][1] for e in reader.elements if e.role not in ("row", "text", PICTURE)}
+    _label_from_neighbours([
+        e for e in reader.elements if e.role not in ("text", PICTURE) or controls.isdisjoint(where[e.id][0])
+    ])
     reader.tell_twins_apart()
     return Read(
-        elements, _outline(reader, _new_pictures(reader), [e for e in closers if e.unshown], where),
+        elements, _outline(reader, [e for e in closers if e.unshown], where),
         areas(roots, ordinary, where), where, reader.omitted,
     )
 
 
 @dataclass(frozen=True, slots=True)
 class _Picture:
-    """A visible picture with a description. It isn't an element: there is nothing to act on."""
+    """A visible picture with a description, kept until nearby texts are merged so repeats can be dropped."""
 
     met: int  # its place in reading order, counted with the elements
     path: tuple[Node, ...]
     node: Node
     name: str
     rect: Rect  # what of it can be seen
+    context: str = ""
 
 
 class _Reader(_Builder):
@@ -178,7 +182,7 @@ class _Reader(_Builder):
                     and not _repeats_control(name, control)):
                 self._record_text(node, _raw_text(node), name, path, context, row)
         elif not role:
-            self._picture(node, path, control)
+            self._picture(node, path, context, control)
             inner = _container_name(node, context)
             if node.role == "AXWindow" or not self.repeats_title(node, inner):
                 context = inner
@@ -216,10 +220,23 @@ class _Reader(_Builder):
             self.after[id(e)] = self.controls
         return e
 
-    def _picture(self, node: Node, path: tuple[Node, ...], control: _Control | None) -> None:
+    def _picture(self, node: Node, path: tuple[Node, ...], context: str, control: _Control | None) -> None:
         if (node.role == "AXImage" and (name := own_text(node, maxsize)) and not _repeats_control(name, control)
                 and (seen := self._visible_text(node))):
-            self.pictures.append(_Picture(next(self.order), path, node, clean(name, 200), seen))
+            self.pictures.append(_Picture(next(self.order), path, node, clean(name, 200), seen, context))
+
+    def add_pictures(self, pictures: list[_Picture]) -> None:
+        for p in pictures:
+            e = Element(
+                id=0, role=PICTURE, name=p.name, rect=p.rect, enabled=p.node.enabled,
+                focused=p.node.focused, selected=p.node.selected, page=in_page(p.node),
+                context=p.context if p.context != p.name else "", native_id=p.node.identifier,
+                handle=Handle(p.node.ref, p.node.rect or p.rect, p.rect.center, p.name, web=p.node.web, press=False),
+            )
+            self.elements.append(e)
+            self.met[id(e)] = p.met
+            self.paths[id(e)] = p.path
+            self.nodes[id(e)] = p.node
 
     def _visible_text(self, node: Node) -> Rect | None:
         seen = node.visible
@@ -263,7 +280,7 @@ class _Reader(_Builder):
 
         def add_images() -> None:  # the paragraph is not walked again, so its pictures are met here
             for image in images:
-                self._picture(image, (*path, node), control)
+                self._picture(image, (*path, node), context, control)
 
         if not leaves:
             add_images()
@@ -339,7 +356,7 @@ class _Reader(_Builder):
         """The context of controls that are called the same is the text of the largest block that
         holds only one of them, and of a control without a name the nearest text. It is not written in the list, but
         confirmations, Serious actions and checking a control again go by it."""
-        controls = [e for e in self.elements if e.role not in ("text", "row") and not e.closes]
+        controls = [e for e in self.elements if e.role not in ("text", "row", PICTURE) and not e.closes]
         total = Counter(_called(e) for e in controls)
         held = Counter((id(n), _called(e)) for e in controls for n in self.paths[id(e)])
 
@@ -596,20 +613,19 @@ def _new_pictures(reader: _Reader) -> list[_Picture]:
 
 
 def _outline(
-    reader: _Reader, pictures: list[_Picture], synthetic: list[Element], where: Where,
+    reader: _Reader, synthetic: list[Element], where: Where,
 ) -> tuple[Line, ...]:
-    """From the elements and pictures up, so that a container with nothing in it never gets a line."""
+    """From the elements up, so that a container with nothing in it never gets a line."""
     shown = {e.id: e for e in reader.elements}
     own = {id(node): i for i, (_, node) in where.items()}
     cards = _repeated_cards(reader, where)
     top: list[_Open] = []
     lines: dict[int, _Open | None] = {}  # id(node) -> its line, None when it has none
     under: dict[int, _Open] = {}  # element id -> its line
-    met: list[tuple[int, tuple[Node, ...], _Picture | None]] = [
-        (reader.met[id(e)], (*where[e.id][0], where[e.id][1]), None) for e in reader.elements
+    met: list[tuple[int, tuple[Node, ...]]] = [
+        (reader.met[id(e)], (*where[e.id][0], where[e.id][1])) for e in reader.elements
     ]
-    met += [(p.met, p.path, p) for p in pictures]
-    for _, path, picture in sorted(met, key=lambda m: m[0]):
+    for _, path in sorted(met, key=lambda m: m[0]):
         into = top
         for step in path:
             if id(step) not in lines:
@@ -626,8 +642,6 @@ def _outline(
                     into.append(line)
             if line := lines[id(step)]:
                 into = line.lines
-        if picture:
-            into.append(_Open(None, PICTURE, picture.name, in_page(picture.node), []))
     for button in synthetic:
         under[button.closes].lines.insert(0, _Open(button.id, "", "", False, []))
     return tuple(line.closed() for line in top)

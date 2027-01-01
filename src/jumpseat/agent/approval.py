@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 
 from ..never import Never
-from ..types import Action, AppRef, Element, Kind, Observation
+from ..types import PICTURE, Action, AppRef, Element, Kind, Observation
 from . import search
 from .addresses import host
 from .serious import (
@@ -288,14 +288,17 @@ def _by_click(e: Element | None, obs: Observation, looked_for: str = "") -> str:
                 return f"The control contains {quote(caption)}. This may {verb(found)}."
     if e and e.role in CONTENT and e.role != "text" and not obs.dialog:
         return ""  # opening a thing, whatever its title says
-    labels = [(e.name if e else "").strip() or looked_for]
+    labels: list[tuple[str, Element | None]] = [((e.name if e else "").strip() or looked_for, e)]
     if e and e.role == "text":  # one text may hold several things to press
-        labels.append(part_named(looked_for, e.full or e.name))
-    return next(filter(None, (_by_label(plain(label), e, obs) for label in labels)), "")
+        labels.append((part_named(looked_for, e.full or e.name), e))
+    elif e and e.role == PICTURE and looked_for.strip():
+        # Judge what was looked for too: a by-sight click on "Send" landing on image "paper plane" must still ask.
+        labels.append((looked_for, e if part_named(looked_for, e.name) else None))
+    return next(filter(None, (_by_label(plain(label), target, obs) for label, target in labels)), "")
 
 
 def _by_label(label: str, e: Element | None, obs: Observation) -> str:
-    may_only_mention = e is not None and e.role == "text" and not obs.dialog
+    may_only_mention = e is not None and e.role in ("text", PICTURE) and not obs.dialog
     if may_only_mention:
         label = undecorated(label)
         found = told_to(SERIOUS, label, strict=True, needs_object=len(label.split()) > 4)
@@ -333,7 +336,7 @@ def _control_says(label: str, e: Element | None, obs: Observation) -> tuple[re.M
 def _double_click(action: Action, e: Element, obs: Observation) -> str:
     """Two presses are reserved for named things and controls that can take both safely."""
     if (not e.name.strip() or not e.enabled or e.editable or e.checked is not None or e.expanded is not None
-            or e.closes or e.unshown or e.role not in {"row", "button", "link", "text"}
+            or e.closes or e.unshown or e.role not in {"row", "button", "link", "text", PICTURE}
             or obs.dialog and e.role in {"button", "link"}):
         return "I can only double-click a named item or a control that can safely take two presses."
     single_press = any(ANSWERS.match(said) or SINGLE_PRESS.match(said) for said in map(undecorated, (e.name, action.text)))

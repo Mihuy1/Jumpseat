@@ -99,8 +99,8 @@ there, so begin it with a space or a line break if it needs one.
 never letter by letter.
 
 What the list does not show
-- click_by_sight finds one thing on a screenshot and clicks it. Use it for a picture, or something that should be in the \
-window but is not in the list.
+- click_by_sight finds one thing on a screenshot and clicks it. Use it for a picture without a number, or something that \
+should be in the window but is not in the list.
 - inspect_screen clicks nothing: it shows you the window. Use it when an answer or the next step depends on something \
 visual, such as a photo, chart, diagram, color, icon or layout. The picture comes with the next screen only: answer from \
 it as you would from the list, and keep in note what you still need from it later.
@@ -435,8 +435,8 @@ def _system(rules: str, draws: bool) -> str:
     return f"{rules}\n<output_format>\n{json.dumps(shape)}\n</output_format>"
 
 
-IMAGES = ('\n- An image "..." line describes a picture without a number: read it like text, '
-          "and use click_by_sight if you need to click it.")
+IMAGES = ('\n- An image "..." line describes a picture: read it like text. '
+          "Use its number when it has one, or click_by_sight when it does not.")
 _AFTER_INSPECT = "it as you would from the list, and keep in note what you still need from it later."
 
 

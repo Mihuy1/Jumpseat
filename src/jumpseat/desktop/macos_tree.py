@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from ..types import Element, ListInfo, Rect, number
+from ..types import PICTURE, Element, ListInfo, Rect, number
 
 MAX_NAME = 120
 MAX_VALUE = 2000
@@ -370,7 +370,7 @@ class _Builder:
             if seen is None or seen.h < min(READABLE, node.rect.h if node.rect else READABLE):
                 return
         element = Element(
-            id=0, role=role, name=clean(name, 200 if role == "text" else MAX_NAME), rect=seen,
+            id=0, role=role, name=clean(name, 200 if role in ("text", PICTURE) else MAX_NAME), rect=seen,
             value=value_of(node, role), enabled=node.enabled, focused=node.focused,
             selected=node.selected or (role == "tab" and node.value == 1),
             checked=checked_of(node, role), editable=node.editable and not node.secure,
@@ -392,7 +392,7 @@ class _Builder:
                 wide_rows[r.ref] = self._row_cells[r]
         element.handle = Handle(
             ref=node.ref, rect=node.rect or seen, point=click_point(node, role), name=element.name,
-            web=node.web, press=role not in ("row", "textfield", "textarea", "text"),
+            web=node.web, press=role not in ("row", "textfield", "textarea", "text", PICTURE),
             row_ref=row.ref if row else None, row_name=name_of(row, "row") if row else "",
             row_text=row_text(node if role == "row" else row) if role == "row" or row else "",
             wide_rows=wide_rows,
@@ -610,6 +610,8 @@ def by_itself(node: Node) -> Element | None:
         role = "" if not name or layout and not row_labels(node) else role
     elif role:
         name = name_of(node, role)
+    elif node.role == "AXImage" and (name := own_text(node)):
+        role = PICTURE
     else:
         name = _paragraph(node) if node.web else ""
         role = "text" if name else ""

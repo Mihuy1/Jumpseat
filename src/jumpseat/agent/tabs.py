@@ -25,7 +25,7 @@ def hide(obs: Observation, never: Never) -> Observation:
     def is_tab(e: Element) -> bool:
         """Or tells about one, such as the preview when the mouse is over it."""
         return not e.page and (e.role == "tab" or browser and (
-            e.role == "text" or area.get(e.id) in LISTS))
+            e.role in ("text", PICTURE) or area.get(e.id) in LISTS))
 
     gone = {e.id: e for e in obs.elements if is_tab(e)
             and (never.tab(e.name) or e.role == "tab" and e.rect in named)}
@@ -37,7 +37,7 @@ def hide(obs: Observation, never: Never) -> Observation:
     for line in _walk(obs.outline):  # what is inside a tab goes with it
         if line.element in gone:
             gone |= {i: e for inner in _walk(line.lines) if (i := inner.element) and (e := by_id.get(i))}
-    around = [e for e in gone.values() if e.role != "text"]
+    around = [e for e in gone.values() if e.role not in ("text", PICTURE)]
     gone |= {e.id: e for e in obs.elements  # its close button, or when it was used
              if not e.page and e.role != "tab" and (e.closes in gone or any(
                  area.get(e.id) == area.get(g.id) and g.rect.contains(*e.rect.center) for g in around))}

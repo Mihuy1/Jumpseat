@@ -70,14 +70,15 @@ from the line of its container, or of a button without a name.
 
 ## Numbers, quotes and states
 
-A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Disabled controls, password
-fields and picture descriptions have no number.
+A number in front means it can be clicked or typed into; `Listing.ids` is exactly those. Disabled controls and password
+fields have no number.
 
-For cloud models a text in view has a number too (`Listing.texts`), only for clicking it: an app doesn't always say that a text can be
-pressed. These texts have none, as a control stands for them:
+For cloud models a text or named picture in view has a number too (`Listing.texts`), only for clicking or double-clicking it: an
+app doesn't always say that a text or picture (such as a folder in Finder's icon view) can be pressed. These have none, as a control
+stands for them:
 
-- a text inside a control with a number. A row doesn't count, as it can hold several things;
-- a text with the same name as a numbered field, dropdown, slider, checkbox or radio button under the same parent in the
+- a text or picture inside a control with a number. A row doesn't count, as it can hold several things;
+- a text or picture with the same name as a numbered field, dropdown, slider, checkbox or radio button under the same parent in the
   Screen list. Jumpseat treats it as a label, ignoring a trailing colon or star.
 
 A button or link with the same name under the same parent doesn't take away the text's number. For example, a section
@@ -204,11 +205,13 @@ written in the list. A button without a name outside any card is told by the tex
 
 ## Picture descriptions
 
-A visible picture that has a description gets a line without a number, under what it is in:
+A visible picture that has a description gets an `image` line under what it is in:
 
     image "A bench in a workshop"
 
-There is nothing to click on such a line; a picture that can be pressed is a button. The line is left out when the description
+For cloud models a standalone picture gets a number too (`Listing.texts`), so it can be clicked or double-clicked by number
+without a screenshot, while Holo keeps it unnumbered. A picture inside a numbered control (other than a row) gets no number,
+and a picture that can be pressed natively is a button. The line is left out when the description
 only says again what is in the name (or reported value) of the control it is in, such as the icon that names a button, or
 what a text beside it says (at most 150 points to the side, 30 above or below). Whole words and numbers count, as for text. The
 name of a control beside it doesn't count. A description is cut after 160 characters. Pictures don't count towards the three

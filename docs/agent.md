@@ -208,16 +208,16 @@ and they count the same. When the two disagree, code takes what is named if exac
 name (`means_named`): a control, or else a text with a number. Only Holo, whose list has no numbers for texts, also gets a
 search by sight when its words fit a text and not the control it numbered (`means_other`).
 
-**A click on a text's number** (cloud only) goes to where the words are written, without a picture or another call to the model. The
-app says where: the words the model named, or the whole text when it gave its name (`Agent._written`, `drawing.written`). When
-the words are not in it, or the app can't tell where they are, the text is searched for by sight, as with `click_by_sight`.
-Either way `element_at` then says what is really at that point, and the Blocked list and the questions go by that. So a text "Delete" on
-a Delete button is asked about like the button. If only a text is reported there, the text itself is judged (see "some" under Approvals).
+**A click on a text's or picture's number** (cloud only) goes to where it is on screen, without a picture or another call to the model. The
+app says where: the words the model named, or the whole text or picture when it gave its name (`Agent._written`, `drawing.written`). When
+the words are not in it, or the app can't tell where it is, it is searched for by sight, as with `click_by_sight`.
+Either way `element_at` then says what is really at that point, and the Blocked list and the questions go by that. So a text or picture "Delete" on
+a Delete button is asked about like the button. If only a text or picture is reported there, it is judged by itself (see "some" under Approvals).
 
-**Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder search result,
+**Double-clicking an item.** Use this Action for an item that opens with a double-click, such as a Finder file, folder or search result,
 or when the Request calls for the gesture. The agent checks the name against the current Screen list or the element at
-the point where a text is written or that was found by sight. It checks the Current window, focus and target again just before dispatching both presses in
-one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is a text or found by sight. A dry
+the point where a text or picture is, or that was found by sight. If the model gives no number (`id` 0) for something listed uniquely by name, the agent resolves it from the list instead of refusing. It checks the Current window, focus and target again just before dispatching both presses in
+one input call. The same picture and Blocked-tab checks used by `click_by_sight` apply when the target is a text, picture or found by sight. A dry
 run stops before taking a picture or sending input.
 
 A double-click requires a named target. What a single click would ask about in "some" is refused in either Approval mode, by the

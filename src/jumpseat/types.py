@@ -189,7 +189,7 @@ class Area:
     entries: tuple[int, ...]  # ids of elements, in reading order
 
 
-PICTURE = "image"  # `Line.kind` of a picture's description: there is nothing to act on and nothing under it
+PICTURE = "image"  # role of a named picture Element (also accepted on synthetic Line.kind in tests)
 
 
 @dataclass(frozen=True, slots=True)
