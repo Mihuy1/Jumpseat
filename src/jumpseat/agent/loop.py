@@ -912,7 +912,7 @@ class Agent:
             self._drop_screenshot()
         image_url, self._pending_image, self._pending_place = self._pending_image, "", None
         self._pictured = bool(image_url)
-        cut = False
+        cut, can_finish = False, bool(self._did)
         for again in (False, True):  # one bad answer must not end a long request; nothing is done by asking
             # At "minimal" Flash-Lite sometimes gets lost in thought until it is cut off, also twice in a row. At "low"
             # that was not seen. The second time it may take as long as it needs: the connection may just be slow.
@@ -924,9 +924,10 @@ class Agent:
             try:
                 answer = self.model.complete(
                     messages(self._request, self._turns, seen, self._background, self.draws, cloud, image_url=image_url,
-                             listed=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages}),
+                             listed=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages},
+                             can_finish=can_finish),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
-                           targets=targets, reads=self._unread, texts=shown.texts),
+                           targets=targets, reads=self._unread, texts=shown.texts, can_finish=can_finish),
                     stop=self.desktop.stop, **how)
                 if cloud:
                     self._trace.check_legacy_summary(answer)

@@ -199,7 +199,7 @@ In a window that was only partly read, the first three go by what is listed. The
 | `inspect_screen()` | Captures only the Current window and attaches the image to the single next decision turn alongside the Screen list. Cloud only; not counted as an Action |
 | `read_page()` | Gives the next decision up to 30,000 characters of the page's text, not 8,000, and keeps the text until the Request ends. Cloud only, offered while the list leaves some out; not counted as an Action. See below |
 | `ask(question)` | Ends the Request with a question for the user |
-| `finish()` | Ends completed work and reports the verified result. Cloud only |
+| `finish()` | Ends completed work and reports the verified result. Cloud only, offered once an Action has run. See "Answers" below |
 | `answer(content, marks)` | Ends with facts, marks, or both. Cloud only. `marks` is offered when drawing is available |
 | `answer(asked_to_know, asked_to_show, content, marks)` | Holo's form also ends completed work. See "Drawing" below for the mark fields |
 
@@ -545,9 +545,13 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
 ## Answers
 
 The cloud model uses `finish` when the tool outputs confirm that the work is complete and no facts or marks are still
-needed. Jumpseat reports what it observed and can return "Please check" when a result is unresolved. Jumpseat uses its own observations to verify what happened.
+needed. It is offered, and named in the reminder after the Screen list, only once the Request has an Action on record
+(`self._did`, passed as `can_finish`). An unclear or interrupted Action counts. `inspect_screen`, `read_page` and an
+Action that was not possible don't. Jumpseat reports what it observed and can return "Please check" when a result is
+unresolved. Jumpseat uses its own observations to verify what happened.
 
-The cloud model uses `answer(content, marks)` for a factual response, for showing something, or for both. It leaves
+The cloud model uses `answer(content, marks)` for a factual response, for showing something, for both, or to say that
+no Action is needed when the Screen list shows that what the user asked for is already in place. It leaves
 `content` empty when it supplies marks alone. Holo uses `asked_to_know` to control whether its `content` is used.
 `Outcome.answer` carries the model's words, `Outcome.message` reports what Jumpseat did and observed, and `Outcome.reason`
 is the same without the Actions (`None` when the message names none).
@@ -680,7 +684,8 @@ and took the date on a page for another day than today. Holo's prompt has no suc
 
 Holo's training layout starts with the Request and records each Action as an `<observation>`, model reply and
 `<tool_output>`. Holo ends with `answer`. The cloud planner uses the same history layout and a reminder that directs
-it to `finish` for verified work or to `answer` when facts or marks are still due. [Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
+it to `finish` for verified work, once that is offered, or to `answer` when facts or marks are still due.
+[Holo's agent loop guide](https://hub.hcompany.ai/agent-loop)
 Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished or go on?":
 
 | Layout | Right |
