@@ -404,6 +404,33 @@ def test_checkboxes_and_dropdowns_work_wherever_a_click_is_allowed(focused, more
     assert r.outcome.status == "done"
     assert r.sent == [("click", name) for name in (BOX.name, second.name, "Language", "Deutsch")]
 
+    if "address" in more:  # with Blocked sites, a page that can't be read by the time of the press is off limits
+        class NoLongerReadable(FakeDesktop):
+            def observe(self):
+                seen, self.now = self.now, page()
+                return seen
+
+        for tool in (call("set_checked", id=1, checked=True), call("set_checked_many", targets=both, checked=True),
+                     action("select_option", "Deutsch", id=3)):
+            r = run(NoLongerReadable(replace(page(), address=Address.NONE)), tool, host=HOST,
+                    never=Never(sites=("bank.test",)))
+            assert r.outcome.status == "refused" and not r.sent
+
+
+@pytest.mark.parametrize(("before", "after", "status"), [
+    (Address.UNREADABLE, Address.UNREADABLE, "unverified"), (Address.UNREADABLE, Address.OTHER, "unverified"),
+    (Address.WEBSITE, Address.WEBSITE, "done"),
+])
+def test_select_option_needs_the_same_title_when_the_address_was_unreadable(before, after, status, clock, monkeypatch):
+    monkeypatch.setattr(base, "time", clock)
+    menu = replace(dropdown("Deutsch"), address=before)
+    d = FakeDesktop(screen(DROPDOWN, address=before), {
+        ("click", "Language"): menu,
+        ("click", "Deutsch"): screen(replace(DROPDOWN, value="Deutsch"), window="Another page", address=after),
+    })
+    r = run(d, action("select_option", "Deutsch"), finish(), host=HOST)
+    assert r.outcome.status == status and r.sent == [("click", "Language"), ("click", "Deutsch")]
+
 
 def test_select_option_works_in_a_dialog_that_a_native_menu_hides():
     after = screen(replace(DROPDOWN, value="Deutsch"), dialog="Save")

@@ -45,11 +45,18 @@ def test_only_the_gate_sends_input() -> None:
     assert view.observe and not [name for name in inputs if hasattr(view, name)]
 
     agent = ROOT / "src/jumpseat/agent"
-    around = [
-        f"{path.relative_to(agent)}:{node.lineno} {ast.unparse(node.func)}"
-        for path in agent.rglob("*.py") if path != agent / "gate.py"
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in inputs
-        and ast.unparse(node.func.value) not in ("gate", "self._gate", "os", "file", "self._file", "self._trace")
-    ]
+    around = []
+    for path in agent.rglob("*.py"):
+        if path == agent / "gate.py":
+            continue
+        nodes = list(ast.walk(ast.parse(path.read_text(encoding="utf-8"))))
+        called = {id(node.func) for node in nodes if isinstance(node, ast.Call)}
+        for node in nodes:
+            if not isinstance(node, ast.Attribute) or node.attr not in inputs:
+                continue
+            owner = ast.unparse(node.value)
+            # Also a method that is only passed on or given a name. An element has a `key` of its own.
+            data = node.attr == "key" and id(node) not in called and "desktop" not in owner
+            if not data and owner not in ("gate", "self._gate", "os", "file", "self._file", "self._trace"):
+                around.append(f"{path.relative_to(agent)}:{node.lineno} {ast.unparse(node)}")
     assert not around, "send input through jumpseat.agent.gate.Gate"

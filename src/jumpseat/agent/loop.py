@@ -1836,7 +1836,10 @@ class Agent:
                 if _place_of(here) != _place_of(before):
                     raise Unseen("The window or page changed while I was checking the result.")
                 self.desktop.stop.check()
-                if (now.address is not Address.UNREADABLE or before.address is Address.UNREADABLE) and ready(now):
+                # Without an address to compare, only the title can tell that it is still the same page.
+                same_page = (now.window == before.window if before.address is Address.UNREADABLE
+                             else now.address is not Address.UNREADABLE)
+                if same_page and ready(now):
                     verdict = "evidence"
                     return now
             verdict = "timeout"
