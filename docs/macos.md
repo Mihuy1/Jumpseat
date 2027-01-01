@@ -68,8 +68,9 @@ macOS grants these to the app that starts Python (Terminal, for example), not to
 4. An open menu or sheet is listed alone, because the window under it can't be used. Popovers and floating
    panels are found through the window server's list and come first.
    Chrome asks whether a site may know the location, use the camera and so on in a small window of its own that takes the focus.
-   Only behind that one is the address read from the main window. Any other browser window without a page stays `UNREADABLE`, because the
-   main window may show another website.
+   Jumpseat blocks the question even when it appears in another visible window or inside the page window. It looks for the address
+   in a different main window only when the focused window contains the question and its own page could not be found. Otherwise an
+   unreadable address stays `UNREADABLE`, because the main window may show another website.
 5. `macos_tree.build` picks and names elements:
    - Names come from the title, description, declared label, placeholder, text inside, tooltip, and
      for fields the text to the left or above.

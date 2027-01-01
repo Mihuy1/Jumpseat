@@ -261,8 +261,8 @@ class MacDesktop:
             pages, none = macos_read.find_pages(front.window, time.monotonic() + macos_read.BUDGET)
             # The browser's question has a window of its own, over the one with the page. Any other window without a page
             # stays unreadable: the main window may show another website.
-            if (not pages and not none and any(map(permission_question, roots))
-                    and (behind := ax.get(front.app, "AXMainWindow")) is not None):
+            if (not pages and not none and any(r.ref == front.window and permission_question(r) for r in roots)
+                    and (behind := ax.get(front.app, "AXMainWindow")) is not None and behind != front.window):
                 pages, none = macos_read.find_pages(behind, time.monotonic() + macos_read.BUDGET)
         if not pages:
             # Without any window there is nothing to see. A window that can't be read is another thing.
