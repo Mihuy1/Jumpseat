@@ -53,17 +53,26 @@ Decision then need no reading of their own. It is used once, and only if all of 
 
 - It was complete at most 25 s ago. Of 560 real Requests the longest took about 20 s to say.
 - No password field had the keyboard and the OS reported no secure input. Otherwise the trace is concealed too.
-- The page had told its address and was not loading.
+- The page had told its address and was not loading, and the window was not Blocked.
 - `desktop.front_window()` says that the same window with the same title is in front. It doesn't read what is in the window. A
   backend that lacks it or can't tell gives None, and then the window is read anew.
 
-Otherwise the window is read anew, as without it. Tabs of Blocked sites are left out by the rules as they are when the Request
-starts. Something in the same window may still have changed, so nothing is sent on this reading alone: the target recheck,
+Otherwise the window is read anew, as without it. The second and third points (`unfit` in `agent/ahead.py`) are also checked right
+after the reading, which is dropped at once if they don't hold. Blocked windows and tabs of Blocked sites go by the rules as they
+are when the Request starts. Something in the same window may still have changed, so nothing is sent on this reading alone: the target recheck,
 the gate and the Approval mode work as for any other Decision.
+
+With a cloud planning model there is a second stage on the same thread: the text out of view (`column`, 0.25 s) and the scroll
+position (`scrolling.where`), which only such a model is told. `has_column` and `has_position` say that they were read, also when
+there was nothing to find, so the first Decision doesn't read them again. `read_page` still reads for its full 1.5 s. The second
+stage is dropped if another window or title is in front after it, or if the page no longer answers. The first stage may still hold then.
+
+An Instant Action and a local model never wait for the second stage. If it still goes on, a cloud model's first Decision waits for
+it (`precapture_rest`); Esc or a pause ends that wait.
 
 Nothing is read ahead while another Request runs or waits for the planning model, and a Request that waited for the model gets
 no such reading. Nor do Requests from the command line. Two taps of the talk key share one reading. A Request that starts
-while the reading still goes on waits for it; Esc ends that wait. Only one reading goes on at a time, so the next Request
+while the window itself is still being read waits for it; Esc ends that wait. Only one reading goes on at a time, so the next Request
 waits for an abandoned one as well. Each Request writes a `precapture` line to the trace ([contracts.md](contracts.md#trace)).
 
 ### When a request ends by itself

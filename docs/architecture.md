@@ -25,7 +25,8 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
       └─────────── 5. Wait until the screen settles, note what changed
 ```
 
-The Current window is read in the background while the user still speaks or types. The first look uses that reading when the
+The Current window is read in the background while the user still speaks or types, for a cloud planning model with the text out
+of view and the scroll position. The first look uses that reading when the
 same window is still in front and nothing else speaks against it ([agent.md](agent.md#reading-the-window-ahead)).
 
 [agent.md](agent.md) has the details, and [instant-actions.md](instant-actions.md) the part without a model.

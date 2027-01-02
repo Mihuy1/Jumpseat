@@ -191,7 +191,7 @@ class InputWatcher:
 - `Desktop.written(element, words, last=False)`: `Written(lines, shown)`, one rect per line, also out of view. `None` when it can't be told
   exactly; never something larger.
 - `Desktop.column(element, seconds=0.25)`: `Column(view, passages, more_above, more_below)`. A `Passage` has the text, its real place and
-  whether it is in view, above, below or folded. `None` outside web pages. `Observation.column` is filled in by the agent, only for cloud models.
+  whether it is in view, above, below or folded. `None` outside web pages. `Observation.column` is read only for cloud models, by the agent or [ahead of the Request](agent.md#reading-the-window-ahead).
 - `Passage.tucked`: it is in a fold that is out of view too, known by what comes after it. Scrolling to it would scroll inside the fold.
 - `Desktop.reveal(element)`: brings it into view without the mouse. Where it lands is up to the app, so look again.
 - `Desktop.caret_to_end(element)`: in a field that has the keyboard, so that typing adds to what is there. `Action.add`: the model said to add (`True`),
@@ -272,16 +272,16 @@ and `outcome` (with `message`, `reason`, `answer` and `instant`; the status `nee
 out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 
-`precapture`: one line per Request at its first look, about the reading made while the user spoke or typed. Also complete in
+`precapture`: one line per Request, written by its first Decision or Instant Action, about the reading made while the user spoke or typed. Also complete in
 a concealed trace, unless the trace is concealed only later.
 
 | Field | What |
 |---|---|
 | `hit` | Whether it was used |
-| `stage` | `obs`: the window was read. `null`: there was no reading |
+| `stage` | `obs`: only the window was read. `full`: also the text out of view and the scroll position, for a cloud model. `null`: there was no reading, or it was dropped |
 | `age_ms` | Since the reading was complete. `null` without one |
 | `wait_ms` | How long the Request waited for a reading that still went on |
-| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look). `null` for a hit |
+| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure`, `blocked`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look). `null` for a hit |
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 

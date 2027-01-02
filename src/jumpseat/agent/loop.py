@@ -49,7 +49,7 @@ from ..types import (
     number,
 )
 from ..ui.panel_text import clean
-from . import addresses, approval, drawing, instant, scrolling, several, special
+from . import addresses, ahead, approval, drawing, instant, scrolling, several, special
 from .actions import click_all, controls, marking, search_web
 from .addresses import app_name, host, open_tab, open_target, plain, website
 from .gate import Gate, Judged, Refused, read_only
@@ -117,6 +117,17 @@ class Handed(NamedTuple):
     captured: Precaptured | None
     waited: float  # seconds the Request waited for that reading to end
     miss: str  # a fixed code for why it can't be used; "" when that is still to be checked
+    rest: Callable[[], Precaptured] | None  # waits for what is still being read
+
+
+class First(NamedTuple):
+    """The first look, when it is what was read before the Request."""
+
+    obs: Observation
+    captured: Precaptured
+    age: int  # milliseconds
+    waited: float  # seconds
+    rest: Callable[[], Precaptured] | None
 
 
 class NoReturn(Uncertain):
@@ -166,6 +177,7 @@ class Agent:
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None
         self._handed: Handed | None = None  # until the first look
+        self._first: First | None = None  # from then until the first Decision or Instant Action
         self._reset_instant()
 
     def _reset_instant(self) -> None:
@@ -175,12 +187,16 @@ class Agent:
         self._after: Observation | None = None  # the screen the last of them left
 
     def run(self, request: str, *, instant_actions: bool = True, precaptured: Precaptured | None = None,
-            precapture_wait: float = 0.0, precapture_miss: str = "") -> Outcome:
+            precapture_wait: float = 0.0, precapture_miss: str = "",
+            precapture_rest: Callable[[], Precaptured] | None = None) -> Outcome:
         """Blocks until the request has ended. Stops through `desktop.stop`. `precaptured`: the window as it was read before
         the Request, used for the first look if it still holds. `precapture_wait`: seconds the Request waited for it.
-        `precapture_miss`: why it can't be used, if that is known already."""
+        `precapture_miss`: why it can't be used, if that is known already. `precapture_rest`: waits for what is still being
+        read for a cloud model, and gives all of it. Raises Stopped or Paused."""
         self._request = request
-        self._handed = Handed(precaptured, precapture_wait, precapture_miss or ("" if precaptured else "none"))
+        self._handed = Handed(precaptured, precapture_wait, precapture_miss or ("" if precaptured else "none"),
+                              precapture_rest)
+        self._first = None
         self._turns: list[tuple[str, str]] = []  # the model's answers and what came of them
         self._answer = ""  # latest Decision's JSON (with request_complete set to false)
         self._did: list[Did] = []  # what was done, for the user
@@ -251,6 +267,7 @@ class Agent:
         except (DesktopError, Uncertain, HalfTyped) as error:
             why = str(error)
             outcome = self._told("failed", why[:1].upper() + why[1:], "Then I had to stop. ")
+        self._take_first()
         outcome.steps, outcome.seconds = len(self._did), time.monotonic() - self._start
         outcome.instant = self._instant
         self._trace.write("outcome", status=outcome.status, message=outcome.message, reason=outcome.reason,
@@ -317,6 +334,7 @@ class Agent:
             self._screen = obs  # still fresh for the planning model
             return None
         self._instant = True
+        self._take_first()
         self._trace.write("instant", tool=found.action.kind, recognition_seconds=round(time.monotonic() - began, 4))
         self._event("instant")
         self._answer, self._shown, self._texts, self._listed, self._special_ids = "", frozenset(), frozenset(), frozenset(), {}
@@ -399,36 +417,55 @@ class Agent:
         it, if it still holds. Nothing is sent on that alone: every Action looks at its target again."""
         if self._handed is None:
             return self._observe()
-        captured, waited, _ = self._handed
+        captured, waited, _, rest = self._handed
         age = round((time.monotonic() - captured.captured_at) * 1000) if captured else None
         miss = self._miss(self._handed)
-        # Not noted in `_last_observed`, which is for what was seen a moment ago.
-        obs = self._observe() if miss else hide(captured.observation, self.never)
+        if captured is None or age is None or miss:
+            obs = self._observe()
+            # After the look, as one that conceals the trace empties it.
+            self._trace_ahead(captured, age, waited, miss)
+        else:
+            # Not noted in `_last_observed`, which is for what was seen a moment ago. What only a cloud model is told is
+            # added by `_decide`.
+            obs = replace(hide(captured.observation, self.never), column=None, position=None)
+            self._first = First(obs, captured, age, waited, rest)
         self._handed = None
-        # After the look, as one that conceals the trace empties it.
-        self._trace.write("precapture", hit=not miss, stage="obs" if captured else None, age_ms=age,
-                          wait_ms=round(waited * 1000), miss_reason=miss or None)
         return obs
+
+    def _take_first(self, obs: Observation | None = None) -> Precaptured | None:
+        """What was read before the Request, if `obs` is still that look, and then also what is still being read of it.
+        Given once, and it writes the line in the trace, which says how much there was."""
+        first, self._first = self._first, None
+        if first is None:
+            return None
+        captured, waited, since = first.captured, first.waited, time.monotonic()
+        try:
+            if first.obs is not obs:
+                return None
+            if first.rest is not None:
+                captured = first.rest()
+            return captured
+        finally:
+            self._trace_ahead(captured, first.age, waited + time.monotonic() - since, "")
+
+    def _trace_ahead(self, captured: Precaptured | None, age: int | None, waited: float, miss: str) -> None:
+        stage = None if captured is None else "full" if captured.has_column and captured.has_position else "obs"
+        self._trace.write("precapture", hit=not miss, stage=stage, age_ms=age, wait_ms=round(waited * 1000),
+                          miss_reason=miss or None)
 
     def _miss(self, handed: Handed) -> str:
         """Why what was read before the Request can't be used, as a fixed code for the trace. "": it can."""
         captured = handed.captured
-        if captured is None:
-            return handed.miss
-        obs = captured.observation
-        secure = obs.secure_input or any(e.secure and e.focused for e in obs.elements)
-        if secure:  # also when it can't be used for another reason: the Request may be about the password
+        unfit = ahead.unfit(captured.observation, self.never) if captured else handed.miss
+        if unfit == "secure":  # also when it can't be used for another reason: the Request may be about the password
             self._trace.conceal()
-        if handed.miss:
+        if captured is None or handed.miss:
             return handed.miss
         if captured.expired(time.monotonic()):
             return "expired"
-        if secure:
-            return "secure"
-        if obs.address is Address.UNREADABLE:
-            return "unreadable"
-        if obs.loading or obs.browser_loading:
-            return "loading"
+        if unfit:
+            return unfit
+        obs = captured.observation
         front_window = getattr(self.desktop, "front_window", None)
         now = front_window() if front_window else None
         if now is None:
@@ -539,9 +576,8 @@ class Agent:
 
     def _column(self, obs: Observation, element: Element | None = None, seconds: float = 0.25) -> Column | None:
         """The column of a page that an element is in, by default the one with the main text."""
-        element = element or main_text(obs)
         try:
-            return self.desktop.column(element, seconds) if element is not None and element.page else None
+            return ahead.column(self.desktop, obs, element, seconds)
         except DesktopError:
             return None
 
@@ -561,9 +597,11 @@ class Agent:
             self._take_back(Kind.READ, READING, NOT_READ)
         if reading:  # read anew, so it is what the page says now
             more = listing.READ
+        before = self._take_first(obs if more and not why and not reading else None)
         main = main_text(obs) if more and not why else None
         if more and not why:
-            obs.column = self._column(obs, main, SEARCH if reading else 0.25)
+            obs.column = (before.observation.column if before and before.has_column
+                          else self._column(obs, main, SEARCH if reading else 0.25))
         limit = listing.LIMIT if cloud else listing.LOCAL_LIMIT
         shown = listing.Listing("", frozenset()) if why else listing.describe(obs, limit, more)
         self._shown, self._texts, self._listed = shown.ids, shown.texts, shown.kept
@@ -574,7 +612,8 @@ class Agent:
         targets = special.targets(obs, shown.ids | shown.texts) if cloud and not why else None
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
-            obs.position = scrolling.where(self.desktop, obs, main=main)
+            obs.position = (before.observation.position if before and before.has_position
+                            else scrolling.where(self.desktop, obs, main=main))
         seen = observation(obs, shown.text, why, private, scrolling.line(obs.position, scrolling.in_dialog(obs)),
                            cloud)
         began = time.monotonic()

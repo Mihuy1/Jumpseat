@@ -1,10 +1,12 @@
 """The Current window is read while the user speaks or types, and handed to the Request."""
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
-from jumpseat.types import Outcome
+from jumpseat.never import Never
+from jumpseat.types import Address, Column, Element, Outcome, Paused, Position, Rect, Stopped
 
 
 def finish(world, until, goal="archive it"):
@@ -155,3 +157,131 @@ def test_a_window_that_cannot_be_confirmed_is_not_read(ready, until):
     until(lambda: ready.controller._precapture.idle)
     finish(ready, until)
     assert ready.desktop.looks == 0 and ready.handed == [(None, "unverified")]
+
+
+# Stage 2: the text out of view and the scroll position, for a cloud planning model
+
+BOTH = [("column", 0.25), "position"]
+TEXT, PLACE = Column(Rect(0, 0, 9, 9), []), Position(Rect(0, 0, 9, 9), 10, 20)
+
+
+@pytest.fixture
+def cloud(world, until):
+    world.server.model = SimpleNamespace(host="api.example")
+    world.controller.load()
+    until(lambda: world.mode == "ready" and world.controller._voice_problem == "")
+    return world
+
+
+def read_ahead(world, until):
+    world.controller.open_typing()
+    until(lambda: world.desktop.looks and world.controller._precapture.idle)
+
+
+@pytest.mark.parametrize("text, place", [(TEXT, PLACE), (None, None)])
+def test_for_a_cloud_model_all_that_the_first_decision_needs_is_read(cloud, until, text, place):
+    cloud.desktop.text, cloud.desktop.place = text, place
+    read_ahead(cloud, until)
+    finish(cloud, until)
+    [(captured, miss)] = cloud.handed
+    assert not miss and captured.has_column and captured.has_position and cloud.rest is None
+    assert (captured.observation.column, captured.observation.position) == (text, place)
+    assert cloud.desktop.looks == 1 and cloud.desktop.further == BOTH
+
+
+def test_for_a_local_model_only_the_window_is_read(ready, until):
+    read_ahead(ready, until)
+    finish(ready, until)
+    [(captured, _)] = ready.handed
+    assert not (captured.has_column or captured.has_position) and ready.desktop.further == []
+
+
+@pytest.mark.parametrize("more, reason", [
+    ({"app_id": "com.1password.1password"}, "blocked"),
+    ({"url": "https://mybank.com/", "address": Address.WEBSITE}, "blocked"),
+    ({"secure_input": True}, "secure"),
+    ({"elements": [Element(1, "textfield", "Password", Rect(0, 0, 9, 9), focused=True, secure=True)]}, "secure"),
+    ({"address": Address.UNREADABLE}, "unreadable"),
+    ({"loading": True}, "loading"),
+    ({"browser_loading": True}, "loading"),
+])
+def test_a_window_that_will_not_do_is_dropped_before_more_is_read(cloud, until, more, reason):
+    cloud.never = Never(sites=("mybank.com",))
+    cloud.desktop.more = more
+    read_ahead(cloud, until)
+    finish(cloud, until)
+    assert cloud.handed == [(None, reason)] and cloud.desktop.further == []
+
+
+def block_rest(desktop):
+    go_on, position = threading.Event(), desktop.position
+
+    def slow(*args):
+        place = position(*args)
+        go_on.wait(5)
+        return place
+
+    desktop.position = slow
+    return go_on
+
+
+def test_a_request_starts_with_the_window_while_the_rest_is_read(cloud, until):
+    go_on = block_rest(cloud.desktop)
+    cloud.controller.open_typing()
+    until(lambda: cloud.desktop.further == BOTH)
+    finish(cloud, until)  # as an Instant Action does, which needs no more
+    [(captured, miss)] = cloud.handed
+    assert captured is not None and not miss and not captured.has_column
+    cloud.controller.open_typing()
+    cloud.controller.request("second")
+    time.sleep(0.05)
+    assert cloud.goals == ["archive it"]  # only one reading at a time
+    go_on.set()
+    until(lambda: not cloud.controller._task)
+    assert cloud.goals[1:] == ["second"] and cloud.handed[1][0] is not None and cloud.desktop.looks == 2
+
+
+@pytest.mark.parametrize("end, raised", [
+    (lambda world: world.desktop.stop.stop("esc"), Stopped),
+    (lambda world: world.desktop.stop.pause(), Paused),
+    (None, None),
+])
+def test_waiting_for_the_rest(cloud, until, end, raised):
+    go_on, got = block_rest(cloud.desktop), []
+
+    def script(*_):
+        try:
+            got.append(cloud.rest())
+        except (Stopped, Paused) as error:
+            got.append(type(error))
+        return Outcome("done", "")
+
+    cloud.script = script
+    cloud.controller.open_typing()
+    until(lambda: cloud.desktop.further == BOTH)
+    cloud.controller.request("archive it")
+    until(lambda: cloud.goals)
+    time.sleep(0.05)
+    assert got == []
+    if end:
+        end(cloud)
+    else:
+        go_on.set()
+    until(lambda: got)
+    go_on.set()
+    if end:
+        assert got == [raised]
+    else:
+        assert got[0].has_column and got[0].has_position
+
+
+def test_the_rest_is_not_kept_when_it_may_be_of_another_tab(cloud, until):
+    def switches(*_):
+        cloud.desktop.title = "Sent"
+
+    cloud.desktop.position = switches
+    read_ahead(cloud, until)
+    cloud.desktop.title = "Inbox"
+    finish(cloud, until)
+    [(captured, miss)] = cloud.handed
+    assert captured is not None and not miss and not (captured.has_column or captured.has_position)
