@@ -437,6 +437,14 @@ def test_folder_catalog_is_reused_while_running_apps_and_default_browser_stay_fr
     assert catalog._folder_entries.cache_info().misses == misses + 1
 
 
+def test_folder_catalog_refreshes_immediately_when_an_app_is_added(apps, monkeypatch, bundles):
+    catalog = macos.macos_apps
+    monkeypatch.setattr(catalog, "time", SimpleNamespace(monotonic=lambda: 0))
+    assert "FreshApp" not in catalog.installed([bundles])
+    (bundles / "FreshApp.app").mkdir()
+    assert catalog.installed([bundles])["FreshApp"] == bundles / "FreshApp.app"
+
+
 def test_an_app_is_found_by_what_it_calls_itself(apps, tmp_path):
     """Brave Browser.app calls itself Brave, and so does everybody."""
     contents = tmp_path / "Brave Browser.app/Contents"

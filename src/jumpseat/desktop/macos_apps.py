@@ -18,7 +18,7 @@ APP_FOLDERS = (
     Path("/System/Cryptexes/App/System/Applications"),  # Safari lives here
 )
 SINGLE_APPS = (Path("/System/Library/CoreServices/Finder.app"),)
-CATALOG_SECONDS = 2
+CATALOG_SECONDS = 60
 ALIASES = {
     "vs code": "visual studio code", "vscode": "visual studio code",
     "system preferences": "system settings", "settings": "system settings",
@@ -110,7 +110,8 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
     for bundle in active:
         out.setdefault(bundle.stem, bundle)
         out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
-    for name, bundle in _folder_entries(tuple(folders), int(time.monotonic() // CATALOG_SECONDS)):
+    dirs = tuple(folders)
+    for name, bundle in _folder_entries(dirs, _folder_stamps(dirs), int(time.monotonic() // CATALOG_SECONDS)):
         out.setdefault(name, bundle)
     for bundle in active:
         for name in names(bundle):
@@ -120,8 +121,19 @@ def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
     return out
 
 
+def _folder_stamps(folders: tuple[Path, ...]) -> tuple[int | None, ...]:
+    """Modification times of the app folders, so installing or removing a top-level app refreshes the catalog at once."""
+    stamps: list[int | None] = []
+    for folder in folders:
+        try:
+            stamps.append(folder.stat().st_mtime_ns)
+        except OSError:
+            stamps.append(None)
+    return tuple(stamps)
+
+
 @functools.lru_cache(maxsize=8)
-def _folder_entries(folders: tuple[Path, ...], period: int) -> tuple[tuple[str, Path], ...]:
+def _folder_entries(folders: tuple[Path, ...], stamps: tuple[int | None, ...], period: int) -> tuple[tuple[str, Path], ...]:
     """Share the folder scan and localized names across nearby lookups. Other names come last, so an app
     that really has the name keeps it."""
     from AppKit import NSFileManager
