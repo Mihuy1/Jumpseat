@@ -111,7 +111,6 @@ def run(agent: Agent, action: Action, obs: Observation) -> Outcome | None:
     agent._sent = loop.time.monotonic()
     agent._acted.append(action)
     agent._after = obs
-    final = action.last and not agent._wants_more_than(f"{query} {engine} {words.did} search web google for")
     judged = Judged(action, obs, goal=browser, approved=question)
     if engine == "google":
         if field is not None:
@@ -127,17 +126,17 @@ def run(agent: Agent, action: Action, obs: Observation) -> Outcome | None:
                     after=obs,
                 )
             try:
-                return _search_google_field(agent, action, obs, field, words, final, question)
+                return _search_google_field(agent, action, obs, field, words, question)
             except Refused:
                 raise
             except DesktopError:
                 pass  # nothing was sent; fall back to the explicit Google search URL
-        return _search_google_url(agent, judged, browser, words, final)
-    return _search_address_bar(agent, judged, browser, activate, words, final)
+        return _search_google_url(agent, judged, browser, words)
+    return _search_address_bar(agent, judged, browser, activate, words)
 
 
 def _search_google_field(agent: Agent, action: Action, obs: Observation, field: Element,
-                         words: Phrase, final: bool, question: str) -> Outcome | None:
+                         words: Phrase, question: str) -> Outcome | None:
     query = action.text
     type_action = Action(Kind.TYPE, id=field.id, text=query, submit=True, add=False)
     agent._trace.write("action", action=words.ask, tool=action.kind, engine=action.engine, route="google_field")
@@ -165,10 +164,10 @@ def _search_google_field(agent: Agent, action: Action, obs: Observation, field: 
         agent._sure = False
         agent._note(f"I was interrupted while searching Google for {quote(query)}. Please check the search field")
         raise
-    return _verify_search(agent, action, obs, obs, words, final, route="google_field")
+    return _verify_search(agent, action, obs, obs, words, route="google_field")
 
 
-def _search_google_url(agent: Agent, judged: Judged, browser: AppRef, words: Phrase, final: bool) -> Outcome | None:
+def _search_google_url(agent: Agent, judged: Judged, browser: AppRef, words: Phrase) -> Outcome | None:
     action, obs, gate = judged.action, judged.obs, agent._gate
     url = search.google_url(action.text)
     if why := (approval.blocked(Action(Kind.OPEN), obs, target=url, never=agent.never)
@@ -188,11 +187,11 @@ def _search_google_url(agent: Agent, judged: Judged, browser: AppRef, words: Phr
             agent, action, f"Tried to search Google for {quote(action.text)}, but opening it was uncertain",
             f"Opening Google search was uncertain: {error}",
         )
-    return _verify_search(agent, action, obs, obs, words, final, route="google_url")
+    return _verify_search(agent, action, obs, obs, words, route="google_url")
 
 
 def _search_address_bar(agent: Agent, judged: Judged, browser: AppRef, activate: bool,
-                        words: Phrase, final: bool) -> Outcome | None:
+                        words: Phrase) -> Outcome | None:
     """Each key is judged as the search it is part of, on the latest reading."""
     action, obs, gate = judged.action, judged.obs, agent._gate
     query = action.text
@@ -394,7 +393,7 @@ def _search_address_bar(agent: Agent, judged: Judged, browser: AppRef, activate:
             f"Typed {quote(query)} in the address bar, but could not press Return: {error}",
             after=typed,
         )
-    return _verify_search(agent, action, cur, typed, words, final, route="address_bar")
+    return _verify_search(agent, action, cur, typed, words, route="address_bar")
 
 
 def _wait_search(agent: Agent, ready: Callable[[Observation], bool], *, seconds: float,
@@ -435,7 +434,7 @@ def _finish_search_failure(agent: Agent, action: Action, did: str, note: str,
 
 
 def _verify_search(agent: Agent, action: Action, before: Observation, sent_obs: Observation,
-                   words: Phrase, final: bool, *, route: str) -> Outcome | None:
+                   words: Phrase, *, route: str) -> Outcome | None:
     query, engine = action.text, action.engine
 
     def matched(now: Observation) -> bool:
@@ -482,7 +481,7 @@ def _verify_search(agent: Agent, action: Action, before: Observation, sent_obs: 
         if loop._unfilled(before, after):
             changed += ". The main content may still be loading"
         agent._note(f"{words.did}. Result: {changed}")
-        return agent._ended("done") if final else None
+        return agent._ended("done") if action.last else None
     did = f"Tried to {words.ask[:1].lower()}{words.ask[1:]}, but could not confirm the search results"
     agent._did.append(loop.Did(action.kind, did, False))
     agent._note(f"{did}. Result: {loop.changes(before, after, agent.never)}")

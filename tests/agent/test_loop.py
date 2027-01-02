@@ -120,17 +120,32 @@ UNLOCK = screen(el(1, "button", "Allow"), app="SecurityAgent", app_id="com.apple
 def test_looks_again_when_the_last_action_may_not_have_been_enough(action, sent, after):
     r = run(FakeDesktop(FIELD, {sent: after}), last(action), finish())
     assert r.sent[0] == sent and len(r.model.prompts) == 2
-
-
-@pytest.mark.parametrize("request_text, looks", [
-    ("Open up my Reddit, please.", 1), ("open the first post on Reddit", 2),
-])
-def test_opening_a_site_completes_only_a_request_for_that(request_text, looks):
-    reddit = screen(el(1, "link", "First post"), window="Reddit", url="https://www.reddit.com/", address=Address.WEBSITE)
-    r = run(FakeDesktop(LIST, {("open", "https://reddit.com"): reddit}), last(go_to("Reddit")), finish(),
-            request=request_text)
-    assert len(r.model.prompts) == looks and r.outcome.status == "done"
     assert '"request_complete": true' not in r.model.prompts[-1]  # it would believe itself
+
+
+REDDIT = screen(el(1, "link", "First post"), window="Reddit", url="https://www.reddit.com/", address=Address.WEBSITE)
+
+
+@pytest.mark.parametrize("request_text", ["Haluaisin nähdä Redditin", "I'd like to see Reddit, thanks"])
+@pytest.mark.parametrize("host", ["", "cloud"])
+def test_opening_a_site_ends_a_request_the_model_calls_complete(request_text, host):
+    r = run(FakeDesktop(LIST, {("open", "https://reddit.com"): REDDIT}), last(go_to("Reddit")),
+            request=request_text, host=host)
+    assert len(r.model.prompts) == 1 and r.outcome.status == "done"
+
+
+def test_opening_an_app_that_is_already_in_front_ends_a_request_the_model_calls_complete():
+    bread = screen(el(1, "button", "Slice"), app="Bread", app_id="test.bread")
+    desktop = FakeDesktop(bread, apps=[AppRef("Bread", "test.bread")])
+    r = run(desktop, last(go_to("Bread")), request="Haluaisin nähdä Breadin")
+    assert r.sent == [] and len(r.model.prompts) == 1 and r.outcome.status == "done"
+
+
+def test_opening_a_site_goes_on_when_the_model_calls_the_request_incomplete():
+    r = run(FakeDesktop(LIST, {("open", "https://reddit.com"): REDDIT, ("click", "First post"): VIDEO}),
+            go_to("Reddit"), last(click(1)), request="Avaa Redditin ensimmäinen julkaisu")
+    assert r.sent == [("open", "https://reddit.com"), ("click", "First post")]
+    assert len(r.model.prompts) == 2 and r.outcome.status == "done"
 
 
 def test_looks_again_when_the_last_action_was_interrupted():
@@ -385,6 +400,7 @@ GMAIL_TAB = el(3, "tab", "Inbox (3) - me@example.com - Gmail")
     ("Mail", "https://mail.com", [GMAIL_TAB], [MAIL], ("open", "Mail")),
     ("Snow Report", "https://snow.example/today", [], [MAIL], ("open", "https://snow.example/today")),
     ("Safari", "https://apple.com/safari", [], [SAFARI, DEFAULT], ("open", "Safari")),
+    ("Safari", "https://wikipedia.org", [], [SAFARI, DEFAULT], ("open", "https://wikipedia.org")),
 ])
 def test_order_of_places(name, url, tabs, apps, expected):
     r = run(FakeDesktop(screen(*tabs), apps=apps), go_to(name, url), finish())
