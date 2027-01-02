@@ -37,7 +37,7 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | Feature | What the local model does instead | Where | Why not local yet |
 |---|---|---|---|
 | **Double-clicking a named item** in the Screen list or by sight | Can send a single click | `double_click` in `prompt.py` and `loop.py` | Local tool choice untested |
-| **Clicking a text or named picture by its own number** | Texts and pictures have no number. It uses `look`, or code searches by sight when it names a text and numbers something else | `texts` in `listing.py`, `_written` in `loop.py`; `means_other` in `loop.py` for Holo | Its list and clicks stay as they were measured |
+| **Clicking a text or named picture by its own number** | Texts and pictures have no number. It uses `look` | `texts` in `listing.py`, `_written` in `loop.py` | Its list and clicks stay as they were measured |
 | **Drawing on the screen**: circle, box, underline, arrow | Can't. It can only answer in words | `draws` in `app.py`, `DRAWING` in `prompt.py` | Not tried |
 | **Reading text of a web page that is out of view**, further up, down or folded | Knows only what is in view, and has to scroll | `_decide` in `loop.py` (`obs.column`) | Not tried; makes the prompt longer |
 | **Reading long texts of a web page in full**, up to 4000 characters each, 8000 together | Each text is cut after 160 characters | `MORE` in `listing.py` | The same |
@@ -48,7 +48,7 @@ unnamed links and buttons. The base limit is 30,000 characters for cloud models 
 | **Seeing the host and path of web links** (decision 56), up to 3000 extra characters | Knows only the name | `destination` in `listing.py` | Longer prompt, untested locally |
 | **Checking where a link leads before a click, and taking another address as evidence after it** (decision 80) | Checks this only for links without a name, and judges by what changed on screen | `_blocked`, `_on_link` and `navigated` in `loop.py` | Its clicks stay as they were measured |
 | **Scrolling to a named place** such as “the comments”, and marking it when asked (`scroll_to_text`, decision 60) | Scrolls up or down and looks again | `TEXT_TOOL`, `NAMED_PLACES`, `HIGHLIGHT` and `schema` in `prompt.py`, `scroll_to_text` and `highlighted` in `actions/marking.py` | Needs the text out of view. Instructions of this kind made the local model worse before (decision 48) |
-| **Scrolling to a post or title that is only further down** | May pick something else that is in view | `means_further`, `_out_of_view` in `loop.py` | Needs the text out of view |
+| **Being told to scroll when sight finds something else** than a post or title that is only further up or down | May click something else that is in view | `_out_of_view` in `loop.py` | Needs the text out of view |
 | **"Please check" when sight missed a text that is out of view** | Only when the text is in view | `missed_words` in `loop.py` | Needs the text out of view |
 | **Saying whether to replace or add to text in a field** | Isn't asked; code decides | `existing` in `prompt.py` | Not tried |
 | **Clicking several things in one go**, such as closing tabs or archiving mails (decision 44) | One thing per step | `close_tabs` and `click_all` in `schema` and `CLOUD_RULES`, `prompt.py`; `targets` in `special.py`; `several.py`, `actions/click_all.py` | Not tried |

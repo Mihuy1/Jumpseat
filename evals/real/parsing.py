@@ -167,12 +167,7 @@ class Screen:
         tree = form == "minimal"
         target = self.obs.by_id(self.element.get(action.id, 0) if tree else action.id)
         known = frozenset(i for i, n in self.controls.items() if n in ids) if tree else ids
-        meant = None
-        if action.kind == Kind.CLICK and loop.means_other(action.text, target, self.obs):
-            return 0
-        if action.kind == Kind.CLICK:
-            meant = loop.means_named(action.text, target, self.obs, known)
-        if meant:
+        if action.kind == Kind.CLICK and (meant := loop.means_named(action.text, target, self.obs, known)):
             return self.controls.get(meant.id, 0)
         return action.id if tree else self.controls.get(action.id, 0)
 
@@ -240,11 +235,8 @@ class Screen:
             return node, node
         target = self.obs.by_id(action.id) if action.id in self.shown.ids else None
         fixed = target
-        if action.kind != Kind.CLICK:
-            pass  # the app takes these by their number
-        elif loop.means_other(action.text, target, self.obs):
-            fixed = None  # the app would go looking on a screenshot
-        elif found := loop.means_named(action.text, target, self.obs, self.shown.ids):
+        # The app takes the special tools by their number.
+        if action.kind == Kind.CLICK and (found := loop.means_named(action.text, target, self.obs, self.shown.ids)):
             fixed = found
         return tuple(self.source.get(t.id) if t else None for t in (target, fixed))
 

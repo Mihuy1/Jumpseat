@@ -1,34 +1,28 @@
-"""Opening a post: not a link inside it, and not a thing in view when the post is further down. All content is made up."""
+"""A click goes to the control that was numbered, whatever text its label resembles. All content is made up."""
 import pytest
-from fake import FakeDesktop, FakeModel, call, el, finish, run, screen
+from fake import FakeDesktop, call, el, finish, run, screen
 
-from jumpseat.types import Area, Column, Element, Passage, Rect
+from jumpseat.types import Area, Column, Passage, Rect
 
 TITLE = "New bread oven rumoured to get a stone floor"
 
 
-class Page(FakeDesktop):
-    """One post is in view and another is below it until it is scrolled to."""
-
-    def __init__(self):
-        self.first = el(1, "link", "The first post about sourdough starters", page=True)
-        self.later = Element(2, "link", TITLE, Rect(10, 60, 100, 20))
-        def shows(*things):
-            return screen(*things, areas=(Area("main content", tuple(e.id for e in things)),))
-
-        super().__init__(shows(self.first), {("reveal", TITLE): shows(self.first, self.later)})
-
-    def column(self, element, seconds=0.25):
-        below = Element(0, "text", TITLE, Rect(10, 900, 100, 0), page=True)
-        where = "" if self.now.elements[-1] is self.later else "below"
-        return Column(Rect(0, 0, 500, 600), [Passage(TITLE, below, below.rect, where)])
+@pytest.mark.parametrize("where", ["below", "above"])
+def test_a_numbered_control_is_clicked_though_its_label_is_a_title_out_of_view(where):
+    post = el(1, "link", "The first post about sourdough starters", page=True)
+    title = el(0, "text", TITLE, page=True)
+    desktop = FakeDesktop(screen(post, areas=(Area("main content", (1,)),)))
+    desktop.column = lambda e, seconds=0.25: Column(Rect(0, 0, 500, 600), [Passage(TITLE, title, title.rect, where)])
+    r = run(desktop, call("click", element=TITLE, id=1), finish(), host="model.test")
+    assert f"## {where}, not on screen" in r.model.prompts[0] and TITLE in r.model.prompts[0]
+    assert r.sent == [("click", post.name)]
+    assert desktop.captures == 0
 
 
-@pytest.mark.parametrize("first", [call("look", target=TITLE), call("click", element=TITLE, id=1)])
-def test_a_post_further_down_is_scrolled_to_and_not_searched_for_on_a_picture(first):
-    desktop = Page()
-    model = FakeModel(first, call("click", element=TITLE, id=2), finish())
-    model.host = "model.test"  # only a cloud model is told what is out of view
-    run(desktop, model=model, request=f"open the post {TITLE}")
-    assert [sent[0] for sent in desktop.sent] == ["reveal", "click"]
+@pytest.mark.parametrize("host", ["", "model.test"])
+def test_a_numbered_control_is_clicked_though_its_label_is_in_a_text(host):
+    levels = el(2, "text", "Start Stop Settings Level 1 Level 2 Level 3")
+    desktop = FakeDesktop(screen(el(1, "button", "Back"), levels))
+    r = run(desktop, call("click", element="Level 2", id=1), finish(), host=host)
+    assert r.sent == [("click", "Back")]
     assert desktop.captures == 0

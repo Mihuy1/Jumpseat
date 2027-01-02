@@ -241,8 +241,8 @@ In a window that was only partly read, the first three go by what is listed. The
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the words under `text`, the name typing uses,
 and they count the same. When the two disagree, code takes what is named if exactly one thing on the list has exactly that
-name (`means_named`): a control, or else a text with a number. Only Holo, whose list has no numbers for texts, also gets a
-search by sight when its words fit a text and not the control it numbered (`means_other`).
+name (`means_named`): a control, or else a text with a number. Otherwise the number counts, also when the words resemble a text
+in view or are those of a text out of view.
 
 **A click on a text's or picture's number** (cloud only) goes to where it is on screen, without a picture or another call to the model. The
 app says where: the words the model named, or the whole text or picture when it gave its name (`Agent._written`, `drawing.written`). When
@@ -299,9 +299,9 @@ it never asks, and a Request that only needed it ends as an answer without actio
 - With drawing, what only the image shows can't be marked by itself, as only the list says where words are. The whole picture can, if it has a
   number. An answer from a screenshot counts as done also when its mark finds no place.
 
-**Further on in the page** (cloud only). A picture shows what is in view. So when `click_by_sight`, or a click, names a text of three
-words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
-code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
+**Further on in the page** (cloud only). What is out of view has no number, and a picture shows only what is in view. To click
+something listed under "not on screen", such as the title of a post further down, the model first brings it into view with
+`scroll_to_text` and then picks its number. Code doesn't turn a click into a scroll.
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
