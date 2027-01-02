@@ -282,7 +282,7 @@ a concealed trace, unless the trace is concealed only later.
 | `stage` | `obs`: only the window was read. `full`: also the text out of view and the scroll position, for a cloud model. `null`: there was no reading, or it was let go |
 | `age_ms` | Since the reading was complete. `null` without one |
 | `wait_ms` | How long the Request waited for a reading that still went on |
-| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure` (also if it was discarded as well), `blocked`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look), `clicked` (a mouse click outside the panel), `cancelled` (speaking), `closed` (the typing panel), `settings_changed` (Blocked rules or the model were loaded anew). `null` for a hit |
+| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure` (also if it was discarded as well), `blocked`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look or while waiting for the second stage), `stopped` (the Request was stopped while waiting for the second stage), `clicked` (a mouse click outside the panel), `cancelled` (speaking), `closed` (the typing panel), `settings_changed` (Blocked rules or the model were loaded anew). `null` for a hit |
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 

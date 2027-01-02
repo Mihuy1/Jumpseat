@@ -510,3 +510,27 @@ def test_what_was_on_the_screen_is_not_kept_once_nobody_needs_it(world, until, g
         until(lambda: seen[0]() is None)
     finally:
         ahead.finish()
+
+
+def test_expired_during_the_second_stage_the_request_waits_for_its_end(cloud, until):
+    go_on = block_rest(cloud.desktop)
+    cloud.controller.open_typing()
+    until(lambda: cloud.desktop.further == BOTH)
+    cloud.now += 26
+    cloud.controller.request("archive it")
+    time.sleep(0.05)
+    assert cloud.goals == []  # Stage 2 must finish before the agent observes fresh
+    go_on.set()
+    until(lambda: cloud.mode == "done")
+    [(captured, miss)] = cloud.handed
+    assert miss == "expired" and cloud.rest is None and captured is not None
+
+
+def test_silence_or_voice_error_abandons_the_reading(ready, until):
+    ready.transcriber.text = ""
+    ready.watcher.ptt(True)
+    until(lambda: ready.desktop.looks == 1 and ready.controller._precapture.idle)
+    ready.now += 0.5
+    ready.watcher.ptt(False)
+    until(lambda: ready.mode == "failed")
+    assert ready.controller._precapture._kept is None or ready.controller._precapture._kept.abandoned

@@ -154,8 +154,18 @@ class MacDesktop:
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
         self._last_press: Any = None
-        self._observe_surfaces: list[macos_read.Surface] | None = None
+        self._surfaces_local = threading.local()
         atexit.register(self.close)
+
+    @property
+    def _observe_surfaces(self) -> list[macos_read.Surface] | None:
+        local = self.__dict__.get("_surfaces_local")
+        return getattr(local, "surfaces", None) if local is not None else None
+
+    @_observe_surfaces.setter
+    def _observe_surfaces(self, value: list[macos_read.Surface] | None) -> None:
+        local = self.__dict__.setdefault("_surfaces_local", threading.local())
+        local.surfaces = value
 
     def close(self) -> None:
         """Undo the accessibility switches set in browsers."""
@@ -308,7 +318,8 @@ class MacDesktop:
             return front.rect
         if front.window is not None and (rect := ax.frame(front.window)):
             return rect
-        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        known = self._observe_surfaces
+        surfaces = macos_read.surfaces() if known is None else known
         return next((s.rect for s in surfaces if s.id == front.window_id), None)
 
     @_pooled

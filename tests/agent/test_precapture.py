@@ -244,7 +244,9 @@ def test_esc_ends_the_wait_for_it():
         raise Stopped("esc")
 
     agent = ask(Reader(PAGE), PAGE, host=HOST, precapture_rest=rest)
-    assert agent.outcome.status == "stopped" and agent.model.prompts == [] and len(agent.events) == 1
+    assert agent.outcome.status == "stopped" and agent.model.prompts == []
+    [event] = agent.events
+    assert event["hit"] is False and event["miss_reason"] == "stopped"
 
 
 def test_discarded_during_the_wait_the_window_is_read_anew():
@@ -268,7 +270,9 @@ def test_it_is_not_used_for_a_later_look():
 
     desktop = Reader(PAGE)
     agent, read = reads_at_first(desktop, PAGE, precapture_rest=rest)
-    assert agent.looks_before == 1 and read == [0.25, "position"] and len(agent.events) == 1
+    assert agent.looks_before == 1 and read == [0.25, "position"]
+    [event] = agent.events
+    assert event["hit"] is False and event["miss_reason"] == "paused"
 
 
 def test_a_concealed_trace_still_says_how_much_was_read():

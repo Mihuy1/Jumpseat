@@ -449,6 +449,12 @@ class Agent:
         except Discarded as discarded:
             miss = discarded.why
             raise
+        except Paused:
+            miss = "paused"
+            raise
+        except Stopped:
+            miss = "stopped"
+            raise
         finally:
             self._trace_ahead(captured, first.age, waited + time.monotonic() - since, miss)
 

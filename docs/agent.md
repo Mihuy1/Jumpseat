@@ -60,7 +60,7 @@ Decision then need no reading of their own. It is used once, and only if all of 
 - `desktop.front_window()` says that the same window with the same title is in front. It doesn't read what is in the window. A
   backend that lacks it or can't tell gives None, and then the window is read anew.
 
-Otherwise the window is read anew, as without it. The second and third points (`unfit` in `agent/ahead.py`) are also checked right
+Otherwise the window is read anew, as without it. The third and fourth points (`unfit` in `agent/ahead.py`) are also checked right
 after the reading, which is dropped at once if they don't hold. Blocked windows and tabs of Blocked sites go by the rules as they
 are when the Request starts. Something in the same window may still have changed, so nothing is sent on this reading alone: the target recheck,
 the gate and the Approval mode work as for any other Decision.

@@ -571,9 +571,11 @@ class Controller(QObject):
         self._recording = self._transcribing = False
         if text:
             self.request(text)
-        elif self.state.mode is not Mode.CONFIRM and not self._launch_next():
-            self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
-                                   heard=""))
+        else:
+            self._precapture.abandon("cancelled")
+            if self.state.mode is not Mode.CONFIRM and not self._launch_next():
+                self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
+                                       heard=""))
         self._start_pending_speech()
 
     @Slot(str)

@@ -119,6 +119,15 @@ class Precapture:
         miss = reading.unusable
         if not miss and captured is not None and captured.expired(now):
             miss = "expired"
+        if miss and going_on:
+            # Discarded or expired right after Stage 1: wait for Stage 2 so the agent doesn't read concurrently.
+            while not reading.done.wait(0.02):
+                if stop.stopped:
+                    stop.check()
+            now = self._clock()
+            captured = reading.captured
+            miss = reading.unusable or miss
+            going_on = False
 
         def rest() -> Precaptured:
             while not reading.done.wait(0.02):

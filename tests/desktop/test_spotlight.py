@@ -343,3 +343,19 @@ def test_a_front_window_that_cannot_be_confirmed_is_not_guessed(world, monkeypat
     else:
         world.secure = True
     assert world.desktop.front_window() is None
+
+
+def test_observe_surfaces_are_thread_local(world):
+    import threading
+
+    seen_on_other = []
+    world.desktop._observe_surfaces = []
+
+    def check():
+        seen_on_other.append(world.desktop._observe_surfaces)
+
+    thread = threading.Thread(target=check)
+    thread.start()
+    thread.join()
+    assert world.desktop._observe_surfaces == []
+    assert seen_on_other == [None]
