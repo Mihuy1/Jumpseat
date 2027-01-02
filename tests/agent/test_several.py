@@ -128,8 +128,6 @@ def test_the_model_sees_a_close_button_under_each_tab():
     assert '4 tab "Desk Shop"\n  104 button "Close"' in r.model.prompts[0]
     # Only tabs here, and those are closed with a tool of their own.
     assert "close_tabs" in str(r.model.schemas[0]) and "click_all" not in str(r.model.schemas[0])
-    assert 104 in r.model.schemas[0]["properties"]["tool_call"]["anyOf"][0][
-        "properties"]["id"]["enum"]
 
 
 def test_nothing_is_clicked_when_two_of_one_name_cannot_be_told_apart():
@@ -592,10 +590,31 @@ def test_close_tabs_verifies_disappearance():
     assert left(d) == ["Gmail", "Search"]
 
 
-def test_switching_a_tab_still_selects_it():
+def offered_ids(model):
+    """The ids of `click`, `double_click` and `close_tabs` in the first schema."""
+    tools = {t["properties"]["tool_name"]["const"]: t["properties"]
+             for t in model.schemas[0]["properties"]["tool_call"]["anyOf"]}
+    return (tools["click"]["id"], tools["double_click"]["id"],
+            tools["close_tabs"]["targets"]["items"]["properties"]["id"])
+
+
+@pytest.mark.parametrize("answer, sent", [
+    (last(click(2)), ("select", "Search")),
+    (close_tabs((2, "Search")), ("close", "Search")),
+])
+def test_a_tab_is_switched_to_with_click_and_closed_with_close_tabs(answer, sent):
     d = Browser("Gmail", "Search")
-    run(d, model=Model(last(click(2))))
-    assert d.sent == [("select", "Search")]
+    r = run(d, model=Model(answer))
+    assert offered_ids(r.model) == ({"enum": [1, 2]}, {"enum": [0, 1, 2]}, {"enum": [1, 2]})
+    assert d.sent == [sent]
+
+
+def test_only_close_buttons_of_tabs_that_close_tabs_takes_are_kept_from_click():
+    seen = screen(el(1, "tab", "Gmail"), el(2, "button", "Close", context="Gmail", closes=1),
+                  el(3, "tab", "Search", enabled=False), el(4, "button", "Close", context="Search", closes=3),
+                  el(5, "button", "Close", page=True))
+    r = run(FakeDesktop(seen), model=Model(finish()))
+    assert offered_ids(r.model) == ({"enum": [1, 4, 5]}, {"enum": [0, 1, 4, 5]}, {"enum": [1]})
 
 
 def test_a_cloud_model_sees_where_links_lead(monkeypatch):

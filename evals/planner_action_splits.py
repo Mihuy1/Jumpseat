@@ -38,6 +38,7 @@ from jumpseat.types import (
     Area,
     Column,
     Element,
+    Kind,
     Line,
     Observation,
     Passage,
@@ -1214,6 +1215,7 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
     seen = prompt.observation(obs, shown.text, where=where, cloud=True)
     sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
     msgs = prompt.messages(case.request, list(case.turns), seen, draws=True, cloud=True)
+    targets = special.targets(obs, shown.ids)
     action_schema = prompt.schema(
         shown.ids,
         blocked=False,
@@ -1221,8 +1223,9 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
         draws=True,
         cloud=True,
         specialized=special_ids,
-        targets=special.targets(obs, shown.ids),
+        targets=targets,
         texts=shown.texts,
+        tab_closers=special.tab_closers(obs, shown.ids, targets[Kind.CLOSE_TABS]),
     )
     specialized_summary = {kind.value: sorted(ids) for kind, ids in special_ids.items() if ids}
     return PreparedCase(

@@ -206,7 +206,9 @@ still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`)
 
 A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
 
-- `close_tabs`: a listed tab with its Close button.
+- `close_tabs`: a listed tab with its Close button. Its `id` can only be one of those tabs, up to 32 of them. While it is offered,
+  the Close buttons of those tabs (`special.tab_closers`) are no `id` for `click`, nor for `double_click` while that has a list of ids.
+  Other "Close" buttons stay clickable.
 - `click_all`: at least two enabled, numbered things, texts included, that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
@@ -395,7 +397,8 @@ tab, and app transitions independently of a live browser or model.
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
 (`agent/actions/click_all.py`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
-`close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
+`close_tabs` takes the same target format. The schema allows only tab IDs, or any integer when there are more than 32 tabs. For a service that ignores
+the schema, code also accepts the ID of the tab's listed Close button. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
 
@@ -422,13 +425,15 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
 - **It doesn't end the request by itself** while some tabs did not fit in the list: the model looks again.
 - **There is no question before closing several tabs.** The user chose to try it this way first.
 
-The last number in the list is only an integer for the service, not one of the ids: with the ids a third time, Google refused the
+For `click_all` each number is only an integer for the service, not one of the ids: with the ids a third time, Google refused the
 whole request on a page with many things (400). Code checks the numbers.
 
 ### Closing tabs
 
 The close button of each tab is listed under it ([screen-list.md](screen-list.md)).
 
+- **With `close_tabs`.** A cloud model closes tabs by their own IDs, one too. The rest here is also for a single `click` on a Close button: by Holo,
+  or by a cloud model where the schema allows or ignores it.
 - **Which tab.** They are all called "Close", so the model says the tab's name. A single click on one goes to the tab it named in
   full. When its words fit another tab better than the numbered one, but name none, nothing is closed and it is asked again.
   Nor when it says one tab's whole name with the number of another that has these words too.

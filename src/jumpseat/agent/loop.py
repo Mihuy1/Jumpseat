@@ -624,6 +624,7 @@ class Agent:
         pages = keep(self._pages, self._read) if self._read else self._pages  # as they will be after this decision
         self._special_ids = special.offered(obs, shown.ids) if cloud and not why else {}
         targets = special.targets(obs, shown.ids | shown.texts) if cloud and not why else None
+        tab_closers = special.tab_closers(obs, shown.ids, targets[Kind.CLOSE_TABS]) if targets else frozenset()
         private = bool(self.never.place(obs))
         if more and not why:  # only a cloud model has the tools for it
             obs.position = (before.observation.position if before and before.has_position
@@ -652,7 +653,8 @@ class Agent:
                              listed=bool(obs.outline) and not why, pages={p.turn: p.told() for p in pages},
                              can_finish=can_finish),
                     schema(shown.ids, bool(why), sliders, self.draws, cloud, specialized=self._special_ids,
-                           targets=targets, reads=self._unread, texts=shown.texts, can_finish=can_finish),
+                           targets=targets, reads=self._unread, texts=shown.texts, can_finish=can_finish,
+                           tab_closers=tab_closers),
                     stop=self.desktop.stop, **how)
                 if cloud:
                     self._trace.check_legacy_summary(answer)
