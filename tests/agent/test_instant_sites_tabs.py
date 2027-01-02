@@ -255,3 +255,29 @@ def test_planned_website_lookup_keeps_original_list():
 def test_close_tab_stays_unverified_when_tabs_hidden_or_more_than_one_disappears(before, after, never):
     r = run(FakeDesktop(before, {("key", "cmd+w"): after}, apps=APPS), request="close this tab", never=never)
     assert r.sent == [("key", "cmd+w")] and r.outcome.status == "unverified" and r.model.prompts == []
+
+
+BANK = Never(sites=("bank.com",))
+
+
+def test_a_hidden_tab_behind_does_not_stop_the_tab_in_front(tmp_path):
+    before = browser("Docs", "Bank", "Mail")
+    for request, key, after, status in (
+            ("close this tab", "cmd+w", browser("Bank", "Mail", front=1), "done"),
+            ("new tab", "cmd+t", browser("Docs", "Bank", "Mail", "New Tab", front=3), "done"),
+            ("close this tab", "cmd+w", browser("Mail"), "unverified"),  # the hidden one went too
+            ("close this tab", "cmd+w", browser("Bank", "Bank", "Mail", front=2), "unverified")):  # it only went elsewhere
+        r = run(Closing(before, {("key", key): after}, apps=APPS), request=request, never=BANK)
+        assert r.sent == [("key", key)] and r.outcome.status == status and r.model.prompts == []
+    hidden = browser("Docs", "Bank", front=1)  # the one in front is the hidden one
+    r = run(Closing(hidden, apps=APPS), request="close this tab", never=BANK)
+    assert not r.sent and not r.outcome.instant
+
+
+@pytest.mark.real_wait
+@pytest.mark.parametrize("url, quick", [("https://www.reddit.com/", True), ("https://www.reddit.com/best/", False)])
+def test_an_instant_website_ends_once_its_address_is_there(clock, monkeypatch, url, quick):
+    monkeypatch.setattr("jumpseat.agent.loop.time", clock)
+    after = browser("Docs", "Reddit", front=1, url=url, loading=True)
+    r = run(FakeDesktop(browser("Docs"), {("open", "https://reddit.com"): after}, apps=APPS), request="open reddit")
+    assert (r.outcome.status == "done") == quick and (clock.now < 0.5) == quick

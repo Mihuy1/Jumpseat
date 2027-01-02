@@ -26,12 +26,15 @@ def busy(seconds=HELD):
     time.sleep(seconds)
 
 
-def acts_on(target, done, **data):
-    """One Action on `target`, a rectangle. `done` gets when it started."""
+def acts_on(world, target, done, checked=None, **data):
+    """One Action on `target`, a rectangle. `done` gets when it started, `checked` when its target could be checked."""
 
     def script(desktop, on_event, confirm):
         on_event(Event("highlight", data={"rect": target.getRect(), **data}))
         desktop.stop.check()
+        if checked is not None:
+            checked.append(time.monotonic())
+        desktop.stop.wait(max(0.0, world.agent.pointer_left()))
         done.append(time.monotonic())
         return Outcome("done", "")
 
@@ -47,11 +50,11 @@ def pill_place(world, panel):
     return place
 
 
-@pytest.mark.parametrize("instant, shown", [(False, 0.25), (True, 0.05)])
-def test_a_late_ui_moves_the_panel_before_the_action(ready, until, panel, instant, shown):
+@pytest.mark.parametrize("data, shown", [({}, 0.25), ({"instant": True}, 0.05), ({"brief": True}, 0.05)])
+def test_a_late_ui_moves_the_panel_before_the_action(ready, until, panel, data, shown):
     target = pill_place(ready, panel)
-    done, covered, pointed = [], [], []
-    act = acts_on(target, done, **({"instant": True} if instant else {}))
+    done, checked, covered, pointed = [], [], [], []
+    act = acts_on(ready, target, done, checked, **data)
 
     def script(desktop, on_event, confirm):
         outcome = act(desktop, on_event, confirm)
@@ -67,11 +70,12 @@ def test_a_late_ui_moves_the_panel_before_the_action(ready, until, panel, instan
     assert covered == [False]
     # The Assistant pointer is seen for as long as before, counted from when it appeared.
     assert done[0] - pointed[0] >= shown
+    assert done[0] - checked[0] > shown / 2  # most of that time is there to check the target again
 
 
 def test_a_target_clear_of_the_panel_needs_no_move(ready, until, panel):
     done = []
-    ready.script = acts_on(pill_place(ready, panel).translated(0, 300), done, instant=True)
+    ready.script = acts_on(ready, pill_place(ready, panel).translated(0, 300), done, instant=True)
     began = time.monotonic()
     ready.controller.request("click there")
     until(lambda: done)
@@ -82,7 +86,7 @@ def test_a_target_clear_of_the_panel_needs_no_move(ready, until, panel):
 def test_without_the_ui_nothing_is_done_and_the_request_says_why(ready, until, monkeypatch):
     monkeypatch.setattr("jumpseat.ui.controller.CLEAR_TIMEOUT", 0.2)
     done = []
-    ready.script = acts_on(QRectF(10, 10, 40, 20), done)
+    ready.script = acts_on(ready, QRectF(10, 10, 40, 20), done)
     ready.controller.request("click there")
     task = ready.controller._task
     task.join(2)
@@ -94,7 +98,7 @@ def test_without_the_ui_nothing_is_done_and_the_request_says_why(ready, until, m
 @pytest.mark.parametrize("how", ["stop", "pause"])
 def test_stop_and_pause_do_not_wait_for_the_ui(ready, until, how):
     done, ended = [], []
-    act = acts_on(QRectF(10, 10, 40, 20), done)
+    act = acts_on(ready, QRectF(10, 10, 40, 20), done)
 
     def script(desktop, on_event, confirm):
         try:

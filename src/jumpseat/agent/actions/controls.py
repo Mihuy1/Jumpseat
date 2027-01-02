@@ -129,9 +129,10 @@ def _special_click(agent: Agent, action: Action, obs: Observation, element: Elem
     agent._event("highlight", rect=tuple(element.rect), **loop._highlight_meta(click, obs))
     old = obs
     agent.desktop.stop.check()
+    # As old as it will be at the press. While the pointer is shown, a new look costs no time.
     fresh_enough = (not granted and agent._last_observed is not None
                     and agent._last_observed[0] is obs
-                    and loop.time.monotonic() - agent._last_observed[1] < loop.FRESH_LOOK)
+                    and loop.time.monotonic() - agent._last_observed[1] + agent.pointer_left() < loop.FRESH_LOOK)
     if not fresh_enough:
         obs, element = refresh()
     if agent._question(click, obs, judged(element)) != granted or (granted and loop._fields(obs) != loop._fields(old)):
@@ -141,7 +142,7 @@ def _special_click(agent: Agent, action: Action, obs: Observation, element: Elem
         return obs, element, False
     if not element.enabled:
         raise DesktopError("the control is disabled")
-    agent.desktop.stop.check()
+    agent._await_pointer()
     if loop.time.monotonic() >= agent._deadline:
         raise loop.Halt("unverified", "I stopped here because it took too long.")
     agent._closing = None

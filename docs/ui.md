@@ -124,7 +124,8 @@ after a finished request before fading out, and fades out immediately on Stop. I
 to another place first, the bottom last, because a click there would otherwise hit the panel. It returns when the task
 ends.
 
-The Action waits until the UI has handled this, and the pause is counted from then. A panel that is on its way elsewhere
+The Action waits until the UI has started the pointer and moved the panel, runs its target recheck while the 0.25 s pause
+(0.05 s for Instant Actions and follow-up items in a group) elapses, and waits out only the remainder before sending input. A panel that is on its way elsewhere
 moves at once if any part of its way crosses the target. A question about a checkbox or a dropdown is asked before the
 pointer and the panel move, so that its card can't cover the target afterwards. If the UI doesn't answer within 3 s, the
 Request ends, nothing more is done, and the panel says why. Stop and Pause don't wait for the UI.
@@ -282,9 +283,8 @@ System Settings links) go through `ui/setup_actions.py`.
   even if setup is dismissed. The forms read and validate the current file before saving to protect Blocked rules.
   Going to another service and back shows the saved model again, and each applied model remembers its thinking level
   (`[cloud.thinking_levels]`) and Fast mode / Speed tier (`[cloud.tiers]`) when switching models, services, or restarting the app. Gemini shows a **Speed tier** toggle (**Standard** /
-  **Priority**) and OpenAI shows a **Fast mode** toggle (**Off** / **On**, saved as `tier = "priority"` for both Sign
-  in with ChatGPT and API key; switching OpenAI auth mode resets Fast mode to **Off** unless returning to the saved auth
-  mode). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
+  **Priority**) and OpenAI shows a **Fast mode** toggle (**Off** / **On**, saved as `tier = "priority"`) when using an
+  API key (hidden for Sign in with ChatGPT, where OpenAI ignores `service_tier`). Values written by hand that the form can't show, such as another `tier`, are kept. A `config.toml` that is a
   symlink stays one. `llama-server` is only checked while **Local** is shown.
   When the file is invalid, use **Open config.toml in text editor** to fix the indicated line and **Retry** on the panel.
   When **Cloud** is chosen, a **Memory** card below the form shows **Requests to remember** (0 to 10, default 5)

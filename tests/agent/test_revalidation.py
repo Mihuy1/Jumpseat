@@ -3,10 +3,11 @@ from dataclasses import replace
 from unittest.mock import Mock
 
 import pytest
-from fake import Card, FakeDesktop, changed_screen, click, el, finish, run, screen
+from fake import Card, FakeDesktop, FakeModel, changed_screen, click, el, finish, last, run, screen
 
 from jumpseat.agent.loop import CHANGED, RECHECK_DRIFT, SEVERAL_FIT, Agent
 from jumpseat.agent.trace import Trace
+from jumpseat.never import Never
 from jumpseat.types import Action, Address, Area, DesktopError, Element, Kind, Rect, Stopped
 
 FIELD = el(1, "textarea", "original-placeholder", value="private-draft", focused=True)
@@ -720,3 +721,54 @@ def test_ineligible_cases_stay_on_target_not_near(ready, action, before_el, befo
     desktop.observe.assert_called_once_with()
     [event] = diagnostics(records(agent))
     assert event["rule"] == "target_not_near"
+
+
+@pytest.mark.parametrize("interrupt", [None, "stop", "pause"])
+def test_the_target_is_checked_while_the_pointer_is_shown(interrupt):
+    button = el(1, "button", "Play")
+    order = []
+
+    class Ordered(FakeDesktop):
+        def observe(self):
+            order.append("look")
+            return super().observe()
+
+        def click(self, element, count=1):
+            order.append("click")
+            super().click(element, count)
+
+    desktop = Ordered(screen(button), {("click", "Play"): screen(el(1, "button", "Pause"))})
+    model = FakeModel(last(click(1)))
+    agent = Agent(desktop, model, on_event=lambda event: order.append(event.kind), confirm=None)
+
+    def left():
+        order.append("wait")
+        if interrupt == "stop":
+            desktop.stop.stop("esc")
+        elif interrupt == "pause" and order.count("wait") == 1:
+            desktop.stop.pause(0.03)
+        return 0.01
+
+    agent.pointer_left = left
+    model.answers.append(last(click(1)))
+    outcome = agent.run("play it")
+    shown = order.index("highlight")
+    assert order[shown:shown + 3] == ["highlight", "look", "wait"]
+    if interrupt is None:
+        assert order[shown + 3] == "click"
+    elif interrupt == "stop":
+        assert outcome.status == "stopped" and "click" not in order
+        assert not any(row["kind"] == "action" for row in records(agent))
+    else:
+        assert order.count("click") == 1 and order.index("click") > order.index("paused")
+
+
+def test_a_numbered_text_is_not_looked_for_twice():
+    text = el(1, "text", "Details")
+    desktop = FakeDesktop(screen(text), {("click_at", 60.0, 40.0): screen(el(1, "text", "More"))})
+    desktop.under = text
+    looks, observe = [], desktop.observe
+    desktop.observe = lambda: looks.append(len(desktop.sent)) or observe()
+    r = run(desktop, click(1), finish(), host="cloud.test", never=Never(sites=("bank.test",)))
+    assert len(r.sent) == 1
+    assert looks.count(0) == 3  # for the decision, where the words are, and right before the click

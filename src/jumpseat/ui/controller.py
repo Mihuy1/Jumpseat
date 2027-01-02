@@ -16,6 +16,7 @@ from typing import Any
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
 from ..desktop.base import ask_after_request
+from ..diagnostics import redacted
 from ..never import Never
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
@@ -33,7 +34,7 @@ log = logging.getLogger(__name__)
 TAP = 0.25  # seconds; a shorter press of the talk key is a tap, not speech
 DOUBLE_TAP = 0.45
 HIGHLIGHT_PAUSE = 0.25  # time for the user to see the Assistant pointer, once the UI has shown it
-INSTANT_PAUSE = 0.05  # for an Instant Action only the screen is waited for, to show the moved panel
+INSTANT_PAUSE = 0.05  # for an Instant Action, or the next of a group, only the screen is waited for, to show the moved panel
 CLEAR_TIMEOUT = 3.0  # the longest wait for the UI to move the panel off a target
 NOT_CLEAR = "I stopped because I couldn’t check in time that my panel was out of the way."
 POINT_SIZE = 36  # target box around a bare point
@@ -131,6 +132,8 @@ class Controller(QObject):
         self._running: Request | None = None
         self._planned = False  # the running task has a planning model
         self._agent: Any = None
+        self._pointed_until = 0.0  # on the agent's clock, `time.monotonic`. Only the agent thread uses it
+        self._warming: dict[str, threading.Thread] = {}
         initial = read_approve() if read_approve is not None else approve
         self._approve_loaded = initial in ("some", "nothing")
         self.approve_unsaved = False
@@ -322,13 +325,28 @@ class Controller(QObject):
                 self._watching.emit()
             if self._server is None:
                 self._server = self.parts.server()
-            self._model = self._server.start()
+            self._use_model(self._server.start())
         except Exception as error:
             if not self._quitting:
                 log.info("Starting failed", exc_info=True)
             problem = _explain(error)
         if not self._quitting:
             self._model_loaded.emit(problem)
+
+    def _use_model(self, model: Any) -> threading.Thread | None:
+        """Closes the one before it, if it can be closed, on a thread of its own: its connection may be slow to end."""
+        old, self._model = self._model, model
+        close = getattr(old, "close", None)
+        if old is model or close is None:
+            return None
+        return _in_background("close-model", close)
+
+    def _warm(self) -> None:
+        """Gets the connections ready while the user speaks or types."""
+        for name, part in (("model", None if self._loader else self._model), ("speech", self._transcriber)):
+            busy = self._warming.get(name)
+            if (warm := getattr(part, "warm", None)) and not (busy and busy.is_alive()):
+                self._warming[name] = _in_background(f"warm-{name}", warm)
 
     @Slot(str)
     def _on_voice_loaded(self, problem: str) -> None:
@@ -395,7 +413,7 @@ class Controller(QObject):
             return
         self._model_problem = problem
         if problem:
-            self._model = None
+            self._use_model(None)
             if self._task or self._launch_next():  # an Instant Action: what comes of it is shown first
                 return
             waiting, self._next = self._next, None
@@ -453,6 +471,10 @@ class Controller(QObject):
             self._server.stop()
         if self.desktop and hasattr(self.desktop, "close"):
             self.desktop.close()
+        # Last, as no Request may be using it any more. One that still is keeps it.
+        if not (self._task and self._task.is_alive()) and (closing := self._use_model(None)):
+            closing.join(max(0.0, deadline - time.monotonic()))
+            threads.append(closing)
         return not any(t.is_alive() for t in threads)
 
     # Voice
@@ -502,6 +524,7 @@ class Controller(QObject):
         readings at a time disturb each other, or waits: then it isn't known when this one's turn comes."""
         if self.desktop is not None and not (self._task or self._next or self._quitting):
             model = None if self._loader else self._model
+            self._warm()
             self._precapture.begin(self.desktop, TAP + DOUBLE_TAP,  # no double tap takes longer
                                    cloud=bool(getattr(model, "host", "")))
 
@@ -632,7 +655,8 @@ class Controller(QObject):
 
     def request(self, goal: str) -> None:
         if self._failed:
-            self._model, self._failed = None, False  # so that it is loaded again
+            self._use_model(None)  # so that it is loaded again
+            self._failed = False
         self._next = Request(goal)
         if self._task:
             self.stop("new request")
@@ -697,6 +721,7 @@ class Controller(QObject):
             else:
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
+            self._agent.pointer_left = self._pointer_left
             self._agent.mode = self.approve  # it may have been switched in the meantime
             ahead = self._precapture.collect(None if request.deferred else reading, request.stop)
             outcome = self._agent.run(request.goal, instant_actions=not request.deferred, precaptured=ahead.captured,
@@ -728,9 +753,12 @@ class Controller(QObject):
                 log.warning("The UI did not move the panel within %.0f s", CLEAR_TIMEOUT)
                 stop.stop(NOT_CLEAR)
                 stop.check()
-        until = time.monotonic() + (INSTANT_PAUSE if event.data.get("instant") else HIGHLIGHT_PAUSE)
-        while time.monotonic() < until and not (stop.stopped or stop.paused):
-            time.sleep(0.02)
+        brief = event.data.get("instant") or event.data.get("brief")
+        self._pointed_until = time.monotonic() + (INSTANT_PAUSE if brief else HIGHLIGHT_PAUSE)
+
+    def _pointer_left(self) -> float:
+        """Agent thread, which checks the target meanwhile and waits for the rest itself."""
+        return self._pointed_until - time.monotonic()
 
     def _confirm(self, question: str) -> bool:
         confirmation = Confirmation(question, clock=self._clock)
@@ -930,9 +958,11 @@ class Controller(QObject):
             self.reload_model()
             if waits:
                 self._idle()
+            self._read_on()
             return
         if self._launch_next():
             return
+        self._read_on()
         if outcome.status == "needs_planner":
             if not self.state.running:  # the user is already saying something new
                 return
@@ -956,6 +986,11 @@ class Controller(QObject):
         if (outcome.status in ("done", "unverified") and not dry_run and request and not request.stop.stopped
                 and not (self._next or self._task or self._recording or self._transcribing or self.state.typing)):
             self._permission = ask_after_request(self.desktop)
+
+    def _read_on(self) -> None:
+        """A Request has ended, which may have been interrupted by the user saying the next one."""
+        if self._recording:
+            self._read_ahead()
 
     # Showing
 
@@ -1019,6 +1054,19 @@ def target_of(event: Event) -> QRectF | None:
         half = POINT_SIZE / 2
         return QRectF(point[0] - half, point[1] - half, POINT_SIZE, POINT_SIZE)
     return None
+
+
+def _in_background(name: str, job: Callable[[], Any]) -> threading.Thread:
+    """For what only makes the next Request faster or tidies up: nobody waits for it, and a failure is only logged."""
+    def run() -> None:
+        try:
+            job()
+        except Exception as error:
+            log.info("%s failed", name, exc_info=redacted(error))
+
+    thread = threading.Thread(target=run, name=name, daemon=True)
+    thread.start()
+    return thread
 
 
 def _explain(error: Exception) -> str:

@@ -44,7 +44,7 @@ address = "{GEMINI_ADDRESS}"
 model = "gemini-3.5-flash-lite"
 thinking = "minimal"      # none, minimal, low, medium, high or xhigh; "" for services without it
 tier = ""                 # "priority": faster responses on Gemini (free on the free plan, else about 1.8× cost)
-                          # or OpenAI Fast mode (about 2× API cost, or more of your ChatGPT plan limit).
+                          # or OpenAI API key Fast mode (about 2× API cost).
 # auth = "key"            # "key" (default) or "chatgpt" (Sign in with ChatGPT on https://api.openai.com/v1)
 
 # The local model on this Mac. Used when use = "local".

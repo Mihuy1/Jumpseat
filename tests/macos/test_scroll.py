@@ -11,7 +11,16 @@ if sys.platform != "darwin":
 
 from jumpseat.agent import scrolling
 from jumpseat.desktop import macos_scroll
-from jumpseat.types import DesktopError, Position, Rect, StopToken
+from jumpseat.types import (
+    Area,
+    Column,
+    DesktopError,
+    Element,
+    Observation,
+    Position,
+    Rect,
+    StopToken,
+)
 
 
 def test_overlapping_end_scans_read_each_text_once_per_position(monkeypatch):
@@ -95,3 +104,39 @@ def test_a_gap_with_several_stray_texts_is_in_doubt_while_even_texts_are_not():
         part.place = lambda y: Rect(0, y, 60, 20)
         pos = part.position()
         assert pos.doubt is expected and bool(scrolling.line(pos)) is (not expected)
+
+
+def test_the_column_read_for_the_same_look_is_used_only_where_it_still_fits(monkeypatch):
+    """A column of an element elsewhere, or from before the window moved, is read anew."""
+    page, again = Rect(0, 0, 1000, 1000), Column(Rect(400, 100, 500, 800))
+    reader = SimpleNamespace(page=page, sides=(400, 900), beside=None, path=[("text", page), ("web", page)])
+    reads = []
+    monkeypatch.setattr(macos_scroll, "_Reader", lambda *_: reader)
+    monkeypatch.setattr(macos_scroll, "read_column", lambda *_: reads.append(1) or again)
+    monkeypatch.setattr(macos_scroll.ax, "get_param", lambda *_: [])
+    for view, fits in [(Rect(400, 200, 500, 700), True), (Rect(0, 200, 300, 700), False), (Rect(400, 200, 500, 900), False)]:
+        reads.clear()
+        part = macos_scroll.part("text", True, page, Column(view))
+        assert part.view == (view if fits else again.view) and bool(reads) is not fits
+    assert macos_scroll.part("text", True, page).view == again.view and reads
+
+
+def test_the_column_is_handed_on_for_the_main_text_but_never_for_a_dialog():
+    def seen(area):
+        text = Element(1, "text", "words", Rect(0, 0, 100, 20), page=True)
+        return Observation("Browser", "x", "W", [text], areas=(Area(area, (1,)),), column=Column(Rect(0, 0, 100, 800)))
+
+    got = []
+
+    class Takes:
+        def position(self, element, main=True, column=None):
+            got.append((main, column))
+
+    class Lacks:
+        def position(self, element, main=True):
+            got.append(main)
+
+    page, dialog = seen("main content"), seen("dialog")
+    for desktop, obs in ((Takes(), page), (Takes(), dialog), (Lacks(), page)):
+        scrolling.where(desktop, obs)
+    assert got == [(True, page.column), (False, None), True]

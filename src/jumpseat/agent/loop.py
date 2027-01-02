@@ -1,6 +1,7 @@
 """Look, let the model pick one action, check it, do it, look again."""
 from __future__ import annotations
 
+import inspect
 import math
 import re
 import time
@@ -172,12 +173,19 @@ class Agent:
         self.never = never  # apps and sites the user blocked
         self.memory = memory  # of the Requests before this one
         self.draws = draws  # somebody puts `Outcome.drawing` on the screen
+        # Seconds the user should still see the Assistant pointer before the input. The UI sets it; without one there is none.
+        self.pointer_left: Callable[[], float] = lambda: 0.0
         self._gate = Gate(desktop, dry_run=dry_run, blocked=self._blocked_input, question=self._question)
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None
         self._handed: Handed | None = None  # until the first look
         self._first: First | None = None  # from then until the first Decision or Instant Action
+        observe = getattr(desktop, "observe", None)
+        try:
+            self._observe_takes_loading = observe is not None and "loading" in inspect.signature(observe).parameters
+        except (TypeError, ValueError):
+            self._observe_takes_loading = False
         self._reset_instant()
 
     def _reset_instant(self) -> None:
@@ -398,6 +406,13 @@ class Agent:
             data["instant"] = True
         self.on_event(Event(kind, text, data))
 
+    def _await_pointer(self) -> None:
+        """Right before an input: what is left of the time the pointer is shown, after the checks made meanwhile. Up to
+        here a Stop or Pause means that nothing was sent."""
+        if (left := self.pointer_left()) > 0:
+            self.desktop.stop.wait(left)
+        self.desktop.stop.check()
+
     def _stream_event(self, kind: str, **data: object) -> None:
         if kind == "status":
             self._event("status", str(data["text"]))
@@ -473,10 +488,10 @@ class Agent:
             return "unverified"
         return "" if now == (obs.window_key, obs.window) else "window_changed"
 
-    def _observe(self, patient: bool = True) -> Observation:
+    def _observe(self, patient: bool = True, *, loading: bool = True) -> Observation:
         """The only way to the screen as it is now: without the tabs of blocked sites. A page that can't be read yet
         gets a moment: asking the model about a browser without its page costs more."""
-        obs = self.desktop.observe()
+        obs = self.desktop.observe(loading=loading) if not loading and self._observe_takes_loading else self.desktop.observe()
         if (patient and obs.address is Address.UNREADABLE
                 and (self.never.sites or obs.window_key != self._silent)):
             obs = observe_page(self.desktop, obs)
@@ -682,9 +697,10 @@ class Agent:
         # Words on the screen are no sign of a password: a "Pin" button or "Forgot password?" is common.
         if secret or SECRET.search(action.text):
             self._trace.conceal()
-        self._trace.write("decision", app="" if private else obs.app, screen=seen, answer=answer,
-                          model_seconds=seconds, tries=getattr(self.model, "tried", 1), blocked=why,
-                          screenshot=bool(image_url), read_page=self._unread)
+        facts = {"app": "" if private else obs.app, "screen": seen, "answer": answer, "model_seconds": seconds,
+                 "tries": getattr(self.model, "tried", 1), "blocked": why, "screenshot": bool(image_url),
+                 "read_page": self._unread}
+        self._trace.write("decision", **(_usage(self.model) | facts))
         if action.id is not None and action.id not in pressable and not secret:  # refused later
             raise ModelError("The model chose something that is not on the list.")
         return action
@@ -749,7 +765,9 @@ class Agent:
                 return self._told("refused", why)
             if double and self.dry_run:
                 return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
-            if (point := self._written(action, obs)) is None:
+            point = self._written(action, obs)
+            listed = point is not None
+            if point is None:
                 action = replace(action, id=None)
                 capture = self._picture(action, obs)
                 if capture is None:
@@ -758,7 +776,8 @@ class Agent:
                 point = self.model.point(capture, action.text, stop=self.desktop.stop)
             element = self.desktop.element_at(*point)
             if self.never:
-                seen = self._same_place(obs)
+                # By sight, the model took its time after the last look.
+                seen = self._same_place_lately(obs) if listed else self._same_place(obs)
                 if seen is None:  # the name found may be from there
                     self._note(CHANGED)
                     return None
@@ -1066,6 +1085,14 @@ class Agent:
         was, here = ((o if not scrolled else replace(o, url=o.url.partition("#")[0])) for o in (obs, now))
         return now if _place_of(here) == _place_of(was) and not self._blocked_place(now) else None
 
+    def _same_place_lately(self, obs: Observation) -> Observation | None:
+        """`_same_place`, by a look made a moment ago, such as the one that found where a text is written."""
+        if (self._last_observed is not None and self._last_observed[0] is not obs
+                and time.monotonic() - self._last_observed[1] < FRESH_LOOK):
+            now = self._last_observed[0]
+            return now if _place_of(now) == _place_of(obs) and not self._blocked_place(now) else None
+        return self._same_place(obs)
+
     def _still(self, action: Action, obs: Observation, element: Element | None,
                point: tuple[float, float] | None, goal: AppRef | str,
                question: str) -> tuple[Observation, Element | None] | None:
@@ -1074,7 +1101,7 @@ class Agent:
         if action.kind == Kind.OPEN and element is None and not self._instant:
             return obs, None  # a planned launch doesn't depend on what is in front
         try:
-            fresh = self._observe()
+            fresh = self._observe(loading=bool(obs.browser_loading))
         except DesktopError:
             self._revalidation_failed("observation_failed", obs)
             raise
@@ -1372,6 +1399,7 @@ class Agent:
                 return self._ended("unverified", UNVERIFIED_EDIT)
             self._note(UNVERIFIED_EDIT)
             return None
+        self._await_pointer()
         sent = action
         if action.kind == Kind.LOOK and action.id is not None:  # from here on like a click on what is there
             action = replace(action, kind=Kind.CLICK)
@@ -1464,6 +1492,13 @@ class Agent:
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         opening = action.kind == Kind.OPEN
         final = action.last and not unclear
+        website = final and opening and element is None and isinstance(goal, str)
+
+        def landed(now: Observation) -> bool:
+            """Whether the browser went to the exact address while it still loads the page. The same address as before may
+            be the old page, and another one of the site may lead on."""
+            return ((now.url, now.window_key) != (obs.url, obs.window_key)
+                    and addresses.arrived(goal, None, replace(now, loading=False)))
 
         def navigated(now: Observation) -> bool:
             """Another address is evidence enough for a link, wherever a redirect went."""
@@ -1486,8 +1521,14 @@ class Agent:
                 return False
             if navigated(now):
                 return True
+            if closer is not None:  # first: the page that came to the front may have a dialog of its own
+                if isinstance(action, instant.tab_actions.CloseTab):
+                    return self._front_closed(closer, obs, now)
+                return click_all.gone(self, closer, obs, obs, now, [closer])
             if now.dialog:
                 return False
+            if website and landed(now):
+                return True
             if spotlight:
                 return _spotlight_ready(now)
             if searching:
@@ -1511,16 +1552,14 @@ class Agent:
             if isinstance(action, instant.tab_actions.NewTab):
                 return instant.tab_actions.added(obs, now, self.desktop)
             if isinstance(action, instant.tab_actions.CloseTab):
-                return closer is not None and self._front_closed(closer, obs, now)
-            if closer is not None:
-                return click_all.gone(self, closer, obs, obs, now, [closer])
+                return False  # which one was closed can't be told
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:
                 return toggled if checkbox and not late else self._toggled(element, obs, now)
             if late:
                 return False
             if action.kind == Kind.CLICK and element is not None and (turned_off or self._disabled(element, obs, now)):
                 return True
-            return _finished(action, element, obs, now)
+            return self._filled_in(action, element, obs, now) or _finished(action, element, obs, now)
 
         try:
             checking = time.monotonic()
@@ -1540,16 +1579,18 @@ class Agent:
                 return self._ended("done")
             if went is not None:
                 after = self._observe()  # scrolling already waited for the part to stand still
+            elif closer is not None and final:  # with more to do, the next Decision needs a screen that has settled
+                after = click_all.closed(self, closer, obs, obs, verified)
             elif not checkbox:
                 quick = final and not (self._instant or loose or action.submit or closes and closer is None
                                        or action.kind == Kind.LOOK or element is not None and element.editable)
                 after = self._settle(obs, opening or double, CALM if loose else 0,
                                      enough=verified if quick or double or spotlight or searching else None,
                                      checked_for=time.monotonic() - checking,
-                                     navigated=navigated if link and action.last else None,
+                                     navigated=navigated if link and action.last else verified if website else None,
                                      reacted=reacted if sent.kind in (Kind.CLICK, Kind.LOOK) else None)
             if closer is not None and not after.dialog and not click_all.gone(self, closer, obs, obs, after, [closer]):
-                after = self._settle(after, False)  # a question may take a moment to come up
+                after = self._settle(after, False, enough=verified)  # a question may take a moment to come up
                 if stays := not click_all.gone(self, closer, obs, obs, after, [closer]):
                     words = words._replace(did=f"Tried to close the tab {several.said(closer, obs)}, but did not see it close")
                     self._did[-1], model_did = Did(sent.kind, words.did, False), ""
@@ -1574,6 +1615,8 @@ class Agent:
                 reason = "the search text" if searching else "the search field"
                 self._did[-1] = Did(sent.kind, f"Could not verify {reason} in Spotlight", False)
                 return self._ended("unverified")
+        if closer is not None and finished:
+            self._closing = None  # a dialog that is there now is not about what was closed
         self._last = (chosen, _signature(after)) if same or double and not finished else None
         if double_target is not None and finished:
             self._unverified_doubles.discard(double_target)
@@ -1617,15 +1660,33 @@ class Agent:
     def _front_closed(self, closer: Element, before: Observation, now: Observation) -> bool:
         """For "close this tab": `click_all.gone`, but only with all tabs read. A window goes with its only tab, never
         with one of several."""
+        hidden, hidden_now = map(instant.tab_actions.hidden_tabs, (before, now))
         if now.window_key == before.window_key:
-            if now.tabs is None or now.hidden != ():
+            if now.tabs is None or hidden_now is None or hidden_now != hidden:
                 return False
             tabs, left = (sum(map(several.is_tab, seen.elements)) for seen in (before, now))
-            if not (left == tabs - 1 or tabs == 2 and left == 0):
+            if not (left == tabs - 1 or tabs == 2 and left == 0 and not hidden):
                 return False
-        elif sum(map(several.is_tab, before.elements)) > 1:
+        elif hidden or sum(map(several.is_tab, before.elements)) > 1:
             return False
         return click_all.gone(self, closer, before, before, now, [closer])
+
+    def _filled_in(self, action: Action, element: Element | None, before: Observation, now: Observation) -> bool:
+        """Whether typing into a field was all there was to do, so that a cloud model's word for it holds. Only when the
+        field holds exactly the text and nothing came up that may want an answer: a suggestion, a message, a button."""
+        if (not self._cloud or action.kind != Kind.TYPE or element is None or action.submit or not action.text
+                or _offers(element) or now.truncated or now.shortened or now.menu_items is not None
+                or _place_of(before) != _place_of(now) or before.window != now.window):
+            return False
+        written = action.text if approval.replaces(action, element) else (element.value or "") + action.text
+        fields = [e for e in now.elements if e.editable and (self.desktop.same(element, e) or _same_field(element, e))]
+        fields = [e for e in fields if self.desktop.same(element, e)] or fields
+        if len(fields) != 1 or fields[0].secure or fields[0].value != written or _offers(fields[0]):
+            return False
+        field = fields[0]
+        old = {(e.role, _said(e.name)) for e in before.elements}
+        return not any((e.role, _said(e.name)) not in old for e in now.elements
+                       if e is not field and not field.rect.contains(*e.rect.center))
 
     def _toggled(self, element: Element, before: Observation, now: Observation, *,
                  held: bool | None = None) -> bool:
@@ -2269,6 +2330,19 @@ def _spotlight_ready(obs: Observation) -> bool:
     field = obs.focused
     return bool(obs.app_id == "com.apple.Spotlight" and not obs.secure_input and field and field.search
                 and field.editable and field.enabled and not field.secure)
+
+
+def _offers(field: Element) -> bool:
+    """Whether a field may still answer with things to choose from, or is there to be sent."""
+    return field.role == "combobox" or field.search or bool(field.popup) or field.expanded is not None
+
+
+def _usage(model: Model | None) -> dict[str, int | float]:
+    """What the service counted for the last answer, for the trace: numbers only, never words."""
+    usage = getattr(model, "last_usage", None)
+    if not isinstance(usage, dict):
+        return {}
+    return {key: value for key, value in usage.items() if isinstance(value, (int, float)) and key not in ("t", "kind")}
 
 
 def _finished(action: Action, element: Element | None, before: Observation, after: Observation) -> bool:

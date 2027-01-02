@@ -48,10 +48,12 @@ def recognize(text: str, obs: Observation, desktop: DesktopView) -> Action | Non
     kind = intent(text)
     if not kind or not _sure(obs) or not _in_browser(obs, desktop):
         return None
-    if kind == "new":
-        return NewTab(Kind.KEY, text="cmd+t", last=True)
     tabs = _tabs(obs)
     front = [t for t in tabs if t.selected]
+    if obs.hidden and len(front) != 1:  # the one in front may be one of those that were left out
+        return None
+    if kind == "new":
+        return NewTab(Kind.KEY, text="cmd+t", last=True)
     # cmd+w closes every selected tab, and the close button is how one is seen to be gone afterwards.
     if len(front) != 1 or not any(e.closes == front[0].id for e in obs.elements):
         return None
@@ -62,7 +64,8 @@ def recognize(text: str, obs: Observation, desktop: DesktopView) -> Action | Non
 def added(before: Observation, after: Observation, desktop: DesktopView) -> bool:
     """Whether the window has one tab more, and a new one is in front. A browser may show no tabs while there
     is only one, and two after this."""
-    if (before.window_key, before.app_id) != (after.window_key, after.app_id) or not _sure(after):
+    if ((before.window_key, before.app_id) != (after.window_key, after.app_id) or not _sure(after)
+            or hidden_tabs(before) != hidden_tabs(after)):
         return False
     old, new = _tabs(before), _tabs(after)
     front = [t for t in new if t.selected]
@@ -74,12 +77,20 @@ def _tabs(obs: Observation) -> list[Element]:
     return [e for e in obs.elements if is_tab(e)]
 
 
+def hidden_tabs(obs: Observation) -> int | None:
+    """How many tabs were left out. None: not known. A close button inside its tab is no other tab."""
+    if obs.hidden is None:
+        return None
+    return sum(not any(other != place and other.contains(*place.center) and other.w * other.h > place.w * place.h
+                       for other in obs.hidden) for place in obs.hidden)
+
+
 def _sure(obs: Observation) -> bool:
-    """Whether all tabs can be told, and nothing is in the way of a shortcut. Not `truncated`: that is nearly always a
+    """Whether all tabs can be told, also how many were left out, and nothing is in the way of a shortcut. Not `truncated`: that is nearly always a
     long page, which is read after the tabs, and `tabs` is None when those were not all read. `tabs` may name more than
     there are controls: a tab group is no control, and doesn't matter to a shortcut."""
     return not (obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure)
-                or obs.tabs is None or obs.hidden != ())
+                or obs.tabs is None or obs.hidden is None)
 
 
 def _in_browser(obs: Observation, desktop: DesktopView) -> bool:

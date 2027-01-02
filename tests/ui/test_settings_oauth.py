@@ -534,27 +534,28 @@ def test_fast_mode_tier_remembered_per_model_across_switches_and_restart(
     QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
     QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
 
-    # Switch to OpenAI (ChatGPT): set gpt-6-luna to Fast mode On and apply.
+    # Switch to OpenAI (API key): set gpt-6-luna to Fast mode On and apply.
     form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
-    until(lambda: form.model_combo.findData("gpt-6.1-terra") >= 0)
+    form.auth_key_button.click()
+    form.key_input.setText("sk-test")
     form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
     QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
     QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
 
-    # Switch to gpt-6.1-terra (never saved -> Fast mode Off) and apply.
-    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-terra"))
+    # Switch to gpt-5.4-mini (never saved -> Fast mode Off) and apply.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4-mini"))
     assert form.standard_tier_button.isChecked()
     QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
 
-    # In-session unsaved draft on gpt-6.1-sol is preserved when switching models and back.
-    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    # In-session unsaved draft on gpt-5.4 is preserved when switching models and back.
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4"))
     assert form.standard_tier_button.isChecked()
     QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
-    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-terra"))
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4-mini"))
     assert form.standard_tier_button.isChecked()
     form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6-luna"))
     assert form.priority_tier_button.isChecked()
-    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-6.1-sol"))
+    form.model_combo.setCurrentIndex(form.model_combo.findData("gpt-5.4"))
     assert form.priority_tier_button.isChecked()
 
     # Verify config.toml persisted all applied per-model tiers.
@@ -562,21 +563,20 @@ def test_fast_mode_tier_remembered_per_model_across_switches_and_restart(
     assert dict(saved.cloud_tiers) == {
         "gemini-3.6-flash": "priority",
         "gpt-6-luna": "priority",
-        "gpt-6.1-terra": "",
+        "gpt-5.4-mini": "",
     }
 
     # Simulate app restart with a fresh SettingsWindow loaded from config.toml.
     reopened = make_window(fake.actions)
     reopened_form = reopened.model_form
     assert reopened_form.service_combo.currentData() == "openai"
-    assert reopened_form.model_combo.currentData() == "gpt-6.1-terra"
+    assert reopened_form.model_combo.currentData() == "gpt-5.4-mini"
     assert reopened_form.standard_tier_button.isChecked()
 
-    # Switching to gpt-6-luna restores Fast mode On; gpt-6.1-sol (never applied) stays Off.
-    until(lambda: reopened_form.model_combo.findData("gpt-6.1-sol") >= 0)
+    # Switching to gpt-6-luna restores Fast mode On; gpt-5.4 (never applied) stays Off.
     reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6-luna"))
     assert reopened_form.priority_tier_button.isChecked()
-    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-6.1-sol"))
+    reopened_form.model_combo.setCurrentIndex(reopened_form.model_combo.findData("gpt-5.4"))
     assert reopened_form.standard_tier_button.isChecked()
 
     # Switching to Gemini restores gemini-3.6-flash with Priority.
@@ -752,46 +752,47 @@ def test_openai_chatgpt_fast_mode_toggle_defaults_off_and_persists(config, make_
     win = make_window(fake.actions)
     form = win.model_form
 
+    # Fast mode is hidden for Sign in with ChatGPT (OpenAI ignores service_tier on that route).
     form.service_combo.setCurrentIndex(form.service_combo.findData("openai"))
     until(lambda: form.model_combo.findData("gpt-6-luna") >= 0)
+    assert form.tier_row.isHidden()
+    assert form.draft_cloud().tier == ""
+
+    # Toggling to API key shows Fast mode with the API cost hint.
+    form.auth_key_button.click()
     assert not form.tier_row.isHidden()
     assert form.tier_title.text() == "Fast mode"
     assert form.standard_tier_button.text() == "Off"
     assert form.priority_tier_button.text() == "On"
-    assert "ChatGPT plan" in form.tier_hint.text()
-    assert form.standard_tier_button.isChecked()
-    assert form.draft_cloud().tier == ""
-
-    # Toggling to API key updates the hint while keeping Fast mode visible.
-    form.auth_key_button.click()
-    assert not form.tier_row.isHidden()
     assert "about 2× cost" in form.tier_hint.text()
     assert form.standard_tier_button.accessibleName() == "Fast mode off"
     assert form.priority_tier_button.accessibleName() == "Fast mode on"
-    form.auth_chatgpt_button.click()
-    assert "ChatGPT plan" in form.tier_hint.text()
+    assert form.standard_tier_button.isChecked()
 
-    # Turn Fast mode On, apply, and reload from disk.
+    # Turn Fast mode On with API key, apply, and reload from disk.
+    form.key_input.setText("sk-test")
     QTest.mouseClick(form.priority_tier_button, Qt.MouseButton.LeftButton)
     assert form.draft_cloud().tier == "priority"
     QTest.mouseClick(win.apply_button, Qt.MouseButton.LeftButton)
     saved = settings.parse(config.read_text(encoding="utf-8"))
-    assert saved.cloud.auth == "chatgpt"
+    assert saved.cloud.auth == "key"
     assert saved.cloud.tier == "priority"
 
     reopened = make_window(fake.actions)
+    assert not reopened.model_form.tier_row.isHidden()
     assert reopened.model_form.priority_tier_button.isChecked()
     assert reopened.model_form.draft_cloud().tier == "priority"
 
-    # Switching OpenAI auth mode from saved ChatGPT (Fast mode On) -> API key resets Fast mode Off;
-    # switching back to the saved auth mode restores it and clears dirty state.
+    # Switching from saved API key (Fast mode On) -> ChatGPT hides Fast mode and clears tier;
+    # switching back to API key restores it and clears dirty state.
     reopened_form = reopened.model_form
-    reopened_form.auth_key_button.click()
-    assert reopened_form.standard_tier_button.isChecked()
+    reopened_form.auth_chatgpt_button.click()
+    assert reopened_form.tier_row.isHidden()
     assert reopened_form.draft_cloud().tier == ""
     assert reopened_form.is_dirty()
 
-    reopened_form.auth_chatgpt_button.click()
+    reopened_form.auth_key_button.click()
+    assert not reopened_form.tier_row.isHidden()
     assert reopened_form.priority_tier_button.isChecked()
     assert reopened_form.draft_cloud().tier == "priority"
     assert not reopened_form.is_dirty()
@@ -808,9 +809,10 @@ def test_openai_handwritten_fast_tier_normalizes_to_priority_while_flex_preserve
 ):
     fake = FakeOAuthActions()
     fake.chatgpt_signed_in = True
+    fake.keys["api.openai.com"] = True
     config.parent.mkdir(parents=True)
 
-    # Hand-written tier = "fast" loads with Fast mode On and normalizes to "priority".
+    # Hand-written tier = "fast" with API key loads with Fast mode On and normalizes to "priority".
     config.write_text(
         'use = "cloud"\n'
         "[cloud]\n"
@@ -818,20 +820,22 @@ def test_openai_handwritten_fast_tier_normalizes_to_priority_while_flex_preserve
         'model = "gpt-6-luna"\n'
         'thinking = "low"\n'
         'tier = "fast"\n'
-        'auth = "chatgpt"\n',
+        'auth = "key"\n',
         encoding="utf-8",
     )
     win = make_window(fake.actions)
     form = win.model_form
+    assert not form.tier_row.isHidden()
     assert form.priority_tier_button.isChecked()
     assert form.draft_cloud().tier == "priority"
     assert form.is_dirty()
 
-    # Switching away to API key resets to Off; switching back to saved auth restores On -> "priority".
-    form.auth_key_button.click()
-    assert form.standard_tier_button.isChecked()
-    assert form.draft_cloud().tier == ""
+    # Switching away to ChatGPT hides Fast mode and clears tier; switching back restores On -> "priority".
     form.auth_chatgpt_button.click()
+    assert form.tier_row.isHidden()
+    assert form.draft_cloud().tier == ""
+    form.auth_key_button.click()
+    assert not form.tier_row.isHidden()
     assert form.priority_tier_button.isChecked()
     assert form.draft_cloud().tier == "priority"
 
@@ -857,7 +861,7 @@ def test_openai_handwritten_fast_tier_normalizes_to_priority_while_flex_preserve
     )
     win_flex = make_window(fake.actions)
     flex_form = win_flex.model_form
-    assert flex_form.standard_tier_button.isChecked()
+    assert flex_form.tier_row.isHidden()
     assert flex_form.draft_cloud().tier == "flex"
     assert not flex_form.is_dirty()
 

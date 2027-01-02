@@ -161,6 +161,11 @@ class SpokenCommands:
     def load(self) -> None:
         self._speech_model.load()
 
+    def warm(self) -> None:
+        warm = getattr(self._speech_model, "warm", None)
+        if callable(warm):
+            warm()
+
     def transcribe(self, pcm: Any) -> str:
         from .voice.speech import as_command
 

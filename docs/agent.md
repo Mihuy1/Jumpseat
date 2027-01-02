@@ -28,9 +28,10 @@ goes directly to planning even if the Current window changed while waiting.
    another call. On a later decision, a cloud model uses `finish` to end completed work or `answer` to deliver facts or
    marks. Holo uses `answer` in both cases. The model can also ask the user a question, and the limits below can end the Request.
 
-The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
+The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
-only clicked or filled in a field without Return. Once `open`, `search_web` or `double_click` has
+only clicked a field. A verified `type_in_field` without Return can finish in one Decision when the model set `request_complete`,
+the field holds the exact text, and no new control, popup or message appeared (comboboxes and search fields still look again). Once `open`, `search_web` or `double_click` has
 visibly worked, `request_complete` alone decides, whatever the wording or language of the Request. Earlier Decisions are shown
 with `request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
@@ -74,8 +75,9 @@ it (`precapture_rest`); Esc or a pause ends that wait. What discards a reading d
 second has started, it is skipped. If it happens during that wait, the window is read anew (`Discarded`): a click just after the
 Request started doesn't pause it.
 
-Nothing is read ahead while another Request runs or waits for the planning model, and a Request that waited for the model gets
-no such reading. Nor do Requests from the command line. Two taps of the talk key share one reading. A Request that starts
+Nothing is read ahead while another Request runs or waits for the planning model (when the user starts recording to interrupt a
+running Request, reading ahead starts as soon as that Request ends if they are still recording), and a Request that waited for the
+model gets no such reading. Nor do Requests from the command line. Two taps of the talk key share one reading. A Request that starts
 while the window itself is still being read waits for it; Esc ends that wait. Only one reading goes on at a time, so the next Request
 waits for an abandoned one as well. Each Request writes a `precapture` line to the trace ([contracts.md](contracts.md#trace)).
 
@@ -100,12 +102,14 @@ to a cloud model may be 4,000 tokens long instead of 2,000. Other Chat Completio
 With ChatGPT sign-in, a Responses stream has 60 s across attempts. After 20 s without a data event or a connection
 timeout, Jumpseat retries the same model input once on a fresh connection if time and attempts remain. Keep-alive
 comments do not count as progress. The panel shows a waiting message after 5 s and announces a retry. Each
-`stream` trace entry records the attempt, HTTP status, elapsed time, first and last event times, last event type
-and outcome. It omits the event payload.
+`stream` trace entry records the attempt, HTTP status, elapsed time, first, first argument delta, arguments-done and
+last event times, last event type and outcome. It omits the event payload.
 
-Except for timeout recovery, cloud decisions and retries within one request share an HTTP client and can reuse its connection. The client closes
-when the request ends. Each call applies its own credentials and clears cookies. Cancelling an unfinished response
-discards its connection.
+Except for timeout and stale-connection recovery, each cloud `Model` keeps one persistent HTTP client across Requests
+(up to 90 s idle, also checked by wall clock across sleep) and warms its connection while the user speaks or types,
+closing it on settings swap, sign-out or quit. Completed Responses streams finish draining in the background (up to 250 ms)
+so the answer returns immediately without dropping the connection. Each call applies its own credentials and clears cookies.
+Cancelling an unfinished response discards its connection.
 
 ### Waiting for a new page
 

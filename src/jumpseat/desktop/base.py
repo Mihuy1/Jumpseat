@@ -29,14 +29,18 @@ class DesktopView(Protocol):
 
     stop: StopToken
 
-    def observe(self) -> Observation:
+    def observe(self, *, loading: bool = True) -> Observation:
         """The front window's elements, visible ones only, in reading order, ids from 1.
         Must return within about a second even if the app hangs (set `truncated`).
 
         What is left out has to be reported: rows out of view and the number of selected rows in
         `lists`, a list cut to a sensible length in `shortened`. Rows in view, editable fields and
         whatever is selected or focused are never left out to keep the list short. `tabs` is None unless
-        every tab that can be seen is in it."""
+        every tab that can be seen is in it.
+
+        `loading`: False leaves out asking the browser itself whether it is loading, for a look that only checks a target.
+        `browser_loading` is None then: not known, and never to be taken for loaded. Optional: a backend without such a
+        question may lack the parameter."""
 
     def window_key(self) -> str:
         """Identity of the front window right now. Cheap: called before every action."""
@@ -81,12 +85,14 @@ class DesktopView(Protocol):
     def control_state(self, element: Element) -> bool | None:
         """Read a toggle or tab by its handle while its name and location still agree. None if uncertain."""
 
-    def position(self, element: Element, main: bool = True) -> Position | None:
+    def position(self, element: Element, main: bool = True, column: Column | None = None) -> Position | None:
         """How far the part that `element` is in is scrolled, read from that part itself. `main`: the element stands for the
         main part, so a small box around it, such as a box of code, doesn't count: then it is the whole page. None when it
         can't be told; never a guess. A native window: the scroll area around `element`, by its scroll bar, in a dialog the
         dialog's main one when `element` is in none; for the main part the largest of the window or of the dialog in front,
-        and when two are about as large the one around `element`, else None. Cheap enough to be read before every question to the model, and quick to give up on an app that is slow."""
+        and when two are about as large the one around `element`, else None. Cheap enough to be read before every question to the model, and quick to give up on an app that is slow.
+        `column`: what `column` gave for this element in the same look at the window, so that it isn't read twice; only with
+        `main`. Optional: a backend that has no use for it may lack the parameter."""
 
     def resolve_app(self, name: str) -> AppRef:
         """The running or installed app with exactly this name, running ones first. DesktopError when

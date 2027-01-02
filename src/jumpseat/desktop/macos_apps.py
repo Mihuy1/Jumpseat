@@ -8,6 +8,7 @@ import threading
 import time
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import urlsplit
 from xml.parsers.expat import ExpatError
 
@@ -102,19 +103,16 @@ def looks_like_path_or_scheme(target: str) -> bool:
 def installed(folders: Iterable[Path] = APP_FOLDERS) -> dict[str, Path]:
     """Names to app bundles: the file name, the name Finder shows in the user's language, and what the app calls itself.
     Running apps come first, wherever they are, and "default browser" is the user's own."""
-    from AppKit import NSFileManager
-
-    files = NSFileManager.defaultManager()
     out: dict[str, Path] = {}
     active = running()
     for bundle in active:
-        out.setdefault(bundle.stem, bundle)
-        out.setdefault(str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"), bundle)
+        for name in _names(bundle).shown:
+            out.setdefault(name, bundle)
     dirs = tuple(folders)
     for name, bundle in _folder_entries(dirs, _folder_stamps(dirs), int(time.monotonic() // CATALOG_SECONDS)):
         out.setdefault(name, bundle)
     for bundle in active:
-        for name in names(bundle):
+        for name in _names(bundle).other:
             out.setdefault(name, bundle)
     if browser := default_browser():
         out["default browser"] = browser
@@ -134,20 +132,13 @@ def _folder_stamps(folders: tuple[Path, ...]) -> tuple[int | None, ...]:
 
 @functools.lru_cache(maxsize=8)
 def _folder_entries(folders: tuple[Path, ...], stamps: tuple[int | None, ...], period: int) -> tuple[tuple[str, Path], ...]:
-    """Share the folder scan and localized names across nearby lookups. Other names come last, so an app
-    that really has the name keeps it."""
-    from AppKit import NSFileManager
-
-    files = NSFileManager.defaultManager()
+    """Share the folder scan across nearby lookups. Other names come last, so an app that really has the name keeps it."""
     bundles = [p for p in SINGLE_APPS if p.exists()]
     for folder in folders:
         bundles += [*folder.glob("*.app"), *folder.glob("[!.]*/*.app")]
-    own = [
-        (name, bundle) for bundle in bundles
-        for name in (bundle.stem, str(files.displayNameAtPath_(str(bundle))).removesuffix(".app"))
-    ]
-    other = [(name, bundle) for bundle in bundles for name in names(bundle)]
-    return (*own, *other)
+    found = [(bundle, _names(bundle)) for bundle in bundles]
+    return (*((name, bundle) for bundle, its in found for name in its.shown),
+            *((name, bundle) for bundle, its in found for name in its.other))
 
 
 def running() -> list[Path]:
@@ -186,41 +177,49 @@ def bundle_id(bundle: Path) -> str:
     return ""
 
 
-def _catalog_id(bundle: Path) -> str:
-    """Reuse unchanged plists during catalog scans. Launch still reads the identity directly."""
+class _Names(NamedTuple):
+    shown: tuple[str, ...]  # on disk and in Finder: what the app is really called
+    other: tuple[str, ...]  # what it calls itself, and its names in OTHER_NAMES
+
+
+def names(bundle: Path) -> tuple[str, ...]:
+    """All it is called: on disk, in the Dock, what it calls itself, and its other names. Visual Studio
+    Code calls itself Code."""
+    its = _names(bundle)
+    return its.shown + its.other
+
+
+def _names(bundle: Path) -> _Names:
+    return _read_names(bundle, _version(bundle))
+
+
+def _version(bundle: Path) -> tuple[object, ...]:
+    """Changes when the app's Info.plist does, so that names are read once per installed version: asking for the
+    name Finder shows takes 1 to 4 ms per app. Launch still reads the identity directly."""
     for info in (bundle / "Contents/Info.plist", bundle / "Info.plist"):
         try:
             stat = info.stat()
         except FileNotFoundError:
             continue
         except OSError:
-            return ""
-        return _cached_id(bundle, info, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size)
-    return ""
+            return ()
+        return info, stat.st_ino, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
+    return ()
 
 
-@functools.lru_cache(maxsize=512)
-def _cached_id(bundle: Path, *version: object) -> str:
-    return bundle_id(bundle)
-
-
-def names(bundle: Path) -> tuple[str, ...]:
-    return _names(bundle, _catalog_id(bundle))
-
-
-@functools.lru_cache(maxsize=512)
-def _names(bundle: Path, app_id: str) -> tuple[str, ...]:
-    """All it is called: on disk, in the Dock, what it calls itself, and its other names. Visual Studio
-    Code calls itself Code."""
+@functools.lru_cache(maxsize=2048)
+def _read_names(bundle: Path, version: tuple[object, ...]) -> _Names:
     from AppKit import NSBundle, NSFileManager
 
-    shown = str(NSFileManager.defaultManager().displayNameAtPath_(str(bundle)))
+    def plain(found: Iterable[object]) -> dict[str, None]:
+        return dict.fromkeys(str(n).removesuffix(".app") for n in found if n)
+
+    shown = plain((bundle.stem, NSFileManager.defaultManager().displayNameAtPath_(str(bundle))))
     found = NSBundle.bundleWithPath_(str(bundle))
     own = [found.objectForInfoDictionaryKey_(key) if found else None
            for key in ("CFBundleDisplayName", "CFBundleName")]
-    return tuple(dict.fromkeys(
-        str(n).removesuffix(".app")
-        for n in (bundle.stem, shown, *own, *OTHER_NAMES.get(app_id, ())) if n))
+    other = plain((*own, *OTHER_NAMES.get(bundle_id(bundle), ())))
+    return _Names(tuple(shown), tuple(n for n in other if n not in shown))
 
 
 @functools.lru_cache(maxsize=512)

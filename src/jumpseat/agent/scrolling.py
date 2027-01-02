@@ -5,6 +5,7 @@ The way to a place: up to MOVES moves, each by `Gate.move` (the desktop picks ho
 stands still. Before every move the agent checks the stop key, the window and its limits (`may`)."""
 from __future__ import annotations
 
+import inspect
 import math
 import time
 from collections.abc import Callable
@@ -85,11 +86,22 @@ def anchor(obs: Observation, main: Element | None = None) -> Element | None:
 
 def where(desktop: DesktopView, obs: Observation, main: Element | None = None) -> Position | None:
     """Of the main part, for the line the model sees."""
+    main = main if main is not None else main_text(obs)
     part = anchor(obs, main)
+    if part is None:
+        return None
+    whole = is_main(obs, part)
+    # `obs.column` is the one of the main text. In a dialog, or for another element, it says nothing about this part.
+    known = {"column": obs.column} if whole and part is main and obs.column is not None and _takes_column(desktop) else {}
     try:
-        return desktop.position(part, is_main(obs, part)) if part is not None else None
+        return desktop.position(part, whole, **known)
     except DesktopError:
         return None
+
+
+def _takes_column(desktop: DesktopView) -> bool:
+    """Not every backend reads a position from the column."""
+    return "column" in inspect.signature(desktop.position).parameters
 
 
 def line(now: Position | None, dialog: bool = False) -> str:

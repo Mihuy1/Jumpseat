@@ -177,7 +177,7 @@ class MacDesktop:
     # --- reading ------------------------------------------------------------------------------
 
     @_pooled
-    def observe(self) -> Observation:
+    def observe(self, *, loading: bool = True) -> Observation:
         browser_deadline = time.monotonic() + macos_read.BUDGET + macos_browser.TIMEOUT
         self._observe_surfaces = macos_read.surfaces()
         try:
@@ -239,7 +239,9 @@ class MacDesktop:
                 and any(e.role == "tab" and e.selected and not e.page for e in read.elements)
                 and (launched := running.launchDate()) is not None):
             target = macos_browser.Browser(front.pid, bundle, launched.timeIntervalSinceReferenceDate())
-            if self._browsers.loading(target, browser_deadline):
+            if not loading:
+                observation.browser_loading = None  # not asked, which is not the same as loaded
+            elif self._browsers.loading(target, browser_deadline):
                 observation.browser_loading = self.window_key() == front.key
         return observation
 
@@ -806,7 +808,7 @@ class MacDesktop:
         self._wheel(*point, dx * reach_x, dy * reach_y)
 
     @_pooled
-    def position(self, element: Element, main: bool = True) -> Position | None:
+    def position(self, element: Element, main: bool = True, column: Column | None = None) -> Position | None:
         handle = element.handle
         if not isinstance(handle, Handle):
             return None
@@ -816,7 +818,7 @@ class MacDesktop:
         if not element.page:
             bar = macos_scroll.native(handle.ref, main)
             return bar.position() if bar else None
-        found = self._part(handle, main, front)
+        found = self._part(handle, main, front, column)
         return found.position() if found else None
 
     @_pooled
@@ -871,8 +873,8 @@ class MacDesktop:
         self._sending()
         return bar.set((now.above + far) / now.room)
 
-    def _part(self, handle: Handle, main: bool, front: Front) -> macos_scroll.Part | None:
-        return macos_scroll.part(handle.ref, main, macos_screen.usable(self._window_rect(front)))
+    def _part(self, handle: Handle, main: bool, front: Front, column: Column | None = None) -> macos_scroll.Part | None:
+        return macos_scroll.part(handle.ref, main, macos_screen.usable(self._window_rect(front)), column)
 
     def _free_point(self, area: Rect, pid: int) -> tuple[float, float]:
         """A spot in the area where the wheel reaches the app, not our own panel or another window."""
@@ -1381,13 +1383,16 @@ class MacDesktop:
     def resolve_app(self, name: str) -> AppRef:
         if macos_apps.looks_like_path_or_scheme(name):
             raise DesktopError("only apps and http(s) addresses can be opened")
-        apps = macos_apps.installed(self._app_folders)
-        try:
-            bundle = apps[macos_apps.match_app(name, apps)]
-        except macos_apps.Several as error:
-            raise SeveralApps(str(error)) from None
-        except macos_apps.NoMatch as error:
-            raise DesktopError(str(error)) from None
+        # The system knows this one at once, so the other apps needn't be looked through.
+        bundle = macos_apps.default_browser() if macos_apps.norm(name) == "default browser" else None
+        if bundle is None:
+            apps = macos_apps.installed(self._app_folders)
+            try:
+                bundle = apps[macos_apps.match_app(name, apps)]
+            except macos_apps.Several as error:
+                raise SeveralApps(str(error)) from None
+            except macos_apps.NoMatch as error:
+                raise DesktopError(str(error)) from None
         # The file name, unlike the one Finder shows, is the same in every language.
         if not (app_id := macos_apps.bundle_id(bundle)):
             raise DesktopError(f"{bundle.stem} is not installed")

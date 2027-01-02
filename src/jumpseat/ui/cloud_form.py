@@ -899,10 +899,12 @@ class CloudModelForm(QWidget):
             model_name = self.other_input.text().strip()
         else:
             model_name = str(selected_model or service.default_model)
-        if service.has_tier and self.priority_tier_button.isChecked():
+        if self._supports_tier(service) and self.priority_tier_button.isChecked():
             tier = "priority"
-        else:
+        elif self._supports_tier(service):
             tier = saved.tier if same and not self._tier_touched else ""
+        else:
+            tier = saved.tier if same and saved.tier not in ("", "priority", "fast") else ""
         if service.id == "openai":
             if self._auth_modes["openai"] == "chatgpt":
                 auth = "chatgpt"
@@ -1352,7 +1354,7 @@ class CloudModelForm(QWidget):
             self.tier_row.hide()
         else:
             self.untested_caution.setVisible(self._is_untested_selected(service))
-            show_tier = self.show_advanced and service.has_tier
+            show_tier = self.show_advanced and self._supports_tier(service)
             self.tier_divider.setVisible(show_tier)
             self.tier_row.setVisible(show_tier)
             if service.id == "openai":
@@ -1361,11 +1363,7 @@ class CloudModelForm(QWidget):
                 self.priority_tier_button.setText("On")
                 self.standard_tier_button.setAccessibleName("Fast mode off")
                 self.priority_tier_button.setAccessibleName("Fast mode on")
-                self.tier_hint.setText(
-                    "Faster responses; uses more of your ChatGPT plan limit."
-                    if self._auth_modes["openai"] == "chatgpt"
-                    else "Faster responses; about 2× cost."
-                )
+                self.tier_hint.setText("Faster responses; about 2× cost.")
             else:
                 self.tier_title.setText("Speed tier")
                 self.standard_tier_button.setText("Standard")
@@ -1488,6 +1486,13 @@ class CloudModelForm(QWidget):
             self.thinking_combo.setCurrentIndex(max(0, think_idx))
         finally:
             self._loading = prev_loading
+
+    def _supports_tier(self, service: CloudService | None) -> bool:
+        return (
+            service is not None
+            and service.has_tier
+            and not (service.id == "openai" and self._auth_modes["openai"] == "chatgpt")
+        )
 
     def _resolve_tier_for(
         self,

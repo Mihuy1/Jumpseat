@@ -100,8 +100,36 @@ def test_nothing_is_read_while_a_request_runs(ready, until):
     until(lambda: ready.mode == "listening")
     assert ready.desktop.looks == 0
     go_on.set()
-    until(lambda: not ready.controller._task)
-    assert ready.desktop.looks == 0
+    until(lambda: ready.desktop.looks == 1)  # the user is still saying the next one
+    ready.now += 1
+    ready.watcher.ptt(False)
+    until(lambda: len(ready.goals) == 2 and not ready.controller._task)
+    assert ready.handed[1][0] is not None and ready.desktop.looks == 1
+
+
+def test_connections_are_made_ready_off_the_voice_thread_and_closed_when_replaced(cloud, until):
+    warmed, closed = [], []
+
+    def warm(name):
+        warmed.append((name, threading.current_thread() is cloud.controller._voice.thread))
+        raise RuntimeError("no network")
+
+    def model(name):
+        return SimpleNamespace(host="api.example", warm=lambda: warm(name), close=lambda: closed.append(name))
+
+    cloud.transcriber.warm = lambda: warm("speech")
+    cloud.server.model = model("old")
+    cloud.controller.reload_model()
+    until(lambda: not cloud.controller._loader)
+    read_ahead(cloud, until)
+    until(lambda: len(warmed) == 2)
+    assert sorted(warmed) == [("old", False), ("speech", False)]
+    cloud.server.model = model("new")
+    cloud.controller.reload_model()
+    until(lambda: closed)
+    finish(cloud, until)
+    assert closed == ["old"]
+    assert cloud.controller.shut_down() and closed == ["old", "new"]
 
 
 def test_a_request_that_waits_for_the_model_gets_none(world, until):

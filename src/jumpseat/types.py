@@ -332,7 +332,7 @@ class Observation:
     # Set by `agent.tabs.hide`: where the tabs are that were left out. None: not known for all.
     hidden: tuple[Rect, ...] | None = ()
     menu_items: int | None = None  # count in a single isolated native menu, if one is in front
-    browser_loading: bool = False  # the tab says it is busy even though the visible page reports loaded
+    browser_loading: bool | None = False  # the tab says it is busy even though the visible page reports loaded; None: not asked
 
     def by_id(self, id: int) -> Element | None:
         return next((e for e in self.elements if e.id == id), None)

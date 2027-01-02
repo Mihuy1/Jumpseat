@@ -637,3 +637,38 @@ def test_a_cloud_model_sees_where_links_lead(monkeypatch):
     monkeypatch.setattr(listing, "ADDRESS_ROOM", 0)
     without = listing.describe(obs, more=100)
     assert without.ids == local.ids and "→" not in without.text
+
+
+@pytest.mark.parametrize("action, closed", [
+    (call("click", id=102, element=TITLES[1]), [TITLES[1]]),
+    (close_tabs((1, TITLES[0]), (2, TITLES[1])), [TITLES[0], TITLES[1]]),
+])
+def test_a_dialog_of_the_page_behind_does_not_hide_that_the_tab_closed(action, closed):
+    class Behind(Browser):
+        def _remove(self, key):
+            super()._remove(key)
+            if TITLES[1] in self.closed:
+                self.dialog = "Cookies"
+
+    d = Behind(*TITLES, front=1)
+    r = run(d, model=Model(last(action)))
+    assert d.closed == closed and r.outcome.status == "done" and "Cookies" not in r.outcome.message
+
+
+def test_a_question_that_hides_the_tabs_is_no_sign_that_one_closed():
+    class Sheet(Browser):
+        def observe(self):
+            seen = super().observe()
+            return changed_screen(seen, elements=[], areas=()) if self.dialog else seen
+
+    for action in (call("click", id=102, element=TITLES[1]), close_tabs((2, TITLES[1]))):
+        d = Sheet(*TITLES, front=1)
+        d.asks_on = TITLES
+        r = run(d, model=Model(last(action)))
+        assert not d.closed and r.outcome.status == "unverified" and "Leave site?" in r.outcome.message
+
+
+def test_only_the_first_of_a_group_is_pointed_at_for_long():
+    d = Browser(*TITLES, front=3)
+    r = run(d, model=Model(close_tabs((1, TITLES[0]), (2, TITLES[1]), (3, TITLES[2]))))
+    assert [bool(e.data.get("brief")) for e in r.events if e.kind == "highlight"] == [False, True, True]
