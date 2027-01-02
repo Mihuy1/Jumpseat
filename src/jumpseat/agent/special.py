@@ -26,8 +26,9 @@ def offered(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
 
 
 def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int]]:
-    """What the general cloud tools could be used on. It decides whether a tool is worth offering, and for typing also
-    which ids it takes. Unlike `offered` it leans towards yes, also in a window that was not read completely."""
+    """What the general cloud tools could be used on. It decides whether a tool is worth offering, and for typing and
+    closing tabs also which ids it takes. Unlike `offered` it leans towards yes, also in a window that was not read
+    completely."""
     elements = [e for e in obs.elements if e.id in shown and e.enabled and not e.secure]
     closers = [e.closes for e in elements if e.closes]
     group = frozenset(e.id for e in elements if not e.closes and not several.is_tab(e)
@@ -38,6 +39,11 @@ def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
         # A dropdown too: some take text, and not every app says so.
         Kind.TYPE: frozenset(e.id for e in elements if e.editable or e.role in FIELDS),
     }
+
+
+def tab_closers(obs: Observation, shown: frozenset[int], tabs: frozenset[int]) -> frozenset[int]:
+    """The listed close buttons of `tabs`, those that `close_tabs` takes."""
+    return frozenset(e.id for e in obs.elements if e.id in shown and e.closes in tabs)
 
 
 def label(value: str | None) -> str:

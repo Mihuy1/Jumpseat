@@ -202,8 +202,7 @@ answers. Both go through the same Blocked checks and Approval mode. These differ
 - Blocked apps (such as Terminal, 1Password, or entries in the user's `[never]` list) that resolve as installed apps are still routed through `Action(Kind.OPEN)` so `approval.blocked` refuses them locally with zero planning calls.
 - Opening an allowed app while a Blocked window is in front remains allowed; clicking a tab behind a modal dialog does not.
 - Direct calls to `apps.recognize(text, obs)` without a `desktop` or `resolve_app` argument never inspect the live operating system; they match only unambiguous open tabs and defer app lookups.
-- The recognizer gets the cleaned text described under [How a Request is handled](#how-a-request-is-handled). The English-only
-  `_wants_more_than` check after `open` does not apply to Instant Actions.
+- The recognizer gets the cleaned text described under [How a Request is handled](#how-a-request-is-handled).
 - An app already in front ends at once. The same app name and bundle ID must resolve again before launch.
   A split name such as “Chro me” defers. A dotted name has to match an app name literally or have the `.app` suffix.
 

@@ -36,10 +36,8 @@ def test_a_text_further_down_the_page_counts_too():
     far = el(0, "text", TITLE, page=True)
     desktop = page(el(2, "link", OTHER), first=screen(el(1, "text", "News", page=True), areas=(Area("main content", (1,)),)))
     desktop.column = lambda e, seconds=0.25: Column(Rect(0, 0, 500, 500), [Passage(TITLE, far, far.rect, "below")])
-    model = FakeModel(call("look", target=TITLE), call("look", target=TITLE), finish())
-    model.host = "made.up"  # the first look scrolls to it, the second searches the picture
-    r = run(desktop, model=model)
-    assert [s[0] for s in r.sent] == ["reveal", "click_at"]
+    r = run(desktop, call("look", target=TITLE), finish(), host="made.up")
+    assert [s[0] for s in r.sent] == ["click_at"]
     assert r.outcome.status == "unverified" and DOUBT in r.outcome.message
 
 

@@ -30,10 +30,9 @@ goes directly to planning even if the Current window changed while waiting.
 
 The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
-only clicked or filled in a field without Return. After `open` also when the request has words that are not about what was opened
-("the first **post** on Reddit", `_wants_more_than`): that is where Holo was wrong most often. The words that don't count are a
-short English list. A word missing there costs one more call, nothing else. Earlier decisions are shown with
-`request_complete` set to false, so the model judges completion from the tool outputs and Current window.
+only clicked or filled in a field without Return. Once `open`, `search_web` or `double_click` has
+visibly worked, `request_complete` alone decides, whatever the wording or language of the Request. Earlier Decisions are shown
+with `request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. That is `Outcome.message`, kept
@@ -206,7 +205,10 @@ still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`)
 
 A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
 
-- `close_tabs`: a listed tab with its Close button.
+- `close_tabs` is offered for listed tabs with exactly one listed Close button. The schema lists the eligible tab IDs
+  when there are at most 32. Both `click` and `double_click` omit those tabs' Close buttons (`special.tab_closers`)
+  from their ID lists. Other Close buttons stay clickable. With more than 32 remaining targets, `double_click`
+  accepts any nonnegative integer.
 - `click_all`: at least two enabled, numbered things, texts included, that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
@@ -241,8 +243,8 @@ In a window that was only partly read, the first three go by what is listed. The
 
 **What is named and what is numbered.** A click says in words what it means and gives a number; some services write the words under `text`, the name typing uses,
 and they count the same. When the two disagree, code takes what is named if exactly one thing on the list has exactly that
-name (`means_named`): a control, or else a text with a number. Only Holo, whose list has no numbers for texts, also gets a
-search by sight when its words fit a text and not the control it numbered (`means_other`).
+name (`means_named`): a control, or else a text with a number. Otherwise the number counts, also when the words resemble a text
+in view or are those of a text out of view.
 
 **A click on a text's or picture's number** (cloud only) goes to where it is on screen, without a picture or another call to the model. The
 app says where: the words the model named, or the whole text or picture when it gave its name (`Agent._written`, `drawing.written`). When
@@ -299,9 +301,9 @@ it never asks, and a Request that only needed it ends as an answer without actio
 - With drawing, what only the image shows can't be marked by itself, as only the list says where words are. The whole picture can, if it has a
   number. An answer from a screenshot counts as done also when its mark finds no place.
 
-**Further on in the page** (cloud only). A picture shows what is in view. So when `click_by_sight`, or a click, names a text of three
-words or more that is exactly a text of the page out of view and is nowhere in view, such as the title of a post further down,
-code scrolls it into view and the model then picks its number. Once per text in a request; after that it is searched for as usual.
+**Further on in the page** (cloud only). What is out of view has no number, and a picture shows only what is in view. To click
+something listed under "not on screen", such as the title of a post further down, the model first brings it into view with
+`scroll_to_text` and then picks its number. Code doesn't turn a click into a scroll.
 
 `open` goes to the first of: a tab in the current window with that name, a running app, an installed app with exactly
 that name (`desktop/macos_apps.py`; only a maker's name or an edition in brackets may be missing, so "Chrome" works and
@@ -395,7 +397,8 @@ tab, and app transitions independently of a live browser or model.
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
 (`agent/actions/click_all.py`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
-`close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
+`close_tabs` takes the same target format. The schema allows only tab IDs, or any integer when there are more than 32 eligible tabs.
+Code also accepts the ID of the tab's listed Close button if a service ignores the schema. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
 
@@ -422,13 +425,15 @@ bodies, Jumpseat asks the model to correct the action before clicking anything. 
 - **It doesn't end the request by itself** while some tabs did not fit in the list: the model looks again.
 - **There is no question before closing several tabs.** The user chose to try it this way first.
 
-The last number in the list is only an integer for the service, not one of the ids: with the ids a third time, Google refused the
+For `click_all` each number is only an integer for the service, not one of the ids: with the ids a third time, Google refused the
 whole request on a page with many things (400). Code checks the numbers.
 
 ### Closing tabs
 
 The close button of each tab is listed under it ([screen-list.md](screen-list.md)).
 
+- **With `close_tabs`.** A cloud model closes tabs by their own IDs, one too. The rest here is also for a single `click` on a Close button: by Holo,
+  or by a cloud model where the schema allows or ignores it.
 - **Which tab.** They are all called "Close", so the model says the tab's name. A single click on one goes to the tab it named in
   full. When its words fit another tab better than the numbered one, but name none, nothing is closed and it is asked again.
   Nor when it says one tab's whole name with the number of another that has these words too.
@@ -571,13 +576,9 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
   is there once), could not be brought into view, folded away (open it first) or the screen changed. It can try other words,
   scroll on or open "show more". The same call on the same screen is not repeated.
 - **A failed search stays unverified** through a later click, relative scroll or text answer. A successful
-  `scroll_to_text` or an answer that draws a mark can clear the miss. If the missing name appears verbatim
-  in the Request but is absent from the text Jumpseat could read, a replacement must contain that name.
-  Quoted or capitalized words count as names, as does a destination with at most three other words
-  in the Request (“scroll to reviews”). Other words in a longer description can be guesses. A retry
-  can use the page’s wording. This can miss a lowercase name in a long Request.
-  This prevents swapping “Reviews” for “Comments”. A duplicate name still allows a retry with a unique title.
-  This conservative check can reject a synonym or a second destination. Clicking a link to the right section
+  `scroll_to_text` or an answer that draws a mark clears the miss. The model is told to keep the same destination and
+  never to use another heading for one the user named. Jumpseat does not check that from the wording of the Request,
+  so a retry can use the page’s wording or another language. Clicking a link to the right section
   alone can also leave the Request at "Please check".
 
 ## Answers
@@ -733,9 +734,9 @@ Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished o
 | Trained layout | 21 of 26 |
 | Trained layout and one reminder line after the screen | 25 of 26 |
 
-The thought costs about 1.1 s per action (2.2 instead of 1.1 s). On 7 of the harder cases it got 6 right instead of 3. Holo
-writes until it is cut off, whatever it is told. The length was measured on 50 new first steps, 27 of which don't complete the request
-(before the check of the words after `open`):
+The thought costs about 1.1 s per Action (2.2 instead of 1.1 s). On 7 of the harder cases it got 6 right instead of 3. Holo
+writes until it is cut off, whatever it is told. The table measures Holo's own completion judgments on 50 new first
+Decisions. In 27 cases the first Action left the Request incomplete.
 
 | Thought, at most | Called complete too early | Needless look | Tokens per answer |
 |---|---|---|---|

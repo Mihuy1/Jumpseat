@@ -96,7 +96,8 @@ def test_a_wheel_move_on_its_way_is_not_taken_for_done(clock, first, final):
 
 @pytest.mark.parametrize("action, quick", [
     (last(call("click", id=1, element="Save")), True), (call("click", id=1, element="Save"), False),
-    (last(call("press_keys", keys="cmd+w")), False), (last(call("open", name="Bread", url="")), False)])
+    (last(call("press_keys", keys="cmd+w")), False), (last(call("open", name="Bread", url="")), True),
+    (call("open", name="Bread", url=""), False)])
 def test_when_one_look_may_be_enough(monkeypatch, action, quick):
     from jumpseat.agent.loop import Agent
     from jumpseat.types import AppRef

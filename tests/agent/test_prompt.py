@@ -130,6 +130,51 @@ def test_double_click_schema_allows_sight_and_listed_ids_cloud_only():
     }
 
 
+def tool_ids(shape):
+    """What each tool allows as the id of its one target, or of each of several."""
+    fields = {t["properties"]["tool_name"]["const"]: t["properties"] for t in shape["properties"]["tool_call"]["anyOf"]}
+    return {name: f["id"] if "id" in f else f["targets"]["items"]["properties"]["id"]
+            for name, f in fields.items() if "id" in f or "targets" in f}
+
+
+def tabbed(count, **more):
+    """Tabs 1, 2, … with the close buttons 101, 102, …, and 200, a Close button of the page."""
+    tabs, closers = frozenset(range(1, count + 1)), frozenset(range(101, count + 101))
+    return tool_ids(prompt.schema(tabs | closers | {200}, cloud=True, **{
+        "targets": {Kind.CLOSE_TABS: tabs}, "tab_closers": closers, **more}))
+
+
+def test_tabs_are_closed_by_their_own_ids_only():
+    offered = tabbed(2, texts=frozenset({300}))
+    assert offered["close_tabs"] == {"enum": [1, 2]}
+    assert offered["click"] == {"enum": [1, 2, 200, 300]}
+    assert offered["double_click"] == {"enum": [0, 1, 2, 200, 300]}
+
+
+@pytest.mark.parametrize("count, close_allowed, double_allowed", [
+    (31, {"enum": [*range(1, 32)]}, {"enum": [0, *range(1, 32), 200]}),
+    (32, {"enum": [*range(1, 33)]}, {"type": "integer", "minimum": 0}),
+    (33, {"type": "integer"}, {"type": "integer", "minimum": 0}),
+])
+def test_many_tabs_are_not_listed_in_the_schema_once_more(count, close_allowed, double_allowed):
+    offered = tabbed(count)
+    assert offered["close_tabs"] == close_allowed
+    assert offered["click"] == {"enum": [*range(1, count + 1), 200]}  # without the close buttons all the same
+    assert offered["double_click"] == double_allowed
+
+
+def test_close_buttons_stay_clickable_without_close_tabs():
+    offered = tabbed(2, targets={})
+    assert "close_tabs" not in offered
+    assert offered["click"] == {"enum": [1, 2, 101, 102, 200]}
+    assert offered["double_click"] == {"enum": [0, 1, 2, 101, 102, 200]}
+    only_closers = tool_ids(prompt.schema(frozenset({101, 102}), cloud=True,
+                                          targets={Kind.CLOSE_TABS: frozenset({1})}, tab_closers=frozenset({101, 102})))
+    assert "click" not in only_closers and only_closers["double_click"] == {"enum": [0]}
+    local = tool_ids(prompt.schema(frozenset({1, 101}), local_drawing_prompt=True, tab_closers=frozenset({101})))
+    assert local["click"] == {"enum": [1, 101]}
+
+
 @pytest.mark.parametrize("id", [-1, True, 2.0, "2", None])
 def test_double_click_requires_an_integer_id(id):
     with pytest.raises(ValueError):

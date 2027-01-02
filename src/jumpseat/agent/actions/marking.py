@@ -3,7 +3,6 @@
 `drawn` ends a Request with the marks of an answer, and `highlighted` adds what `scroll_to_text` was asked to highlight."""
 from __future__ import annotations
 
-import re
 from contextlib import suppress
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -20,7 +19,6 @@ from ...types import (
     Uncertain,
 )
 from .. import approval, drawing, loop, reveal
-from ..addresses import plain
 from ..gate import Judged
 from ..words import phrase, quote
 
@@ -43,8 +41,6 @@ def drawn(agent: Agent, action: Action, obs: Observation, answer: str) -> Outcom
     now, found, lost = agent._same_place(obs), [], 0
     if now is not None:
         found, lost = _find(agent, action.marks, obs, now, show)
-    if agent._missing_name and not any(_matches_missing(agent, f) for f in found):
-        return agent._ended("unverified", answer=answer)
     if show and now is not None and _must_open(agent, found):
         now = _bring_fold(agent, obs, now, found)
         found, lost = drawing.find(action.marks, agent._shown | agent._texts, obs, now, agent.desktop) if now is not None else ([], 0)
@@ -115,10 +111,6 @@ def scroll_to_text(agent: Agent, action: Action, obs: Observation) -> Outcome | 
     agent._closing = None
     step = len(agent._did)
     found, _ = _find(agent, action.marks, obs, now, True)
-    if agent._missing_name and (not found or not _matches_missing(agent, found[0])):
-        agent._last = action, loop._signature(obs)
-        agent._note(f"{agent._missed} Do not substitute another destination. Continue with independent actions.")
-        return None
     try:
         if found and found[0].folded and not found[0].shown:  # to where "show more" is
             now = _bring_fold(agent, obs, now, found)
@@ -136,7 +128,6 @@ def scroll_to_text(agent: Agent, action: Action, obs: Observation) -> Outcome | 
         agent._did[step:] = [loop.Did(action.kind, did)]
         agent._sure, agent._last = True, None if moved else (action, loop._signature(obs))
         agent._missed = None
-        agent._missing_name = ""
         if moved:
             agent._idle = -1  # `_turns_to_the_end` adds one
         later = ""
@@ -168,15 +159,6 @@ def scroll_to_text(agent: Agent, action: Action, obs: Observation) -> Outcome | 
                   else f"I could not {'scroll to' if found else 'find'} {what}{'' if found else ' on the page'}.")
     # Not `_sure`: that stays what the actions before made it, for when the place is marked after all.
     agent._missed, agent._last = reason, (action, loop._signature(obs))
-    # A retry can use another title to disambiguate a repeated site name. If the literal
-    # destination was absent altogether, a different heading is not evidence of success.
-    name = plain(action.text)
-    if not found and not moved and now and _named(agent._request, name):
-        texts = [e.full or e.name for e in now.elements if not e.secure]
-        if now.column:
-            texts.extend(p.text for p in now.column.passages)
-        if not any(name in plain(text) for text in texts):
-            agent._missing_name = name
     agent._note(f"Tried to scroll to {what}, but {but}{hint}")
     return None
 
@@ -238,11 +220,6 @@ def _find(agent: Agent, marks: tuple[dict, ...], obs: Observation, now: Observat
         now.column = agent._column(now, seconds=loop.SEARCH)
         found, lost = drawing.find(marks, agent._shown | agent._texts, obs, now, agent.desktop)
     return found, lost
-
-
-def _matches_missing(agent: Agent, found: drawing.Found) -> bool:
-    words = " ".join(part.words or part.element.name for place in found.places for part in place.parts)
-    return f" {agent._missing_name} " in f" {plain(words)} "
 
 
 def _highlight_text(agent: Agent, found: drawing.Found) -> tuple[str, ...] | None:
@@ -439,21 +416,6 @@ def _come_to_rest(agent: Agent, part: drawing.Part, old: float) -> float:
         took = loop.time.monotonic() - start
         if moved and same >= REST_STABLE or not moved and took > REST_IDLE or took > REST_MAX:
             return now
-
-
-def _named(request: str, name: str) -> bool:
-    """A search copied from a description like 'where ...' can still be a guess at the page's words."""
-    if not name or f" {name} " not in f" {plain(request)} ":
-        return False
-    # A short instruction and its destination ("scroll to reviews") need no quotation marks.
-    # In a longer description the model can have picked out just a few words to try.
-    if len(plain(request).split()) <= len(name.split()) + 3:
-        return True
-    quoted = re.findall(r"""(?<!\w)["“‘'«](.+?)["”’'»](?!\w)""", request)
-    if any(f" {name} " in f" {plain(q)} " for q in quoted):
-        return True
-    pattern = r"\b" + r"\W+".join(name.split()) + r"\b"
-    return any(any(c.isupper() for c in m.group()) for m in re.finditer(pattern, request, re.IGNORECASE))
 
 
 def _in_view(found: drawing.Found, column: Column | None) -> bool:
