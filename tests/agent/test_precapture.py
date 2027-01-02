@@ -57,27 +57,16 @@ def ask(desktop, seen, *answers, request="archive it", age=1.0, never=None, host
 
 
 def test_the_first_decision_uses_it_and_the_target_is_still_checked_before_the_click():
-    desktop = Counted(INBOX, {("click", "Archive"): DONE})
-    agent = ask(desktop, INBOX, last(click(1)), precapture_wait=0.05)
+    unfocused_password = Element(2, "textfield", "Password", Rect(0, 10, 9, 9), focused=False, secure=True)
+    inbox = replace(INBOX, elements=[*INBOX.elements, unfocused_password])
+    desktop = Counted(inbox, {("click", "Archive"): DONE})
+    agent = ask(desktop, inbox, last(click(1)), precapture_wait=0.05)
     assert agent.looks_before == 0 and desktop.looks > 0
     assert desktop.sent == [("click", "Archive")] and agent.outcome.status == "done"
     [event] = agent.events
     assert event["hit"] is True and event["stage"] == "obs" and event["miss_reason"] is None
     assert event["wait_ms"] == 50 and 1000 <= event["age_ms"] < 2000
-
-
-def test_an_instant_action_is_recognized_in_it():
-    start = screen(el(1, "text", "Hello"))
-    opened = screen(app="Chrome", app_id="test.chrome", window="New tab")
-    chrome = AppRef("Chrome", "test.chrome")
-
-    def looks(seen):
-        desktop = Counted(start, {("open", "Chrome"): opened}, apps=[chrome])
-        agent = ask(desktop, seen, request="open Chrome")
-        assert desktop.sent == [("open", "Chrome")] and agent.outcome.instant
-        return desktop.looks
-
-    assert looks(start) == looks(None) - 1
+    assert not any(line["kind"] == "concealed" for line in agent.lines)
 
 
 PASSWORD = Element(1, "textfield", "Password", Rect(0, 0, 9, 9), focused=True, secure=True)
@@ -140,10 +129,30 @@ def test_what_the_user_did_in_a_pause_is_looked_at():
     assert agent.looks_before == 1 and [e["miss_reason"] for e in agent.events] == ["paused"]
 
 
-def test_a_password_seen_only_ahead_conceals_the_trace():
-    agent = ask(Counted(INBOX), None, request="type hunter2", precapture_miss="secure")
+@pytest.mark.parametrize("seen, miss, stage", [
+    (None, "secure", None),
+    (replace(INBOX, secure_input=True), "clicked", "obs"),
+])
+def test_a_password_seen_only_ahead_conceals_the_trace(seen, miss, stage):
+    agent = ask(Counted(INBOX), seen, request="type hunter2", precapture_miss=miss)
     assert agent.lines[0]["kind"] == "concealed" and "hunter2" not in json.dumps(agent.lines)
-    assert agent.events[0]["miss_reason"] == "secure" and agent.events[0]["stage"] is None
+    assert agent.events[0]["miss_reason"] == miss and agent.events[0]["stage"] == stage
+
+
+def test_stopping_before_the_first_decision_still_records_the_event():
+    desktop = Counted(INBOX)
+    checks = 0
+
+    def stop_after_look():
+        nonlocal checks
+        checks += 1
+        if checks == 2:
+            raise Stopped("esc")
+
+    desktop.stop.check = stop_after_look
+    agent = ask(desktop, INBOX)
+    assert agent.outcome.status == "stopped" and desktop.looks == 0
+    assert [(e["hit"], e["stage"], e["miss_reason"]) for e in agent.events] == [(True, "obs", None)]
 
 
 # Stage 2: the text out of view and the scroll position, for a cloud planning model
@@ -231,12 +240,22 @@ def test_a_local_model_neither_waits_for_it_nor_gets_it():
     assert "Far below" not in agent.model.prompts[0] and "Scrolled to" not in agent.model.prompts[0]
 
 
-def test_an_instant_action_does_not_wait_for_it():
+def test_an_instant_action_uses_it_and_does_not_wait_for_the_rest():
     opened = screen(app="Chrome", app_id="test.chrome", window="New tab")
-    desktop = Reader(PAGE, {("open", "Chrome"): opened}, apps=[AppRef("Chrome", "test.chrome")])
-    agent = ask(desktop, PAGE, request="open Chrome", host=HOST, precapture_rest=never_asked)
-    assert agent.outcome.instant and agent.model.prompts == []
+    chrome = AppRef("Chrome", "test.chrome")
+
+    def run(seen, **more):
+        desktop = Reader(PAGE, {("open", "Chrome"): opened}, apps=[chrome])
+        agent = ask(desktop, seen, request="open Chrome", host=HOST, **more)
+        assert desktop.sent == [("open", "Chrome")] and agent.outcome.instant and agent.model.prompts == []
+        return desktop, agent
+
+    desktop, agent = run(PAGE, precapture_rest=never_asked)
+    baseline, _ = run(None)
+    assert desktop.looks == baseline.looks - 1
     assert [(e["hit"], e["stage"]) for e in agent.events] == [(True, "obs")]
+    kinds = [line["kind"] for line in agent.lines]
+    assert kinds.index("precapture") < kinds.index("instant")
 
 
 def test_esc_ends_the_wait_for_it():
@@ -280,3 +299,24 @@ def test_a_concealed_trace_still_says_how_much_was_read():
     [event] = agent.events
     assert event["hit"] is True and event["stage"] == "full" and event["miss_reason"] is None
     assert "Far below" not in json.dumps(agent.lines)
+
+
+def test_with_rest_hides_blocked_tabs_before_picking_main_text():
+    from jumpseat.agent import ahead
+
+    blocked = el(2, "text", "MyBank")
+    obs = screen(TEXT, blocked, window="Story", url="https://news.example/", address=Address.WEBSITE,
+                 areas=(Area("dialog", (2,)), Area("main content", (1,))))
+    picked = []
+
+    class RecordingDesktop(Reader):
+        def column(self, element, seconds=0.25):
+            picked.append(("column", element.id))
+            return super().column(element, seconds)
+
+        def position(self, element, main=True):
+            picked.append(("position", element.id))
+            return super().position(element, main)
+
+    result = ahead.with_rest(RecordingDesktop(obs), Precaptured(obs, time.monotonic()), Never(sites=("mybank.com",)))
+    assert result.has_column and result.has_position and picked == [("column", 1), ("position", 1)]

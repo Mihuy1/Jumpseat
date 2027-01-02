@@ -53,9 +53,8 @@ def test_speaking_reads_the_window_before_the_request(ready, until):
     assert captured.observation.window == "Inbox" and not miss and ready.desktop.looks == 1
 
 
-@pytest.mark.parametrize("draft", ["", "archive it"])  # with one by "Run again…"
-def test_typing_reads_the_window_and_one_request_gets_it(ready, until, draft):
-    ready.controller.open_typing(draft)
+def test_typing_reads_the_window_and_one_request_gets_it(ready, until):
+    ready.controller.open_typing("archive it")
     until(lambda: ready.desktop.looks == 1)
     finish(ready, until)
     finish(ready, until)
@@ -142,8 +141,12 @@ def test_esc_ends_that_wait_and_the_next_request_still_has_the_window_to_itself(
     time.sleep(0.05)
     assert ready.goals == []  # the abandoned reading goes on
     go_on.set()
-    until(lambda: ready.goals == ["second"])
+    until(lambda: ready.goals == ["second"] and not ready.controller._task)
     assert ready.handed == [(None, "none")]
+    ready.desktop.stop.stop("esc")  # next reading must reset a stopped token from an earlier Request
+    read_ahead(ready, until)
+    finish(ready, until)
+    assert ready.handed[-1][0] is not None and not ready.handed[-1][1]
 
 
 def test_a_reading_that_fails_or_spans_two_tabs_is_not_used(ready, until):
@@ -201,34 +204,44 @@ def test_what_makes_a_reading_worthless(ready, until, discard, reason, in_flight
     until(lambda: not ready.controller._loader)
     go_on.set()
     finish(ready, until)
-    assert ready.handed[0][1] == reason
+    captured, miss = ready.handed[0]
+    assert miss == reason and (captured is None) == (reason == "closed")
+
+
+def test_first_discard_reason_is_kept(ready, until):
+    read_ahead(ready, until)
+    ready.watcher.click(*OUTSIDE)
+    ready.controller.reload_never()
+    finish(ready, until)
+    assert ready.handed[0][1] == "clicked"
 
 
 @pytest.mark.parametrize("cancel", [
     lambda world: world.watcher.takeover("esc"),
     lambda world: world.watcher.takeover("keyboard"),  # the talk key with a letter types a special character
     lambda world: world.controller.stop_clicked(),
+    "hearing_esc",
 ])
 def test_cancelling_speech_discards_the_reading_and_the_next_start_reads_anew(ready, until, cancel):
+    go_on = threading.Event()
+    if cancel == "hearing_esc":
+        transcribe = ready.transcriber.transcribe
+        ready.transcriber.transcribe = lambda pcm: (go_on.wait(5), transcribe(pcm))[1]
     ready.watcher.ptt(True)
     until(lambda: ready.desktop.looks == 1 and ready.controller._precapture.idle)
-    cancel(ready)
+    if cancel == "hearing_esc":
+        ready.now += 0.5
+        ready.watcher.ptt(False)
+        until(lambda: ready.mode == "hearing")
+        ready.watcher.takeover("esc")
+        go_on.set()
+    else:
+        cancel(ready)
     until(lambda: ready.mode == "ready")
     ready.controller.open_typing()  # so soon that it would otherwise count as the second tap of two
     until(lambda: ready.desktop.looks == 2)
     finish(ready, until)
     assert ready.handed[0][0] is not None and ready.desktop.looks == 2
-
-
-def test_an_abandoned_reading_is_let_go(ready, until):
-    go_on = block(ready.desktop)
-    ready.controller.open_typing()
-    until(lambda: ready.desktop.looks == 1)
-    ready.controller.close()
-    go_on.set()
-    until(lambda: ready.controller._precapture.idle)
-    finish(ready, until)
-    assert ready.handed == [(None, "closed")]
 
 
 def test_typing_and_clicks_in_the_panel_keep_the_reading(ready, until):
@@ -242,26 +255,27 @@ def test_typing_and_clicks_in_the_panel_keep_the_reading(ready, until):
         finish(ready, until)
         assert ready.handed[0][0] is not None and not ready.handed[0][1]
         ready.now += 1
-        ready.controller.open_typing()
-        until(lambda: ready.desktop.looks == 2 and ready.controller._precapture.idle)
+        read_ahead(ready, until)
         ready.watcher.click(panel.geometry().right() + 20, panel.geometry().center().y())
         finish(ready, until)
         assert ready.handed[1][1] == "clicked"
+        ready.now += 1
+        read_ahead(ready, until)
+        panel.hide()
+        ready.watcher.click(box.center().x(), box.center().y())
+        finish(ready, until)
+        assert ready.handed[2][1] == "clicked"
     finally:
         panel.close()
         pointer.clear(instant=True)
         drawing.close()
 
 
-def test_scrolling_and_moving_the_mouse_keep_the_reading(ready, until):
-    read_ahead(ready, until)
-    ready.watcher.takeover("mouse")
-    finish(ready, until)
-    assert ready.handed[0][0] is not None and not ready.handed[0][1]
-
-
 def test_a_click_from_before_the_reading_does_not_count(ready, until):
-    ready.watcher.click(*OUTSIDE)  # on "Run again…" in the menu, heard late
+    # Emit from a background thread like InputWatcher so Qt queues delivery until after begin() runs.
+    click = threading.Thread(target=ready.watcher.click, args=OUTSIDE)
+    click.start()
+    click.join()
     ready.now += 0.1
     read_ahead(ready, until)
     finish(ready, until)
@@ -309,6 +323,18 @@ def test_for_a_local_model_only_the_window_is_read(ready, until):
     finish(ready, until)
     [(captured, _)] = ready.handed
     assert not (captured.has_column or captured.has_position) and ready.desktop.further == []
+
+
+def test_reloading_a_cloud_model_does_not_read_the_second_stage(cloud, until):
+    go_on, start = threading.Event(), cloud.server.start
+    cloud.server.start = lambda: go_on.wait(5) and start()
+    try:
+        cloud.controller.reload_model()
+        read_ahead(cloud, until)
+        assert cloud.desktop.looks == 1 and cloud.desktop.further == []
+    finally:
+        go_on.set()
+        until(lambda: not cloud.controller._loader)
 
 
 @pytest.mark.parametrize("more, reason", [
@@ -520,6 +546,19 @@ def test_expired_during_the_second_stage_the_request_waits_for_its_end(cloud, un
     cloud.controller.request("archive it")
     time.sleep(0.05)
     assert cloud.goals == []  # Stage 2 must finish before the agent observes fresh
+    cloud.watcher.takeover("esc")
+    until(lambda: cloud.mode == "stopped" and not cloud.controller._task)  # Esc still interrupts the wait
+    go_on.set()
+    until(lambda: cloud.controller._precapture.idle)
+    # Without Esc, the Request waits for Stage 2 and gets the expired miss.
+    cloud.now += 1
+    go_on = block_rest(cloud.desktop)
+    cloud.controller.open_typing()
+    until(lambda: len(cloud.desktop.further) == 4)
+    cloud.now += 26
+    cloud.controller.request("archive it")
+    time.sleep(0.05)
+    assert cloud.goals == []
     go_on.set()
     until(lambda: cloud.mode == "done")
     [(captured, miss)] = cloud.handed
@@ -533,4 +572,5 @@ def test_silence_or_voice_error_abandons_the_reading(ready, until):
     ready.now += 0.5
     ready.watcher.ptt(False)
     until(lambda: ready.mode == "failed")
-    assert ready.controller._precapture._kept is None or ready.controller._precapture._kept.abandoned
+    finish(ready, until)
+    assert ready.handed == [(None, "cancelled")]

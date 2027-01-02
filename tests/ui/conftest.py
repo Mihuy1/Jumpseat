@@ -101,6 +101,7 @@ class FakeScreen:
         self.text, self.place = None, None
 
     def observe(self):
+        self.stop.check()
         self.looks += 1
         text = Element(1, "text", "Hello", Rect(0, 0, 9, 9), page=True)
         return replace(Observation("Mail", "test.mail", self.title, [text], window_key="1:1",

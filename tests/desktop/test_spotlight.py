@@ -313,7 +313,7 @@ def test_spotlight_accepts_delayed_exact_readback(world, monkeypatch):
     ]
 
 
-def test_the_front_window_is_told_without_reading_what_is_in_it(world):
+def test_the_front_window_is_told_without_reading_what_is_in_it(world, monkeypatch):
     world.overlay = False
     world.attrs["finder_window"]["AXTitle"] = "Downloads 3"
     world.reads.clear()
@@ -321,7 +321,11 @@ def test_the_front_window_is_told_without_reading_what_is_in_it(world):
     assert {attr for _, attr in world.reads} <= {"AXFocusedWindow", "AXTitle"}
     world.attrs["finder_window"]["AXTitle"] = "Downloads 4"  # another tab of the same window
     assert world.desktop.front_window() == (f"{FINDER}:1", "Downloads 4")
-    del world.attrs["finder_window"]["AXTitle"]  # a window without one
+    del world.attrs["finder_window"]["AXTitle"]  # a window without one (ATTRIBUTE_UNSUPPORTED)
+    assert world.desktop.front_window() == (f"{FINDER}:1", "")
+    read = world.read
+    monkeypatch.setattr(macos_ax, "read", lambda ref, attr: (
+        (macos_ax.NO_VALUE, None) if attr == "AXTitle" else read(ref, attr)))
     assert world.desktop.front_window() == (f"{FINDER}:1", "")
 
 
