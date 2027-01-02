@@ -51,6 +51,8 @@ The app reads the Current window as soon as the user presses the talk key or ope
 (`ui/precapture.py`), and gives `Agent.run` the result as `Precaptured`. Recognizing an Instant Action and the first
 Decision then need no reading of their own. It is used once, and only if all of this holds (`_miss`):
 
+- Nothing has discarded it since it began, also while it still goes on: a mouse click outside the panel, cancelling the recording, closing
+  the typing panel, or loading the Blocked rules or the model anew. Typing and clicks in the panel keep it. Scrolling does too.
 - It was complete at most 25 s ago. Of 560 real Requests the longest took about 20 s to say.
 - No password field had the keyboard and the OS reported no secure input. Otherwise the trace is concealed too.
 - The page had told its address and was not loading.

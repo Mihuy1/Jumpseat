@@ -238,7 +238,8 @@ the talking if secure input came on, because the key-up may then never be delive
 
 ### The two event taps
 
-The first only listens, so it never slows what the user does. It tells of the talk key and of takeovers.
+The first only listens, so it never slows what the user does. It tells of the talk key, of takeovers and of where a mouse
+button went down.
 
 The second exists for Return on a question ([ui.md](ui.md#questions)). It can keep a key from the app, sees
 key-downs only, and is off unless a question is open: `ask(True)` turns it on. Both are inserted at the head

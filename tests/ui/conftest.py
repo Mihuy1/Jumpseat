@@ -133,9 +133,9 @@ class World:
         self.agent = SimpleNamespace(run=run, mode=mode)
         return self.agent
 
-    def _watch(self, on_ptt, on_takeover, on_return):
+    def _watch(self, on_ptt, on_takeover, on_return, on_click):
         self.watcher.ptt, self.watcher.takeover = on_ptt, on_takeover
-        self.watcher.press_return = on_return
+        self.watcher.press_return, self.watcher.click = on_return, on_click
         return self.watcher
 
     @property

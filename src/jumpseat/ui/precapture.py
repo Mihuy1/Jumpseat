@@ -21,10 +21,13 @@ class Reading:
         self.done = threading.Event()
         self.captured: Precaptured | None = None
         self.miss = "incomplete"  # a fixed code for why there is nothing to use, "" when there is
+        self.discarded = ""  # a fixed code for what made it worthless since it began. Only the UI thread sets it
+        self.abandoned = False  # nobody needs what was read, not even to tell whether a password was involved
 
 
 class Precapture:
-    """`begin` and `take` are for the UI thread while no Request runs, `collect` for the thread of the Request."""
+    """`begin` and `take` are for the UI thread while no Request runs, `discard` and `abandon` for it at any time, and
+    `collect` for the thread of the Request."""
 
     def __init__(self, clock: Callable[[], float]) -> None:
         self._clock = clock
@@ -43,11 +46,25 @@ class Precapture:
     def begin(self, desktop: Any, gesture: float) -> None:
         """`gesture`: seconds within which another start belongs to the same one, such as the second tap of two."""
         now = self._clock()
-        if self._kept is not None and now - self._kept.began < gesture:
+        if self._kept is not None and not self._kept.discarded and now - self._kept.began < gesture:
             return
         desktop.stop = StopToken()  # that of the Request before this one may be stopped
         reading = self._kept = self._latest = Reading(now)
         self._worker.do(lambda: self._read(reading, desktop))
+
+    def discard(self, why: str, since: float | None = None) -> None:
+        """The window may have changed, so no Request may use what was read, nor what is being read, also if it waits for
+        that already. `since`: when that happened; a reading begun later stays."""
+        reading = self._latest
+        if reading is not None and not reading.discarded and (since is None or reading.began <= since):
+            reading.discarded = why
+
+    def abandon(self, why: str) -> None:
+        """The user gave up the Request the reading was for, so what was on the screen is let go as well."""
+        self.discard(why)
+        if (reading := self._latest) is not None:
+            reading.abandoned = True  # first: `_look` sets them in the other order, so one of the two lets go
+            reading.captured = None
 
     def take(self) -> Reading | None:
         """What the next Request gets. Later ones don't."""
@@ -66,10 +83,10 @@ class Precapture:
         now = self._clock()
         if reading is None:
             return None, now - since, "none"
-        miss = reading.miss
-        if reading.captured is not None and reading.captured.expired(now):
+        captured, miss = reading.captured, reading.discarded or reading.miss
+        if not miss and captured is not None and captured.expired(now):
             miss = "expired"
-        return reading.captured, now - since, miss
+        return captured, now - since, miss
 
     def finish(self) -> None:
         self._kept = None
@@ -77,7 +94,7 @@ class Precapture:
 
     def _read(self, reading: Reading, desktop: Any) -> None:
         try:
-            if reading is self._latest:  # else a newer one waits behind it
+            if reading is self._latest and not reading.discarded:  # else a newer one waits behind it, or nobody does
                 self._look(reading, desktop)
         except (Stopped, Paused):
             log.debug("Reading the window ahead was interrupted")
@@ -98,3 +115,5 @@ class Precapture:
             reading.miss = "window_changed"
             return
         reading.captured, reading.miss = Precaptured(seen, self._clock()), ""
+        if reading.abandoned:
+            reading.captured = None

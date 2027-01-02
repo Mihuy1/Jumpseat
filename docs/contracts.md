@@ -119,7 +119,8 @@ subclass `Paused`; backends let both through. Only the agent calls `wait_for_qui
 class InputWatcher:
     def __init__(self, on_ptt: Callable[[bool], None],      # push-to-talk key down / up
                  on_takeover: Callable[[str], None],         # "esc", "mouse" or "keyboard"
-                 on_return: Callable[[], bool] | None = None): ...  # a Return during a question; True: keep it from the app
+                 on_return: Callable[[], bool] | None = None,  # a Return during a question; True: keep it from the app
+                 on_click: Callable[[float, float], None] | None = None): ...  # where a mouse button went down, after which on_takeover("mouse") comes too
     def ask(self, open_: bool) -> None: ...             # a question is open or not; any thread, also before start
     def start(self) -> None: ...        # own thread and run loop; ignores our synthetic events
     def stop(self) -> None: ...
@@ -278,10 +279,10 @@ a concealed trace, unless the trace is concealed only later.
 | Field | What |
 |---|---|
 | `hit` | Whether it was used |
-| `stage` | `obs`: the window was read. `null`: there was no reading |
+| `stage` | `obs`: the window was read. `null`: there was no reading, or it was let go |
 | `age_ms` | Since the reading was complete. `null` without one |
 | `wait_ms` | How long the Request waited for a reading that still went on |
-| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look). `null` for a hit |
+| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look), `clicked` (a mouse click outside the panel), `cancelled` (speaking), `closed` (the typing panel), `settings_changed` (Blocked rules or the model were loaded anew). `null` for a hit |
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 

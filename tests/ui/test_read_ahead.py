@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+from jumpseat.app import connect
 from jumpseat.types import Outcome
 
 
@@ -155,3 +156,107 @@ def test_a_window_that_cannot_be_confirmed_is_not_read(ready, until):
     until(lambda: ready.controller._precapture.idle)
     finish(ready, until)
     assert ready.desktop.looks == 0 and ready.handed == [(None, "unverified")]
+
+
+OUTSIDE = (-5000.0, -5000.0)
+
+
+def read_ahead(world, until):
+    world.controller.open_typing()
+    until(lambda: world.desktop.looks == 1 and world.controller._precapture.idle)
+
+
+@pytest.mark.parametrize("discard, reason", [
+    (lambda world: world.watcher.click(*OUTSIDE), "clicked"),
+    (lambda world: world.controller.close(), "closed"),
+    (lambda world: world.watcher.takeover("esc"), "closed"),
+    (lambda world: world.controller.reload_never(), "settings_changed"),
+    (lambda world: world.controller.reload_model(), "settings_changed"),
+])
+@pytest.mark.parametrize("in_flight", [False, True])
+def test_what_makes_a_reading_worthless(ready, until, discard, reason, in_flight):
+    go_on = block(ready.desktop)
+    if not in_flight:
+        go_on.set()
+    ready.controller.open_typing()
+    until(lambda: ready.desktop.looks == 1 and ready.controller._precapture.idle is not in_flight)
+    discard(ready)
+    until(lambda: not ready.controller._loader)
+    go_on.set()
+    finish(ready, until)
+    assert ready.handed[0][1] == reason
+
+
+@pytest.mark.parametrize("cancel", [
+    lambda world: world.watcher.takeover("esc"),
+    lambda world: world.watcher.takeover("keyboard"),  # the talk key with a letter types a special character
+    lambda world: world.controller.stop_clicked(),
+])
+def test_cancelling_speech_discards_the_reading_and_the_next_start_reads_anew(ready, until, cancel):
+    ready.watcher.ptt(True)
+    until(lambda: ready.desktop.looks == 1 and ready.controller._precapture.idle)
+    cancel(ready)
+    until(lambda: ready.mode == "ready")
+    ready.controller.open_typing()  # so soon that it would otherwise count as the second tap of two
+    until(lambda: ready.desktop.looks == 2)
+    finish(ready, until)
+    assert ready.handed[0][0] is not None and ready.desktop.looks == 2
+
+
+def test_an_abandoned_reading_is_let_go(ready, until):
+    go_on = block(ready.desktop)
+    ready.controller.open_typing()
+    until(lambda: ready.desktop.looks == 1)
+    ready.controller.close()
+    go_on.set()
+    until(lambda: ready.controller._precapture.idle)
+    finish(ready, until)
+    assert ready.handed == [(None, "closed")]
+
+
+def test_typing_and_clicks_in_the_panel_keep_the_reading(ready, until):
+    panel, pointer, drawing = connect(ready.controller)
+    try:
+        read_ahead(ready, until)
+        box = panel.geometry()
+        ready.watcher.click(box.center().x(), box.center().y())
+        ready.watcher.takeover("mouse")
+        ready.watcher.takeover("keyboard")
+        finish(ready, until)
+        assert ready.handed[0][0] is not None and not ready.handed[0][1]
+        ready.now += 1
+        ready.controller.open_typing()
+        until(lambda: ready.desktop.looks == 2 and ready.controller._precapture.idle)
+        ready.watcher.click(panel.geometry().right() + 20, panel.geometry().center().y())
+        finish(ready, until)
+        assert ready.handed[1][1] == "clicked"
+    finally:
+        panel.close()
+        pointer.clear(instant=True)
+        drawing.close()
+
+
+def test_scrolling_and_moving_the_mouse_keep_the_reading(ready, until):
+    read_ahead(ready, until)
+    ready.watcher.takeover("mouse")
+    finish(ready, until)
+    assert ready.handed[0][0] is not None and not ready.handed[0][1]
+
+
+def test_a_click_from_before_the_reading_does_not_count(ready, until):
+    ready.watcher.click(*OUTSIDE)  # on "Run again…" in the menu, heard late
+    ready.now += 0.1
+    read_ahead(ready, until)
+    finish(ready, until)
+    assert ready.handed[0][0] is not None and not ready.handed[0][1]
+
+
+def test_a_click_while_the_request_waits_for_the_reading_counts(ready, until):
+    go_on = block(ready.desktop)
+    ready.controller.open_typing()
+    until(lambda: ready.desktop.looks == 1)
+    ready.controller.request("archive it")
+    ready.watcher.click(*OUTSIDE)
+    go_on.set()
+    until(lambda: ready.mode == "done")
+    assert ready.handed[0][1] == "clicked"

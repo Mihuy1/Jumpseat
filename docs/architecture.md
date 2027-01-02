@@ -26,7 +26,7 @@ with [fewer features](cloud-and-local.md). A separately chosen [Speech model](cl
 ```
 
 The Current window is read in the background while the user still speaks or types. The first look uses that reading when the
-same window is still in front and nothing else speaks against it ([agent.md](agent.md#reading-the-window-ahead)).
+same window is still in front and nothing else, such as a click in it, speaks against it ([agent.md](agent.md#reading-the-window-ahead)).
 
 [agent.md](agent.md) has the details, and [instant-actions.md](instant-actions.md) the part without a model.
 

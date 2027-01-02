@@ -47,7 +47,7 @@ class Parts:
     agent: Callable[..., Any]  # (desktop, model, on_event, confirm, mode)
     transcriber: Callable[[Speech], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
-    watcher: Callable[..., Any]  # (on_ptt, on_takeover, on_return)
+    watcher: Callable[..., Any]  # (on_ptt, on_takeover, on_return, on_click)
     loading_text: Callable[[], str] = lambda: "Starting the model"
     permission_problem: Callable[[], str] = lambda: ""
     read_speech: Callable[[], Speech] = Speech
@@ -87,6 +87,7 @@ class Controller(QObject):
     _heard = Signal(int, str, str)  # clip, text, error
     _talk = Signal(bool)
     _touched = Signal(str)
+    _clicked = Signal(float, float, float)  # x, y, when
     _stop_requested = Signal(object, str)  # the token of the request it is meant for, reason
     _paused = Signal(object)  # the token of the request it is meant for
     _full = Signal()
@@ -137,6 +138,7 @@ class Controller(QObject):
             else (approve if approve in ("some", "nothing") else "some")
         )
         self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
+        self.on_panel: Callable[[float, float], bool] = lambda x, y: False  # whether that point of the screen is
         self._greeted = False  # being ready was said once
         self._speech_settings: Speech | None = None
         self._pending_speech: Speech | None = None
@@ -164,6 +166,7 @@ class Controller(QObject):
             (self._heard, self._on_heard),
             (self._talk, self._on_talk),
             (self._touched, self._on_touched),
+            (self._clicked, self._on_clicked),
             (self._stop_requested, self._on_stop_requested),
             (self._paused, self._on_paused),
             (self._full, self._on_full),
@@ -311,7 +314,7 @@ class Controller(QObject):
         try:
             # Before the server, which can take minutes: Esc has to work while a request waits.
             if self._watcher is None:
-                watcher = self.parts.watcher(self._talk.emit, self._on_takeover, self._on_return)
+                watcher = self.parts.watcher(self._talk.emit, self._on_takeover, self._on_return, self._on_click)
                 watcher.start()
                 self._watcher = watcher
                 self._watching.emit()
@@ -348,6 +351,7 @@ class Controller(QObject):
         """Reloads settings and the active model live. Defers if a Request is running."""
         if self._quitting:
             return
+        self._precapture.discard("settings_changed")
         if self._task or self._loader:
             self._reload_pending = True
             return
@@ -364,6 +368,7 @@ class Controller(QObject):
         """Reloads active `[never]` blocked rules live without restarting the model."""
         if self._quitting:
             return
+        self._precapture.discard("settings_changed")
         server = self._server
         if server is not None and hasattr(server, "reload_never"):
             server.reload_never()
@@ -574,13 +579,26 @@ class Controller(QObject):
         # Right Option plus a letter types a special character: not meant for us.
         if self._recording and source in {"esc", "keyboard"}:
             self._hold.stop()
+            self._precapture.abandon("cancelled")
             self._cancel_recording()
         elif source == "esc" and self.state.mode is Mode.HEARING:
+            self._precapture.abandon("cancelled")
             self._cancel_recording()
         elif source == "esc" and self.state.typing:
             self.close()
         elif source == "esc" and self.state.mode in RESULTS and not self.state.small:
             self.dismiss()
+
+    def _on_click(self, x: float, y: float) -> None:
+        """Watcher thread."""
+        self._clicked.emit(x, y, self._clock())
+
+    @Slot(float, float, float)
+    def _on_clicked(self, x: float, y: float, when: float) -> None:
+        """A click elsewhere may change the window without changing its title. Keys keep the reading, as they go to our
+        panel while it is typed in, and another window or tab is noticed when the Request starts."""
+        if not self.on_panel(x, y):
+            self._precapture.discard("clicked", when)
 
     # Typing
 
@@ -598,6 +616,7 @@ class Controller(QObject):
 
     def close(self) -> None:
         """The panel's x, or Esc while typing."""
+        self._precapture.abandon("closed")
         if self.state.mode is Mode.LOADING:
             self._show(replace(self.state, typing=False, draft=""))
         else:
@@ -870,6 +889,7 @@ class Controller(QObject):
             self._show(states.stopping(self.state))
 
     def stop_clicked(self) -> None:
+        self._precapture.abandon("cancelled")
         self._drop_next()
         self._cancel_recording()
         self.stop()
