@@ -41,6 +41,11 @@ class DesktopView(Protocol):
     def window_key(self) -> str:
         """Identity of the front window right now. Cheap: called before every action."""
 
+    def front_window(self) -> tuple[str, str] | None:
+        """`window_key` and `window` as `observe` would give them now, without reading what is in the window. Takes a few
+        milliseconds. None when either can't be told for sure, or while the OS says a password is being typed. Optional:
+        without it, nothing that was read before a Request is used for it."""
+
     def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
         """The front window's key, place, and title without its digits, as counts of unread mails change by
         themselves. None when it can't be read. Cheap, and safe to call from another thread, like the next one."""

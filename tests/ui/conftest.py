@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from jumpseat.types import Outcome, StopToken
+from jumpseat.types import Observation, Outcome, StopToken
 from jumpseat.ui.controller import Controller, Parts
 
 
@@ -88,14 +88,30 @@ class FakeWatcher:
         self.stopped = True
 
 
+class FakeScreen:
+    """A desktop that only counts how often its window is read."""
+
+    def __init__(self):
+        self.stop = StopToken()
+        self.looks, self.title = 0, "Inbox"
+
+    def observe(self):
+        self.looks += 1
+        return Observation("Mail", "test.mail", self.title, [], window_key="1:1")
+
+    def front_window(self):
+        return "1:1", self.title
+
+
 class World:
     """A controller with fakes, and a clock the test moves."""
 
     def __init__(self):
         self.now = 100.0
         self.goals, self.answers, self.modes = [], [], []
+        self.handed = []  # (precaptured, why it can't be used), for each Request
         self.script = lambda desktop, on_event, confirm: Outcome("done", "Finished")
-        self.desktop = SimpleNamespace(stop=StopToken())
+        self.desktop = FakeScreen()
         self.server, self.recorder = FakeServer(), FakeRecorder()
         self.transcriber, self.watcher = FakeTranscriber(), FakeWatcher()
         self.permission = ""
@@ -109,8 +125,9 @@ class World:
         self.model = model
         self.modes.append(mode)
 
-        def run(goal, *, instant_actions=True):
+        def run(goal, *, instant_actions=True, precaptured=None, precapture_wait=0.0, precapture_miss=""):
             self.goals.append(goal)
+            self.handed.append((precaptured, precapture_miss))
             return self.script(desktop, on_event, confirm)
 
         self.agent = SimpleNamespace(run=run, mode=mode)

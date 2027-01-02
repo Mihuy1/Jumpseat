@@ -42,6 +42,7 @@ from ..types import (
     Outcome,
     Passage,
     Paused,
+    Precaptured,
     Rect,
     Stopped,
     Uncertain,
@@ -110,6 +111,14 @@ class Unproven(NamedTuple):
     proven: Callable[[Observation], bool]
 
 
+class Handed(NamedTuple):
+    """What a Request was given of the window as it was read before, for its first look."""
+
+    captured: Precaptured | None
+    waited: float  # seconds the Request waited for that reading to end
+    miss: str  # a fixed code for why it can't be used; "" when that is still to be checked
+
+
 class NoReturn(Uncertain):
     """Return was not sent after typing. `verified`: False if replacement wasn't confirmed."""
 
@@ -156,6 +165,7 @@ class Agent:
         self._trace = Trace(None)
         self._sent: float | None = None  # when carrying out the last action began, until its wait was written down
         self._last_observed: tuple[Observation, float] | None = None
+        self._handed: Handed | None = None  # until the first look
         self._reset_instant()
 
     def _reset_instant(self) -> None:
@@ -164,9 +174,13 @@ class Agent:
         self._acted: list[Action] = []  # what was sent, to tell whether it may be done once more
         self._after: Observation | None = None  # the screen the last of them left
 
-    def run(self, request: str, *, instant_actions: bool = True) -> Outcome:
-        """Blocks until the request has ended. Stops through `desktop.stop`."""
+    def run(self, request: str, *, instant_actions: bool = True, precaptured: Precaptured | None = None,
+            precapture_wait: float = 0.0, precapture_miss: str = "") -> Outcome:
+        """Blocks until the request has ended. Stops through `desktop.stop`. `precaptured`: the window as it was read before
+        the Request, used for the first look if it still holds. `precapture_wait`: seconds the Request waited for it.
+        `precapture_miss`: why it can't be used, if that is known already."""
         self._request = request
+        self._handed = Handed(precaptured, precapture_wait, precapture_miss or ("" if precaptured else "none"))
         self._turns: list[tuple[str, str]] = []  # the model's answers and what came of them
         self._answer = ""  # latest Decision's JSON (with request_complete set to false)
         self._did: list[Did] = []  # what was done, for the user
@@ -295,7 +309,7 @@ class Agent:
 
     def _instantly(self) -> Outcome | None:
         self.desktop.stop.check()
-        obs = self._observe()
+        obs = self._look()
         began = time.monotonic()
         last = self._before.repeat if self._before else None
         self._found = found = instant.find(self._request, obs, self.desktop, last)
@@ -344,6 +358,8 @@ class Agent:
 
     def _wait_for_user(self) -> None:
         self._screen = self._late = None  # what changes now may be the user's doing
+        if self._handed is not None and self._handed.captured is not None:
+            self._handed = self._handed._replace(miss="paused")
         self._drop_screenshot()
         self._trace.write("paused")
         self._event("paused")
@@ -378,8 +394,49 @@ class Agent:
         else:
             self._trace.write(kind, **data)
 
+    def _look(self) -> Observation:
+        """The window before a decision. The first time in a Request that is what was read while the user spoke or typed
+        it, if it still holds. Nothing is sent on that alone: every Action looks at its target again."""
+        if self._handed is None:
+            return self._observe()
+        captured, waited, _ = self._handed
+        age = round((time.monotonic() - captured.captured_at) * 1000) if captured else None
+        miss = self._miss(self._handed)
+        # Not noted in `_last_observed`, which is for what was seen a moment ago.
+        obs = self._observe() if miss else hide(captured.observation, self.never)
+        self._handed = None
+        # After the look, as one that conceals the trace empties it.
+        self._trace.write("precapture", hit=not miss, stage="obs" if captured else None, age_ms=age,
+                          wait_ms=round(waited * 1000), miss_reason=miss or None)
+        return obs
+
+    def _miss(self, handed: Handed) -> str:
+        """Why what was read before the Request can't be used, as a fixed code for the trace. "": it can."""
+        captured = handed.captured
+        if captured is None:
+            return handed.miss
+        obs = captured.observation
+        secure = obs.secure_input or any(e.secure and e.focused for e in obs.elements)
+        if secure:  # also when it can't be used for another reason: the Request may be about the password
+            self._trace.conceal()
+        if handed.miss:
+            return handed.miss
+        if captured.expired(time.monotonic()):
+            return "expired"
+        if secure:
+            return "secure"
+        if obs.address is Address.UNREADABLE:
+            return "unreadable"
+        if obs.loading or obs.browser_loading:
+            return "loading"
+        front_window = getattr(self.desktop, "front_window", None)
+        now = front_window() if front_window else None
+        if now is None:
+            return "unverified"
+        return "" if now == (obs.window_key, obs.window) else "window_changed"
+
     def _observe(self, patient: bool = True) -> Observation:
-        """The only way to the screen: without the tabs of blocked sites. A page that can't be read yet
+        """The only way to the screen as it is now: without the tabs of blocked sites. A page that can't be read yet
         gets a moment: asking the model about a browser without its page costs more."""
         obs = self.desktop.observe()
         if (patient and obs.address is Address.UNREADABLE
@@ -401,7 +458,7 @@ class Agent:
     def _turn(self) -> Outcome | None:
         """None: go on."""
         self.desktop.stop.check()
-        obs = self._screen or self._observe()
+        obs = self._screen or self._look()
         self._screen = None
         self._catch_up(obs)
         if time.monotonic() > self._deadline:

@@ -52,6 +52,7 @@ bus (`org.a11y.Bus`):
 | `Desktop` | Linux (KDE Plasma 6 & GNOME on Wayland) |
 |---|---|
 | `window_key` | Compositor active-window ID (KWin script / GNOME extension) + PID, or AT-SPI2 active frame bus name + object path → `"pid:window_id"` |
+| `front_window` | That key and the frame's accessible name. None when it doesn't answer or a password field has focus. Optional: without it no window is read ahead |
 | `observe` | Find the active top-level frame (`STATE_ACTIVE`, filtering out `gnome-shell` / `plasmashell`), fetch nodes via `Cache.GetItems()` / breadth-first walk. Check `ROLE_PASSWORD_TEXT` before reading `Text` or `Value` |
 | Timeout | Per-call D-Bus timeouts plus a caller deadline (~0.6–1.0 s) so a hung app returns a partial observation with `truncated`. Discard late results |
 | Dialogs, menus | Child frames with `ROLE_DIALOG` / `STATE_MODAL`, or popup `ROLE_MENU` / `ROLE_WINDOW` of the same app |

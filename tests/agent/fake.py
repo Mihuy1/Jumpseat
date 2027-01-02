@@ -143,6 +143,9 @@ class FakeDesktop:
     def window_key(self):
         return self.now.window_key
 
+    def front_window(self):
+        return self.now.window_key, self.now.window
+
     def look_at_window(self):
         return self.now.window_key, self.now.window_rect, self.now.window
 

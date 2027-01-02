@@ -252,6 +252,7 @@ logged and the rest works.
 | What | Time |
 |---|---|
 | `window_key` | 0.1 ms |
+| `front_window`, one window of a real app | 0.3–0.6 ms |
 | `observe`, AppKit test window with 31 elements | 15 ms |
 | `observe`, small page in Chromium with 27 elements | 18 ms |
 | `walk`, isolated Finnish Chrome `161.0.8219.4` (76 nodes, baseline / with native DOM attrs) | 10.7 ms / 10.7 ms |

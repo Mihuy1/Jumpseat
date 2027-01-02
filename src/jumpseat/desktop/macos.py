@@ -316,6 +316,20 @@ class MacDesktop:
         return self._front().key
 
     @_pooled
+    def front_window(self) -> tuple[str, str] | None:
+        if ax.secure_input():
+            return None
+        front = self._front()
+        if isinstance(front, Spotlight):
+            return front.key, "Spotlight"
+        if front.window is None:
+            return None
+        error, title = ax.read(front.window, "AXTitle")
+        if error not in (ax.OK, ax.NO_VALUE, ax.ATTRIBUTE_UNSUPPORTED):  # not the same as a window without a title
+            return None
+        return front.key, ax.text(title)
+
+    @_pooled
     def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
         front = self._front()
         if isinstance(front, Spotlight):

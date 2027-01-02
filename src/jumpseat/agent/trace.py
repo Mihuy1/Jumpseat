@@ -25,7 +25,7 @@ log = logging.getLogger(__name__)
 
 SECRET = re.compile(r"\bpass(word|code|phrase)|\bpin( code)?\b", re.IGNORECASE)
 HIDDEN = "<hidden>"
-FACTS = {"kind", "status", "verdict", "rule", "list"}  # words of our own, safe in a concealed trace
+FACTS = {"kind", "status", "verdict", "rule", "list", "stage", "miss_reason"}  # words of our own, safe in a concealed trace
 
 
 def runs_dir() -> Path:

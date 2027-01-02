@@ -12,7 +12,8 @@ below, once. Without a planning model (`model=None`) any other Request ends as `
 When the model becomes available, the app and CLI resume that Request with `instant_actions=False` so it
 goes directly to planning even if the Current window changed while waiting.
 
-1. **Look.** `desktop.observe()` reads the Current window. `listing.describe()` writes the [Screen list](screen-list.md).
+1. **Look.** `desktop.observe()` reads the Current window. For the first look, a reading made
+   [while the user spoke or typed](#reading-the-window-ahead) is used if it still holds. `listing.describe()` writes the [Screen list](screen-list.md).
 2. **Decide.** The model gets the user's exact words, its earlier actions with what each changed, and the screen now. It
    answers a short Note (`note`, at most 400 characters) with a cloud model or a short `thought` (at most 200 characters)
    with Holo, one action, and whether that action completes the request (`request_complete`), as JSON under a
@@ -43,6 +44,27 @@ value can satisfy a request without a visible change. Otherwise it says "Please 
 It also says so when a click by sight hit something else than the text it looked for, although that text is on the page (`missed_words`):
 half of the words or fewer in the name of what was clicked, and the click not on the words. No later step takes that back.
 The same action on an unchanged screen is not sent twice. The model hears why once; the second time the request ends.
+
+### Reading the window ahead
+
+The app reads the Current window as soon as the user presses the talk key or opens the typing panel, also by "Run again…"
+(`ui/precapture.py`), and gives `Agent.run` the result as `Precaptured`. Recognizing an Instant Action and the first
+Decision then need no reading of their own. It is used once, and only if all of this holds (`_miss`):
+
+- It was complete at most 25 s ago. Of 560 real Requests the longest took about 20 s to say.
+- No password field had the keyboard and the OS reported no secure input. Otherwise the trace is concealed too.
+- The page had told its address and was not loading.
+- `desktop.front_window()` says that the same window with the same title is in front. It doesn't read what is in the window. A
+  backend that lacks it or can't tell gives None, and then the window is read anew.
+
+Otherwise the window is read anew, as without it. Tabs of Blocked sites are left out by the rules as they are when the Request
+starts. Something in the same window may still have changed, so nothing is sent on this reading alone: the target recheck,
+the gate and the Approval mode work as for any other Decision.
+
+Nothing is read ahead while another Request runs or waits for the planning model, and a Request that waited for the model gets
+no such reading. Nor do Requests from the command line. Two taps of the talk key share one reading. A Request that starts
+while the reading still goes on waits for it; Esc ends that wait. Only one reading goes on at a time, so the next Request
+waits for an abandoned one as well. Each Request writes a `precapture` line to the trace ([contracts.md](contracts.md#trace)).
 
 ### When a request ends by itself
 

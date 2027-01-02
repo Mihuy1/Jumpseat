@@ -272,6 +272,17 @@ and `outcome` (with `message`, `reason`, `answer` and `instant`; the status `nee
 out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
 
+`precapture`: one line per Request at its first look, about the reading made while the user spoke or typed. Also complete in
+a concealed trace, unless the trace is concealed only later.
+
+| Field | What |
+|---|---|
+| `hit` | Whether it was used |
+| `stage` | `obs`: the window was read. `null`: there was no reading |
+| `age_ms` | Since the reading was complete. `null` without one |
+| `wait_ms` | How long the Request waited for a reading that still went on |
+| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look). `null` for a hit |
+
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 
 `revalidation` records either the first failed check when the agent rechecks a single action just before input, or the
