@@ -201,19 +201,19 @@ def test_reused_text_node_is_not_highlighted():
 
 
 def test_a_pause_before_drawing_retries_without_repeating_the_action(monkeypatch):
-    from jumpseat.agent.loop import Agent
+    from jumpseat.agent.actions import marking
     from jumpseat.types import Paused
 
-    original = Agent._still_there
+    original = marking._still_there
     attempts = []
 
-    def interrupted(self, now, marked):
+    def interrupted(agent, now, marked):
         attempts.append(now)
         if len(attempts) == 1:
             raise Paused("paused")
-        return original(self, now, marked)
+        return original(agent, now, marked)
 
-    monkeypatch.setattr(Agent, "_still_there", interrupted)
+    monkeypatch.setattr(marking, "_still_there", interrupted)
     page = Page()
     r = cloud(page, last(to(PLACE, highlight=True)))
     assert r.outcome.status == "done" and marked(page, r.outcome) == [PLACE]

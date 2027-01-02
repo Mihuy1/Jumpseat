@@ -1,4 +1,4 @@
-"""How a page is scrolled so that what is marked can be seen well. Pure code: `Agent._bring` does the moving.
+"""How a page is scrolled so that what is marked can be seen well. Pure code: `_bring` in `actions/marking.py` does the moving.
 
 An app can be asked to bring a text into view, but not where to: Chrome puts it in the middle, others may put it at the edge.
 So another text is asked for, one that is as far from the goal as the marked one should be from where such a text lands."""
