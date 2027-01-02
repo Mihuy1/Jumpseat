@@ -25,10 +25,8 @@ MOVE_THRESHOLD = 15  # points within MOVE_WINDOW, so a nudged desk does not stop
 MOVE_WINDOW = 0.4
 CHECK_EVERY = 0.2  # seconds between looks at what no event tells us
 
-_PRESSES = {
-    Q.kCGEventLeftMouseDown, Q.kCGEventRightMouseDown, Q.kCGEventOtherMouseDown,
-    Q.kCGEventScrollWheel,
-}
+_CLICKS = {Q.kCGEventLeftMouseDown, Q.kCGEventRightMouseDown, Q.kCGEventOtherMouseDown}
+_PRESSES = _CLICKS | {Q.kCGEventScrollWheel}
 _DRAGS = {
     Q.kCGEventLeftMouseDragged, Q.kCGEventRightMouseDragged, Q.kCGEventOtherMouseDragged,
 }
@@ -42,8 +40,9 @@ _MODIFIERS = (Q.kCGEventFlagMaskCommand | Q.kCGEventFlagMaskShift
 class Interpreter:
     """Decides what an event means. Separate from the event tap so it can be tested."""
 
-    def __init__(self, on_ptt: Callable[[bool], None], on_takeover: Callable[[str], None]) -> None:
-        self.on_ptt, self.on_takeover = on_ptt, on_takeover
+    def __init__(self, on_ptt: Callable[[bool], None], on_takeover: Callable[[str], None],
+                 on_click: Callable[[float, float], None] | None = None) -> None:
+        self.on_ptt, self.on_takeover, self.on_click = on_ptt, on_takeover, on_click
         self.talking = False
         self._dx = self._dy = 0.0
         self._since = 0.0
@@ -63,6 +62,8 @@ class Interpreter:
             code = Q.CGEventGetIntegerValueField(event, Q.kCGKeyboardEventKeycode)
             self.on_takeover("esc" if code == ESCAPE else "keyboard")
         elif kind in _PRESSES | _DRAGS:  # however slow a drag is, the button is held
+            if kind in _CLICKS and self.on_click is not None:
+                self.on_click(*Q.CGEventGetLocation(event))
             self.on_takeover("mouse")
         elif kind in _MOVES:
             if now - self._since > MOVE_WINDOW:
@@ -127,11 +128,15 @@ class InputWatcher:
     event tap that is slow to answer.
 
     With `on_return`, a second tap can keep a Return from the app in front. It is off unless
-    `ask(True)` was called; `on_return` says whether the Return answered something."""
+    `ask(True)` was called; `on_return` says whether the Return answered something.
+
+    `on_click` gets the place of every press of a mouse button, in points from the top left of the main display. That is a
+    takeover as well, like moving and scrolling."""
 
     def __init__(self, on_ptt: Callable[[bool], None], on_takeover: Callable[[str], None],
-                 on_return: Callable[[], bool] | None = None) -> None:
-        self._interpreter = Interpreter(on_ptt, on_takeover)
+                 on_return: Callable[[], bool] | None = None,
+                 on_click: Callable[[float, float], None] | None = None) -> None:
+        self._interpreter = Interpreter(on_ptt, on_takeover, on_click)
         self._return = ReturnKey(on_return) if on_return else None
         self._return_tap: Any = None
         self._lock = threading.Lock()  # for the second tap, which any thread may switch

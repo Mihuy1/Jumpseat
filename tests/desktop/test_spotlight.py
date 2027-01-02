@@ -311,3 +311,55 @@ def test_spotlight_accepts_delayed_exact_readback(world, monkeypatch):
     assert [(pid, event.text, event.down) for pid, event in world.events] == [
         (SPOTLIGHT, "Mail", True), (SPOTLIGHT, "Mail", False),
     ]
+
+
+def test_the_front_window_is_told_without_reading_what_is_in_it(world, monkeypatch):
+    world.overlay = False
+    world.attrs["finder_window"]["AXTitle"] = "Downloads 3"
+    world.reads.clear()
+    assert world.desktop.front_window() == (f"{FINDER}:1", "Downloads 3")
+    assert {attr for _, attr in world.reads} <= {"AXFocusedWindow", "AXTitle"}
+    world.attrs["finder_window"]["AXTitle"] = "Downloads 4"  # another tab of the same window
+    assert world.desktop.front_window() == (f"{FINDER}:1", "Downloads 4")
+    del world.attrs["finder_window"]["AXTitle"]  # a window without one (ATTRIBUTE_UNSUPPORTED)
+    assert world.desktop.front_window() == (f"{FINDER}:1", "")
+    read = world.read
+    monkeypatch.setattr(macos_ax, "read", lambda ref, attr: (
+        (macos_ax.NO_VALUE, None) if attr == "AXTitle" else read(ref, attr)))
+    assert world.desktop.front_window() == (f"{FINDER}:1", "")
+
+
+def test_the_front_window_agrees_with_what_is_observed(world):
+    obs = world.desktop.observe()
+    assert world.desktop.front_window() == (obs.window_key, obs.window) == (f"{SPOTLIGHT}:2", "Spotlight")
+
+
+@pytest.mark.parametrize("case", ["hangs", "no window", "password"])
+def test_a_front_window_that_cannot_be_confirmed_is_not_guessed(world, monkeypatch, case):
+    world.overlay = False
+    world.attrs["finder_window"]["AXTitle"] = "Downloads"
+    if case == "hangs":
+        read = world.read
+        monkeypatch.setattr(macos_ax, "read", lambda ref, attr: (
+            (macos_ax.CANNOT_COMPLETE, None) if attr == "AXTitle" else read(ref, attr)))
+    elif case == "no window":
+        del world.attrs[FINDER]["AXFocusedWindow"]
+    else:
+        world.secure = True
+    assert world.desktop.front_window() is None
+
+
+def test_observe_surfaces_are_thread_local(world):
+    import threading
+
+    seen_on_other = []
+    world.desktop._observe_surfaces = []
+
+    def check():
+        seen_on_other.append(world.desktop._observe_surfaces)
+
+    thread = threading.Thread(target=check)
+    thread.start()
+    thread.join()
+    assert world.desktop._observe_surfaces == []
+    assert seen_on_other == [None]

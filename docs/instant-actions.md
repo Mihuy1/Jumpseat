@@ -23,7 +23,7 @@ misspelled entry, or a value that isn't a list of phrases where one belongs, is 
 
 ## How a Request is handled
 
-1. `Agent.run` observes the Current window, without the tabs of Blocked sites, and asks `instant.find`.
+1. `Agent.run` takes the Current window as it was [read ahead](agent.md#reading-the-window-ahead) or observes it, without the tabs of Blocked sites, and asks `instant.find`.
 2. The text is cleaned on a copy: one Unicode form, lower case, single spaces, and commas and periods at pauses become
    spaces. Decimals, domains and names with dots stay whole. The [fillers](../src/jumpseat/agent/instant/fillers.json) are
    then stripped from the front, such as "okay", "okei", "okej" and "no niin"; a second reading also drops hesitation sounds

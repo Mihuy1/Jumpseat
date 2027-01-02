@@ -414,7 +414,7 @@ def test_every_way_the_mac_can_send_input_is_behind_the_guard():
     pytest.importorskip("Quartz")
     from jumpseat.desktop.macos import MacDesktop
 
-    reading = {"observe", "capture", "window_key", "look_at_window", "look_at", "written", "column", "covered",
+    reading = {"observe", "capture", "window_key", "front_window", "look_at_window", "look_at", "written", "column", "covered",
                "element_at", "position", "same", "control_state", "resolve_app", "running", "menu_items", "permissions",
                "close"}
     sending = {n for n, v in vars(MacDesktop).items() if not n.startswith("_") and callable(v)} - reading

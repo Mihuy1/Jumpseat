@@ -238,7 +238,8 @@ the talking if secure input came on, because the key-up may then never be delive
 
 ### The two event taps
 
-The first only listens, so it never slows what the user does. It tells of the talk key and of takeovers.
+The first only listens, so it never slows what the user does. It tells of the talk key, of takeovers and of where a mouse
+button went down.
 
 The second exists for Return on a question ([ui.md](ui.md#questions)). It can keep a key from the app, sees
 key-downs only, and is off unless a question is open: `ask(True)` turns it on. Both are inserted at the head
@@ -252,6 +253,7 @@ logged and the rest works.
 | What | Time |
 |---|---|
 | `window_key` | 0.1 ms |
+| `front_window`, one window of a real app | 0.3–0.6 ms |
 | `observe`, AppKit test window with 31 elements | 15 ms |
 | `observe`, small page in Chromium with 27 elements | 18 ms |
 | `walk`, isolated Finnish Chrome `161.0.8219.4` (76 nodes, baseline / with native DOM attrs) | 10.7 ms / 10.7 ms |

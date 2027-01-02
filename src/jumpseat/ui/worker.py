@@ -27,3 +27,4 @@ class Worker:
                 job()
             except Exception:
                 log.exception("Unexpected error in %s", self.thread.name)
+            del job  # it may hold what was on the screen, and the next one may be long in coming

@@ -16,12 +16,14 @@ from typing import Any
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
 from ..desktop.base import ask_after_request
+from ..never import Never
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
 from ..voice.audio import VoiceError
 from ..voice.download import SpeechDownload
 from . import state as states
 from .confirmation import Confirmation
+from .precapture import Precapture, Reading
 from .state import RESULTS, Mode, PanelState
 from .takeover import PAUSE, STOP, TakeoverGate
 from .worker import Worker
@@ -46,7 +48,7 @@ class Parts:
     agent: Callable[..., Any]  # (desktop, model, on_event, confirm, mode)
     transcriber: Callable[[Speech], Any]
     recorder: Callable[..., Any]  # (on_level, on_full)
-    watcher: Callable[..., Any]  # (on_ptt, on_takeover, on_return)
+    watcher: Callable[..., Any]  # (on_ptt, on_takeover, on_return, on_click)
     loading_text: Callable[[], str] = lambda: "Starting the model"
     permission_problem: Callable[[], str] = lambda: ""
     read_speech: Callable[[], Speech] = Speech
@@ -54,6 +56,7 @@ class Parts:
     download_speech: Callable[[str, Callable[[int, int], None], threading.Event], None] | None = None
     # (desktop, on_event, confirm, mode): an agent without a planning model, which only does Instant Actions
     instant: Callable[..., Any] | None = None
+    never: Callable[[], Never] = Never  # what the user blocked, as it is now; called on any thread
 
 
 @dataclass(frozen=True)
@@ -86,6 +89,7 @@ class Controller(QObject):
     _heard = Signal(int, str, str)  # clip, text, error
     _talk = Signal(bool)
     _touched = Signal(str)
+    _clicked = Signal(float, float, float)  # x, y, when
     _stop_requested = Signal(object, str)  # the token of the request it is meant for, reason
     _paused = Signal(object)  # the token of the request it is meant for
     _full = Signal()
@@ -118,6 +122,7 @@ class Controller(QObject):
         self._transcriber: Any = None
         self._recorder: Any = None
         self._voice = Worker("voice")
+        self._precapture = Precapture(clock, parts.never)
         self._loader: threading.Thread | None = None
         self._task: threading.Thread | None = None
         self._permission: threading.Thread | None = None
@@ -135,6 +140,7 @@ class Controller(QObject):
             else (approve if approve in ("some", "nothing") else "some")
         )
         self.being_read: Callable[[], bool] = lambda: False  # the mouse is over the panel
+        self.on_panel: Callable[[float, float], bool] = lambda x, y: False  # whether that point of the screen is
         self._greeted = False  # being ready was said once
         self._speech_settings: Speech | None = None
         self._pending_speech: Speech | None = None
@@ -162,6 +168,7 @@ class Controller(QObject):
             (self._heard, self._on_heard),
             (self._talk, self._on_talk),
             (self._touched, self._on_touched),
+            (self._clicked, self._on_clicked),
             (self._stop_requested, self._on_stop_requested),
             (self._paused, self._on_paused),
             (self._full, self._on_full),
@@ -309,7 +316,7 @@ class Controller(QObject):
         try:
             # Before the server, which can take minutes: Esc has to work while a request waits.
             if self._watcher is None:
-                watcher = self.parts.watcher(self._talk.emit, self._on_takeover, self._on_return)
+                watcher = self.parts.watcher(self._talk.emit, self._on_takeover, self._on_return, self._on_click)
                 watcher.start()
                 self._watcher = watcher
                 self._watching.emit()
@@ -346,6 +353,7 @@ class Controller(QObject):
         """Reloads settings and the active model live. Defers if a Request is running."""
         if self._quitting:
             return
+        self._precapture.discard("settings_changed")
         if self._task or self._loader:
             self._reload_pending = True
             return
@@ -362,6 +370,7 @@ class Controller(QObject):
         """Reloads active `[never]` blocked rules live without restarting the model."""
         if self._quitting:
             return
+        self._precapture.discard("settings_changed")
         server = self._server
         if server is not None and hasattr(server, "reload_never"):
             server.reload_never()
@@ -432,11 +441,12 @@ class Controller(QObject):
             self._voice.do(self._recorder.cancel)
         self._voice.do(self._close_voice)
         self._voice.finish()
+        self._precapture.finish()
         # First, because it also ends a request the agent may be waiting for.
         if self._server:
             self._server.stop()
         deadline = time.monotonic() + patience
-        threads = [t for t in (self._task, self._loader, self._voice.thread) if t]
+        threads = [t for t in (self._task, self._loader, self._voice.thread, self._precapture.thread) if t]
         for thread in threads:
             thread.join(max(0.0, deadline - time.monotonic()))
         if self._server:  # the loader may have started it in the meantime
@@ -484,7 +494,16 @@ class Controller(QObject):
 
     def _listen(self) -> None:
         self.stop("new request")
+        self._read_ahead()
         self._show(replace(states.show(self.state, Mode.LISTENING, heard=""), typing=False))
+
+    def _read_ahead(self) -> None:
+        """The user begins a Request, so the Current window is read meanwhile. Not while another Request runs, as two
+        readings at a time disturb each other, or waits: then it isn't known when this one's turn comes."""
+        if self.desktop is not None and not (self._task or self._next or self._quitting):
+            model = None if self._loader else self._model
+            self._precapture.begin(self.desktop, TAP + DOUBLE_TAP,  # no double tap takes longer
+                                   cloud=bool(getattr(model, "host", "")))
 
     def _release(self) -> None:
         self._hold.stop()
@@ -552,9 +571,11 @@ class Controller(QObject):
         self._recording = self._transcribing = False
         if text:
             self.request(text)
-        elif self.state.mode is not Mode.CONFIRM and not self._launch_next():
-            self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
-                                   heard=""))
+        else:
+            self._precapture.abandon("cancelled")
+            if self.state.mode is not Mode.CONFIRM and not self._launch_next():
+                self._show(states.show(self.state, Mode.FAILED, problem or "I didn’t hear anything.",
+                                       heard=""))
         self._start_pending_speech()
 
     @Slot(str)
@@ -564,13 +585,26 @@ class Controller(QObject):
         # Right Option plus a letter types a special character: not meant for us.
         if self._recording and source in {"esc", "keyboard"}:
             self._hold.stop()
+            self._precapture.abandon("cancelled")
             self._cancel_recording()
         elif source == "esc" and self.state.mode is Mode.HEARING:
+            self._precapture.abandon("cancelled")
             self._cancel_recording()
         elif source == "esc" and self.state.typing:
             self.close()
         elif source == "esc" and self.state.mode in RESULTS and not self.state.small:
             self.dismiss()
+
+    def _on_click(self, x: float, y: float) -> None:
+        """Watcher thread."""
+        self._clicked.emit(x, y, self._clock())
+
+    @Slot(float, float, float)
+    def _on_clicked(self, x: float, y: float, when: float) -> None:
+        """A click elsewhere may change the window without changing its title. Keys keep the reading, as they go to our
+        panel while it is typed in, and another window or tab is noticed when the Request starts."""
+        if not self.on_panel(x, y):
+            self._precapture.discard("clicked", when)
 
     # Typing
 
@@ -582,11 +616,13 @@ class Controller(QObject):
     def open_typing(self, draft: str = "") -> None:
         if self.state.running:
             return
+        self._read_ahead()
         base = self.state if self.state.mode is Mode.LOADING else states.ready(self.state)
         self._show(replace(base, typing=True, draft=draft))
 
     def close(self) -> None:
         """The panel's x, or Esc while typing."""
+        self._precapture.abandon("closed")
         if self.state.mode is Mode.LOADING:
             self._show(replace(self.state, typing=False, draft=""))
         else:
@@ -602,6 +638,7 @@ class Controller(QObject):
             self.stop("new request")
             self._show(replace(states.stopping(states.started(self.state, goal)), typing=False))
         elif not self._launch_next():
+            self._precapture.take()  # too old by the time the model is ready
             waiting = states.show(self.state, Mode.LOADING, self.parts.loading_text(), heard=goal)
             self._show(replace(waiting, typing=False))
             if not self._loader:
@@ -629,11 +666,12 @@ class Controller(QObject):
         if permission is not None:
             self.gate.wait_for_user()
         self._next = None
+        reading = self._precapture.take()
         self._greeted = self._greeted or model is not None  # if not, getting ready is still to be said
         self._running, self._planned = request, model is not None
         self.drawing_cleared.emit("new request")
         self._show(states.started(self.state, request.goal))
-        self._task = threading.Thread(target=self._run, args=(request, model, permission), name="agent",
+        self._task = threading.Thread(target=self._run, args=(request, model, permission, reading), name="agent",
                                       daemon=True)
         self._task.start()
         return True
@@ -643,7 +681,8 @@ class Controller(QObject):
             self._next = None
             self._idle()
 
-    def _run(self, request: Request, model: Any, permission: threading.Thread | None) -> None:
+    def _run(self, request: Request, model: Any, permission: threading.Thread | None,
+             reading: Reading | None) -> None:
         try:
             if permission is not None:
                 self._event.emit(Event("status", "Waiting for macOS Automation"))
@@ -659,10 +698,10 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            if request.deferred:
-                outcome = self._agent.run(request.goal, instant_actions=False)
-            else:
-                outcome = self._agent.run(request.goal)
+            ahead = self._precapture.collect(None if request.deferred else reading, request.stop)
+            outcome = self._agent.run(request.goal, instant_actions=not request.deferred, precaptured=ahead.captured,
+                                      precapture_wait=ahead.waited, precapture_miss=ahead.miss,
+                                      precapture_rest=ahead.rest)
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except Exception as error:
@@ -857,6 +896,7 @@ class Controller(QObject):
             self._show(states.stopping(self.state))
 
     def stop_clicked(self) -> None:
+        self._precapture.abandon("cancelled")
         self._drop_next()
         self._cancel_recording()
         self.stop()

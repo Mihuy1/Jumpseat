@@ -312,6 +312,10 @@ class Panel(QWidget):
         """Asked for: a window of an app that is not in front may get no hover events."""
         return self.isVisible() and self.geometry().contains(QCursor.pos())
 
+    def covers(self, x: float, y: float) -> bool:
+        """Whether a click at that point of the screen is for the panel."""
+        return self.isVisible() and QRectF(self.geometry()).contains(x, y)
+
     def _fit(self) -> None:
         if not self.isVisible():
             self._mouse = QCursor.pos()

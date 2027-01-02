@@ -44,6 +44,14 @@ class Paused(Stopped):
     but the request goes on once they are done."""
 
 
+class Discarded(Exception):
+    """What was read ahead of the Request may no longer hold. `why`: a fixed code for the trace."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
 QUIET = 2.0  # seconds without input from the user before a paused request goes on
 
 
@@ -332,6 +340,22 @@ class Observation:
     @property
     def focused(self) -> Element | None:
         return next((e for e in self.elements if e.focused), None)
+
+
+PRECAPTURE_TTL = 25.0  # seconds; of 560 real Requests the longest took about 20 to say
+
+
+@dataclass(frozen=True)
+class Precaptured:
+    """The Current window as it was read while the user spoke or typed the Request."""
+
+    observation: Observation
+    captured_at: float  # when the reading was complete, in `time.monotonic` seconds
+    has_column: bool = False  # `observation.column` was read too, and None means that there is none
+    has_position: bool = False  # the same for `observation.position`
+
+    def expired(self, now: float) -> bool:
+        return now - self.captured_at > PRECAPTURE_TTL
 
 
 @dataclass(slots=True)

@@ -139,10 +139,10 @@ class ChosenModel:
             self._server_files = None
 
 
-def make_watcher(on_ptt: Any, on_takeover: Any, on_return: Any = None) -> Any:
+def make_watcher(on_ptt: Any, on_takeover: Any, on_return: Any = None, on_click: Any = None) -> Any:
     from .desktop.hotkeys import InputWatcher
 
-    return InputWatcher(on_ptt, on_takeover, on_return)
+    return InputWatcher(on_ptt, on_takeover, on_return, on_click)
 
 
 class SpokenCommands:
@@ -228,7 +228,7 @@ def real_parts(dry_run: bool = False) -> Parts:
     return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
                  make_recorder, make_watcher, loading_text, permission_problem,
                  read_speech=lambda: read_existing_settings().speech, download_speech=download_speech_model,
-                 instant=instant)
+                 instant=instant, never=chosen.reload_never)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,
@@ -417,6 +417,7 @@ def connect(controller: Controller, settings: Any = None, *,
     if open_settings is not None:
         panel.settings_requested.connect(open_settings)
     controller.being_read = panel.under_mouse
+    controller.on_panel = panel.covers
     return panel, pointer, drawing
 
 

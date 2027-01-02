@@ -32,6 +32,7 @@ entire window could spend the budget on a long page. Measure the savings against
 | `Desktop` | Windows |
 |---|---|
 | `window_key` | `GetForegroundWindow` + `GetWindowThreadProcessId` → `"pid:hwnd"` |
+| `front_window` | That key and `GetWindowText`. None when the window doesn't answer or a password field has focus. Optional: without it no window is read ahead |
 | `observe` | Start with `ElementFromHandleBuildCache`. Cache ControlType, Name, BoundingRectangle, IsEnabled, HasKeyboardFocus, IsOffscreen, IsPassword, AutomationId and pattern availability. Defer text and values until the password check passes |
 | Timeout | Set `IUIAutomation2.ConnectionTimeout` and `TransactionTimeout`. Enforce a separate deadline at the caller so even a stuck provider returns a partial observation with `truncated` within about a second. Discard late results |
 | Dialogs, menus | Owned top-level windows of the same process (`GetWindow(GW_OWNER)`, class `#32768` for menus); `WindowPattern.IsModal` |

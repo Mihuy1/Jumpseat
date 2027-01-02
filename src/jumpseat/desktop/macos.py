@@ -154,8 +154,18 @@ class MacDesktop:
         # because it may change windows. Spotlight stays pinned until the next observation.
         self._seen_window: str | None = None
         self._last_press: Any = None
-        self._observe_surfaces: list[macos_read.Surface] | None = None
+        self._surfaces_local = threading.local()
         atexit.register(self.close)
+
+    @property
+    def _observe_surfaces(self) -> list[macos_read.Surface] | None:
+        local = self.__dict__.get("_surfaces_local")
+        return getattr(local, "surfaces", None) if local is not None else None
+
+    @_observe_surfaces.setter
+    def _observe_surfaces(self, value: list[macos_read.Surface] | None) -> None:
+        local = self.__dict__.setdefault("_surfaces_local", threading.local())
+        local.surfaces = value
 
     def close(self) -> None:
         """Undo the accessibility switches set in browsers."""
@@ -308,12 +318,27 @@ class MacDesktop:
             return front.rect
         if front.window is not None and (rect := ax.frame(front.window)):
             return rect
-        surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+        known = self._observe_surfaces
+        surfaces = macos_read.surfaces() if known is None else known
         return next((s.rect for s in surfaces if s.id == front.window_id), None)
 
     @_pooled
     def window_key(self) -> str:
         return self._front().key
+
+    @_pooled
+    def front_window(self) -> tuple[str, str] | None:
+        if ax.secure_input():
+            return None
+        front = self._front()
+        if isinstance(front, Spotlight):
+            return front.key, "Spotlight"
+        if front.window is None:
+            return None
+        error, title = ax.read(front.window, "AXTitle")
+        if error not in (ax.OK, ax.NO_VALUE, ax.ATTRIBUTE_UNSUPPORTED):  # not the same as a window without a title
+            return None
+        return front.key, ax.text(title)
 
     @_pooled
     def look_at_window(self) -> tuple[str, Rect | None, str | None] | None:
@@ -396,15 +421,16 @@ class MacDesktop:
 
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
-        if spotlight := macos_read.spotlight(pid, screen=self._observe_surfaces):
+        known = self._observe_surfaces  # asked for once: an `observe` on another thread may end meanwhile
+        if spotlight := macos_read.spotlight(pid, screen=known):
             return spotlight
         if pid == os.getpid():  # our own panel is not what the user is talking about
-            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            surfaces = macos_read.surfaces() if known is None else known
             others = (s.pid for s in surfaces if s.layer == 0 and s.pid != pid)
             pid = next(others, pid)
         front = macos_read.front(pid)
         if front.window is None:  # games and some toolkits have windows AX knows nothing about
-            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            surfaces = macos_read.surfaces() if known is None else known
             front.window_id = _top_window(pid, surfaces)
         return front
 

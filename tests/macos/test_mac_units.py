@@ -54,8 +54,8 @@ def test_a_missing_screen_recording_permission_is_told_in_plain_words():
 
 class Heard:
     def __init__(self):
-        self.ptt, self.takeover = [], []
-        self.it = Interpreter(self.ptt.append, self.takeover.append)
+        self.ptt, self.takeover, self.clicks = [], [], []
+        self.it = Interpreter(self.ptt.append, self.takeover.append, lambda x, y: self.clicks.append((x, y)))
 
 
 def key(code, down=True, source=None, flags=0):
@@ -83,11 +83,21 @@ def test_push_to_talk_is_the_right_option_key_only():
 
 
 def test_takeovers():
+    takeover = []
+    it = Interpreter(lambda down: None, takeover.append)  # on_click is optional
+    it.handle(Q.kCGEventKeyDown, key(53), 0)
+    it.handle(Q.kCGEventKeyDown, key(0), 0)
+    it.handle(Q.kCGEventLeftMouseDown, moved(0), 0)
+    assert takeover == ["esc", "keyboard", "mouse"]
+
+
+def test_only_a_press_of_a_button_is_a_click():
     h = Heard()
-    h.it.handle(Q.kCGEventKeyDown, key(53), 0)
-    h.it.handle(Q.kCGEventKeyDown, key(0), 0)
-    h.it.handle(Q.kCGEventLeftMouseDown, moved(0), 0)
-    assert h.takeover == ["esc", "keyboard", "mouse"]
+    for kind in (Q.kCGEventLeftMouseDown, Q.kCGEventRightMouseDown, Q.kCGEventOtherMouseDown,
+                 Q.kCGEventLeftMouseDragged, Q.kCGEventScrollWheel):
+        h.it.handle(kind, moved(0), 0)
+    h.it.handle(Q.kCGEventMouseMoved, moved(MOVE_THRESHOLD + 1), 0)
+    assert h.clicks == [(5, 5)] * 3 and h.takeover == ["mouse"] * 6
 
 
 def test_small_or_slow_mouse_movement_is_not_a_takeover():

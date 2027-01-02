@@ -119,7 +119,8 @@ subclass `Paused`; backends let both through. Only the agent calls `wait_for_qui
 class InputWatcher:
     def __init__(self, on_ptt: Callable[[bool], None],      # push-to-talk key down / up
                  on_takeover: Callable[[str], None],         # "esc", "mouse" or "keyboard"
-                 on_return: Callable[[], bool] | None = None): ...  # a Return during a question; True: keep it from the app
+                 on_return: Callable[[], bool] | None = None,  # a Return during a question; True: keep it from the app
+                 on_click: Callable[[float, float], None] | None = None): ...  # where a mouse button went down, after which on_takeover("mouse") comes too
     def ask(self, open_: bool) -> None: ...             # a question is open or not; any thread, also before start
     def start(self) -> None: ...        # own thread and run loop; ignores our synthetic events
     def stop(self) -> None: ...
@@ -191,7 +192,7 @@ class InputWatcher:
 - `Desktop.written(element, words, last=False)`: `Written(lines, shown)`, one rect per line, also out of view. `None` when it can't be told
   exactly; never something larger.
 - `Desktop.column(element, seconds=0.25)`: `Column(view, passages, more_above, more_below)`. A `Passage` has the text, its real place and
-  whether it is in view, above, below or folded. `None` outside web pages. `Observation.column` is filled in by the agent, only for cloud models.
+  whether it is in view, above, below or folded. `None` outside web pages. `Observation.column` is read only for cloud models, by the agent or [ahead of the Request](agent.md#reading-the-window-ahead).
 - `Passage.tucked`: it is in a fold that is out of view too, known by what comes after it. Scrolling to it would scroll inside the fold.
 - `Desktop.reveal(element)`: brings it into view without the mouse. Where it lands is up to the app, so look again.
 - `Desktop.caret_to_end(element)`: in a field that has the keyboard, so that typing adds to what is there. `Action.add`: the model said to add (`True`),
@@ -271,6 +272,17 @@ to the end when the page loaded more there, and `grows`, whether it still did at
 and `outcome` (with `message`, `reason`, `answer` and `instant`; the status `needs_planner` means nothing was done for want of a model, and such a run is left
 out of Recent requests). When a password may be involved, all words are left out (`{"kind": "concealed"}`), and `ui/history.py` omits concealed traces
 from the menu.
+
+`precapture`: one line per Request, written by its first Decision or Instant Action, about the reading made while the user spoke or typed. Also complete in
+a concealed trace, unless the trace is concealed only later.
+
+| Field | What |
+|---|---|
+| `hit` | Whether it was used |
+| `stage` | `obs`: only the window was read. `full`: also the text out of view and the scroll position, for a cloud model. `null`: there was no reading, or it was let go |
+| `age_ms` | Since the reading was complete. `null` without one |
+| `wait_ms` | How long the Request waited for a reading that still went on |
+| `miss_reason` | `none` (nothing was read ahead), `incomplete` (reading failed), `expired`, `secure` (also if it was discarded as well), `blocked`, `unreadable` (the address), `loading`, `unverified` (the window in front can't be confirmed), `window_changed`, `paused` (the user touched something before the first look or while waiting for the second stage), `stopped` (the Request was stopped while waiting for the second stage), `clicked` (a mouse click outside the panel), `cancelled` (speaking), `closed` (the typing panel), `settings_changed` (Blocked rules or the model were loaded anew). `null` for a hit |
 
 A successful direct control check writes `control` with `seconds` and `looks`. It includes no control name or value.
 
