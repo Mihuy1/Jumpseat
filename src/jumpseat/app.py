@@ -228,7 +228,7 @@ def real_parts(dry_run: bool = False) -> Parts:
     return Parts(make_desktop, lambda: chosen, agent, lambda speech: SpokenCommands(languages, speech=speech),
                  make_recorder, make_watcher, loading_text, permission_problem,
                  read_speech=lambda: read_existing_settings().speech, download_speech=download_speech_model,
-                 instant=instant)
+                 instant=instant, never=chosen.reload_never)
 
 
 def run(parts: Parts | None = None, dry_run: bool = False, *,

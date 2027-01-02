@@ -16,6 +16,7 @@ from typing import Any
 from PySide6.QtCore import QObject, QRectF, QTimer, Signal, Slot
 
 from ..desktop.base import ask_after_request
+from ..never import Never
 from ..settings import SettingsError, Speech
 from ..types import Event, Outcome, Stopped, StopToken
 from ..voice.audio import VoiceError
@@ -55,6 +56,7 @@ class Parts:
     download_speech: Callable[[str, Callable[[int, int], None], threading.Event], None] | None = None
     # (desktop, on_event, confirm, mode): an agent without a planning model, which only does Instant Actions
     instant: Callable[..., Any] | None = None
+    never: Callable[[], Never] = Never  # what the user blocked, as it is now; called on any thread
 
 
 @dataclass(frozen=True)
@@ -120,7 +122,7 @@ class Controller(QObject):
         self._transcriber: Any = None
         self._recorder: Any = None
         self._voice = Worker("voice")
-        self._precapture = Precapture(clock)
+        self._precapture = Precapture(clock, parts.never)
         self._loader: threading.Thread | None = None
         self._task: threading.Thread | None = None
         self._permission: threading.Thread | None = None
@@ -499,7 +501,9 @@ class Controller(QObject):
         """The user begins a Request, so the Current window is read meanwhile. Not while another Request runs, as two
         readings at a time disturb each other, or waits: then it isn't known when this one's turn comes."""
         if self.desktop is not None and not (self._task or self._next or self._quitting):
-            self._precapture.begin(self.desktop, TAP + DOUBLE_TAP)  # no double tap takes longer
+            model = None if self._loader else self._model
+            self._precapture.begin(self.desktop, TAP + DOUBLE_TAP,  # no double tap takes longer
+                                   cloud=bool(getattr(model, "host", "")))
 
     def _release(self) -> None:
         self._hold.stop()
@@ -692,9 +696,10 @@ class Controller(QObject):
                 self._agent = self.parts.agent(self.desktop, model, self._forward,
                                                self._confirm, self.approve)
             self._agent.mode = self.approve  # it may have been switched in the meantime
-            captured, waited, miss = self._precapture.collect(None if request.deferred else reading, request.stop)
-            outcome = self._agent.run(request.goal, instant_actions=not request.deferred, precaptured=captured,
-                                      precapture_wait=waited, precapture_miss=miss)
+            ahead = self._precapture.collect(None if request.deferred else reading, request.stop)
+            outcome = self._agent.run(request.goal, instant_actions=not request.deferred, precaptured=ahead.captured,
+                                      precapture_wait=ahead.waited, precapture_miss=ahead.miss,
+                                      precapture_rest=ahead.rest)
         except Stopped as stopped:
             outcome = Outcome("stopped", str(stopped))
         except Exception as error:

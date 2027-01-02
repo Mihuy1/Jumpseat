@@ -4,11 +4,24 @@ import time
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, FakeModel, click, el, last, screen
+from fake import FakeDesktop, FakeModel, call, click, el, last, screen
 
 from jumpseat.agent.loop import Agent
 from jumpseat.never import Never
-from jumpseat.types import Address, AppRef, Element, Paused, Precaptured, Rect
+from jumpseat.types import (
+    Address,
+    AppRef,
+    Area,
+    Column,
+    Discarded,
+    Element,
+    Passage,
+    Paused,
+    Position,
+    Precaptured,
+    Rect,
+    Stopped,
+)
 
 INBOX = screen(el(1, "button", "Archive"), window="Inbox")
 DONE = screen(el(1, "button", "Undo"), window="Inbox")
@@ -22,8 +35,9 @@ class Counted(FakeDesktop):
         return super().observe()
 
 
-def ask(desktop, seen, *answers, request="archive it", age=1.0, never=None, **how):
+def ask(desktop, seen, *answers, request="archive it", age=1.0, never=None, host="", **how):
     model = FakeModel(*answers)
+    model.host = host
     agent = Agent(desktop, model, on_event=lambda e: None, confirm=lambda q: True,
                   **({"never": never} if never else {}))
     # Looks up to the first Decision are what precapture saves.
@@ -34,7 +48,9 @@ def ask(desktop, seen, *answers, request="archive it", age=1.0, never=None, **ho
         return complete(*args, **more)
 
     model.complete = first
-    agent.outcome = agent.run(request, precaptured=Precaptured(seen, time.monotonic() - age) if seen else None, **how)
+    if seen is not None and not isinstance(seen, Precaptured):
+        seen = Precaptured(seen, time.monotonic() - age)
+    agent.outcome = agent.run(request, precaptured=seen, **how)
     agent.lines = [json.loads(line) for line in agent._trace.path.read_text().splitlines()]
     agent.events = [line for line in agent.lines if line["kind"] == "precapture"]
     return agent
@@ -74,6 +90,7 @@ PASSWORD = Element(1, "textfield", "Password", Rect(0, 0, 9, 9), focused=True, s
     (1, {"address": Address.UNREADABLE}, "unreadable"),
     (1, {"loading": True}, "loading"),
     (1, {"browser_loading": True}, "loading"),
+    (1, {"app_id": "com.1password.1password"}, "blocked"),
     (1, {"secure_input": True}, "secure"),
     (1, {"elements": [PASSWORD]}, "secure"),
 ])
@@ -121,3 +138,141 @@ def test_what_the_user_did_in_a_pause_is_looked_at():
     desktop.stop.check = pause_once
     agent = ask(desktop, INBOX)
     assert agent.looks_before == 1 and [e["miss_reason"] for e in agent.events] == ["paused"]
+
+
+def test_a_password_seen_only_ahead_conceals_the_trace():
+    agent = ask(Counted(INBOX), None, request="type hunter2", precapture_miss="secure")
+    assert agent.lines[0]["kind"] == "concealed" and "hunter2" not in json.dumps(agent.lines)
+    assert agent.events[0]["miss_reason"] == "secure" and agent.events[0]["stage"] is None
+
+
+# Stage 2: the text out of view and the scroll position, for a cloud planning model
+
+HOST = "api.example"
+TEXT = el(1, "text", "The first part", page=True)
+PAGE = screen(TEXT, window="Story", url="https://news.example/", address=Address.WEBSITE,
+              areas=(Area("main content", (1,)),))
+VIEW = Rect(0, 0, 500, 500)
+FAR = el(9, "text", "Far below", page=True)
+COLUMN = Column(VIEW, [Passage(FAR.name, FAR, FAR.rect, "below")], more_below=True)
+PLACE = Position(VIEW, 0, 2000)
+
+
+class Reader(Counted):
+    def __init__(self, *args, **more):
+        super().__init__(*args, **more)
+        self.further = []
+
+    def column(self, element, seconds=0.25):
+        self.further.append(seconds)
+        return COLUMN
+
+    def position(self, element, main=True):
+        self.further.append("position")
+        return PLACE
+
+
+def full(column=COLUMN, position=PLACE):
+    return Precaptured(replace(PAGE, column=column, position=position), time.monotonic(), True, True)
+
+
+def reads_at_first(desktop, seen, *answers, **how):
+    """What was read until the first Decision."""
+    at_first = []
+
+    def first():
+        at_first.extend(desktop.further)
+        return answers[0] if answers else call("answer", asked_to_know=True, content="So.")
+
+    agent = ask(desktop, seen, first, *answers[1:], host=HOST, **how)
+    return agent, at_first
+
+
+@pytest.mark.parametrize("column, position", [(COLUMN, PLACE), (None, None)])
+def test_the_first_decision_reads_nothing_again(column, position):
+    agent, read = reads_at_first(Reader(PAGE), full(column, position))
+    assert agent.looks_before == 0 and read == []
+    assert ("Far below" in agent.model.prompts[0]) == (column is not None)
+    assert ("Scrolled to" in agent.model.prompts[0]) == (position is not None)
+    [event] = agent.events
+    assert event["hit"] is True and event["stage"] == "full"
+
+
+def test_without_it_the_first_decision_reads_the_rest():
+    agent, read = reads_at_first(Reader(PAGE), PAGE)
+    assert agent.looks_before == 0 and read == [0.25, "position"] and agent.events[0]["stage"] == "obs"
+
+
+def test_read_page_still_reads_deeply():
+    desktop = Reader(PAGE)
+    _, read = reads_at_first(desktop, full(), call("read_page"))
+    assert read == [] and desktop.further[:2] == [1.5, "position"]
+
+
+def test_what_is_still_being_read_is_waited_for():
+    def rest():
+        time.sleep(0.05)
+        return full()
+
+    agent, read = reads_at_first(Reader(PAGE), PAGE, precapture_rest=rest)
+    assert read == [] and "Far below" in agent.model.prompts[0]
+    [event] = agent.events
+    assert event["stage"] == "full" and event["wait_ms"] >= 50
+
+
+def never_asked():
+    pytest.fail("waited for what it doesn't need")
+
+
+def test_a_local_model_neither_waits_for_it_nor_gets_it():
+    agent = ask(Reader(PAGE), PAGE, precapture_rest=never_asked)
+    assert agent.outcome.status != "failed" and agent.events[0]["stage"] == "obs"
+    agent = ask(Reader(PAGE), full())
+    assert "Far below" not in agent.model.prompts[0] and "Scrolled to" not in agent.model.prompts[0]
+
+
+def test_an_instant_action_does_not_wait_for_it():
+    opened = screen(app="Chrome", app_id="test.chrome", window="New tab")
+    desktop = Reader(PAGE, {("open", "Chrome"): opened}, apps=[AppRef("Chrome", "test.chrome")])
+    agent = ask(desktop, PAGE, request="open Chrome", host=HOST, precapture_rest=never_asked)
+    assert agent.outcome.instant and agent.model.prompts == []
+    assert [(e["hit"], e["stage"]) for e in agent.events] == [(True, "obs")]
+
+
+def test_esc_ends_the_wait_for_it():
+    def rest():
+        raise Stopped("esc")
+
+    agent = ask(Reader(PAGE), PAGE, host=HOST, precapture_rest=rest)
+    assert agent.outcome.status == "stopped" and agent.model.prompts == [] and len(agent.events) == 1
+
+
+def test_discarded_during_the_wait_the_window_is_read_anew():
+    """Without a pause, as just after the start of a Request."""
+    def rest():
+        desktop.now = replace(PAGE, elements=[replace(TEXT, name="Another part")])
+        raise Discarded("clicked")
+
+    desktop = Reader(PAGE)
+    agent, read = reads_at_first(desktop, PAGE, precapture_rest=rest)
+    assert agent.looks_before == 1 and read == [0.25, "position"]
+    assert "Another part" in agent.model.prompts[0] and TEXT.name not in agent.model.prompts[0]
+    [event] = agent.events
+    assert event["hit"] is False and event["miss_reason"] == "clicked"
+
+
+def test_it_is_not_used_for_a_later_look():
+    """A window read again after the user touched something."""
+    def rest():
+        raise Paused("paused")
+
+    desktop = Reader(PAGE)
+    agent, read = reads_at_first(desktop, PAGE, precapture_rest=rest)
+    assert agent.looks_before == 1 and read == [0.25, "position"] and len(agent.events) == 1
+
+
+def test_a_concealed_trace_still_says_how_much_was_read():
+    agent, _ = reads_at_first(Reader(PAGE), full(), request="what is the password")
+    [event] = agent.events
+    assert event["hit"] is True and event["stage"] == "full" and event["miss_reason"] is None
+    assert "Far below" not in json.dumps(agent.lines)

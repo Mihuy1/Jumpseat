@@ -410,15 +410,16 @@ class MacDesktop:
 
     def _front(self) -> Front:
         pid = ax.frontmost_pid()
-        if spotlight := macos_read.spotlight(pid, screen=self._observe_surfaces):
+        known = self._observe_surfaces  # asked for once: an `observe` on another thread may end meanwhile
+        if spotlight := macos_read.spotlight(pid, screen=known):
             return spotlight
         if pid == os.getpid():  # our own panel is not what the user is talking about
-            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            surfaces = macos_read.surfaces() if known is None else known
             others = (s.pid for s in surfaces if s.layer == 0 and s.pid != pid)
             pid = next(others, pid)
         front = macos_read.front(pid)
         if front.window is None:  # games and some toolkits have windows AX knows nothing about
-            surfaces = macos_read.surfaces() if self._observe_surfaces is None else self._observe_surfaces
+            surfaces = macos_read.surfaces() if known is None else known
             front.window_id = _top_window(pid, surfaces)
         return front
 
