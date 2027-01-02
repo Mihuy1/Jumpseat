@@ -205,9 +205,10 @@ still understands Holo's names from a cloud model (`CLOUD_NAMES` in `prompt.py`)
 
 A cloud model is offered some tools only when the Screen list has something for them (`special.offered`, `special.targets`):
 
-- `close_tabs`: a listed tab with its Close button. Its `id` can only be one of those tabs, up to 32 of them. While it is offered,
-  the Close buttons of those tabs (`special.tab_closers`) are no `id` for `click`, nor for `double_click` while that has a list of ids.
-  Other "Close" buttons stay clickable.
+- `close_tabs` is offered for listed tabs with exactly one listed Close button. The schema lists the eligible tab IDs
+  when there are at most 32. Both `click` and `double_click` omit those tabs' Close buttons (`special.tab_closers`)
+  from their ID lists. Other Close buttons stay clickable. With more than 32 remaining targets, `double_click`
+  accepts any nonnegative integer.
 - `click_all`: at least two enabled, numbered things, texts included, that are not tabs, Close buttons of tabs or controls without a name.
 - `type_in_field`: a listed field, and its `id` can only be one of those. A dropdown counts too, as some take text and not
   every app says so.
@@ -396,8 +397,8 @@ tab, and app transitions independently of a live browser or model.
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
 (`agent/actions/click_all.py`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
-`close_tabs` takes the same target format. The schema allows only tab IDs, or any integer when there are more than 32 tabs. For a service that ignores
-the schema, code also accepts the ID of the tab's listed Close button. It resolves all targets before
+`close_tabs` takes the same target format. The schema allows only tab IDs, or any integer when there are more than 32 eligible tabs.
+Code also accepts the ID of the tab's listed Close button if a service ignores the schema. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
 
@@ -733,9 +734,9 @@ Measured 2026-12-22 on 26 made-up situations, 21 finished and 5 not, "finished o
 | Trained layout | 21 of 26 |
 | Trained layout and one reminder line after the screen | 25 of 26 |
 
-The thought costs about 1.1 s per action (2.2 instead of 1.1 s). On 7 of the harder cases it got 6 right instead of 3. Holo
-writes until it is cut off, whatever it is told. The length was measured on 50 new first steps, 27 of which don't complete the request
-(before the check of the words after `open`):
+The thought costs about 1.1 s per Action (2.2 instead of 1.1 s). On 7 of the harder cases it got 6 right instead of 3. Holo
+writes until it is cut off, whatever it is told. The table measures Holo's own completion judgments on 50 new first
+Decisions. In 27 cases the first Action left the Request incomplete.
 
 | Thought, at most | Called complete too early | Needless look | Tokens per answer |
 |---|---|---|---|

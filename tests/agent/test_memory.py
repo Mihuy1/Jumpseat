@@ -301,5 +301,6 @@ def test_a_reply_after_an_instant_action_still_knows_the_question(talk):
     talk("play the first video", noted(call("ask", question="In which app?"), "Several apps have videos."), host=CLOUD)
     assert talk("scroll down", host=CLOUD).outcome.instant
     r = talk("Bread please", last(go_to("Bread")), desktop=desktop, host=CLOUD)
+    assert "You asked the user: “In which app?”" in told(r)
     assert "Your note: “Several apps" in told(r)  # written after what was done, not before it
-    assert r.sent == [("open", "Bread")] and len(r.model.prompts) == 1
+    assert r.sent == [("open", "Bread")] and len(r.model.prompts) == 1 and r.outcome.status == "done"

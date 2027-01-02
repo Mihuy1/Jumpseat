@@ -343,9 +343,9 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click.
     `search_web`: allow cloud web search. `targets`: what a cloud model could close, click as a group and type in, from
     `special.targets`. A tool with nothing to work on is left out, typing takes only the ids of fields, and `close_tabs`
-    only those of tabs. None: not known, so all are offered.
+    lists eligible tab IDs up to MOST_IDS. None: not known, so all are offered.
     `tab_closers`: the close buttons of the tabs `close_tabs` takes, from `special.tab_closers`. While that is offered
-    they can't be clicked.
+    they are omitted from the click and double-click ID enums.
     `reads`: the page has more text than the list shows, so a cloud model can ask for it.
     `can_finish`: a cloud model can also end completed work; False before any Action has run.
     `local_drawing_prompt` keeps the historical inline tools Holo sees when drawing."""

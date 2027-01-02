@@ -1215,7 +1215,7 @@ def prepare_case(case: BenchmarkCase) -> PreparedCase:
     seen = prompt.observation(obs, shown.text, where=where, cloud=True)
     sliders = frozenset(e.id for e in obs.elements if e.role == "slider" and e.id in shown.ids)
     msgs = prompt.messages(case.request, list(case.turns), seen, draws=True, cloud=True)
-    targets = special.targets(obs, shown.ids)
+    targets = special.targets(obs, shown.ids | shown.texts)
     action_schema = prompt.schema(
         shown.ids,
         blocked=False,

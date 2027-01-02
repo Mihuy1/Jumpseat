@@ -161,7 +161,8 @@ class InputWatcher:
   looked at once more before the Request ends as done.
 - `Listing.ids` are the numbered controls and `Listing.texts` the numbered texts and pictures. `schema(ids, texts=…)` allows `texts` only for
   `click`, `double_click` and `click_all`. A place to mark can name either. `tab_closers` are the Close buttons that `click` and
-  `double_click` leave out while `close_tabs` is offered.
+  `double_click` leave out of their ID lists while `close_tabs` is offered. With more than 32 remaining targets,
+  `double_click` accepts any nonnegative integer instead.
 - `Element.nameless` marks a button or link without a name. The Screen list includes them for both models.
 - `Element.cut`: it would be pressed, but its middle is out of view. The agent scrolls to it first. Only `MacDesktop` sets it, never on a web page.
 - `Observation.outline` is what the Screen list is written from: a tree of `Line`s, each writing one element (including named pictures,
