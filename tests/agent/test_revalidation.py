@@ -120,6 +120,14 @@ def test_approval_context_reports_field_values_count_and_title(ready, field, tit
     }]
 
 
+def test_a_sheet_replacing_an_in_page_dialog_with_the_same_caption_invalidates_input(ready):
+    before = replace(BEFORE, dialog="dialog", dialog_in_page=True)
+    agent, _ = ready(replace(before, dialog_in_page=False))
+
+    assert agent._still(CLICK, before, SEND, None, "", agent._question(CLICK, before, SEND)) is None
+    assert diagnostics(records(agent))[0]["details"]["dialog_changed"]
+
+
 def test_place_change_reports_an_unreadable_address(ready):
     fresh = replace(BEFORE, address=Address.UNREADABLE, url="", truncated=True)
     agent, desktop = ready(fresh)

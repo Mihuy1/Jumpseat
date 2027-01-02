@@ -86,6 +86,12 @@ def test_another_page_service_or_blocked_list(talk):
         assert r.moved == 0 and len(r.model.prompts) == 1, changed
 
 
+def test_again_defers_when_a_sheet_replaces_an_in_page_dialog_with_the_same_caption(talk):
+    assert talk("scroll down", on=Page(dialog="dialog", dialog_in_page=True)).outcome.instant
+    r = talk("again", on=Page(dialog="dialog"))
+    assert r.moved == 0 and len(r.model.prompts) == 1
+
+
 def test_what_did_not_work_is_never_replayed(talk):
     stuck = Page(reveals=False, wheel=False)
     assert talk("scroll down", on=stuck).outcome.status == "unverified"

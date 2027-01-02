@@ -148,6 +148,9 @@ def test_shortcuts_are_for_browsers_with_all_tabs_read():
 
 @pytest.mark.parametrize("before, after, status", [
     (browser("Docs"), browser("Docs", "New Tab", front=1), "done"),
+    (browser("Docs", dialog="Media Viewer", dialog_in_page=True),
+     browser("Docs", "New Tab", front=1, dialog="Welcome", dialog_in_page=True), "done"),
+    (browser("Docs"), browser("Docs", "New Tab", front=1, dialog="Save?"), "unverified"),
     (browser(), browser("Start", "New Tab", front=1), "done"),  # a browser that hides a single tab
     (browser("Docs"), browser("Other"), "unverified"),  # something changed, but no tab was added
     (browser("Docs"), browser("Docs", "New Tab"), "unverified"),  # not in front
@@ -171,6 +174,7 @@ GONE = screen(app="Google Chrome", app_id=CHROME.app_id, window="", window_key="
 
 @pytest.mark.parametrize("before, after, status", [
     (browser("Docs", "Mail"), browser("Mail"), "done"),
+    (browser("Docs", "Mail", dialog="Media Viewer", dialog_in_page=True), browser("Mail"), "done"),
     (browser("Docs", "Mail"), browser(), "done"),  # the last tab is hidden
     (browser("Docs"), GONE, "done"),  # the only tab takes its window
     (browser("Docs", "Mail"), GONE, "unverified"),  # never a window with several
@@ -281,3 +285,34 @@ def test_an_instant_website_ends_once_its_address_is_there(clock, monkeypatch, u
     after = browser("Docs", "Reddit", front=1, url=url, loading=True)
     r = run(FakeDesktop(browser("Docs"), {("open", "https://reddit.com"): after}, apps=APPS), request="open reddit")
     assert (r.outcome.status == "done") == quick and (clock.now < 0.5) == quick
+
+
+def test_in_page_dialog_allows_tab_and_site_instant_actions_while_window_dialog_defers():
+    in_page = browser("Docs", "Home - Reddit", dialog="Media Viewer", dialog_in_page=True)
+    native = browser("Docs", "Home - Reddit", dialog="Save?", dialog_in_page=False)
+
+    assert found("open youtube", in_page).url == "https://youtube.com"
+    assert found("open reddit", in_page).text == "reddit"
+    assert found("new tab", in_page).text == "cmd+t"
+    assert found("close this tab", in_page).text == "cmd+w"
+
+    for phrase in ("open youtube", "open reddit", "new tab", "close this tab"):
+        assert found(phrase, native) is None
+
+
+def test_switching_to_tab_with_in_page_dialog_verifies_while_cookie_wall_on_new_site_does_not():
+    before = browser("Docs", "Home - Reddit")
+    in_page_tab = browser("Docs", "Home - Reddit", front=1, dialog="Media Viewer", dialog_in_page=True)
+    native_tab = browser("Docs", "Home - Reddit", front=1, dialog="Save?", dialog_in_page=False)
+
+    r_ok = run(FakeDesktop(before, {("click", "Home - Reddit"): in_page_tab}, apps=APPS), request="open reddit")
+    assert r_ok.outcome.status == "done" and r_ok.outcome.instant and r_ok.model.prompts == []
+
+    r_native = run(FakeDesktop(before, {("click", "Home - Reddit"): native_tab}, apps=APPS), request="open reddit")
+    assert r_native.outcome.status == "unverified" and r_native.outcome.instant and r_native.model.prompts == []
+
+    cookie_wall = browser("Docs", "YouTube", front=1, url="https://www.youtube.com/",
+                          dialog="Before you continue to YouTube", dialog_in_page=True)
+    r_site = run(FakeDesktop(before, {("open", "https://youtube.com"): cookie_wall}, apps=APPS),
+                 request="open youtube")
+    assert r_site.outcome.status == "unverified" and r_site.outcome.instant and r_site.model.prompts == []

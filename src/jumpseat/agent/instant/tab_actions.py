@@ -89,7 +89,7 @@ def _sure(obs: Observation) -> bool:
     """Whether all tabs can be told, also how many were left out, and nothing is in the way of a shortcut. Not `truncated`: that is nearly always a
     long page, which is read after the tabs, and `tabs` is None when those were not all read. `tabs` may name more than
     there are controls: a tab group is no control, and doesn't matter to a shortcut."""
-    return not (obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure)
+    return not (obs.window_dialog or obs.secure_input or (obs.focused and obs.focused.secure)
                 or obs.tabs is None or obs.hidden is None)
 
 

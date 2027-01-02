@@ -152,10 +152,8 @@ def _tab_title(name: str) -> str:
 
 def arrived(goal: AppRef | str, tab: Element | None, now: Observation) -> bool:
     """Whether the requested app, window tab, or web address is in front."""
-    if now.dialog:
-        return False
     if tab is not None:
-        if tab.role != "tab" or tab.page:
+        if now.window_dialog or tab.role != "tab" or tab.page:
             return False
         title = _tab_title(tab.name)
         matches = [
@@ -164,6 +162,8 @@ def arrived(goal: AppRef | str, tab: Element | None, now: Observation) -> bool:
             and (not tab.native_id or e.native_id == tab.native_id)
         ]
         return len(matches) == 1 and matches[0].selected
+    if now.dialog:
+        return False
     if isinstance(goal, AppRef):
         return bool(goal.app_id and now.app_id == goal.app_id and (now.window or now.window_rect))
     if now.loading or now.address in (Address.OTHER, Address.UNREADABLE):

@@ -307,6 +307,7 @@ class Observation:
     window_key: str = ""  # opaque process + window identity, equal only for the same window
     window_rect: Rect | None = None
     dialog: str = ""  # title or text of a modal dialog/sheet, "" when none
+    dialog_in_page: bool = False  # the dialog is inside a web page, not blocking the whole window
     asks_permission: bool = False  # the browser asks whether a site may know the location, use the camera and so on
     secure_input: bool = False  # the OS says a password is being typed somewhere
     truncated: bool = False  # part of the window could not be read: time or node limit, hung app
@@ -340,6 +341,11 @@ class Observation:
     @property
     def focused(self) -> Element | None:
         return next((e for e in self.elements if e.focused), None)
+
+    @property
+    def window_dialog(self) -> bool:
+        """Whether a window-blocking modal dialog or sheet is open, excluding in-page web dialogs."""
+        return bool(self.dialog) and not self.dialog_in_page
 
 
 PRECAPTURE_TTL = 25.0  # seconds; of 560 real Requests the longest took about 20 to say

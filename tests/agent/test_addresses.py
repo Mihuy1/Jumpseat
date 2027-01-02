@@ -61,3 +61,15 @@ def test_arrived_requires_a_readable_ready_page_and_allows_https_upgrade_only():
     assert not arrived(wanted, None, screen(url=wanted, loading=True))
     assert not arrived(wanted, None, screen(url=wanted, address=Address.UNREADABLE))
     assert not arrived(wanted, None, screen(address=Address.OTHER, addresses=(wanted,)))
+
+
+def test_arrived_allows_in_page_dialog_only_for_tab_switches():
+    before = el(1, "tab", "(3) Gmail")
+    selected = el(7, "tab", "(4) Gmail", selected=True)
+    app = AppRef("Mail", "com.apple.mail")
+
+    assert arrived("", before, screen(selected, dialog="Media Viewer", dialog_in_page=True))
+    assert not arrived("", before, screen(selected, dialog="Save?", dialog_in_page=False))
+    assert not arrived("https://example.com", None,
+                       screen(url="https://example.com/", dialog="Accept cookies", dialog_in_page=True))
+    assert not arrived(app, None, screen(app_id=app.app_id, window="Inbox", dialog="Modal", dialog_in_page=True))
