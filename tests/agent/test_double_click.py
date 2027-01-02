@@ -115,7 +115,7 @@ def test_opening_a_finder_result_leaves_room_for_the_rest_of_the_request():
                                                       ("click", "Play"): playing})
     r = run(desktop, double(), last(click(1)), host=CLOUD, request="Open Podcasts and play an episode")
     assert r.sent == [("click", "Podcasts.app", 2), ("click", "Play")]
-    assert r.outcome.status == "done" and r.outcome.steps == 2
+    assert len(r.model.prompts) == 2 and r.outcome.status == "done" and r.outcome.steps == 2
 
 
 def test_exact_repetition_after_selection_still_discloses_the_unverified_result():

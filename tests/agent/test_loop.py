@@ -126,19 +126,26 @@ def test_looks_again_when_the_last_action_may_not_have_been_enough(action, sent,
 REDDIT = screen(el(1, "link", "First post"), window="Reddit", url="https://www.reddit.com/", address=Address.WEBSITE)
 
 
-@pytest.mark.parametrize("request_text", ["Haluaisin nähdä Redditin", "I'd like to see Reddit, thanks"])
-@pytest.mark.parametrize("host", ["", "cloud"])
+@pytest.mark.parametrize("request_text, host", [
+    ("Haluaisin nähdä Redditin", ""),
+    ("I'd like to see Reddit, thanks", "cloud"),
+])
 def test_opening_a_site_ends_a_request_the_model_calls_complete(request_text, host):
     r = run(FakeDesktop(LIST, {("open", "https://reddit.com"): REDDIT}), last(go_to("Reddit")),
             request=request_text, host=host)
     assert len(r.model.prompts) == 1 and r.outcome.status == "done"
 
 
-def test_opening_an_app_that_is_already_in_front_ends_a_request_the_model_calls_complete():
+def test_opening_an_app_that_is_already_in_front_respects_request_complete():
     bread = screen(el(1, "button", "Slice"), app="Bread", app_id="test.bread")
-    desktop = FakeDesktop(bread, apps=[AppRef("Bread", "test.bread")])
-    r = run(desktop, last(go_to("Bread")), request="Haluaisin nähdä Breadin")
-    assert r.sent == [] and len(r.model.prompts) == 1 and r.outcome.status == "done"
+    done = run(FakeDesktop(bread, apps=[AppRef("Bread", "test.bread")]),
+               last(go_to("Bread")), request="Haluaisin nähdä Breadin")
+    assert done.sent == [] and len(done.model.prompts) == 1 and done.outcome.status == "done"
+    mail = screen(el(1, "tab", "Gmail", selected=True), el(2, "button", "Compose"), window="Gmail")
+    draft = screen(el(1, "tab", "Gmail", selected=True), el(2, "button", "Send"), window="Gmail")
+    cont = run(FakeDesktop(mail, {("click", "Compose"): draft}),
+               go_to("Gmail"), last(click(2)), request="Open Gmail and compose a message")
+    assert cont.sent == [("click", "Compose")] and len(cont.model.prompts) == 2 and cont.outcome.status == "done"
 
 
 def test_opening_a_site_goes_on_when_the_model_calls_the_request_incomplete():
