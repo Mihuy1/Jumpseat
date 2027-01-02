@@ -1,8 +1,9 @@
 """Action-specific verification with a virtual clock and the real polling loop."""
+import json
 from dataclasses import replace
 
 import pytest
-from fake import FakeDesktop, call, click, el, finish, go_to, last, run, screen
+from fake import FakeDesktop, FakeModel, call, click, el, finish, go_to, last, run, screen
 from test_long import slide, slider
 from test_several import Browser, pick
 
@@ -247,3 +248,32 @@ def test_a_late_page_does_not_prove_a_group_that_was_refused():
     group = call("click_all", targets=[{"title": "Red", "id": 2}, {"title": "Blue", "id": 3}])
     r = run(desktop, click(1), group, deciding, host="cloud.test")
     assert r.outcome.status == "unverified" and len(r.sent) == 1
+
+
+NOTE = el(1, "textarea", "Note", value="", handle="note")
+TYPED = replace(NOTE, value="milk", focused=True)
+LATER = el(2, "button", "Send", enabled=False)
+
+
+@pytest.mark.parametrize("field, after, decisions", [
+    (NOTE, [TYPED, replace(LATER, enabled=True)], 1),
+    (NOTE, [replace(TYPED, value="mil"), LATER], 2),
+    (NOTE, [TYPED, LATER, el(3, "row", "milkshake")], 2),  # a suggestion
+    (NOTE, [TYPED, LATER, el(3, "text", "That name is taken")], 2),
+    (replace(NOTE, role="combobox", editable=True), [replace(TYPED, role="combobox", editable=True), LATER], 2),
+    (replace(NOTE, search=True), [replace(TYPED, search=True), LATER], 2),
+])
+def test_typing_ends_a_request_only_when_nothing_else_came_up(field, after, decisions):
+    d = Counted(screen(field, LATER), {("set_text", "Note", "milk"): screen(*after)})
+    typing = call("type_in_field", id=1, existing="replace", text="milk", submit=False)
+    r = run(d, last(typing), finish(), host="model.test")
+    assert len(r.model.prompts) == decisions and len(r.sent) == 1
+
+
+def test_the_trace_gets_what_the_service_counted_but_no_words(tmp_path):
+    model = FakeModel(finish())
+    model.last_usage = {"cached_tokens": 12, "answer": 3, "id": "private"}
+    run(FakeDesktop(READY), model=model, host="model.test", tmp=tmp_path)
+    rows = [json.loads(line) for line in next(tmp_path.glob("*.jsonl")).read_text().splitlines()]
+    [row] = [row for row in rows if row["kind"] == "decision"]
+    assert row["cached_tokens"] == 12 and isinstance(row["answer"], str) and "id" not in row

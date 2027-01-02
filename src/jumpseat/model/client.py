@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import concurrent.futures
 import functools
 import io
 import itertools
@@ -16,10 +17,10 @@ import socket
 import ssl
 import threading
 import time
+import weakref
 from collections.abc import AsyncIterator, Callable, Coroutine, Iterator
-from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager, suppress
-from contextvars import ContextVar, copy_context
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import UTC
 from email.utils import parsedate_to_datetime
@@ -40,6 +41,9 @@ CUT_OFF_RETRY_TOKENS = 4000
 BUSY_WAITS = (1.0, 3.0)  # seconds before the second and third try at a busy service
 HARDLY = ("none", "minimal")  # thinking settings that a second try may raise
 QUICK = "flash-lite"  # in the name of models that answer in 3 s or are lost; others may just need longer
+KEEPALIVE = 90.0  # seconds an unused cloud connection is kept
+DRAIN = 0.25  # seconds an answered stream may take to end, in the background, so that its connection can be reused
+SETTLE = 0.05  # seconds to wait for a connection that is about to be free; a new one takes about as long
 LONGEST_HINT = 7 * 24 * 3600  # seconds; a service that asks for more is not believed
 STRICT_PROVIDERS = frozenset({"openai", "openrouter", "cerebras"})
 STRICT_STRIPPED = frozenset({"maxLength", "minLength", "minItems", "maxItems", "minimum", "maximum"})
@@ -87,6 +91,14 @@ class Garbled(ModelError):
 
 class CutOff(Garbled):
     """The answer reached the token limit."""
+
+
+class _Closed(ModelError):
+    """`Model.close()` was called before or during the question."""
+
+
+class _StaleConnection(httpx.NetworkError):
+    """A kept connection turned out to be closed by the other side before any answer began."""
 
 
 # Keys of the servers this process has ready, by base URL, so that Model(url) is enough for them.
@@ -489,6 +501,8 @@ async def _look_up(loop: asyncio.AbstractEventLoop, host: Any, port: Any, **opti
     return await found
 
 
+_wall_clock = time.time
+
 _observer: ContextVar[Callable[..., None] | None] = ContextVar("model_observer", default=None)
 
 
@@ -510,11 +524,17 @@ class _Stream:
     last: float | None = None
     event: str = ""
     headers: int | None = None
+    first_delta: float | None = None
+    args_done: float | None = None
 
     def received(self, kind: object) -> None:
         self.last = time.monotonic()
         if self.first is None:
             self.first = self.last
+        if kind == "response.function_call_arguments.delta" and self.first_delta is None:
+            self.first_delta = self.last
+        elif kind == "response.function_call_arguments.done" and self.args_done is None:
+            self.args_done = self.last
         # Never copy arbitrary provider strings or argument deltas into the trace.
         self.event = kind if isinstance(kind, str) and kind in {
             "response.created", "response.in_progress", "response.output_item.added",
@@ -523,54 +543,120 @@ class _Stream:
             "response.incomplete", "error",
         } else "other"
 
+    def _after(self, moment: float | None) -> float | None:
+        return None if moment is None else round(moment - self.started, 3)
+
     def report(self, attempt: int, result: str) -> None:
         if observer := _observer.get():
             observer("stream", attempt=attempt, result=result, http_status=self.headers,
                      elapsed=round(time.monotonic() - self.started, 3),
-                     first_event_s=None if self.first is None else round(self.first - self.started, 3),
+                     first_event_s=self._after(self.first),
+                     first_delta_s=self._after(self.first_delta),
+                     args_done_s=self._after(self.args_done),
                      last_event=self.event,
-                     last_event_s=None if self.last is None else round(self.last - self.started, 3))
+                     last_event_s=self._after(self.last))
+
+
+def _serve(loop: asyncio.AbstractEventLoop) -> None:
+    try:
+        loop.run_forever()
+    finally:
+        loop.close()
+
+
+def _ended(task: asyncio.Task[None]) -> None:
+    """Nobody waits for background work, so what went wrong in it is said here."""
+    if not task.cancelled() and (error := task.exception()) is not None:
+        logging.getLogger(__name__).warning("Background work on a model connection failed", exc_info=redacted(error))
 
 
 class _Transport:
-    """Owns the event loop and optional connection pool for synchronous model calls."""
+    """An event loop in a thread of its own, and the connections that live on it.
+
+    The loop also runs between calls, so that an answered stream can end in the background. The thread is a
+    daemon: neither a hung name look-up nor a model nobody closed keeps the program open."""
 
     def __init__(self) -> None:
-        self._worker = ThreadPoolExecutor(1, thread_name_prefix="model-http")
-        self._loop: asyncio.AbstractEventLoop | None = None
-        self.http: httpx.AsyncClient | None = None
+        self._lock = threading.Lock()
+        self._closing = False
+        # Only used on the loop:
+        self._http: httpx.AsyncClient | None = None
+        self._used = 0.0
+        self._settling: set[asyncio.Task[None]] = set()
+        loop = self._loop = asyncio.new_event_loop()
+        # A hung DNS lookup must not hold up cancellation or shutdown.
+        loop.getaddrinfo = functools.partial(_look_up, loop)
+        self._thread = threading.Thread(target=_serve, args=(loop,), name="model-http", daemon=True)
+        self._thread.start()
 
-    def run(self, work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
-        def run() -> httpx.Response:
-            if self._loop is None:
-                # The caller may already be running an event loop. A hung DNS lookup must
-                # not hold up cancellation or shutdown.
-                loop = self._loop = asyncio.new_event_loop()
-                loop.getaddrinfo = functools.partial(_look_up, loop)
-            return self._loop.run_until_complete(work)
+    def run[T](self, work: Coroutine[Any, Any, T]) -> T:
+        """Waits for `work`, which runs in the caller's context. Not for use on the loop itself."""
+        with self._lock:  # nothing may be added behind the shutdown, where it would never run
+            if self._closing:
+                work.close()
+                raise _Closed("The connection to the model was closed.")
+            future = asyncio.run_coroutine_threadsafe(work, self._loop)
+        try:
+            return future.result()
+        except concurrent.futures.CancelledError:
+            raise _Closed("The connection to the model was closed.") from None
+        finally:
+            future.cancel()  # only does something if the wait was interrupted, as by Ctrl-C
 
-        return self._worker.submit(copy_context().run, run).result()
+    async def client(self, options: dict[str, Any]) -> httpx.AsyncClient:
+        """The client whose connections are kept."""
+        # The clock that connections expire by stands still while the Mac sleeps, but the service's doesn't.
+        now, old = _wall_clock(), None
+        if now - self._used > KEEPALIVE:
+            old, self._http = self._http, None
+        self._used = now
+        if self._http is None:
+            self._http = httpx.AsyncClient(**options, limits=httpx.Limits(
+                max_keepalive_connections=1, keepalive_expiry=KEEPALIVE))
+        http = self._http
+        if old is not None:
+            await old.aclose()
+        return http
+
+    @property
+    def settling(self) -> bool:
+        return bool(self._settling)
+
+    def settle(self, task: asyncio.Task[None]) -> None:
+        """Lets `task` go on in the background. Its connection is free again when it ends."""
+        self._settling.add(task)
+        task.add_done_callback(self._settling.discard)
+        task.add_done_callback(_ended)
+
+    async def settled(self) -> None:
+        """Gives a connection that is about to be free a moment, as that is quicker than a new one."""
+        if self._settling:
+            await asyncio.wait(set(self._settling), timeout=SETTLE)
+
+    async def _shut_down(self) -> None:
+        try:
+            tasks = asyncio.all_tasks() - {asyncio.current_task()}
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            if self._http is not None:
+                await self._http.aclose()
+            await self._loop.shutdown_asyncgens()
+        except Exception as error:
+            logging.getLogger(__name__).warning("Closing the model connection failed", exc_info=redacted(error))
+        finally:
+            self._loop.stop()
+
+    def abandon(self) -> None:
+        """Starts the shutdown without waiting for it, so any thread may call this, also the loop's own."""
+        with self._lock:
+            if not self._closing:
+                self._closing = True
+                asyncio.run_coroutine_threadsafe(self._shut_down(), self._loop)
 
     def close(self) -> None:
-        def close() -> None:
-            if self._loop is None:
-                return
-            try:
-                if self.http is not None:
-                    self._loop.run_until_complete(self.http.aclose())
-                self._loop.run_until_complete(self._loop.shutdown_asyncgens())
-            finally:
-                self._loop.close()
-
-        try:
-            if self._loop is not None:
-                self._worker.submit(close).result()
-        finally:
-            self._worker.shutdown()
-
-
-_connection_scope: ContextVar[tuple[Model, _Transport] | None] = ContextVar(
-    "model_connection_scope", default=None)
+        self.abandon()
+        self._thread.join(timeout=2)
 
 
 def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
@@ -579,6 +665,32 @@ def _run(work: Coroutine[Any, Any, httpx.Response]) -> httpx.Response:
         return transport.run(work)
     finally:
         transport.close()
+
+
+def _count(usage: Any, name: str, part: str = "") -> int:
+    """A number of tokens from a service's usage, which may be anything. 0 if it doesn't say."""
+    if part:
+        usage = usage.get(part) if isinstance(usage, dict) else None
+    value = usage.get(name) if isinstance(usage, dict) else None
+    return value if type(value) is int and value >= 0 else 0
+
+
+def _usage(r: httpx.Response, body: dict[str, Any]) -> dict[str, Any]:
+    """What an answer cost, for the trace: numbers, and settings as they were sent. Nothing else from the service."""
+    try:
+        answer = r.json()
+    except (ValueError, RecursionError):
+        answer = None
+    usage = answer.get("usage") if isinstance(answer, dict) else None
+    return {
+        "model": body.get("model", ""),
+        "thinking": body.get("reasoning", {}).get("effort", "") or body.get("reasoning_effort", ""),
+        "tier": body.get("service_tier", ""),
+        "input_tokens": _count(usage, "prompt_tokens"),
+        "cached_tokens": _count(usage, "cached_tokens", "prompt_tokens_details"),
+        "output_tokens": _count(usage, "completion_tokens"),
+        "reasoning_tokens": _count(usage, "reasoning_tokens", "completion_tokens_details"),
+    }
 
 
 def _asked_wait(r: httpx.Response) -> float | None:
@@ -648,6 +760,10 @@ class Model:
         self._thinking = ""  # configured thinking setting, for cloud services
         self.host = ""  # only for a cloud service
         self.tried = 0  # how often the last question was asked
+        self.last_usage: dict[str, Any] = {}  # of the last question, see `_usage`; empty if it wasn't answered
+        self._kept: _Transport | None = None
+        self._kept_lock = threading.Lock()
+        self._closed = False
 
     @classmethod
     def open_cloud(cls, service: Cloud) -> Model:
@@ -677,8 +793,6 @@ class Model:
         effort = _adapt_openai_effort(service.model, service.thinking)
         if effort:
             model._extra["reasoning"] = {"effort": effort}
-        if service.tier:
-            model._extra["service_tier"] = service.tier
         return model
 
     @classmethod
@@ -772,48 +886,101 @@ class Model:
         return x, y
 
     def _transport(self) -> _Transport | None:
-        scope = _connection_scope.get()
-        return scope[1] if scope is not None and scope[0] is self else None
+        """What keeps a cloud model's connection between Requests, from the first use until `close`.
+        None for the local model, which has a new connection for each call."""
+        if not self.host:
+            return None
+        with self._kept_lock:
+            if self._closed:
+                raise _Closed("The connection to the model was closed.")
+            if self._kept is None:
+                self._kept = _Transport()
+                # For a model that is dropped without `close`. The program's end needs no clean-up.
+                weakref.finalize(self, self._kept.abandon).atexit = False
+            return self._kept
 
     @contextmanager
     def connection_scope(self) -> Iterator[None]:
-        """Reuse cloud connections for one agent run, closing them when it ends."""
-        if not self.host or self._transport() is not None:
-            yield
+        """For the length of a Request. The connection is there from the start and outlives it, until `close`."""
+        self._transport()
+        yield
+
+    def close(self) -> None:
+        """Ends the kept connection, and a call that still uses it. A cloud model answers nothing afterwards.
+        Safe to call again and from any thread."""
+        with self._kept_lock:
+            self._closed = True
+            kept = self._kept
+        if kept is not None:
+            kept.close()
+
+    def warm(self) -> None:
+        """Connects to the cloud service and renews a sign-in that is about to expire, so that the next decision
+        needn't wait for either. Sends nothing of the user's. Call it from a background thread: it takes as long
+        as the network does. What fails is left for the decision to run into and explain."""
+        if not self.host:
             return
-        transport = _Transport()
-        scope = _connection_scope.set((self, transport))
-        try:
-            yield
-        finally:
-            _connection_scope.reset(scope)
-            transport.close()
+        for step in (self._warm_connection, self._warm_sign_in):
+            try:
+                step()
+            except (ModelError, httpx.HTTPError):
+                continue
+            except Exception as error:
+                logging.getLogger(__name__).warning("Model warm-up failed", exc_info=redacted(error))
+
+    def _warm_sign_in(self) -> None:
+        if self._auth is not None:
+            self._auth.access_token()
+
+    def _warm_connection(self) -> None:
+        transport = self._transport()
+
+        async def connect() -> None:
+            with suppress(httpx.HTTPError, httpx.InvalidURL, ssl.SSLError):
+                http = await transport.client(self._options)
+                request = http.build_request("HEAD", self._url, timeout=5)
+                request.headers.pop("Authorization", None)  # any answer will do
+                await http.send(request)
+
+        async def warm() -> None:
+            if transport.settling:
+                return  # there is a connection already
+            task = asyncio.create_task(connect())
+            transport.settle(task)
+            await asyncio.wait({task})
+
+        transport.run(warm())
 
     @asynccontextmanager
     async def _http(self, fresh: bool = False) -> AsyncIterator[httpx.AsyncClient]:
-        transport = self._transport()
-        if transport is None or fresh:
+        if self._kept is None or fresh:
             async with httpx.AsyncClient(**self._options) as http:
                 yield http
             return
-        if transport.http is None:
-            transport.http = httpx.AsyncClient(**self._options,
-                                               limits=httpx.Limits(max_keepalive_connections=1,
-                                                                   keepalive_expiry=30))
+        http = await self._kept.client(self._options)
         # Requests were previously independent, including any cookies returned by the service.
-        transport.http.cookies.clear()
-        yield transport.http
+        http.cookies.clear()
+        yield http
 
     async def _post(self, body: dict, stop: StopToken | None,
                     patience: float | None = None, *, token: str | None = None,
                     stream: _Stream | None = None, fresh: bool = False) -> httpx.Response:
         """One try. Cancelling an unfinished response closes its connection."""
         sent = math.inf  # patience starts after upload, so a slow connection doesn't use it up
+        kept = None if fresh else self._kept
+        connected = False
+        stale = False  # as far as known: the question went out on a kept connection, and no answer began
 
         async def note(event: str, _: Any) -> None:
-            nonlocal sent
-            if event.endswith("send_request_body.complete"):
+            nonlocal sent, connected, stale
+            if event.endswith("connect_tcp.started"):
+                connected = True
+            elif event.endswith("send_request_headers.started"):
+                stale = kept is not None and not connected
+            elif event.endswith("send_request_body.complete"):
                 sent = time.monotonic()
+            elif event.endswith("receive_response_headers.complete"):
+                stale = False
 
         if stop is not None and stop.stopped:
             raise Stopped(stop.reason)
@@ -829,25 +996,39 @@ class Model:
             "timeout": timeout,
         }
 
-        async def request(http: httpx.AsyncClient) -> httpx.Response:
+        answered: asyncio.Future[httpx.Response] = asyncio.get_running_loop().create_future()
+
+        async def ask(http: httpx.AsyncClient) -> None:
+            """Sets `answered`, and then may go on until the connection can be used again."""
+            if kept is not None:
+                await kept.settled()
             url = self._url + self._path
             if self._api != "responses":
-                return await http.post(url, **options)
+                answered.set_result(await http.post(url, **options))
+                return
             async with http.stream("POST", url, **options) as response:
                 if stream:
                     stream.headers = response.status_code
                 if response.status_code != 200:
                     await response.aread()
-                    return response
-                drain_until = min(until, sent + patience) if patience is not None else until
-                return await self._read_responses_sse(
-                    response, body["tool_choice"]["name"], str(body.get("model") or ""),
-                    stream=stream, drain_until=drain_until if self._transport() is not None else None)
+                    answered.set_result(response)
+                    return
+                lines = response.aiter_lines()
+                answered.set_result(await self._read_responses_sse(
+                    lines, body["tool_choice"]["name"], str(body.get("model") or ""), stream=stream))
+                if kept is not None:
+                    # Only a connection whose response was read to its end can be reused. This gives up if the
+                    # server leaves it open; leaving the block then closes the connection.
+                    with suppress(TimeoutError, httpx.HTTPError, ssl.SSLError):
+                        async with asyncio.timeout(DRAIN):
+                            async for _ in lines:
+                                pass
 
         async with self._http(fresh=fresh) as http:
-            answer = asyncio.create_task(request(http))
+            asking = asyncio.create_task(ask(http))
             try:
-                while not (await asyncio.wait({answer}, timeout=0.03))[0]:
+                while not (await asyncio.wait({asking, answered}, timeout=0.03,
+                                              return_when=asyncio.FIRST_COMPLETED))[0]:
                     if stop is not None and stop.stopped:
                         raise Stopped(stop.reason)
                     if time.monotonic() > until:
@@ -862,16 +1043,24 @@ class Model:
                                 observer("status", text="Still waiting for OpenAI…")
                     if patience is not None and time.monotonic() - sent > patience:
                         raise Garbled("The model took too long to decide.")
-                return answer.result()
+                if not answered.done():
+                    asking.result()  # raises what went wrong
+                return answered.result()
+            except (httpx.RemoteProtocolError, httpx.ReadError, httpx.WriteError) as error:
+                if stale:
+                    raise _StaleConnection("the kept connection was closed") from error
+                raise
             finally:
-                answer.cancel()
-                await asyncio.gather(answer, return_exceptions=True)
+                if kept is not None and answered.done():
+                    kept.settle(asking)
+                else:
+                    asking.cancel()
+                    await asyncio.gather(asking, return_exceptions=True)
 
-    async def _read_responses_sse(self, response: httpx.Response, expected_name: str,
-                                  model_name: str, *,
-                                  stream: _Stream | None = None, drain_until: float | None = None) -> httpx.Response:
+    async def _read_responses_sse(self, lines: AsyncIterator[str], expected_name: str,
+                                  model_name: str, *, stream: _Stream | None = None) -> httpx.Response:
+        """Reads up to the finished answer and leaves the rest of `lines` to the caller."""
         data_lines: list[str] = []
-        lines = response.aiter_lines()
         async for raw_line in lines:
             line = raw_line.rstrip("\r")
             if not line:
@@ -880,13 +1069,6 @@ class Model:
                     data_lines.clear()
                     completed = self._parse_sse_event(payload, expected_name, model_name, stream)
                     if completed is not None:
-                        if drain_until is not None:
-                            # Consume the end of the HTTP body to release a reusable connection,
-                            # but give up promptly if the server leaves the stream open.
-                            with suppress(TimeoutError, httpx.HTTPError, ssl.SSLError):
-                                async with asyncio.timeout(min(0.02, drain_until - time.monotonic())):
-                                    async for _ in lines:
-                                        pass
                         return completed
                 continue
             if line.startswith(":"):
@@ -955,18 +1137,18 @@ class Model:
             raise ModelError(f"{self.host or 'The model server'} sent an answer that could not "
                              "be read.")
         usage = resp.get("usage") if isinstance(resp.get("usage"), dict) else {}
-        input_tokens = usage.get("input_tokens") if isinstance(usage.get("input_tokens"), int) else 0
-        output_tokens = usage.get("output_tokens") if isinstance(usage.get("output_tokens"), int) else 0
-        total_tokens = usage.get("total_tokens")
-        if not isinstance(total_tokens, int):
-            total_tokens = input_tokens + output_tokens
+        input_tokens, output_tokens = _count(usage, "input_tokens"), _count(usage, "output_tokens")
         return httpx.Response(200, json={
             "choices": [{"message": {"content": json.dumps(arguments)}, "finish_reason": "stop"}],
             "model": resp.get("model") if isinstance(resp.get("model"), str) else model_name,
             "usage": {
                 "prompt_tokens": input_tokens,
                 "completion_tokens": output_tokens,
-                "total_tokens": total_tokens,
+                "total_tokens": _count(usage, "total_tokens") or input_tokens + output_tokens,
+                "prompt_tokens_details": {
+                    "cached_tokens": _count(usage, "cached_tokens", "input_tokens_details")},
+                "completion_tokens_details": {
+                    "reasoning_tokens": _count(usage, "reasoning_tokens", "output_tokens_details")},
             },
         })
 
@@ -1046,6 +1228,7 @@ class Model:
         so nothing is ever done twice. Errors are raised outside `except`, so that none carries the
         request, and with it the key, along."""
         began = time.monotonic()
+        self.last_usage = {}
         refreshed = retried_timeout = retried_ssl = False
         for tried in itertools.count(1):
             self.tried, failed = tried, None
@@ -1058,14 +1241,16 @@ class Model:
             result = "error"
             retry = ""
             try:
+                transport = self._transport()
                 post_call = self._post(body, stop, patience, token=token, stream=stream,
                                        fresh=retried_timeout or retried_ssl)
-                transport = self._transport()
                 r = transport.run(post_call) if transport is not None else _run(post_call)
                 result = "completed" if r.status_code == 200 else "http_error"
             except Stopped:
                 result = "stopped"
                 raise
+            except _Closed as error:  # below, Esc counts for more
+                result, failed = "stopped", error
             except (httpx.HTTPError, ssl.SSLError) as error:
                 failed = self._no_answer(error)
                 if isinstance(error, ssl.SSLError):
@@ -1074,6 +1259,11 @@ class Model:
                         result = "deadline"
                     elif self.host and not retried_ssl and tried < self.tries:
                         retry = "ssl"
+                elif isinstance(error, _StaleConnection):
+                    # Each try takes a dead connection out of the pool, and the next one connects anew.
+                    result = "stale_connection"
+                    if tried < self.tries:
+                        retry = "stale"
                 elif stream and isinstance(error, httpx.TimeoutException):
                     expired = time.monotonic() >= stream.deadline
                     if expired:
@@ -1099,7 +1289,7 @@ class Model:
                     retried_timeout = True
                     if observer := _observer.get():
                         observer("status", text="OpenAI timed out. Retrying once…")
-                else:
+                elif retry == "ssl":
                     retried_ssl = True
                 continue
             if stop is not None and stop.stopped:
@@ -1107,6 +1297,7 @@ class Model:
             if failed:
                 raise failed
             if r.status_code == 200:
+                self.last_usage = _usage(r, body)
                 return r
             if r.status_code == 401 and self._auth is not None and not refreshed:
                 refreshed = True

@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import base64
 import io
+import logging
 import re
+import ssl
+import threading
+import time
 import wave
 from dataclasses import dataclass
 from typing import Any
@@ -11,8 +15,9 @@ from typing import Any
 import httpx
 import numpy as np
 
+from ..diagnostics import redacted
 from ..model import key
-from ..model.client import ModelError
+from ..model.client import KEEPALIVE, ModelError
 from ..settings import GEMINI_HOST, Speech
 from .audio import MIN_SAMPLES, RATE, VoiceError
 from .languages import infer_languages
@@ -80,22 +85,46 @@ class GeminiSpeechModel:
         )
         self._transport = transport
         self._client: httpx.Client | None = None
+        self._used = 0.0
+        self._lock = threading.Lock()  # `warm` runs in a thread of its own
 
     def load(self) -> None:
         """Prepare the client without making a network request."""
-        if self._client is not None:
+        self._ready()
+
+    def _ready(self) -> httpx.Client:
+        with self._lock:
+            # The clock that connections expire by stands still while the Mac sleeps, but Google's doesn't.
+            now = time.time()
+            if self._client is not None and now - self._used > KEEPALIVE:
+                self._client.close()
+                self._client = None
+            self._used = now
+            if self._client is None:
+                self._client = httpx.Client(
+                    transport=self._transport,
+                    follow_redirects=False,
+                    trust_env=False,
+                    timeout=httpx.Timeout(30.0, connect=5.0),
+                    limits=httpx.Limits(max_keepalive_connections=2, keepalive_expiry=KEEPALIVE),
+                )
+            return self._client
+
+    def warm(self) -> None:
+        """Connect to Gemini so that the next recording needn't wait for it. Sends no audio and no key. Call it from
+        a background thread. What fails is left for the recording to run into and explain."""
+        try:
+            self._ready().head(GEMINI_BASE, timeout=5.0)
+        except (httpx.HTTPError, ssl.SSLError):
             return
-        self._client = httpx.Client(
-            transport=self._transport,
-            follow_redirects=False,
-            trust_env=False,
-            timeout=httpx.Timeout(30.0, connect=5.0),
-        )
+        except Exception as error:
+            logging.getLogger(__name__).warning("Speech model warm-up failed", exc_info=redacted(error))
 
     def close(self) -> None:
-        if self._client is not None:
-            self._client.close()
-            self._client = None
+        with self._lock:
+            if self._client is not None:
+                self._client.close()
+                self._client = None
 
     def probe(self) -> None:
         """Check key and model access without sending a recording or generating content."""
@@ -137,10 +166,14 @@ class GeminiSpeechModel:
         except ModelError:
             raise VoiceError("Could not read a Gemini API key in Keychain. Add or replace the "
                              "Gemini API key in Settings.") from None
-        self.load()
-        assert self._client is not None
+        client = self._ready()
+        headers = {"x-goog-api-key": api_key}
         try:
-            response = self._client.request(method, url, headers={"x-goog-api-key": api_key}, json=json)
+            try:
+                response = client.request(method, url, headers=headers, json=json)
+            except (httpx.RemoteProtocolError, httpx.ReadError):
+                # Most likely a kept connection that Gemini had closed. Asking again changes nothing there.
+                response = client.request(method, url, headers=headers, json=json)
         except httpx.TimeoutException:
             raise VoiceError("The Gemini Speech model timed out. Try again.") from None
         except httpx.RequestError:

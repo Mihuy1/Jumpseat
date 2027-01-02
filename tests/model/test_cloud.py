@@ -23,14 +23,15 @@ SCHEMA = {"type": "object"}
 
 @pytest.fixture
 def service():
-    state = SimpleNamespace(requests=[], answer="ok")
+    state = SimpleNamespace(requests=[], answer="ok", usage=None)
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             body = self.rfile.read(int(self.headers["Content-Length"]))
             state.requests.append((self.path, self.headers.get("Authorization"), body.decode()))
             choice = {"message": {"content": state.answer}, "finish_reason": "stop"}
-            data = json.dumps({"choices": [choice], "you_sent": self.headers["Authorization"]})
+            data = json.dumps({"choices": [choice], "you_sent": self.headers["Authorization"],
+                               "model": "SERVER-WORDS", "usage": state.usage})
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -71,6 +72,22 @@ def test_the_faster_tier_is_asked_for_only_when_the_file_says_so(service):
     assert Cloud().tier == ""
     Model.cloud(Cloud(service.url, "m", tier="priority"), KEY).complete(MESSAGES, SCHEMA)
     assert json.loads(service.requests[0][2])["service_tier"] == "priority"
+
+
+@pytest.mark.parametrize(("usage", "counts"), [
+    ({"prompt_tokens": 900, "completion_tokens": 40, "prompt_tokens_details": {"cached_tokens": 512},
+      "completion_tokens_details": {"reasoning_tokens": 7}}, (900, 512, 40, 7)),
+    ({"prompt_tokens": "SERVER-WORDS", "completion_tokens": True, "prompt_tokens_details": ["SERVER-WORDS"],
+      "completion_tokens_details": None}, (0, 0, 0, 0)),
+    (None, (0, 0, 0, 0)),
+])
+def test_usage_holds_only_numbers_and_the_settings_sent(service, usage, counts):
+    service.usage = usage
+    model = Model.cloud(service.cloud, KEY)
+    model.complete(MESSAGES, SCHEMA)
+    names = ("input_tokens", "cached_tokens", "output_tokens", "reasoning_tokens")
+    assert model.last_usage == {"model": "some-model", "thinking": "minimal", "tier": "",
+                                **dict(zip(names, counts, strict=True))}
 
 
 def test_multimodal_decision_vision_unsupported_raises_friendly_error():

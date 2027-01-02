@@ -41,6 +41,7 @@ ATTRIBUTES = [
     "AXChildren", "AXIdentifier", "AXFocused", "AXSelected", "AXPlaceholderValue", "AXHelp",
     "AXTitleUIElement", "AXURL", "AXExpanded",
 ]
+WITH_PARENT = [*ATTRIBUTES, "AXParent"]
 VALUE_ROLES = TEXT_ROLES | {
     "AXTextField", "AXTextArea", "AXComboBox", "AXPopUpButton", "AXSlider", "AXIncrementor",
     "AXCheckBox", "AXSwitch", "AXRadioButton", "AXDisclosureTriangle", "AXDateTimeArea",
@@ -355,6 +356,7 @@ def walk(
     pages_of: dict[Node, _Page] = {}
     pages: list[_Page] = []
     read: set[Any] = set()
+    fetched: dict[Any, dict[str, Any]] = {}  # attributes of things not read yet, from looking for the way to what is in view
     blocks: dict[Node, Node] = {}  # what is out of view in pages: the outermost thing out of view around it
     count = failures = 0
     cut = False
@@ -389,7 +391,9 @@ def walk(
                 reordered.add(parent)
                 continue
             cells.add(ref)
-        err, attrs = ax.get_many(ref, ATTRIBUTES)
+        err, attrs = 0, fetched.pop(ref, None)
+        if attrs is None:
+            err, attrs = ax.get_many(ref, ATTRIBUTES)
         if err:
             failures += err == ax.CANNOT_COMPLETE
             if parent is not None:
@@ -429,7 +433,7 @@ def walk(
         inner = node.visible if node.role in ("AXScrollArea", "AXWebArea") and has_size else clip
         if node.web:
             kids, header = without_copies(ax, ref, node.role, list(attrs.get("AXChildren") or []), node.row_count)
-            page = _Page(node, inner, read, blocks) if node.role == "AXWebArea" else pages_of.get(parent)
+            page = _Page(node, inner, read, blocks, fetched) if node.role == "AXWebArea" else pages_of.get(parent)
             if page is not None:
                 pages_of[node] = page
                 if node.role == "AXWebArea":
@@ -477,8 +481,9 @@ class _Page:
     and a table can have as many cells beside the view. So once much was read out of view, or much is waiting, the browser is
     asked what is in view, and then only what leads to that is read. Without an answer that can be trusted, everything is."""
 
-    def __init__(self, node: Node, clip: Rect | None, read: set[Any], blocks: dict[Node, Node]) -> None:
-        self._node, self._clip, self._read, self._blocks = node, clip, read, blocks
+    def __init__(self, node: Node, clip: Rect | None, read: set[Any], blocks: dict[Node, Node],
+                 fetched: dict[Any, dict[str, Any]]) -> None:
+        self._node, self._clip, self._read, self._blocks, self._fetched = node, clip, read, blocks, fetched
         self.later: deque[_Item] = deque()  # in what is out of view
         self._aside: deque[_Item] = deque()  # from `later`, leading to nothing in view. Once `_left` is known, only what is to be read
         self._unsure = 0  # things found, other than in `later`, without those seen to be in view
@@ -576,7 +581,7 @@ class _Page:
         for ref in set(found) - self._read:
             if time.monotonic() > deadline:
                 return None
-            _, attrs = ax.get_many(ref, ["AXPosition", "AXSize", "AXParent"])
+            attrs = self._attributes(ref)
             rect = ax.rect_from(attrs)
             if rect is None:
                 return None
@@ -593,10 +598,20 @@ class _Page:
                 way.add(ref)
                 if ref in self._read:
                     break
-                ref = ax.get(ref, "AXParent")
+                ref = self._attributes(ref).get("AXParent")
             else:
                 return None
         return way
+
+    def _attributes(self, ref: Any) -> dict[str, Any]:
+        """All that `walk` needs of a thing not read yet, and its parent. `walk` reads what is on the way next, and takes
+        them from here instead of asking again. An answer without a frame isn't kept: `walk` then asks for itself."""
+        if (known := self._fetched.get(ref)) is not None:
+            return known
+        err, attrs = ax.get_many(ref, WITH_PARENT)
+        if not err and ax.rect_from(attrs) is not None:
+            self._fetched[ref] = attrs
+        return attrs
 
     def _neighbours(self) -> set[Node]:
         """The blocks out of view that are nearest to one in view, with the same parent and of the same kind."""

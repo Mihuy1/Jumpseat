@@ -207,11 +207,11 @@ def test_responses_complete_streams_strict_function_call_and_adapts_reasoning(ss
     assert "reasoning" not in sse_service.requests[-1][2]
     assert "service_tier" not in sse_service.requests[-1][2]
 
-    # Fast mode (tier="priority") forwards service_tier="priority" on /responses.
+    # ChatGPT sign-in ignores service_tier on /responses, so tier="priority" is omitted.
     fast = chatgpt_model(sse_service, keychain, model_name="gpt-6-luna", tier="priority")
     sse_service.replies = [sse_completed("action", action_obj)]
     fast.complete(MESSAGES, schema)
-    assert sse_service.requests[-1][2]["service_tier"] == "priority"
+    assert "service_tier" not in sse_service.requests[-1][2]
 
 
 def test_responses_point_converts_multimodal_input_image_and_input_text(sse_service, keychain):
@@ -424,7 +424,7 @@ def test_multiline_sse_across_chunks_with_history(sse_service, keychain):
             yield bytes([byte])
 
     response = httpx.Response(200, content=stream())
-    result = asyncio.run(model._read_responses_sse(response, "action", "model"))
+    result = asyncio.run(model._read_responses_sse(response.aiter_lines(), "action", "model"))
     assert json.loads(model._extract_text(result)) == {"ok": True}
 
 
@@ -481,6 +481,28 @@ def test_idle_stream_retries_question_once_and_records_only_metadata(sse_service
     assert second[1]["last_event"] == "response.completed"
     assert 0 <= second[1]["first_event_s"] <= second[1]["last_event_s"]
     assert "private text" not in repr(events) and ACCESS_TOKEN not in repr(events)
+
+
+def test_usage_and_argument_times_are_recorded_without_the_services_words(sse_service, keychain):
+    events = sse_completed("action", {"ok": True}, model="SERVER-WORDS", usage={
+        "input_tokens": 5000, "input_tokens_details": {"cached_tokens": 4096},
+        "output_tokens": 60, "output_tokens_details": {"reasoning_tokens": 32}, "note": "SERVER-WORDS"})
+    events.insert(-1, "data: " + json.dumps({"type": "response.function_call_arguments.done"}))
+    sse_service.replies = [events, (400, {}, {})]
+    model = chatgpt_model(sse_service, keychain, tier="priority")
+    seen = []
+    with observe_streams(lambda kind, **info: seen.append(info)):
+        model.complete(MESSAGES, {"type": "object"})
+    assert model.last_usage == {
+        "model": "gpt-6-luna", "thinking": "none", "tier": "", "input_tokens": 5000,
+        "cached_tokens": 4096, "output_tokens": 60, "reasoning_tokens": 32,
+    }
+    [report] = seen
+    assert 0 <= report["first_event_s"] <= report["first_delta_s"] <= report["args_done_s"] <= report["last_event_s"]
+
+    with pytest.raises(ModelError):
+        model.complete(MESSAGES, {"type": "object"})
+    assert model.last_usage == {}  # not that of the question before
 
 
 def test_second_idle_stream_stops(sse_service, keychain):

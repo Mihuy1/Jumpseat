@@ -339,12 +339,13 @@ for each verification wait. The trace also records each dispatched click and any
 ## Events the UI depends on
 
 - Before every highlighted action the agent emits `Event("highlight", data={"rect": (x, y, w, h), "action": ...})` or
-  `{"point": (x, y), "action": ...}` (with optional `"direction"` for scrolls). The UI blocks that callback until its
-  main thread has glided the Assistant pointer to the target and moved the panel if it covered the target, so a click
-  can't land on the panel, and then for 0.25 s more. A Stop or Pause ends the wait at once. After 3 s without the UI, the
-  callback stops the Request's `StopToken` and raises `Stopped`; the panel shows the Request as `unverified` with the
-  reason. Questions come before the event, and after it the agent re-checks the target as usual.
-- `instant` says that the Request is an Instant Action; its `highlight` events carry `"instant": true`, and the pause after the panel has moved is 0.05 s.
+  `{"point": (x, y), "action": ...}` (with optional `"direction"` for scrolls). The UI blocks that callback only until its
+  main thread has started the Assistant pointer glide and moved the panel if it covered the target, so a click
+  can't land on the panel. While the 0.25 s pointer pause runs, the agent re-checks the target (`_still`), then waits out
+  only the remaining time via `Agent.pointer_left` before sending input. A Stop or Pause ends the wait at once. After 3 s
+  without the UI, the callback stops the Request's `StopToken` and raises `Stopped`; the panel shows the Request as
+  `unverified` with the reason. Questions come before the event.
+- `instant` says that the Request is an Instant Action; its `highlight` events carry `"instant": true`, and the pause after the panel has moved is 0.05 s. Second and later items in a group (`click_all`, `close_tabs`) also pass `"brief": true` for the 0.05 s pause.
 - `status` and `action` carry plain-language `text`, shown as written. `paused` has none; the next event ends it.
 - `Agent.run` never replaces `desktop.stop`. The app does that just before calling it.
 
@@ -376,6 +377,7 @@ neither the request (with the key) nor the answer can end up in a log.
 | other 5xx and codes | said, not tried again |
 | no connection, or it breaks off | said, not tried again |
 | encrypted connection breaks (`ssl.SSLError`) | tried once more on a fresh connection; if it breaks again, reported as a broken connection |
+| stale kept connection (`RemoteProtocolError`, `ReadError`) before any response began | tried once more on a fresh connection (`stale_connection`) |
 | Chat Completions timeout | report the timeout |
 | Responses connection timeout or 20 s without a data event | retry once on a fresh connection within the attempt and time limits |
 | Responses deadline of 60 s | report the timeout |

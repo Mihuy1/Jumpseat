@@ -1,8 +1,10 @@
 import base64
 import io
 import json
+import time
 import wave
 from functools import partial
+from types import SimpleNamespace
 
 import httpx
 import numpy as np
@@ -319,6 +321,63 @@ def test_network_problems_and_non_json_answers_are_clear(saved_key, failure, mes
         with pytest.raises(VoiceError, match=message) as error:
             model.transcribe(np.full(RATE, 0.25))
         assert "sensitive" not in str(error.value)
+    finally:
+        model.close()
+
+
+@pytest.mark.parametrize("error", [httpx.RemoteProtocolError, httpx.ReadError])
+@pytest.mark.parametrize("failures", [1, 2])
+def test_a_connection_gemini_closed_is_replaced_once(saved_key, error, failures):
+    sent = []
+
+    def handle(request):
+        sent.append(request.content)
+        if len(sent) <= failures:
+            raise error("sensitive")
+        return httpx.Response(200, json=transcript({"text": "Hello"}))
+
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
+    try:
+        if failures == 1:
+            assert model.transcribe(np.full(RATE, 0.25)) == "Hello"
+        else:
+            with pytest.raises(VoiceError, match="Could not reach Gemini"):
+                model.transcribe(np.full(RATE, 0.25))
+    finally:
+        model.close()
+    assert len(sent) == 2 and sent[0] == sent[1]
+
+
+def test_warm_sends_neither_audio_nor_key_and_ignores_failures(saved_key, caplog):
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        if len(requests) == 2:
+            raise httpx.ConnectError("offline")
+        return httpx.Response(404)
+
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(handle))
+    try:
+        model.warm()
+        client = model._client
+        model.warm()
+        assert model._client is client
+    finally:
+        model.close()
+    assert [(r.method, r.url.host, r.content) for r in requests] == [("HEAD", HOST, b"")] * 2
+    assert not any("x-goog-api-key" in r.headers for r in requests) and not caplog.records
+
+
+def test_a_connection_from_before_the_mac_slept_is_not_used(saved_key, monkeypatch):
+    model = GeminiSpeechModel(Speech("cloud", MODEL), transport=httpx.MockTransport(
+        lambda request: httpx.Response(200, json=transcript({"text": "Hello"}))))
+    try:
+        model.load()
+        before = model._client
+        monkeypatch.setattr(gemini, "time", SimpleNamespace(time=lambda: time.time() + gemini.KEEPALIVE + 1))
+        assert model.transcribe(np.full(RATE, 0.25)) == "Hello"
+        assert before.is_closed and not model._client.is_closed
     finally:
         model.close()
 

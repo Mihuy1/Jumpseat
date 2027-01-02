@@ -35,6 +35,7 @@ def with_rest(desktop: DesktopView, captured: Precaptured, never: Never) -> Prec
     obs = hide(captured.observation, never)  # as the agent looks at it
     main = main_text(obs)
     text = column(desktop, obs, main)
+    obs = replace(obs, column=text)
     position = scrolling.where(desktop, obs, main=main)
     return replace(captured, observation=replace(captured.observation, column=text, position=position),
                    has_column=True, has_position=True)

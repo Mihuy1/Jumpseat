@@ -10,7 +10,7 @@ from collections.abc import Callable
 from itertools import pairwise
 from typing import Any
 
-from ..types import END, Position, Rect
+from ..types import END, Column, Position, Rect
 from . import macos_ax as ax
 from .macos_page import FOLD, _Reader, bounds, read_column
 from .macos_tree import DIALOG_SUBROLES, intersect
@@ -175,17 +175,19 @@ def usable(place: Rect | None, view: Rect) -> bool:
     return place is not None and place.h <= view.h / 2
 
 
-def part(ref: Any, main: bool, screen: Rect | None) -> Part | None:
+def part(ref: Any, main: bool, screen: Rect | None, column: Column | None = None) -> Part | None:
     """The part of the page that the element `ref` is in. `main`: a box lower than FOLD of the page doesn't count, then it is
     the page itself. Else the box around the element that hides some of its own texts, however small, and in a dialog at
-    most the dialog. None outside web pages."""
+    most the dialog. None outside web pages. `column`: the one of `ref`, if it was read just now. It isn't read again unless
+    it doesn't fit where the element and the page are now."""
     reader = _Reader(ref, "", time.monotonic() + 0.3)
     if reader.page is None:
         return None
     if not main:
         return _box(reader, screen)
     web = reader.path[-1][0]
-    column = read_column(ref, "", 0.05, screen)
+    if column is None or not _fits(column, reader, screen):
+        column = read_column(ref, "", 0.05, screen)
     if column is not None and column.view.h >= FOLD * reader.page.h:
         view, beside = column.view, reader.beside
     else:
@@ -194,6 +196,15 @@ def part(ref: Any, main: bool, screen: Rect | None) -> Part | None:
         return None
     refs = list(ax.get_param(web, "AXUIElementsForSearchPredicate", SEARCH) or [])
     return Part(view, refs, beside, page=reader.page)
+
+
+def _fits(column: Column, reader: _Reader, screen: Rect | None) -> bool:
+    """Whether a column read before has the sides of the element's column now, and lies in what is seen of the page now."""
+    left, right = reader.sides
+    whole = Rect(left, reader.page.y, right - left, reader.page.h)
+    now, view = intersect(whole, screen) if screen else whole, column.view
+    return (now is not None and abs(view.x - now.x) < 1 and abs(view.w - now.w) < 1
+            and view.y > now.y - 1 and view.y + view.h < now.y + now.h + 1)
 
 
 LOWEST = 40.0  # points: a box lower than this isn't taken for one that scrolls

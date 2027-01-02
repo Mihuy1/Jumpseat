@@ -121,7 +121,7 @@ Inside web content, only the web area's `AXLoaded` is read.
 
 - Chrome 159 and Brave 159.1 used the classic toolbar in new profiles. Accessibility still described the old page while the
   server was preparing a response. If Accessibility reports the page as loaded, or says nothing while the pages are swapped, Jumpseat can ask the browser for the loading
-  state of its front tab. It uses this reply only when the Current window has a selected tab and the only page in view.
+  state of its front tab (target rechecks that don't need it pass `observe(loading=False)` and record `browser_loading=None`). It uses this reply only when the Current window has a selected tab and the only page in view.
   A small bubble over it, such as the preview of a tab, doesn't matter. Chromium can report the tab as busy while a subframe
   loads, so this reply can extend the wait for navigation while the old page is still visible. Accessibility still supplies the loading state used to confirm arrival.
 

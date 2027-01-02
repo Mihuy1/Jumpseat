@@ -120,9 +120,9 @@ languages may be mixed.
 | Close tab | "close this tab", "close the current tab", "close tab" / "sulje tämä välilehti", "laita tää välilehti kiinni" / "stäng den här fliken", "stäng fliken" / "close tää tabi", "sulje this tab" | cmd+w (Ctrl+W on Windows) |
 
 **Requirements.** The Current window is a browser: it shows a page and its app is one that takes web addresses. Other
-apps show pages too, and these shortcuts can mean something else there. All tabs could be read (a tab group doesn't matter), no tab of a Blocked site was
-left out, and there is no dialog, password field or secure input. Closing also needs exactly one selected tab with a close
-button. Otherwise the planning model decides.
+apps show pages too, and these shortcuts can mean something else there. All tabs could be read (a tab group doesn't matter), the
+number of hidden Blocked-site tabs is known and the front tab itself is not hidden, and there is no dialog, password field or
+secure input. Closing also needs exactly one selected tab with a close button. Otherwise the planning model decides.
 
 **Verification.** A new tab is **Done** only when there is one tab more and a new one is in front. A browser that shows no
 tabs while there is one has to show two. A closed tab is Done only when there is one tab fewer and the one that was in
@@ -154,9 +154,10 @@ The planning model's `open` knows only the sites marked `"planned": true`, and o
 - **Finnish forms** of the listed names are made by rule (genitive and "into": `-n`, `-iin`, or a doubled vowel and `-n`),
   and irregular ones are listed. They also find an installed app of a listed name, so "avaa Spotifyn" opens Spotify.
 - **The same checks as a planned website:** the browser that is in front, else the default one; Blocked sites and browsers
-  are refused here. Arrival counts when the page in front is loaded over `https` on the same host (ignoring `www.`),
-  whatever its path, and the window, tab or address changed — or the exact home page was already in front. A login page on
-  another host (such as `accounts.google.com`) stays **Please check**.
+  are refused here. Arrival counts as soon as the exact requested address arrives over `https` (even while still loading) or
+  when the page in front is loaded over `https` on the same host (ignoring `www.`), whatever its path, and the window, tab
+  or address changed — or the exact home page was already in front. A login page on another host (such as
+  `accounts.google.com`) stays **Please check**.
 
 ## Opening and switching apps
 

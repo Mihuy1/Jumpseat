@@ -1,9 +1,11 @@
 """Logic that needs the macOS modules to import, but no permissions and no input."""
 from __future__ import annotations
 
+import plistlib
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,8 +13,9 @@ if sys.platform != "darwin":
     pytest.skip("macOS only", allow_module_level=True)
 
 import Quartz as Q
+from fake_mac import DictRef
 
-from jumpseat.desktop import macos_ax
+from jumpseat.desktop import macos, macos_apps, macos_ax, macos_read
 from jumpseat.desktop.hotkeys_macos import (
     MOVE_THRESHOLD,
     RIGHT_OPTION,
@@ -22,6 +25,7 @@ from jumpseat.desktop.hotkeys_macos import (
 )
 from jumpseat.desktop.macos_input import TAG, _source, is_ours
 from jumpseat.desktop.macos_screen import _wait, pick_region
+from jumpseat.desktop.macos_tree import Node
 from jumpseat.types import Capture, DesktopError, Rect
 
 pytestmark = pytest.mark.real_time  # its run loops and threads are real
@@ -239,3 +243,101 @@ def test_push_to_talk_ends_when_secure_input_hides_the_key_up(silent_tap, monkey
         assert heard == [True, False]
     finally:
         watcher.stop()
+
+
+def install(folder, name, **info):
+    contents = folder / f"{name}.app/Contents"
+    contents.mkdir(parents=True, exist_ok=True)
+    (contents / "Info.plist").write_bytes(plistlib.dumps({"CFBundleIdentifier": f"x.{name}", **info}))
+    return folder / f"{name}.app"
+
+
+def test_the_default_browser_is_found_without_looking_through_the_other_apps(tmp_path, monkeypatch):
+    bundle = install(tmp_path, "Surfer", NSUserActivityTypes=["NSUserActivityTypeBrowsingWeb"])
+    scans = []
+    monkeypatch.setattr(macos_apps, "default_browser", lambda: bundle)
+    monkeypatch.setattr(macos_apps, "installed", lambda folders: scans.append(folders) or {})
+    desktop = SimpleNamespace(_app_folders=())
+    for said in ("default browser", "Default Browser"):
+        app = macos.MacDesktop.resolve_app(desktop, said)
+        assert (app.name, app.app_id, app.browser) == ("Surfer", "x.Surfer", True)
+    assert not scans
+    monkeypatch.setattr(macos_apps, "default_browser", lambda: None)
+    with pytest.raises(DesktopError):
+        macos.MacDesktop.resolve_app(desktop, "default browser")
+
+
+def test_names_are_read_once_per_installed_version_and_a_real_name_beats_a_running_apps_alias(tmp_path, monkeypatch):
+    real, alias = install(tmp_path, "Brave"), install(tmp_path / "elsewhere", "Brave Browser", CFBundleName="Brave")
+    monkeypatch.setattr(macos_apps, "SINGLE_APPS", ())
+    monkeypatch.setattr(macos_apps, "default_browser", lambda: None)
+    monkeypatch.setattr(macos_apps, "running", lambda: [alias])
+    found = macos_apps.installed([tmp_path])
+    assert found["Brave"] == real and found["Brave Browser"] == alias
+    misses = macos_apps._read_names.cache_info().misses
+    macos_apps._folder_entries.cache_clear()
+    assert macos_apps.installed([tmp_path]) == found
+    assert macos_apps._read_names.cache_info().misses == misses
+    install(tmp_path, "Brave", Version="2")
+    macos_apps._folder_entries.cache_clear()
+    macos_apps.installed([tmp_path])
+    assert macos_apps._read_names.cache_info().misses == misses + 1
+
+
+def test_what_the_way_to_the_view_was_found_with_is_not_fetched_again(monkeypatch):
+    def ref(role, *kids, height=20, **attrs):
+        made = DictRef({"AXRole": role, "AXChildren": list(kids), "AXPosition": SimpleNamespace(x=0, y=0),
+                        "AXSize": SimpleNamespace(width=100, height=height), **attrs})
+        for kid in kids:
+            kid["AXParent"] = made
+        return made
+
+    links = [ref("AXLink", AXTitle=f"Link {i}") for i in range(5)]
+    flat = ref("AXGroup", *links, height=0)
+    rest = [ref("AXGroup", height=0) for _ in range(100)]
+    page = ref("AXWebArea", ref("AXGroup", *rest, flat, height=0), height=600)
+    asked = []
+
+    def get_many(r, names):
+        assert "AXValue" not in names  # it could be a password
+        asked.append(r)
+        return 0, {n: r[n] for n in names if n in r}
+
+    monkeypatch.setattr(macos_read, "ax", SimpleNamespace(
+        CANNOT_COMPLETE=macos_ax.CANNOT_COMPLETE, rect_from=macos_ax.rect_from, text=macos_ax.text,
+        get=lambda r, name: r.get(name), get_many=get_many, actions=lambda r: [], settable=lambda *_: False,
+        attribute_names=lambda r: [], get_param=lambda *_: links))
+    root, cut = macos_read.walk(page, Rect(0, 0, 800, 600), deadline=float("inf"))
+    assert not cut and {n.title for n in root.walk() if n.title} == {f"Link {i}" for i in range(5)}
+    assert [sum(r is one for r in asked) for one in (*links, flat)] == [1] * 6
+
+
+def test_a_look_that_does_not_ask_the_browser_leaves_its_loading_unknown(monkeypatch):
+    rect = Rect(0, 0, 800, 600)
+    page = Node("AXWebArea", rect, rect, href="https://a.example/", web=True, ref="page")
+    tab = Node("AXRadioButton", rect, rect, subrole="AXTabButton", title="A", value=True, selected=True, ref="tab")
+    root = Node("AXWindow", rect, rect, kids=[tab, page], ref="window")
+    app = SimpleNamespace(
+        bundleURL=lambda: SimpleNamespace(path=lambda: "/Browser.app"), localizedName=lambda: "Browser",
+        bundleIdentifier=lambda: "browser",
+        launchDate=lambda: SimpleNamespace(timeIntervalSinceReferenceDate=lambda: 1.0))
+    monkeypatch.setattr(macos, "NSRunningApplication", SimpleNamespace(
+        runningApplicationWithProcessIdentifier_=lambda pid: app))
+    monkeypatch.setattr(macos, "ax", SimpleNamespace(
+        get=lambda *_: None, text=macos_ax.text, secure_input=lambda: False))
+    monkeypatch.setattr(macos_apps, "shows_websites", lambda bundle: True)
+    monkeypatch.setattr(macos_apps, "names", lambda bundle: ())
+    monkeypatch.setattr(macos_read, "surfaces", list)
+    monkeypatch.setattr(macos_read, "loading", lambda roots: False)
+    monkeypatch.setattr(macos_read, "texts", lambda roots, deadline: 0)
+    monkeypatch.setattr(macos.macos_screen, "usable", lambda window: rect)
+    asked = []
+    desktop = macos.MacDesktop.__new__(macos.MacDesktop)
+    desktop._web = SimpleNamespace(enable=lambda pid, app: False)
+    desktop._browsers = SimpleNamespace(loading=lambda *_: asked.append(1) or True)
+    desktop._front = lambda: macos_read.Front(1, {}, "window", 1)
+    desktop._read = lambda front, deadline: ([root], False)
+    desktop._window_rect = lambda front: rect
+
+    assert desktop.observe(loading=False).browser_loading is None and not asked
+    assert desktop.observe().browser_loading is True and asked

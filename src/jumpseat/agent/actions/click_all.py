@@ -3,6 +3,7 @@
 `gone` and `select_and_close` also serve a single click that closes a tab, from `loop.py`."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -29,6 +30,9 @@ if TYPE_CHECKING:
     from ..loop import Agent
 
 # The clock is `loop.time`, as the deadline is set with it and tests and evals replace it there.
+
+CLOSING = 0.4  # seconds to ask a tab itself whether it has gone, before the whole window is waited for
+ASK_EVERY = 0.025
 
 
 def run(agent: Agent, action: Action, obs: Observation) -> Outcome | None:
@@ -151,6 +155,9 @@ def _one(agent: Agent, target: Element, start: Observation, clicked: list[Elemen
          previous: Observation | None) -> tuple[Observation, bool]:
     """One of a group: found again, checked and clicked. The screen after it, and whether code saw it work.
     `start`: the screen it was chosen on. Halt when the group may not go on."""
+    pointed = None  # where the Assistant pointer was sent
+    if previous is None and not target.cut and not agent._question(Action(Kind.CLICK, id=target.id), start, target):
+        pointed = _point(agent, target, start, first=True)  # so that the window is read while the user sees it
     for again in (False, True):
         now, element = _there(agent, target, start, None if again else previous)
         if element.cut:
@@ -171,9 +178,9 @@ def _one(agent: Agent, target: Element, start: Observation, clicked: list[Elemen
             if (agent._blocked(click, now, pressed) or agent._question(click, now, pressed) != question
                     or (loop._fields(now), now.window) != (fields, window)):
                 raise loop.Halt("unverified", f"{loop.CHANGED}.")
-        agent._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
-        agent._event("highlight", rect=tuple(element.rect), action="click")
-        agent.desktop.stop.check()  # up to here a pause means that nothing was sent
+        if question or pointed is None or not loop._near(pointed, element):
+            pointed = _point(agent, element, now, first=previous is None)
+        agent._await_pointer()  # up to here a pause means that nothing was sent
         agent._trace.write("action", action=words.ask)
         agent._sent = loop.time.monotonic()
         agent._closing = start.dialog if element.closes else None
@@ -202,24 +209,24 @@ def _one(agent: Agent, target: Element, start: Observation, clicked: list[Elemen
         break
 
     def worked_now(after: Observation) -> bool:
-        if after.dialog or after.truncated:
-            return False
-        if element.closes:
+        if element.closes:  # first: the page that came to the front may have a dialog of its own
             return gone(agent, target, start, now, after, clicked)
-        return agent._toggled(element, now, after)
+        return not (after.dialog or after.truncated) and agent._toggled(element, now, after)
 
-    check = worked_now if element.closes or element.checked is not None else None
+    check = worked_now if element.checked is not None else None
     checkbox = element.role == "checkbox" and element.checked is not None
     if checkbox:
         after, worked = controls.wait_checked(agent, click, now, element)
+    elif element.closes:
+        after = closed(agent, target, start, now, worked_now)
+        if not after.dialog and not worked_now(after):
+            after = agent._settle(after, False, enough=worked_now)  # a question may take a moment to come up
     else:
         after = agent._settle(now, False, enough=check)
-    if element.closes and not after.dialog and not gone(agent, target, start, now, after, clicked):
-        after = agent._settle(after, False)  # a question may take a moment to come up
-    if after.dialog and after.dialog != start.dialog:
+    worked = element.closes and worked_now(after)
+    if not worked and after.dialog and after.dialog != start.dialog:
         raise loop.Halt("unverified", loop._asks(after.dialog))
     if element.closes:
-        worked = gone(agent, target, start, now, after, clicked)
         if not worked:
             raise loop.Halt("unverified", unsure or f"The tab {several.said(target, start)} is still there.")
         return after, True
@@ -236,6 +243,36 @@ def _one(agent: Agent, target: Element, start: Observation, clicked: list[Elemen
     if unsure and not worked:
         raise loop.Halt("unverified", unsure)
     return after, worked
+
+
+def _point(agent: Agent, element: Element, now: Observation, *, first: bool) -> Element:
+    """Shows what is next. The pointer is seen for shorter on all but the first."""
+    agent._event("action", f"{'Closing' if element.closes else 'Clicking'} {several.said(element, now)}")
+    agent._event("highlight", rect=tuple(element.rect), action="click", **({} if first else {"brief": True}))
+    agent.desktop.stop.check()
+    return element
+
+
+def closed(agent: Agent, closer: Element, start: Observation, before: Observation,
+           enough: Callable[[Observation], bool]) -> Observation:
+    """The screen after a tab was told to close. Asking the tab itself is cheap, so the window is read once it has gone.
+    `start`: the screen `closer` was chosen on, `before`: the one right before the press."""
+    began = loop.time.monotonic()
+    tab = several.anchor(closer, start)
+    try:
+        while loop.time.monotonic() - began < CLOSING:
+            agent.desktop.stop.wait(ASK_EVERY)
+            agent.desktop.look_at(tab)
+    except StaleTarget:
+        after = agent._observe(patient=False)
+        if after.address is not Address.UNREADABLE and enough(after):
+            agent._sent = None
+            agent._trace.write("wait", tool="close_tab", seconds=round(loop.time.monotonic() - began, 3), looks=1,
+                               verdict="evidence")
+            return after
+    except DesktopError:
+        pass  # it can't be asked, so the window tells
+    return agent._settle(before, False, enough=enough, checked_for=loop.time.monotonic() - began)
 
 
 def _press_of(agent: Agent, element: Element, now: Observation) -> tuple[Action, tuple[float, float] | None, Element | None]:
@@ -255,17 +292,19 @@ def gone(agent: Agent, target: Element, start: Observation, before: Observation,
          clicked: list[Element]) -> bool:
     """Whether the tab of a close button has gone: not while there are as many tabs as before, as it may only
     have another title now. The last one takes its window with it, and then another window is in front, which says
-    nothing: the app is asked about the tab itself."""
+    nothing: the app is asked about the tab itself. So it is under a new dialog, which may be all that could be read."""
     if after.truncated and after.tabs is None:
         return False
-    if after.window_key != before.window_key:
+    elsewhere = after.window_key != before.window_key
+    if elsewhere or after.dialog and after.dialog != start.dialog:
         try:
             agent.desktop.look_at(several.anchor(target, start))
+            return False
         except StaleTarget:
-            return True
+            if elsewhere:
+                return True
         except DesktopError:
-            pass
-        return False
+            return False
     tabs, left = (sum(map(several.is_tab, seen.elements)) for seen in (start, after))
     return left <= tabs - len(clicked) and not several.still_there(
         agent.desktop, several.anchor(target, start), start, after, [several.anchor(e, start) for e in clicked])
