@@ -239,14 +239,9 @@ class Agent:
         self._cloud = bool(host)  # also for an Instant Action without the model, which a cloud model is told of later
         self._before = self.memory.take(host, self.never, peek=self.model is None) if self.memory else None
         if host:  # a cloud model is told of several, Holo of the last one
-            earlier = self.memory.recall(host, self.never) if self.memory else []
-            self._background = backgrounds(earlier)
+            self._background = backgrounds(self.memory.recall(host, self.never) if self.memory else [])
         else:
-            earlier = [self._before] if self._before else []
             self._background = background(self._before) if self._before else ""
-        # What this one may answer, also after an Instant Action. Among what the model is told of, so that both know the same.
-        latest = next((e for e in reversed(earlier) if not e.instant), None)
-        self._replies_to = latest.request if latest and latest.asked else ""
         self._start = time.monotonic()
         self._deadline = self._start + self.max_seconds
         self._trace = Trace(self.runs)
@@ -808,7 +803,7 @@ class Agent:
                 self._sure, self._screen, self._after = True, fresh, fresh
                 self._note(f"{quote(action.text)} was open already")
                 self._did.append(Did(Kind.OPEN, f"{quote(action.text)} was open already"))
-                if action.last and not self._wants_more_than(f"{action.text} {words.did}"):
+                if action.last:
                     return self._ended("done")
                 return None
         if action.kind == Kind.CLICK and element is not None and element.cut and not self._instant:
@@ -1492,10 +1487,7 @@ class Agent:
         self._doubt = self._doubt or missed
         loose = approval.without_field(action, obs) or action.kind == Kind.KEY and approval.combo(action.text) == "return"
         opening = action.kind == Kind.OPEN
-        opened = f"{action.text} {words.did}"
-        if double:
-            opened += " double click icon item file folder result"
-        final = action.last and not unclear and not ((opening or double) and self._wants_more_than(opened))
+        final = action.last and not unclear
 
         def navigated(now: Observation) -> bool:
             """Another address is evidence enough for a link, wherever a redirect went."""
@@ -1722,13 +1714,6 @@ class Agent:
                 self._trace.write("control", seconds=round(time.monotonic() - start, 3), looks=looks)
                 return True
         return False
-
-    def _wants_more_than(self, opened: str) -> bool:
-        """The request has words that are not about what was opened: "the first post on Reddit". Holo
-        often calls that complete once Reddit is open. Also those of a request that this one completes."""
-        if self._instant:  # recognized as the whole Request, in any of the languages
-            return False
-        return bool(_words(f"{self._replies_to} {self._request}") - _words(opened) - OPENING)
 
     def _by_shortcut(self, action: Action, obs: Observation, element: Element | None) -> bool:
         """The close button of the tab in front is pressed as cmd+w, which is as sure and needs no aim. Not where
@@ -2111,9 +2096,6 @@ DONE = {Kind.CLICK: "clicked", Kind.DOUBLE_CLICK: "double-clicked", Kind.LOOK: "
         Kind.SET_CHECKED: "set a checkbox",
         Kind.SET_CHECKED_MANY: "set checkboxes", Kind.SELECT_OPTION: "selected an option", Kind.QUIT: "closed an app"}
 AGAIN = ". You did the same on this same screen before, so you may be going in circles"
-# Said when nothing but opening is wanted. A word that is missing here only costs another look.
-OPENING = set(re.findall(r"\w+", "open up launch start go to switch show me bring can could would will you i want need "
-                              "please now just the a an my this that app website site page tab window browser"))
 REPEATED = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "
             "Use answer, or do something else")
 REPEATED_CLOUD = ("You chose the same action again, but it changed nothing the last time. It was not repeated. "

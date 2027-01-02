@@ -481,14 +481,25 @@ def test_stop_and_pause_abort_safely():
     assert r.outcome.status == "unverified"
 
 
-def test_request_complete_false_when_more_words_remain():
-    start = screen(BAR_IDLE, address=Address.OTHER, url="")
-    desktop = FakeDesktop(start, {
+def _searches_macbook() -> FakeDesktop:
+    return FakeDesktop(screen(BAR_IDLE, address=Address.OTHER, url=""), {
         ("key", "cmd+l"): screen(BAR_FOCUSED, address=Address.OTHER, url=""),
         ("type_text", "macbook air price"): bar_typed("macbook air price"),
         ("key", "return"): results_screen("https://duckduckgo.com/?q=macbook+air+price"),
     }, apps=APPS)
-    r = run(desktop, web_search("macbook air price", complete=True),
+
+
+@pytest.mark.parametrize("request_text", [
+    "Etsi netistä MacBook Airin hinta", "Could you look up what a MacBook Air costs, thanks",
+])
+def test_web_search_ends_a_request_the_model_calls_complete(request_text):
+    r = run(_searches_macbook(), web_search("macbook air price", complete=True),
+            request=request_text, host="api.example")
+    assert len(r.model.prompts) == 1 and r.outcome.status == "done"
+
+
+def test_web_search_goes_on_when_the_model_calls_the_request_incomplete():
+    r = run(_searches_macbook(), web_search("macbook air price"),
             call("answer", asked_to_know=True, content="Starts at $999."),
             request="search for macbook air price and tell me the cheapest model",
             host="api.example")

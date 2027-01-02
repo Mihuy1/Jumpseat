@@ -100,13 +100,20 @@ def test_double_click_does_not_confirm_an_unrelated_window():
     assert r.sent == [("click", "Podcasts.app", 2)] and r.outcome.status == "unverified"
 
 
+@pytest.mark.parametrize("request_text", ["Avaa Podcastit", "Open the Podcasts app over there, thanks"])
+def test_double_click_ends_a_request_the_model_calls_complete(request_text):
+    desktop = FakeDesktop(screen(PODCASTS, **FINDER), {("click", "Podcasts.app", 2): OPENED})
+    r = run(desktop, last(double()), host=CLOUD, request=request_text)
+    assert len(r.model.prompts) == 1 and r.outcome.status == "done"
+
+
 def test_opening_a_finder_result_leaves_room_for_the_rest_of_the_request():
     play = el(1, "button", "Play")
     library = changed_screen(OPENED, elements=[play])
     playing = changed_screen(OPENED, elements=[replace(play, name="Pause")])
     desktop = FakeDesktop(screen(PODCASTS, **FINDER), {("click", "Podcasts.app", 2): library,
                                                       ("click", "Play"): playing})
-    r = run(desktop, last(double()), last(click(1)), host=CLOUD, request="Open Podcasts and play an episode")
+    r = run(desktop, double(), last(click(1)), host=CLOUD, request="Open Podcasts and play an episode")
     assert r.sent == [("click", "Podcasts.app", 2), ("click", "Play")]
     assert r.outcome.status == "done" and r.outcome.steps == 2
 

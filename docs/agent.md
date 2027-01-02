@@ -30,10 +30,9 @@ goes directly to planning even if the Current window changed while waiting.
 
 The model's word is not enough (`_finished`), and it looks again, when nothing changed but the keyboard focus or the text in a field, it
 is unclear whether the action worked, the user interrupted it, a dialog or a blocked window is in front, it clicked by sight, or it
-only clicked or filled in a field without Return. After `open` also when the request has words that are not about what was opened
-("the first **post** on Reddit", `_wants_more_than`): that is where Holo was wrong most often. The words that don't count are a
-short English list. A word missing there costs one more call, nothing else. Earlier decisions are shown with
-`request_complete` set to false, so the model judges completion from the tool outputs and Current window.
+only clicked or filled in a field without Return. Once `open`, `search_web` or `double_click` has
+visibly worked, `request_complete` alone decides, whatever the wording or language of the Request. Earlier Decisions are shown
+with `request_complete` set to false, so the model judges completion from the tool outputs and Current window.
 
 The final message is made from the actions that were taken, never from what the model claims. Up to six are told one by one. For more
 it says how many of each kind, the last two, and those that were interrupted or unclear. That is `Outcome.message`, kept

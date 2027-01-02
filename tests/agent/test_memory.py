@@ -295,12 +295,11 @@ def test_a_sensitive_legacy_summary_conceals_even_a_rejected_decision(talk, runs
     assert knows(talk("go back", finish(), host=CLOUD))
 
 
-def test_a_reply_after_an_instant_action_still_completes_the_question(talk):
-    """What is opened may be only the start of what was asked for before."""
+def test_a_reply_after_an_instant_action_still_knows_the_question(talk):
     desktop = FakeDesktop(LIST, {("open", "Bread"): screen(app="Bread", app_id="test.bread", window="Loaf")},
                           apps=[AppRef("Bread", "test.bread")])
     talk("play the first video", noted(call("ask", question="In which app?"), "Several apps have videos."), host=CLOUD)
     assert talk("scroll down", host=CLOUD).outcome.instant
-    r = talk("Bread please", last(go_to("Bread")), finish(), desktop=desktop, host=CLOUD)
+    r = talk("Bread please", last(go_to("Bread")), desktop=desktop, host=CLOUD)
     assert "Your note: “Several apps" in told(r)  # written after what was done, not before it
-    assert r.sent == [("open", "Bread")] and len(r.model.prompts) == 2
+    assert r.sent == [("open", "Bread")] and len(r.model.prompts) == 1
