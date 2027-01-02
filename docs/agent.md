@@ -358,7 +358,7 @@ tab, and app transitions independently of a live browser or model.
 ### Several in one action
 
 `click_all` names each thing (`title`) and its number. Code clicks them one after the other without asking the model
-(`Agent._click_all`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
+(`agent/actions/click_all.py`, `agent/several.py`). It is for mails and similar things; checkboxes with a known state have `set_checked_many`.
 `close_tabs` takes the same target format. It accepts either a tab ID or its Close button ID when both are listed. It resolves all targets before
 the first click, then uses the same checks and verifies that each tab disappears. If `click_all` names tab
 bodies, Jumpseat asks the model to correct the action before clicking anything. A single `click` can switch tabs.
@@ -399,7 +399,7 @@ The close button of each tab is listed under it ([screen-list.md](screen-list.md
 - **The tab in front** gets cmd+w, so "close this tab" is one key press. Whether to ask is decided on the button first.
   Not while several tabs are selected, as cmd+w would close them all: then the button is pressed, or the tab selected alone first.
 - **Without a button,** code selects the tab, checks that it is in front, and closes it by the button it has then, else with cmd+w
-  (`Agent._select_and_close`). It asks once. After a question it looks again before the key, and "no" ends it as stopped.
+  (`select_and_close` in `agent/actions/click_all.py`). It asks once. After a question it looks again before the key, and "no" ends it as stopped.
 - **Closed means** that there is one tab fewer and that one is not there, not only that its name is gone. When another window is
   in front, the app is asked about the tab itself. A single tab that stays is told as "Tried to close", and never as done.
 - **A dialog that comes up after a tab or window was closed,** by a button, also one found by sight, or by cmd+w and the like, ends the request as "Please
@@ -520,12 +520,12 @@ section, heading, result or passage, asks where it is, or wants it highlighted, 
 me there". Answering with marks stays for the answer to a question, several things, controls, and other shapes and labels. An answer
 ends the Request, so when more is to be done after showing a place, the model is told to use `highlight`.
 
-`Agent._scroll_to_text` finds the place and moves there with the same code as a mark (see "Drawing" below), folds included,
+`scroll_to_text` in `agent/actions/marking.py` finds the place and moves there with the same code as a mark (see "Drawing" below), folds included,
 after the same checks as any scroll: the window and page, Blocked, the limits, Stop, Pause and a dry run. Then:
 
 - **Done** only when the start of the place is in view on the same page, with nothing over it: "Scrolled to “Comments”", or
   "“Comments” was in view already". The Request goes on when the model says more is to be done.
-- **A highlight is drawn when the Request ends** (`Agent._highlighted`), on the very thing that was scrolled to, so that a later
+- **A highlight is drawn when the Request ends** (`highlighted` in the same file), on the very thing that was scrolled to, so that a later
   Action can't leave a box where it was. Jumpseat checks the text again in case the page reused the same control for
   different words. After a Pause during this check it reads the Current window again without repeating the Action.
   Nothing is scrolled back for it. The marks of a final answer go in the same drawing,
@@ -596,7 +596,7 @@ without a specific place to mark. For showing one section, heading, result or pa
 
 ### Bringing it into view
 
-The model chooses what to show. Code brings cloud `answer` marks into view (`Agent._bring` in `loop.py`, with geometry
+The model chooses what to show. Code brings cloud `answer` marks into view (`_bring` in `agent/actions/marking.py`, with geometry
 in `agent/reveal.py`). A cloud answer with an empty `marks` list leaves the page in place. Holo still uses its
 `asked_to_show` field or a marks-only answer to request bringing a mark into view.
 

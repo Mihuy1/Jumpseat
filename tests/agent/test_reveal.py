@@ -348,6 +348,7 @@ def test_come_to_rest_rides_out_mid_scroll_stall_and_ease_out_tail(monkeypatch):
     """A smooth scroll (~1.2s) with a 140ms stall and ease-out tail must settle at its final position."""
     import jumpseat.agent.loop as loop_mod
     from jumpseat.agent import drawing
+    from jumpseat.agent.actions import marking
 
     clock = [0.0]
 
@@ -373,7 +374,7 @@ def test_come_to_rest_rides_out_mid_scroll_stall_and_ease_out_tail(monkeypatch):
     desktop.written = lambda e, words="", last=False: Written((Rect(100, y_at(clock[0]), 200, 20),), True)
     monkeypatch.setattr(loop_mod.time, "monotonic", fake_monotonic)
 
-    final_y = _make_agent(desktop)._come_to_rest(drawing.Part(target), 900.0)
+    final_y = marking._come_to_rest(_make_agent(desktop), drawing.Part(target), 900.0)
     assert final_y == 200.0
     assert 1.20 <= clock[0] <= 1.60
 
@@ -381,6 +382,7 @@ def test_come_to_rest_rides_out_mid_scroll_stall_and_ease_out_tail(monkeypatch):
 def test_come_to_rest_exits_early_when_nothing_moves(monkeypatch):
     import jumpseat.agent.loop as loop_mod
     from jumpseat.agent import drawing
+    from jumpseat.agent.actions import marking
 
     clock = [0.0]
     target = el(1, "text", "Listing A", page=True, handle=object())
@@ -389,13 +391,14 @@ def test_come_to_rest_exits_early_when_nothing_moves(monkeypatch):
     desktop.written = lambda e, words="", last=False: Written((Rect(100, 500.0, 200, 20),), True)
     monkeypatch.setattr(loop_mod.time, "monotonic", lambda: clock[0])
 
-    assert _make_agent(desktop)._come_to_rest(drawing.Part(target), 500.0) == 500.0
+    assert marking._come_to_rest(_make_agent(desktop), drawing.Part(target), 500.0) == 500.0
     assert 0.50 < clock[0] < 0.65
 
 
 def test_come_to_rest_falls_back_to_look_at_when_written_is_none(monkeypatch):
     import jumpseat.agent.loop as loop_mod
     from jumpseat.agent import drawing
+    from jumpseat.agent.actions import marking
 
     clock = [0.0]
     target = el(1, "button", "Details", page=True, handle=object())
@@ -405,7 +408,7 @@ def test_come_to_rest_falls_back_to_look_at_when_written_is_none(monkeypatch):
     desktop.look_at = lambda e: (Rect(100, 260.0 if clock[0] >= 0.08 else 400.0, 200, 20), e.name)
     monkeypatch.setattr(loop_mod.time, "monotonic", lambda: clock[0])
 
-    assert _make_agent(desktop)._come_to_rest(drawing.Part(target), 400.0) == 260.0
+    assert marking._come_to_rest(_make_agent(desktop), drawing.Part(target), 400.0) == 260.0
     assert clock[0] < 0.4
 
 
