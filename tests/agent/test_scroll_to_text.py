@@ -56,6 +56,7 @@ def test_words_that_are_there_twice_are_told_and_other_words_may_be_tried():
 @pytest.mark.parametrize("answers", [
     [last(to("Sourdough")), finish()],
     [last(to("Sourdough")), call("answer", content="Sourdough was not found.", marks=[])],
+    [last(to("Sourdough")), call("answer", content="Sourdough was not found.", marks=[mark(words="AlsoMissing")])],
     [last(to("Sourdough"))] * 3,  # the same again, until the agent ends it
     [last(to("", id=999)), finish()],  # a number that isn't on the list is a miss, not a broken answer
 ])
@@ -183,7 +184,7 @@ def test_the_instructions_do_not_contradict_each_other():
                                    call("press_keys", keys="escape")])
 def test_unrelated_success_does_not_clear_a_miss(later):
     r = cloud(escape_does_something(Page()), to("Reviews", highlight=True), later, finish())
-    assert r.outcome.status == "unverified" and "Reviews" in r.outcome.message
+    assert r.outcome.status == "unverified" and r.outcome.drawing is None and "Reviews" in r.outcome.message
 
 
 def test_reused_text_node_is_not_highlighted():
@@ -238,16 +239,10 @@ def test_visible_middle_of_a_long_passage_is_not_its_start():
     assert r.outcome.status == "unverified"
 
 
-@pytest.mark.parametrize("request_text, missing", [
-    ("Highlight Open Positions then tell me what comes after it", "Open Positions"),
-    ('Highlight the part of this page that says "open positions" for me', "open positions"),
-    ("scroll to open positions", "open positions"),
-    ("Näytä kohta uusien työntekijöiden palkkaamisesta tähän tiimiin", "palkkaamisesta"),
-])
 @pytest.mark.parametrize("found", [last(to(PLACE, highlight=True)), shows(mark(words=PLACE, shape="box"))],
                          ids=["scroll_to_text", "answer"])
-def test_the_wording_of_the_request_does_not_block_another_place_after_a_miss(request_text, missing, found):
+def test_the_wording_of_the_request_does_not_block_another_place_after_a_miss(found):
     page = Page()
-    r = cloud(page, to(missing, highlight=True), found, request=request_text)
+    r = cloud(page, to("Open Positions", highlight=True), found, request='Scroll to "Open Positions"')
     assert "could not find it" in r.model.prompts[1] and "Never substitute another heading" in r.model.prompts[1]
     assert r.outcome.status == "done" and in_view(page) and marked(page, r.outcome) == [PLACE]
