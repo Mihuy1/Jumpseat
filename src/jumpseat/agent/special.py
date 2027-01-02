@@ -40,6 +40,11 @@ def targets(obs: Observation, shown: frozenset[int]) -> dict[Kind, frozenset[int
     }
 
 
+def tab_closers(obs: Observation, shown: frozenset[int], tabs: frozenset[int]) -> frozenset[int]:
+    """The listed close buttons of `tabs`, those that `close_tabs` takes."""
+    return frozenset(e.id for e in obs.elements if e.id in shown and e.closes in tabs)
+
+
 def label(value: str | None) -> str:
     return " ".join((value or "").split()).casefold()
 

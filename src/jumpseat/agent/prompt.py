@@ -304,6 +304,7 @@ LOCAL_ANSWER = {"type": "string", "maxLength": 300}
 LONGEST_ANSWER = 680  # within the 700 the terminal shows
 ANSWER = {"type": "string", "maxLength": LONGEST_ANSWER}
 SHORT = {"type": "string", "maxLength": 60}
+MOST_IDS = 32  # in the enum of any tool but the main ones: more large enums can exceed a provider's schema limits
 
 
 def _object(**properties: dict) -> dict:
@@ -332,7 +333,8 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
            to_text: bool = True, double_click: bool = True, search_web: bool = True,
            local_drawing_prompt: bool = False,
            targets: dict[Kind, frozenset[int]] | None = None, reads: bool = False,
-           texts: frozenset[int] = frozenset(), can_finish: bool = True) -> dict:
+           texts: frozenset[int] = frozenset(), can_finish: bool = True,
+           tab_closers: frozenset[int] = frozenset()) -> dict:
     """`ids`: the only ones that may be answered; None in the prompt, which stays the same so that the server can reuse it.
     `texts`: those that can only be clicked. `sliders`: which of them can be set. `blocked`: nothing may be done in this
     window but leave it. `draws`: an answer can come with marks on the screen. `cloud`: typing says what happens to the text
@@ -340,8 +342,10 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     `specialized`: cloud-only tools and their eligible listed IDs for the current observation. `to_text`: a cloud model
     can also scroll to a text of the page. `double_click`: allow a numbered or visual double-click.
     `search_web`: allow cloud web search. `targets`: what a cloud model could close, click as a group and type in, from
-    `special.targets`. A tool with nothing to work on is left out, and typing takes only the ids of fields. None: not
-    known, so all are offered.
+    `special.targets`. A tool with nothing to work on is left out, typing takes only the ids of fields, and `close_tabs`
+    only those of tabs. None: not known, so all are offered.
+    `tab_closers`: the close buttons of the tabs `close_tabs` takes, from `special.tab_closers`. While that is offered
+    they can't be clicked.
     `reads`: the page has more text than the list shows, so a cloud model can ask for it.
     `can_finish`: a cloud model can also end completed work; False before any Action has run.
     `local_drawing_prompt` keeps the historical inline tools Holo sees when drawing."""
@@ -364,7 +368,11 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
 
     id = {"type": "integer"} if ids is None else {"enum": sorted(ids)}
     part = {"type": "integer"} if ids is None else {"enum": sorted(ids | {0})}  # 0: the main part
-    press = id if ids is None else {"enum": sorted(ids | texts)}
+    several = detailed and (ids is None or len(ids | texts) > 1)
+    pressable = (ids or frozenset()) | texts
+    if cloud and several and offers(Kind.CLOSE_TABS):
+        pressable -= tab_closers
+    press = id if ids is None else {"enum": sorted(pressable)}
     way = {"enum": ["up", "down"]}
     scroll = [_tool("scroll", direction=way, screens={"type": "number"}, id=part),
               _tool("scroll_to_percent" if cloud else "scroll_to", percent={"type": "integer", "minimum": 0, "maximum": 100}, id=part),
@@ -375,23 +383,25 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
     submit = {"type": "boolean"}
     existing = {"existing": {"enum": ["replace", "add"]}} if detailed else {}
     here = []
-    if ids is None or ids or texts:
+    if ids is None or pressable:
         here.append(_tool("click", element=NAME, id=press))
     if (ids is None or ids) and offers(Kind.TYPE):
         # Never more ids than `click` has, so no limit of its own.
         field = {"enum": sorted(targets[Kind.TYPE])} if cloud and targets is not None else id
         here.append(_tool("type_in_field" if cloud else "type", id=field, **existing, text=TEXT, submit=submit))
     if cloud and double_click:
-        # A second large enum can exceed a provider's schema limits. The agent checks every numbered target.
-        few = ids is not None and len(ids | texts) <= 32
-        target = {"enum": sorted(ids | texts | {0})} if few else {"type": "integer", "minimum": 0}
+        # The agent checks every numbered target.
+        few = ids is not None and len(pressable) <= MOST_IDS
+        target = {"enum": sorted(pressable | {0})} if few else {"type": "integer", "minimum": 0}
         here.append(_tool("double_click", element=NAME, id=target))
-    if detailed and (ids is None or len(ids | texts) > 1):
-        # Not the list of ids once more: with it, Google refuses the whole request on a page with many.
+    if several:
+        # Not the list of ids once more for `click_all`: with it, Google refuses the whole request on a page with many.
         # No most: an answer cut at one would leave the rest out and still call the request complete.
-        picks = {"type": "array", "minItems": 2, "items": _object(title=SHORT, id={"type": "integer"})}
-        here[1:1] = [_tool(kind.value, targets={**picks, "minItems": least})
-                     for kind, least in ((Kind.CLICK_ALL, 2), (Kind.CLOSE_TABS, 1)) if offers(kind)]
+        tabs = targets.get(Kind.CLOSE_TABS, frozenset()) if cloud and targets is not None else frozenset()
+        tab = {"enum": sorted(tabs)} if 0 < len(tabs) <= MOST_IDS else {"type": "integer"}
+        here[1:1] = [_tool(kind.value, targets={"type": "array", "minItems": least, "items": _object(title=SHORT, id=one)})
+                     for kind, least, one in ((Kind.CLICK_ALL, 2, {"type": "integer"}), (Kind.CLOSE_TABS, 1, tab))
+                     if offers(kind)]
     if cloud and specialized:
         for kind, choices in specialized.items():
             if not choices:
@@ -400,8 +410,7 @@ def schema(ids: frozenset[int] | None = None, blocked: bool = False,
                 picks = {"type": "array", "minItems": 2, "items": _object(id={"type": "integer"}, title=SHORT)}
                 here.append(_tool(kind.value, targets=picks, checked=submit))
                 continue
-            # Large duplicate ID enums across tools can exceed provider schema limits.
-            target = {"enum": sorted(choices)} if len(choices) <= 32 else {"type": "integer"}
+            target = {"enum": sorted(choices)} if len(choices) <= MOST_IDS else {"type": "integer"}
             args = {Kind.SET_CHECKED: {"checked": submit}, Kind.SELECT_OPTION: {"value": NAME}}
             here.append(_tool(kind.value, id=target, **args.get(kind, {})))
     here.append(_tool("type_without_field" if cloud else "type_keys", text=NAME, submit=submit))
