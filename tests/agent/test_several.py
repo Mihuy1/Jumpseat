@@ -612,9 +612,11 @@ def test_a_tab_is_switched_to_with_click_and_closed_with_close_tabs(answer, sent
 def test_only_close_buttons_of_tabs_that_close_tabs_takes_are_kept_from_click():
     seen = screen(el(1, "tab", "Gmail"), el(2, "button", "Close", context="Gmail", closes=1),
                   el(3, "tab", "Search", enabled=False), el(4, "button", "Close", context="Search", closes=3),
-                  el(5, "button", "Close", page=True))
+                  el(5, "button", "Close", page=True),
+                  el(6, "tab", "Notes"), el(7, "button", "Close", context="Notes", closes=6),
+                  el(8, "button", "Close", context="Notes", closes=6))
     r = run(FakeDesktop(seen), model=Model(finish()))
-    assert offered_ids(r.model) == ({"enum": [1, 4, 5]}, {"enum": [0, 1, 4, 5]}, {"enum": [1]})
+    assert offered_ids(r.model) == ({"enum": [1, 4, 5, 6, 7, 8]}, {"enum": [0, 1, 4, 5, 6, 7, 8]}, {"enum": [1]})
 
 
 def test_a_cloud_model_sees_where_links_lead(monkeypatch):
