@@ -64,7 +64,7 @@ def recognize(text: str, obs: Observation) -> Action | None:
     intent = _match_intent(text)
     if intent is None:
         return None
-    if obs.secure_input or (obs.focused and obs.focused.secure) or obs.dialog:
+    if obs.secure_input or (obs.focused and obs.focused.secure) or obs.window_dialog:
         return None
     if intent in _PAGE_ACTIONS:
         return _page_button_action(intent, obs)
@@ -133,7 +133,7 @@ def _valid_rect(rect: Rect) -> bool:
 
 def _page_button_action(intent: str, obs: Observation) -> Action | None:
     # A web page button labelled "Back" is never evidence of browser navigation.
-    if obs.address is Address.NONE or obs.tabs is None or obs.hidden is None:
+    if obs.dialog or obs.address is Address.NONE or obs.tabs is None or obs.hidden is None:
         return None
     wanted = _vocab().labels[intent]
     areas = _area_map(obs)

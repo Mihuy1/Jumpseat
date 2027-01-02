@@ -72,7 +72,8 @@ Request. “Scroll down more” uses the usual 0.7 screens. Finnish directions a
 
 - It ended as **Done**, within `remember_seconds` (120 by default, see [agent.md](agent.md#earlier-requests-memorypy)), and was
   one Instant Action, or one planned scroll of the main part.
-- The window, app, page and dialog are the same. The full URL includes its fragment. Without a URL,
+- The window, app, page and dialog are the same. A sheet and an in-page dialog with the same caption count as
+  different dialogs. The full URL includes its fragment. Without a URL,
   the full window title, including digits, identifies the page. Where the address can't be read, nothing is repeated.
 - “A little more” or “scroll a little bit more” scrolls another 0.25 screens in the same direction. “Again” repeats the same amount or place. For other
   Instant Actions the old Request is recognized again in the window as it is now.
@@ -103,7 +104,7 @@ Handled by `src/jumpseat/agent/instant/navigation.py` with vocabulary and contro
 ### Safety and limits
 
 - A web page button labelled “Back” (`page=True`) is never treated as browser navigation, and never overrides a disabled browser toolbar button.
-- Navigation defers whenever a modal dialog is open, a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
+- Page navigation (Back, Forward, Refresh) defers whenever any modal dialog is open, including an in-page web dialog. Next/previous tab defers on window-blocking modal dialogs (such as native sheets or permission prompts), but still works when an in-page web dialog is open in the page. All navigation defers when a password field has focus, secure input is active, matching buttons are missing/disabled/ambiguous, or tab visibility is incomplete.
 - When `tabs.hide` removes a Blocked-site tab (`obs.hidden` is non-empty or `None`), next/previous tab defers instead of skipping over the hidden tab. When no tab was hidden (`obs.hidden == ()`), switching still works.
 - An extra tab or group in the tab list without a corresponding control causes deferral. Next/previous tab wraps around at the ends of the tab strip and orders tabs left-to-right (or top-to-bottom for vertical tab strips).
 - Ambiguous wording such as “last tab” is deferred. “Back to top” and “back to comments” are not treated as browser Back.
@@ -121,12 +122,13 @@ languages may be mixed.
 
 **Requirements.** The Current window is a browser: it shows a page and its app is one that takes web addresses. Other
 apps show pages too, and these shortcuts can mean something else there. All tabs could be read (a tab group doesn't matter), the
-number of hidden Blocked-site tabs is known and the front tab itself is not hidden, and there is no dialog, password field or
-secure input. Closing also needs exactly one selected tab with a close button. Otherwise the planning model decides.
+number of hidden Blocked-site tabs is known and the front tab itself is not hidden, and there is no window-blocking dialog,
+password field or secure input (an in-page web dialog does not block tab shortcuts). Closing also needs exactly one selected
+tab with a close button. Otherwise the planning model decides.
 
-**Verification.** A new tab is **Done** only when there is one tab more and a new one is in front. A browser that shows no
-tabs while there is one has to show two. A closed tab is Done only when there is one tab fewer and the one that was in
-front is gone, by the same check as for a planned cmd+w. The only tab takes its window with it, and then the app is asked
+**Verification.** A new tab is **Done** only when there is one tab more and a new one is in front. An in-page dialog in the new
+tab does not prevent verification. A browser that shows no tabs while there is one has to show two. A closed tab is Done
+only when there is one tab fewer and the one that was in front is gone, by the same check as for a planned cmd+w. The only tab takes its window with it, and then the app is asked
 about the tab itself. With several tabs, another window in front proves nothing. Anything else is **Please check**, and a
 dialog that comes up, such as "Leave site?", is left to the user.
 
@@ -157,7 +159,8 @@ The planning model's `open` knows only the sites marked `"planned": true`, and o
   are refused here. Arrival counts as soon as the exact requested address arrives over `https` (even while still loading) or
   when the page in front is loaded over `https` on the same host (ignoring `www.`), whatever its path, and the window, tab
   or address changed — or the exact home page was already in front. A login page on another host (such as
-  `accounts.google.com`) stays **Please check**.
+  `accounts.google.com`) or a dialog on the destination page stays **Please check**. Switching to an existing tab
+  only verifies that the requested tab is selected, even if its page shows a dialog.
 
 ## Opening and switching apps
 
@@ -179,7 +182,7 @@ Handled by `src/jumpseat/agent/instant/apps.py` with vocabulary, verb patterns, 
 
 - When the user called it a website or page ("the Spotify website") and an app of that name is installed, it defers.
 - A switch verb ("switch to", "vaihda", "siirry", "byt till") asks for what is open already: it never opens a website. "Siirry sivulle …" and "siirry osoitteeseen …" are open verbs.
-- With a dialog, a password field or secure input, no website is opened, as the tabs can't be told then.
+- With a window-blocking dialog, a password field or secure input, no website is opened, as the tabs can't be told then. An in-page web dialog does not block switching tabs or opening a website.
 - The address is fixed when the Request is recognized. It is checked again before input, and a tab or app that has appeared meanwhile makes it defer.
 
 ### Differences from the planning model's `open`
@@ -191,7 +194,7 @@ answers. Both go through the same Blocked checks and Approval mode. These differ
 |---|---|---|
 | Names of a website | Every name and Finnish form in `sites.json`, or a said domain. Nothing is guessed | The first name of a `planned` site, a domain, or else the address the model gives |
 | Several tabs answer to the name | Defers | Goes on to an app, then a website |
-| A dialog, password field or secure input | Tabs don't count; an app can still open, a website doesn't | Tabs count |
+| A window-blocking dialog, password field or secure input | Tabs don't count; an app can still open, a website doesn't | Tabs count |
 | Tab visibility is incomplete | Defers | Uses the tabs that were read |
 | A name with punctuation ("reddit.com") matches one tab | Defers | Uses the tab |
 

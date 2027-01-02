@@ -300,6 +300,31 @@ def test_disabled_ambiguous_stop_loading_and_unsafe_states_defer():
     assert navigation.recognize("go back", browser(*toolbar_buttons(), page=(pw,))) is None
 
 
+def test_in_page_dialog_allows_tab_switching_but_defers_page_navigation(tmp_path):
+    controls = (*toolbar_buttons(), *tab_strip("Docs", "News", selected=0))
+    in_page = browser(*controls, dialog="Media Viewer", dialog_in_page=True)
+    native = browser(*controls, dialog="Save?", dialog_in_page=False)
+
+    assert navigation.recognize("next tab", in_page) is not None
+    assert navigation.recognize("previous tab", in_page) is not None
+    for page_req in ("go back", "go forward", "refresh"):
+        assert navigation.recognize(page_req, in_page) is None
+    for req in ("next tab", "previous tab", "go back", "go forward", "refresh"):
+        assert navigation.recognize(req, native) is None
+
+    after_in_page = browser(*toolbar_buttons(), *tab_strip("Docs", "News", selected=1),
+                            dialog="Media Viewer", dialog_in_page=True)
+    r_ok = run(FakeDesktop(in_page, {("click", "News"): after_in_page}), request="next tab", tmp=tmp_path)
+    assert r_ok.sent == [("click", "News")]
+    assert r_ok.outcome.status == "done" and r_ok.outcome.instant and r_ok.model.prompts == []
+
+    after_native = browser(*toolbar_buttons(), *tab_strip("Docs", "News", selected=1),
+                           dialog="Save?", dialog_in_page=False)
+    r_native = run(FakeDesktop(in_page, {("click", "News"): after_native}), request="next tab", tmp=tmp_path)
+    assert r_native.sent == [("click", "News")]
+    assert r_native.outcome.status == "unverified" and r_native.outcome.instant and r_native.model.prompts == []
+
+
 def test_tab_context_safety_checks_and_blocked_tabs():
     # Single tab
     assert navigation.recognize("next tab", browser(*tab_strip("Only", selected=0))) is None

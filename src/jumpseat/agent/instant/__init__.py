@@ -40,7 +40,7 @@ def place(obs: Observation) -> tuple | None:
         return None
     # Fragments can identify routes, and numbered documents may share one window.
     page = obs.url or obs.window
-    return (obs.window_key, obs.app_id, obs.address, page, obs.dialog) if page else None
+    return (obs.window_key, obs.app_id, obs.address, page, obs.dialog, obs.window_dialog) if page else None
 
 
 def _ordinary(phrase: str, obs: Observation, desktop: DesktopView) -> list[Action]:

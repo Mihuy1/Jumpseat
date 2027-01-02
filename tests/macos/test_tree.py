@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from jumpseat.desktop import plain
-from jumpseat.desktop.macos_tree import Node, dialog_text
+from jumpseat.desktop.macos_tree import Node, dialog_text, find_dialog
 from jumpseat.types import Rect
 
 
@@ -187,6 +187,35 @@ def test_dialog_text_uses_the_question_not_the_word_alert():
     assert dialog_text(window()) == ""
     alert = window(node("AXButton", title="OK"), subrole="AXDialog", title="Low battery")
     assert dialog_text(alert) == "Low battery"
+
+
+def test_find_dialog_distinguishes_window_blocking_and_in_page_dialogs():
+    sheet = node("AXSheet", 0, 0, 300, 200, text("Save changes?"))
+    root_dialog = window(node("AXButton", title="OK"), subrole="AXDialog", title="Low battery")
+    in_page_modal = node(
+        "AXWebArea", 0, 0, 800, 600,
+        node("AXGroup", 100, 100, 400, 300, text("Photo"), subrole="AXApplicationDialog",
+             title="Media Viewer", web=True),
+        web=True,
+    )
+    tab_search = node(
+        "AXWebArea", 0, 0, 320, 600,
+        node("AXGroup", 0, 0, 320, 600, subrole="AXApplicationDialog", title="Organizer",
+             web=True, tab_list=True),
+        web=True, tab_list=True,
+    )
+    info_bar = node("AXGroup", 0, 0, 800, 40, text("Translated"), subrole="AXDialog")
+
+    assert find_dialog([window()]) == ("", False)
+    assert find_dialog([window(info_bar)]) == ("", False)
+    assert find_dialog([window(sheet)]) == ("Save changes?", False)
+    assert find_dialog([root_dialog]) == ("Low battery", False)
+    assert find_dialog([window(in_page_modal)]) == ("Media Viewer Photo", True)
+    assert find_dialog([window(tab_search)]) == ("Organizer", False)
+    # Window-blocking dialogs beat in-page web dialogs regardless of tree or root order.
+    assert find_dialog([window(in_page_modal, sheet)]) == ("Save changes?", False)
+    assert find_dialog([window(in_page_modal), root_dialog]) == ("Low battery", False)
+    assert find_dialog([window(in_page_modal, tab_search)]) == ("Organizer", False)
 
 
 def test_a_long_text_of_a_page_is_also_kept_in_full():

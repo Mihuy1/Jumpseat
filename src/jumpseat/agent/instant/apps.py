@@ -179,8 +179,8 @@ def _website(target: str, explicit_switch: bool, obs: Observation,
         if site.qualified or any(other != app for _, other in apps) or not whole_name(name, (app.name, *app.names)):
             return None
         return OpenApp(Kind.OPEN, text=name, last=True, app=app, said=target)
-    # A switch verb asks for what is open already. Behind a dialog the tabs can't be told.
-    if explicit_switch or obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure):
+    # A switch verb asks for what is open already. Behind a window-blocking dialog the tabs can't be told.
+    if explicit_switch or obs.window_dialog or obs.secure_input or (obs.focused and obs.focused.secure):
         return None
     return OpenSite(Kind.OPEN, text=site.names[0], url=site.url, last=True, said=target)
 
@@ -304,7 +304,7 @@ def _in_current_window(target: str, obs: Observation) -> bool:
 def _tab_match(target: str, obs: Observation, *, behind_dialog: bool = False) -> TabMatch:
     """`match_tab` over the window tabs, with the doubts that make an Instant Action defer. A tab behind a
     dialog or a password field can't be clicked, so it counts only with `behind_dialog`."""
-    if not behind_dialog and (obs.dialog or obs.secure_input or (obs.focused and obs.focused.secure)):
+    if not behind_dialog and (obs.window_dialog or obs.secure_input or (obs.focused and obs.focused.secure)):
         return TabMatch("missing")
     if not behind_dialog and approval.blocked_place(obs):
         return TabMatch("missing")

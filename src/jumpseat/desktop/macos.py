@@ -68,7 +68,7 @@ from .macos_tree import (
     Node,
     by_itself,
     clean,
-    dialog_text,
+    find_dialog,
     intersect,
     list_infos,
     name_of,
@@ -206,6 +206,7 @@ class MacDesktop:
         url, address, addresses = self._address(front, roots, bundle)
         browser = bundle is not None and macos_apps.shows_websites(bundle)
         asked = next((q for r in roots if (q := permission_question(r))), "") if browser else ""
+        dialog, dialog_in_page = (clean(asked, 300), False) if asked else find_dialog(roots)
         read = plain.read(roots, usable, browser=address is not Address.NONE)
         for element in read.elements:
             element.handle.window_key = front.key
@@ -217,7 +218,8 @@ class MacDesktop:
             elements=read.elements,
             window_key=front.key,
             window_rect=window,
-            dialog=clean(asked, 300) or next((d for r in roots if (d := dialog_text(r))), ""),
+            dialog=dialog,
+            dialog_in_page=dialog_in_page,
             asks_permission=bool(asked),
             secure_input=ax.secure_input(),
             truncated=cut,
@@ -234,7 +236,7 @@ class MacDesktop:
             menu_items=_menu_items(roots),
         )
         # While the pages are swapped there is no answer from Accessibility, but there is from the browser.
-        if (browser and observation.loading is not True and bundle is not None and not cut and not observation.dialog
+        if (browser and observation.loading is not True and bundle is not None and not cut and not observation.window_dialog
                 and _only_page_is_in(front.window, roots)
                 and any(e.role == "tab" and e.selected and not e.page for e in read.elements)
                 and (launched := running.launchDate()) is not None):

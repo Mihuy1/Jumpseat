@@ -1110,7 +1110,7 @@ class Agent:
             self._revalidation_failed(
                 "place_changed", obs, fresh, window_key_changed=fresh.window_key != obs.window_key,
                 app_changed=fresh.app_id != obs.app_id, url_changed=fresh.url != obs.url,
-                dialog_changed=fresh.dialog != obs.dialog,
+                dialog_changed=fresh.dialog != obs.dialog or fresh.window_dialog != obs.window_dialog,
             )
             return None
         if self._instant:
@@ -1515,6 +1515,8 @@ class Agent:
             turned_off = turned_off or result is None
             return result
 
+        tab_switch = (opening or action.kind == Kind.CLICK) and element is not None and several.is_tab(element)
+
         def verified(now: Observation, late: bool = False) -> bool:
             """`late`: after the wait only what this action alone brings about counts, not just any change."""
             if now.address is Address.UNREADABLE or self._blocked_place(now):
@@ -1525,6 +1527,11 @@ class Agent:
                 if isinstance(action, instant.tab_actions.CloseTab):
                     return self._front_closed(closer, obs, now)
                 return click_all.gone(self, closer, obs, obs, now, [closer])
+            if tab_switch:
+                return ((obs.window_key, obs.app_id) == (now.window_key, now.app_id)
+                        and addresses.arrived(goal, element, now))
+            if isinstance(action, instant.tab_actions.NewTab):
+                return instant.tab_actions.added(obs, now, self.desktop)
             if now.dialog:
                 return False
             if website and landed(now):
@@ -1543,14 +1550,10 @@ class Agent:
                 return not unclear and special.link_arrived(self.desktop, target, obs, now, href)
             if isinstance(action, instant.apps.OpenSite):
                 return instant.websites.arrived(goal, obs, now, self.desktop)
-            if opening or action.kind == Kind.CLICK and element is not None and several.is_tab(element):
-                if element is not None and (obs.window_key, obs.app_id) != (now.window_key, now.app_id):
-                    return False
+            if opening:
                 return addresses.arrived(goal, element, now)
             if self._instant and action.kind == Kind.CLICK:
                 return instant.navigation.verified(self._found.phrase, obs, now)
-            if isinstance(action, instant.tab_actions.NewTab):
-                return instant.tab_actions.added(obs, now, self.desktop)
             if isinstance(action, instant.tab_actions.CloseTab):
                 return False  # which one was closed can't be told
             if action.kind == Kind.CLICK and element is not None and element.checked is not None:
@@ -2170,11 +2173,11 @@ def _answer_text(text: str) -> str:
 
 
 def _place_of(obs: Observation) -> tuple:
-    return obs.window_key, obs.app_id, obs.url, obs.dialog
+    return obs.window_key, obs.app_id, obs.url, obs.dialog, obs.window_dialog
 
 
 def _screenshot_place(obs: Observation) -> tuple:
-    return obs.window_key, obs.app_id, obs.window, obs.url, obs.dialog, obs.address
+    return (*_place_of(obs), obs.window, obs.address)
 
 
 def _name(e: Element | None) -> tuple | None:
