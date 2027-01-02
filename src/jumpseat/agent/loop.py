@@ -41,7 +41,6 @@ from ..types import (
     Kind,
     Observation,
     Outcome,
-    Passage,
     Paused,
     Precaptured,
     Rect,
@@ -203,7 +202,6 @@ class Agent:
         self._did: list[Did] = []  # what was done, for the user
         self._idle = 0  # tries in a row that changed nothing visible
         self._tried: list[tuple[tuple, tuple]] = []  # each action and the screen it was done on
-        self._revealed: set[str] = set()  # texts that were scrolled to when the model asked to look for them
         self._restless: list[tuple[tuple, list]] = []  # per page and time looked: what changed by itself, as role and place
         self._awaiting_spotlight = False
         self._unverified_doubles: set[tuple] = set()  # a double-click may already have taken effect
@@ -275,7 +273,6 @@ class Agent:
                           answer=outcome.answer, instant=outcome.instant)
         self._trace.close()
         self._tried.clear()
-        self._revealed.clear()
         self._pages, self._read = [], None
         self._remember(outcome, host)
         return outcome
@@ -678,10 +675,6 @@ class Agent:
             # By the tab's name, as all are called "Close". One that was not on the list is refused below.
             if target.id in shown.ids and (named := several.meant(action.text, target, obs, shown.ids)):
                 action, target = replace(action, id=named.id), named
-        elif action.kind == Kind.CLICK and (
-                means_further(action.text, obs) or not cloud and means_other(action.text, target, obs)):
-            action = Action(Kind.LOOK, text=action.text)
-            target = None
         elif numbered and (meant := means_named(action.text, target, obs, shown.ids)
                            or means_named(action.text, target, obs, shown.texts)):
             action, target = replace(action, id=meant.id), meant
@@ -760,10 +753,6 @@ class Agent:
                 return self._told("refused", why)
             if double and self.dry_run:
                 return Outcome("unverified", f"Dry run, nothing was done. First action: {words.ask}.")
-            passage = means_further(action.text, obs)
-            if passage and not self.dry_run and plain(action.text) not in self._revealed:  # once: it may not move
-                self._revealed.add(plain(action.text))
-                return self._scroll_to(action.text, obs, passage.element)
             if (point := self._written(action, obs)) is None:
                 action = replace(action, id=None)
                 capture = self._picture(action, obs)
@@ -946,20 +935,6 @@ class Agent:
         fresh = self._same_place(obs)
         found = special.same_control(self.desktop, element, obs, fresh) if fresh else None
         return (fresh, found) if found else None
-
-    def _scroll_to(self, what: str, obs: Observation, element: Element) -> None:
-        """A picture shows only what is in view, so what the page has further on is brought there instead. It gets a number
-        then, and the model chooses it."""
-        did = f"Scrolled to {quote(what)}"
-        self._event("action", f"Scrolling to {quote(what)}")
-        self.desktop.stop.check()
-        self._sent = time.monotonic()
-        self._gate.reveal(Judged(Action(Kind.SCROLL), obs), element)
-        self._trace.write("action", action=f"Scroll to {quote(what)}")
-        self._did.append(Did(Kind.SCROLL, did))
-        self._screen = self._settle(obs, False)
-        self._sure, self._idle = True, -1
-        self._note(f"{did}. Result: see the screen")
 
     def _allowed(self, question: str) -> bool:
         began = time.monotonic()
@@ -2334,21 +2309,6 @@ def _finished(action: Action, element: Element | None, before: Observation, afte
     return _outside_fields(after) != _outside_fields(before)
 
 
-def means_other(said: str, target: Element | None, obs: Observation) -> bool:
-    """For Holo texts have no number, so for one it says "Level 2" and gives the number of something else. True when what
-    it says fits such a text and not its target at all."""
-    # "Start button in the game menu": the name comes first, then where it is.
-    wanted = _words(re.split(r"\b(?:in|on|at|from|under|near)\b", said)[0]) - NOT_NAMES
-    if not wanted or target is None or target.nameless:  # of that one it says what it does
-        return False
-    owner = surround_of(target, obs)
-    about = [target.name, target.value or "", target.context]
-    about += [owner.title, *owner.details] if owner else []
-    if wanted & _words(" ".join(about)):
-        return False
-    return any(e.role == "text" and len(wanted & _words(e.name)) * 2 > len(wanted) for e in obs.elements)
-
-
 def missed_words(said: str, found: Element | None, obs: Observation, point: tuple[float, float]) -> str:
     """Sight always points at something. Why it may be the wrong thing: what was looked for is written in view, or is a text
     of the page further on, but what was clicked has half of its words or fewer in its name. "" when in doubt, and when the
@@ -2391,16 +2351,6 @@ def means_named(said: str, target: Element | None, obs: Observation, ids: frozen
         return None
     found = [e for e in obs.elements if e.id in ids and not e.closes and plain(e.name) == plain(said)]
     return found[0] if len(found) == 1 else None
-
-
-def means_further(said: str, obs: Observation) -> Passage | None:
-    """The text of the page, out of view, that is called just this, such as the title of a post further down. None when it is
-    written in view too, or is too short to be sure of."""
-    if obs.column is None or len(plain(said).split()) < 3 or any(
-            h.whole for e in obs.elements for h in spans.find([e.full or e.name], said)):
-        return None
-    return next((p for p in obs.column.passages
-                 if p.where in ("above", "below") and not p.tucked and _calls(said, p.text)), None)
 
 
 def _calls(said: str, name: str) -> bool:

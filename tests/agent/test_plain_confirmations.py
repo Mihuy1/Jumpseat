@@ -380,7 +380,7 @@ def test_dialog_and_reply_and_return():
 # --- Name checks ---------------------------------------------------------------------------------
 
 
-def test_name_checks_refuse_or_correct_mismatched_clicks():
+def test_name_checks_correct_mismatched_clicks():
     cards = [
         invoice_card(0, "Invoice from Anna"),
         invoice_card(80, "Maya Report"),
@@ -388,8 +388,7 @@ def test_name_checks_refuse_or_correct_mismatched_clicks():
     ]
     obs = plain_obs(card_page(cards), address=Address.WEBSITE, url="https://mail.example/")
     save = el(99, "button", "Save")
-    note = el(98, "text", "Start Stop Settings Level 1 Level 2 Level 3")
-    obs = replace(obs, elements=[*obs.elements, save, note], outline=(*obs.outline, Line(99), Line(98)))
+    obs = replace(obs, elements=[*obs.elements, save], outline=(*obs.outline, Line(99)))
     ids = frozenset(e.id for e in obs.elements)
     anna_link = find_el(obs, "link", "Invoice from Anna")
     maya_link = find_el(obs, "link", "Maya Report")
@@ -399,10 +398,6 @@ def test_name_checks_refuse_or_correct_mismatched_clicks():
     assert loop.means_named("Save", anna_link, obs, ids) == save
     assert loop.means_named("Maya Report", anna_link, obs, ids) == maya_link
     assert loop.means_named("Maya Report", anna_delete, obs, ids) == maya_link
-    # Model names a text without a number -> refused/sent to look.
-    assert loop.means_other("Level 2", save, obs) is True
-    # Model describes a control using its own card's metadata -> not treated as another text.
-    assert loop.means_other("Due tomorrow", anna_link, obs) is False
 
 
 def test_same_name_controls_in_different_cards_with_several():
