@@ -238,34 +238,16 @@ def test_visible_middle_of_a_long_passage_is_not_its_start():
     assert r.outcome.status == "unverified"
 
 
-def test_an_absent_named_heading_cannot_be_replaced_by_an_unrelated_one():
-    page = escape_does_something(Page())
-    r = cloud(page, to("Reviews", highlight=True), to(PLACE, highlight=True),
-              call("press_keys", keys="escape"), finish(), request="Highlight Reviews then press Escape")
-    assert page.sent == [("key", "escape")]
-    assert r.outcome.status == "unverified" and "Reviews" in r.outcome.message
-    assert r.outcome.drawing is None
-
-
-def test_a_named_site_that_occurs_twice_still_allows_retrying_with_its_title():
-    texts = list(TEXTS)
-    texts[30] = texts[90] = "Rootbound Journal"
-    r = cloud(Page(texts), to("Rootbound Journal"), last(to(PLACE)), request="Go to Rootbound Journal")
-    assert r.outcome.status == "done"
-
-
-@pytest.mark.parametrize("request_text, guess, retry", [
-    ("Highlight the part where they hire people for the team", "they hire people", last(to(PLACE, highlight=True))),
-    ("Näytä kohta uusien työntekijöiden palkkaamisesta tähän tiimiin", "palkkaamisesta", shows(mark(words=PLACE, shape="box"))),
+@pytest.mark.parametrize("request_text, missing", [
+    ("Highlight Open Positions then tell me what comes after it", "Open Positions"),
+    ('Highlight the part of this page that says "open positions" for me', "open positions"),
+    ("scroll to open positions", "open positions"),
+    ("Näytä kohta uusien työntekijöiden palkkaamisesta tähän tiimiin", "palkkaamisesta"),
 ])
-def test_a_description_is_not_the_name_of_the_passage(request_text, guess, retry):
+@pytest.mark.parametrize("found", [last(to(PLACE, highlight=True)), shows(mark(words=PLACE, shape="box"))],
+                         ids=["scroll_to_text", "answer"])
+def test_the_wording_of_the_request_does_not_block_another_place_after_a_miss(request_text, missing, found):
     page = Page()
-    r = cloud(page, to(guess, highlight=True), retry, request=request_text)
-    assert r.outcome.status == "done" and marked(page, r.outcome) == [PLACE]
-
-
-@pytest.mark.parametrize("said", ['Highlight the part that says "open positions" here', "scroll to open positions"])
-def test_a_literal_destination_still_has_to_match(said):
-    page = Page()
-    r = cloud(page, to("Open positions"), shows(mark(words=PLACE)), request=said)
-    assert r.outcome.status == "unverified" and r.outcome.drawing is None
+    r = cloud(page, to(missing, highlight=True), found, request=request_text)
+    assert "could not find it" in r.model.prompts[1] and "Never substitute another heading" in r.model.prompts[1]
+    assert r.outcome.status == "done" and in_view(page) and marked(page, r.outcome) == [PLACE]

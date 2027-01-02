@@ -571,13 +571,9 @@ after the same checks as any scroll: the window and page, Blocked, the limits, S
   is there once), could not be brought into view, folded away (open it first) or the screen changed. It can try other words,
   scroll on or open "show more". The same call on the same screen is not repeated.
 - **A failed search stays unverified** through a later click, relative scroll or text answer. A successful
-  `scroll_to_text` or an answer that draws a mark can clear the miss. If the missing name appears verbatim
-  in the Request but is absent from the text Jumpseat could read, a replacement must contain that name.
-  Quoted or capitalized words count as names, as does a destination with at most three other words
-  in the Request (“scroll to reviews”). Other words in a longer description can be guesses. A retry
-  can use the page’s wording. This can miss a lowercase name in a long Request.
-  This prevents swapping “Reviews” for “Comments”. A duplicate name still allows a retry with a unique title.
-  This conservative check can reject a synonym or a second destination. Clicking a link to the right section
+  `scroll_to_text` or an answer that draws a mark clears the miss. The model is told to keep the same destination and
+  never to use another heading for one the user named. Jumpseat does not check that from the wording of the Request,
+  so a retry can use the page’s wording or another language. Clicking a link to the right section
   alone can also leave the Request at "Please check".
 
 ## Answers

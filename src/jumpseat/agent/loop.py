@@ -224,7 +224,6 @@ class Agent:
         self._unfold = False  # the model was told that what it marked is folded away
         # A failed search stays unresolved until a place is reached or marked.
         self._missed: str | None = None
-        self._missing_name = ""  # literal destination absent from the page, unlike a duplicated label
         self._highlights: list[tuple[drawing.Found, tuple, tuple[str, ...] | None]] = []  # to be marked at the end, and the page it is on
         self._pending_image = ""  # encoded PNG data URL for the single next decision turn
         self._pending_place: tuple | None = None  # Current window/page identity for `_pending_image`

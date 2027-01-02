@@ -179,7 +179,6 @@ Asked to scroll to a named place, a model guessed a distance and was told it had
   second try.
 - **Done only when it is seen in view.** The model's word doesn't count before that.
 - **The same words in two places are not matched.** The model is told to give a text that is there once.
-- **A check keeps another heading from standing in for a missing name.**
 - **`highlight` is drawn when the Request ends**, not when the scroll does: an earlier box could be left where the text no longer is.
 
 ## 63. Two sets of rules, for cloud models and for Holo
